@@ -1,6 +1,6 @@
 import type { AppEvent } from "@/lib/events/types";
 
-type Recordable = Omit<AppEvent, "ip" | "at">;
+type Recordable = Omit<AppEvent, "actorId" | "ip" | "at">;
 
 function record(value: unknown): Record<string, unknown> | null {
   return value && typeof value === "object" ? (value as Record<string, unknown>) : null;
@@ -12,15 +12,11 @@ function text(value: unknown): string | undefined {
 
 /**
  * The event for a successful call to one of Better Auth's organization endpoints, from what the
- * endpoint returned and who called it, or null for endpoints that change nothing worth
- * recording. Better Auth's organization hooks don't say who acted, so ./server.ts calls this from
- * its after-hook, which knows the caller's session.
+ * endpoint returned, or null for endpoints that change nothing worth recording. Better Auth's
+ * organization hooks don't say who acted, so ./server.ts calls this from its after-hook and adds
+ * the caller from their session.
  */
-export function organizationEvent(
-  path: string,
-  returned: unknown,
-  actorId: string | null,
-): Recordable | null {
+export function organizationEvent(path: string, returned: unknown): Recordable | null {
   const body = record(returned);
   if (!body) return null;
 
@@ -34,7 +30,6 @@ export function organizationEvent(
         type:
           path === "/organization/invite-member" ? "member.invited" : "member.invitationCanceled",
         organizationId,
-        actorId,
         target: { type: "invitation", id },
         data: { email: text(body.email) ?? "", role: text(body.role) ?? "" },
       };
@@ -59,7 +54,6 @@ export function organizationEvent(
       return {
         type,
         organizationId,
-        actorId,
         target: { type: "user", id: userId },
         data: { role: text(member.role) ?? "" },
       };
@@ -70,7 +64,6 @@ export function organizationEvent(
       return {
         type: "organization.updated",
         organizationId,
-        actorId,
         data: { name: text(body.name) ?? "" },
       };
     }

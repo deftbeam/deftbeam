@@ -2,7 +2,7 @@ import "server-only";
 
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError, createAuthMiddleware } from "better-auth/api";
+import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { magicLink, organization } from "better-auth/plugins";
 import { and, count, desc, eq } from "drizzle-orm";
@@ -221,15 +221,17 @@ export const auth = betterAuth({
       if (ctx.path === "/organization/leave" && typeof ctx.body?.organizationId === "string") {
         membersChanged(ctx.body.organizationId);
       }
-      // Organization changes are recorded here, where the caller's session is known.
-      const event = organizationEvent(
-        ctx.path,
-        ctx.context.returned,
-        ctx.context.session?.user.id ?? null,
-      );
+      // Organization changes are recorded here, where the caller's session can be read (the
+      // organization plugin's endpoints don't leave it on this context, hence the lookup).
+      const event = organizationEvent(ctx.path, ctx.context.returned);
       if (event) {
+        const session = await getSessionFromCtx(ctx);
         const requestHeaders = ctx.request?.headers ?? ctx.headers;
-        await recordEvent({ ...event, ip: requestHeaders ? clientIp(requestHeaders) : null });
+        await recordEvent({
+          ...event,
+          actorId: session?.user.id ?? null,
+          ip: requestHeaders ? clientIp(requestHeaders) : null,
+        });
       }
     }),
   },
