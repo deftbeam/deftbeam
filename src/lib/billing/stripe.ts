@@ -63,6 +63,37 @@ export function createStripeProvider({
     return toSnapshot(await stripe.subscriptions.retrieve(subscriptionId), prices);
   }
 
+  // A one-time purchase counts only once it's paid: some payment methods complete the checkout
+  // first and pay later (async_payment_succeeded), so the session's current state is read back.
+  async function purchaseEvent(
+    eventId: string,
+    providerType: string,
+    sessionId: string,
+  ): Promise<BillingEvent> {
+    const session = await stripe.checkout.sessions.retrieve(sessionId);
+    const { organizationId, product, units } = session.metadata ?? {};
+    const count = Number(units);
+    if (
+      session.payment_status !== "paid" ||
+      !organizationId ||
+      !product ||
+      !Number.isInteger(count) ||
+      count < 1
+    ) {
+      return { id: eventId, type: "ignored", providerType };
+    }
+    const customer = session.customer;
+    return {
+      id: eventId,
+      type: "purchase.completed",
+      purchaseId: session.id,
+      organizationId,
+      customerId: customer ? (typeof customer === "string" ? customer : customer.id) : null,
+      product,
+      units: count,
+    };
+  }
+
   return {
     id: "stripe",
 
@@ -82,6 +113,31 @@ export function createStripeProvider({
         allow_promotion_codes: true,
         // Stripe Checkout speaks every language the app ships with (en, zh); check its list of
         // locales when adding one.
+        locale: input.locale as Stripe.Checkout.SessionCreateParams.Locale,
+        success_url: input.successUrl,
+        cancel_url: input.cancelUrl,
+      });
+      if (!session.url) throw new Error("Stripe returned a checkout session without a URL");
+      return { url: session.url };
+    },
+
+    async createPurchaseCheckout(input) {
+      if (!input.product.stripePriceId) {
+        throw new Error(`No Stripe price is configured for the product ${input.product.id}`);
+      }
+      const session = await stripe.checkout.sessions.create({
+        mode: "payment",
+        line_items: [{ price: input.product.stripePriceId, quantity: 1 }],
+        ...(input.customerId
+          ? { customer: input.customerId }
+          : { customer_email: input.email, customer_creation: "always" }),
+        client_reference_id: input.organizationId,
+        // Read back when the payment completes; set here, server-side, never by the browser.
+        metadata: {
+          organizationId: input.organizationId,
+          product: input.product.id,
+          units: String(input.product.units),
+        },
         locale: input.locale as Stripe.Checkout.SessionCreateParams.Locale,
         success_url: input.successUrl,
         cancel_url: input.cancelUrl,
@@ -130,7 +186,14 @@ export function createStripeProvider({
             subscription: await currentSnapshot(event.data.object.id),
           };
 
-        case "checkout.session.completed": {
+        case "checkout.session.completed":
+        case "checkout.session.async_payment_succeeded": {
+          if (event.data.object.mode === "payment") {
+            return purchaseEvent(event.id, event.type, event.data.object.id);
+          }
+          if (event.type === "checkout.session.async_payment_succeeded") {
+            return { id: event.id, type: "ignored", providerType: event.type };
+          }
           const session = event.data.object;
           const customer = session.customer;
           if (session.mode !== "subscription" || !session.client_reference_id || !customer) {

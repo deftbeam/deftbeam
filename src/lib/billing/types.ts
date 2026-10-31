@@ -25,8 +25,44 @@ export type BillingEvent = { id: string } & (
   | { type: "subscription.changed"; subscription: SubscriptionSnapshot }
   | { type: "checkout.completed"; organizationId: string; customerId: string }
   | { type: "payment.failed"; organizationId: string }
+  | {
+      type: "purchase.completed";
+      /**
+       * The provider's ID for the purchase (Stripe's checkout session). Several events can
+       * report one purchase, so it's recorded once per purchase ID, not per event.
+       */
+      purchaseId: string;
+      organizationId: string;
+      /** Set when the provider created or used a customer for the purchase. */
+      customerId: string | null;
+      product: string;
+      units: number;
+    }
   | { type: "ignored"; providerType: string }
 );
+
+/**
+ * Something an organization buys once, outside its subscription, such as a pack of credits.
+ * `units` is what the purchase grants; the feature that sells it decides what a unit is.
+ */
+export type PurchaseProduct = {
+  id: string;
+  units: number;
+  /** The display price in cents, as on the subscription plans; the provider's price is billed. */
+  priceCents: number;
+  /** Stripe's price for it (a one-time price). */
+  stripePriceId?: string;
+};
+
+export type PurchaseCheckoutInput = {
+  organizationId: string;
+  email: string;
+  customerId: string | null;
+  product: PurchaseProduct;
+  locale: string;
+  successUrl: string;
+  cancelUrl: string;
+};
 
 export type CheckoutInput = {
   organizationId: string;
@@ -50,6 +86,12 @@ export interface BillingProvider {
   /** Its BILLING_PROVIDER value. */
   readonly id: string;
   createCheckout(input: CheckoutInput): Promise<{ url: string }>;
+  /**
+   * Sends the organization to pay once for a product (see PurchaseProduct). The provider's
+   * webhook then reports `purchase.completed`, which records the purchase; nothing is granted
+   * from the success redirect. Providers without one-time payments leave it out.
+   */
+  createPurchaseCheckout?(input: PurchaseCheckoutInput): Promise<{ url: string }>;
   /**
    * Moves an existing subscription to another plan or interval, for providers whose customer
    * portal can't. Without it, plan changes happen in the portal. The webhook that

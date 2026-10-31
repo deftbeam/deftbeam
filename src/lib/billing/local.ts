@@ -49,7 +49,22 @@ const portalToken = z.object({
   exp: z.number(),
 });
 
+const purchaseToken = z.object({
+  kind: z.literal("purchase"),
+  organizationId: z.string(),
+  customerId: z.string().nullable(),
+  product: z.object({
+    id: z.string(),
+    units: z.number().int().min(1),
+    priceCents: z.number().int().min(0),
+  }),
+  successUrl: z.string(),
+  cancelUrl: z.string(),
+  exp: z.number(),
+});
+
 export type LocalCheckoutToken = z.infer<typeof checkoutToken>;
+export type LocalPurchaseToken = z.infer<typeof purchaseToken>;
 export type LocalPortalToken = z.infer<typeof portalToken>;
 
 const snapshot = z.object({
@@ -74,9 +89,18 @@ const eventSchema = z.discriminatedUnion("type", [
     customerId: z.string(),
   }),
   z.object({ id: z.string(), type: z.literal("payment.failed"), organizationId: z.string() }),
+  z.object({
+    id: z.string(),
+    type: z.literal("purchase.completed"),
+    purchaseId: z.string(),
+    organizationId: z.string(),
+    customerId: z.string().nullable(),
+    product: z.string(),
+    units: z.number().int().min(1),
+  }),
 ]);
 
-export function localId(prefix: "cus" | "sub" | "evt") {
+export function localId(prefix: "cus" | "sub" | "evt" | "pay") {
   return `local_${prefix}_${crypto.randomUUID().replaceAll("-", "").slice(0, 16)}`;
 }
 
@@ -115,6 +139,19 @@ export function createLocalBilling({ secret, appUrl }: { secret: string; appUrl:
       return { url: `${appUrl}/billing/local/checkout?token=${token}` };
     },
 
+    async createPurchaseCheckout({ organizationId, customerId, product, successUrl, cancelUrl }) {
+      const token = encode({
+        kind: "purchase",
+        organizationId,
+        customerId,
+        product: { id: product.id, units: product.units, priceCents: product.priceCents },
+        successUrl,
+        cancelUrl,
+        exp: Date.now() + TOKEN_TTL_MS,
+      });
+      return { url: `${appUrl}/billing/local/checkout?token=${token}` };
+    },
+
     async createPortal({ organizationId, customerId, returnUrl }) {
       const token = encode({
         kind: "portal",
@@ -144,6 +181,7 @@ export function createLocalBilling({ secret, appUrl }: { secret: string; appUrl:
   return {
     provider,
     readCheckoutToken: (token: string) => decode(token, checkoutToken),
+    readPurchaseToken: (token: string) => decode(token, purchaseToken),
     readPortalToken: (token: string) => decode(token, portalToken),
     deliver,
   };

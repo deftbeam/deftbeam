@@ -63,6 +63,25 @@ export async function payLocalCheckout(formData: FormData) {
   redirect(checkout.successUrl);
 }
 
+/** Pays a one-time purchase: the webhook records it, as a real provider's would. */
+export async function payLocalPurchase(formData: FormData) {
+  await requireUser();
+  const local = tools();
+  const purchase = local.readPurchaseToken(String(formData.get("token")));
+  if (!purchase) redirect("/settings/billing");
+
+  await local.deliver({
+    id: localId("evt"),
+    type: "purchase.completed",
+    purchaseId: localId("pay"),
+    organizationId: purchase.organizationId,
+    customerId: purchase.customerId ?? localId("cus"),
+    product: purchase.product.id,
+    units: purchase.product.units,
+  });
+  redirect(purchase.successUrl);
+}
+
 const portalAction = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("change-plan"),

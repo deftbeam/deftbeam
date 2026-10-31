@@ -198,7 +198,8 @@ Pages in `app/` stay thin and call into `features/`.
 ### Billing (non-negotiable)
 
 - The **webhook is the only source of truth** for subscription state. Never grant access from
-  the checkout success redirect.
+  the checkout success redirect. The same goes for one-time purchases: only the webhook records
+  them (`billing_purchase`, once per purchase ID, after reading the payment back as paid).
 - Verify the webhook signature. Processing is **idempotent**: processed event IDs are stored in
   the same transaction as their effects.
 - Code checks **entitlements**, never plan names: `can(plan, "projects", used)` with `plan` from

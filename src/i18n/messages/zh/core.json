@@ -547,7 +547,10 @@
       "trial": "免费试用",
       "trialTerms": "免费 {days} 天，之后从银行卡扣费，除非你提前取消。",
       "trialEndingSoon": "模拟试用将在 2 天后结束",
-      "endTrial": "模拟试用结束"
+      "endTrial": "模拟试用结束",
+      "purchase": "一次性购买：{product}，{units, plural, one {# 个单位} other {# 个单位}}。",
+      "oneTime": "{price}，一次性",
+      "product": "商品"
     },
     "planChanged": "你已切换到{plan}套餐。",
     "trialEnds": "免费试用至 {date}（还剩 {days} 天）。之后套餐将继续，并收取首次付款。",

@@ -7,6 +7,14 @@ export interface BillingStoreTx {
   organizationExists(organizationId: string): Promise<boolean>;
   saveSubscription(provider: string, subscription: SubscriptionSnapshot): Promise<void>;
   saveCustomer(provider: string, organizationId: string, customerId: string): Promise<void>;
+  /** Records a completed one-time purchase once per purchase ID; a repeat does nothing. */
+  recordPurchase(purchase: {
+    purchaseId: string;
+    provider: string;
+    organizationId: string;
+    product: string;
+    units: number;
+  }): Promise<void>;
 }
 
 export interface BillingStore {
@@ -57,6 +65,16 @@ export async function processBillingEvent(
         return { status: "processed" };
       case "payment.failed":
         return { status: "processed", notify: { type: "payment.failed", organizationId } };
+      case "purchase.completed":
+        if (event.customerId) await tx.saveCustomer(provider, organizationId, event.customerId);
+        await tx.recordPurchase({
+          purchaseId: event.purchaseId,
+          provider,
+          organizationId,
+          product: event.product,
+          units: event.units,
+        });
+        return { status: "processed" };
     }
   });
 }

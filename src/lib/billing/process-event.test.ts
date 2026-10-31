@@ -10,12 +10,17 @@ function memoryStore(organizations: string[], options: { failSaves?: number } = 
   const state = {
     events: new Map<string, { type: string; provider: string }>(),
     accounts: new Map<string, Account>(),
+    purchases: new Map<string, { organizationId: string; product: string; units: number }>(),
   };
   let failuresLeft = options.failSaves ?? 0;
 
   const store: BillingStore = {
     async transaction(work) {
-      const draft = { events: new Map(state.events), accounts: new Map(state.accounts) };
+      const draft = {
+        events: new Map(state.events),
+        accounts: new Map(state.accounts),
+        purchases: new Map(state.purchases),
+      };
       const tx: BillingStoreTx = {
         async recordEvent({ id, type, provider }) {
           if (draft.events.has(id)) return false;
@@ -36,10 +41,16 @@ function memoryStore(organizations: string[], options: { failSaves?: number } = 
           const existing = draft.accounts.get(organizationId);
           draft.accounts.set(organizationId, { ...existing, provider, customerId });
         },
+        async recordPurchase({ purchaseId, organizationId, product, units }) {
+          if (!draft.purchases.has(purchaseId)) {
+            draft.purchases.set(purchaseId, { organizationId, product, units });
+          }
+        },
       };
       const result = await work(tx);
       state.events = draft.events;
       state.accounts = draft.accounts;
+      state.purchases = draft.purchases;
       return result;
     },
   };
@@ -137,5 +148,39 @@ describe("processBillingEvent", () => {
     );
     expect(result).toMatchObject({ status: "ignored" });
     expect(state.events.size).toBe(0);
+  });
+
+  const purchase = (id: string, purchaseId = "cs_1"): BillingEvent => ({
+    id,
+    type: "purchase.completed",
+    purchaseId,
+    organizationId: "org_1",
+    customerId: "cus_7",
+    product: "credits",
+    units: 10_000,
+  });
+
+  it("records a purchase and links its customer", async () => {
+    const { store, state } = memoryStore(["org_1"]);
+    expect(await processBillingEvent(purchase("evt_1"), "stripe", store)).toEqual({
+      status: "processed",
+    });
+    expect([...state.purchases.values()]).toEqual([
+      { organizationId: "org_1", product: "credits", units: 10_000 },
+    ]);
+    expect(state.accounts.get("org_1")).toMatchObject({ customerId: "cus_7" });
+  });
+
+  it("counts a purchase once, whether the same event or another one reports it again", async () => {
+    const { store, state } = memoryStore(["org_1"]);
+    await processBillingEvent(purchase("evt_1"), "stripe", store);
+    expect(await processBillingEvent(purchase("evt_1"), "stripe", store)).toEqual({
+      status: "duplicate",
+    });
+    // Stripe's completed and async-payment-succeeded events can both report one paid session.
+    await processBillingEvent(purchase("evt_2"), "stripe", store);
+    expect(state.purchases.size).toBe(1);
+    await processBillingEvent(purchase("evt_3", "cs_2"), "stripe", store);
+    expect(state.purchases.size).toBe(2);
   });
 });

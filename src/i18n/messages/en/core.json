@@ -547,7 +547,10 @@
       "trial": "Free trial",
       "trialTerms": "Free for {days} days, then the card is charged unless you cancel first.",
       "trialEndingSoon": "Simulate the trial ending in 2 days",
-      "endTrial": "Simulate the trial ending"
+      "endTrial": "Simulate the trial ending",
+      "purchase": "A one-time purchase: {product}, {units, plural, one {# unit} other {# units}}.",
+      "oneTime": "{price}, once",
+      "product": "Product"
     },
     "planChanged": "You're now on the {plan} plan.",
     "trialEnds": "Free trial until {date} ({days, plural, one {# day} other {# days}} left). Then your plan continues and the first payment is taken.",

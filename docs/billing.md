@@ -117,6 +117,22 @@ it with `can(plan, "reports", used)` wherever usage grows.
 
 TypeScript flags any place that still needs the new plan.
 
+## One-time purchases
+
+For something an organization buys once outside its subscription (a pack of credits, a report),
+the providers have `createPurchaseCheckout()`: pass a `PurchaseProduct` (an ID, the units it
+grants, its display price and, for Stripe, a one-time price ID) and send the person to the URL it
+returns. Nothing is granted from the success page: the webhook reports `purchase.completed`, and
+processing records it in `billing_purchase`, once per purchase (Stripe's checkout session), in
+the same transaction as the event. Stripe's session is read back from its API, and only a paid
+one counts; payments that settle later arrive as `checkout.session.async_payment_succeeded`, so
+subscribe the webhook to that event too.
+
+What a purchase's units mean is up to the feature that sells it, which reads `billing_purchase`
+for its organization. The local provider's test checkout supports purchases, so the flow works
+without an account. Kitewell itself sells nothing this way; the table stays empty until you add a
+product.
+
 ## Adding another provider
 
 Everything provider-specific is in `src/lib/billing/stripe.ts`, behind the `BillingProvider`

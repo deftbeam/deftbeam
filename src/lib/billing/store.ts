@@ -3,7 +3,7 @@ import "server-only";
 import { eq } from "drizzle-orm";
 
 import { db } from "@/lib/db";
-import { billingAccount, billingEvent, organization } from "@/lib/db/schema";
+import { billingAccount, billingEvent, billingPurchase, organization } from "@/lib/db/schema";
 
 import type { BillingStore } from "./process-event";
 
@@ -46,6 +46,13 @@ export const billingStore: BillingStore = {
             .insert(billingAccount)
             .values({ organizationId: s.organizationId, ...values })
             .onConflictDoUpdate({ target: billingAccount.organizationId, set: values });
+        },
+
+        async recordPurchase({ purchaseId, provider, organizationId, product, units }) {
+          await trx
+            .insert(billingPurchase)
+            .values({ id: purchaseId, provider, organizationId, product, units })
+            .onConflictDoNothing();
         },
 
         async saveCustomer(provider, organizationId, customerId) {

@@ -115,13 +115,100 @@ describe("Stripe webhooks", () => {
     });
   });
 
-  it("ignores one-time payment checkouts", async () => {
-    const { deliver } = setup();
-    const event = await deliver("checkout.session.completed", {
+  function paymentSession(overrides: Partial<Stripe.Checkout.Session> = {}) {
+    return {
+      id: "cs_1",
+      object: "checkout.session",
       mode: "payment",
+      payment_status: "paid",
       customer: "cus_1",
+      metadata: { organizationId: "org_1", product: "credits", units: "10000" },
+      ...overrides,
+    } as unknown as Stripe.Response<Stripe.Checkout.Session>;
+  }
+
+  it("records a paid one-time purchase from the session's current state", async () => {
+    const { deliver, stripe } = setup();
+    const retrieve = vi
+      .spyOn(stripe.checkout.sessions, "retrieve")
+      .mockResolvedValue(paymentSession());
+    // The event's copy says unpaid; the session read back says paid.
+    const event = await deliver("checkout.session.completed", {
+      id: "cs_1",
+      mode: "payment",
+      payment_status: "unpaid",
     });
-    expect(event).toMatchObject({ type: "ignored" });
+    expect(retrieve).toHaveBeenCalledWith("cs_1");
+    expect(event).toEqual({
+      id: "evt_1",
+      type: "purchase.completed",
+      purchaseId: "cs_1",
+      organizationId: "org_1",
+      customerId: "cus_1",
+      product: "credits",
+      units: 10_000,
+    });
+  });
+
+  it("waits for a purchase that isn't paid yet, then records it when payment succeeds", async () => {
+    const { deliver, stripe } = setup();
+    const retrieve = vi
+      .spyOn(stripe.checkout.sessions, "retrieve")
+      .mockResolvedValue(paymentSession({ payment_status: "unpaid" }));
+    expect(
+      await deliver("checkout.session.completed", { id: "cs_1", mode: "payment" }),
+    ).toMatchObject({
+      type: "ignored",
+    });
+    retrieve.mockResolvedValue(paymentSession());
+    expect(
+      await deliver("checkout.session.async_payment_succeeded", { id: "cs_1", mode: "payment" }),
+    ).toMatchObject({ type: "purchase.completed", purchaseId: "cs_1" });
+  });
+
+  it("ignores a payment session without the app's metadata", async () => {
+    const { deliver, stripe } = setup();
+    vi.spyOn(stripe.checkout.sessions, "retrieve").mockResolvedValue(
+      paymentSession({ metadata: { organizationId: "org_1", product: "credits", units: "0" } }),
+    );
+    expect(
+      await deliver("checkout.session.completed", { id: "cs_1", mode: "payment" }),
+    ).toMatchObject({
+      type: "ignored",
+    });
+  });
+
+  it("opens a one-time checkout for a product with its Stripe price", async () => {
+    const { provider, stripe } = setup();
+    const create = vi.spyOn(stripe.checkout.sessions, "create").mockResolvedValue({
+      url: "https://checkout.stripe.test/cs_1",
+    } as Stripe.Response<Stripe.Checkout.Session>);
+    const input = {
+      organizationId: "org_1",
+      email: "ada@example.com",
+      customerId: null,
+      locale: "en",
+      successUrl: "https://app.test/ok",
+      cancelUrl: "https://app.test/back",
+    };
+    await provider.createPurchaseCheckout!({
+      ...input,
+      product: { id: "credits", units: 10_000, priceCents: 500, stripePriceId: "price_credits" },
+    });
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mode: "payment",
+        line_items: [{ price: "price_credits", quantity: 1 }],
+        client_reference_id: "org_1",
+        metadata: { organizationId: "org_1", product: "credits", units: "10000" },
+      }),
+    );
+    await expect(
+      provider.createPurchaseCheckout!({
+        ...input,
+        product: { id: "credits", units: 10_000, priceCents: 500 },
+      }),
+    ).rejects.toThrow("No Stripe price");
   });
 
   it("finds the organization of a failed invoice payment", async () => {

@@ -1,4 +1,4 @@
-import { integer, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+import { index, integer, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
 
 import { organization } from "./auth-schema";
 
@@ -41,6 +41,25 @@ export const billingEvent = pgTable("billing_event", {
   type: text().notNull(),
   processedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
+
+// One-time purchases (credit packs and the like), one row per purchase, written ONLY by the
+// billing webhook. Keyed by the provider's purchase ID, since more than one event can report the
+// same purchase. What a product's units mean is up to the feature that sells it.
+export const billingPurchase = pgTable(
+  "billing_purchase",
+  {
+    /** The provider's ID for the purchase (Stripe's checkout session). */
+    id: text().primaryKey(),
+    organizationId: text()
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    provider: text().notNull(),
+    product: text().notNull(),
+    units: integer().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("billing_purchase_organization_idx").on(table.organizationId, table.product)],
+);
 
 // The "your trial ends soon" emails already sent, one row per trial, so the daily reminder job
 // (src/lib/billing/jobs.ts) sends each one once. Kept apart from billing_account, which only the
