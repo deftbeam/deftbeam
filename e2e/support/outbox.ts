@@ -38,6 +38,21 @@ export async function latestEmailLink(to: string, subject: RegExp, since = new D
   return link!;
 }
 
+/** Waits for the newest email to `to` whose subject matches, and returns all of it. */
+export async function latestEmail(to: string, subject: RegExp) {
+  let email: OutboxEntry | undefined;
+  await expect
+    .poll(
+      async () => {
+        email = (await readOutbox()).filter((e) => e.to === to && subject.test(e.subject)).at(-1);
+        return email;
+      },
+      { message: `email to ${to} matching ${subject}`, timeout: 10_000 },
+    )
+    .toBeTruthy();
+  return email!;
+}
+
 export async function hasEmail(to: string, subject: RegExp) {
   return (await readOutbox()).some((e) => e.to === to && subject.test(e.subject));
 }

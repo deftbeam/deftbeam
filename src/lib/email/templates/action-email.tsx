@@ -15,6 +15,7 @@ export function ActionEmail({
   actionLabel,
   actionUrl,
   footnote,
+  footerLink,
 }: {
   /** The recipient's language, as an HTML language tag. */
   lang: string;
@@ -26,6 +27,8 @@ export function ActionEmail({
   actionLabel: string;
   actionUrl: string;
   footnote: string;
+  /** A link after the footnote, such as "Unsubscribe" on notification emails. */
+  footerLink?: { label: string; url: string };
 }) {
   return (
     <Html lang={lang}>
@@ -48,7 +51,17 @@ export function ActionEmail({
             </Link>
           </Text>
           <Hr style={styles.hr} />
-          <Text style={styles.muted}>{footnote}</Text>
+          <Text style={styles.muted}>
+            {footnote}
+            {footerLink && (
+              <>
+                {" "}
+                <Link href={footerLink.url} style={styles.link}>
+                  {footerLink.label}
+                </Link>
+              </>
+            )}
+          </Text>
         </Container>
       </Body>
     </Html>

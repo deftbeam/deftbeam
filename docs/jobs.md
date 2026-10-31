@@ -53,7 +53,8 @@ enough for your emails (every 10 minutes is a good choice where your plan allows
 
 - expired email verification and reset tokens, and expired sessions;
 - invitations 30 days after they expired (until then an old link still says "expired");
-- processed billing webhook events after 90 days, well past how long Stripe keeps retrying.
+- processed billing webhook events after 90 days, well past how long Stripe keeps retrying;
+- notifications after 90 days, read or not ([notifications.md](notifications.md)).
 
 It runs at 03:00 UTC with `JOBS_RUNNER=app` or `worker`, and on the first cron call of each UTC
 day with `JOBS_RUNNER=cron`. If the app was down at 03:00, it runs once when it's back.

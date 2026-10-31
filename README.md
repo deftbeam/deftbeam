@@ -109,6 +109,7 @@ src/
    ├─ db/                Drizzle schema and client
    ├─ email/             sending and templates
    ├─ jobs/              background jobs: the queue, email retries, daily cleanup
+   ├─ notifications/     notify(): in-app notifications and emails, per-person preferences
    └─ env-schema.ts      every environment variable, validated at startup
 drizzle/                 SQL migrations
 e2e/                     Playwright tests
@@ -214,6 +215,7 @@ domain, OAuth apps).
 - [Billing](docs/billing.md)
 - [Email](docs/email.md)
 - [Background jobs](docs/jobs.md)
+- [Notifications](docs/notifications.md)
 - [Languages](docs/i18n.md)
 - [Deployment](docs/deployment.md)
 - [Pitfalls](docs/pitfalls.md): traps this codebase has already hit, and how to avoid them

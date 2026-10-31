@@ -3,6 +3,7 @@
 import { CheckIcon, ChevronsUpDownIcon, PlusIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -21,10 +22,13 @@ export function OrganizationSwitcher({
   organizations,
   activeId,
 }: {
-  organizations: { id: string; name: string }[];
+  /** `unread`: notifications not yet read in that organization (0 for the active one). */
+  organizations: { id: string; name: string; unread?: number }[];
   activeId: string;
 }) {
   const t = useTranslations("shell");
+  const tn = useTranslations("notifications");
+  const unreadElsewhere = organizations.some((organization) => (organization.unread ?? 0) > 0);
   const router = useRouter();
   const active = organizations.find((organization) => organization.id === activeId);
 
@@ -44,6 +48,9 @@ export function OrganizationSwitcher({
         }
       >
         <span className="truncate">{active?.name ?? t("selectOrganization")}</span>
+        {unreadElsewhere && (
+          <span aria-hidden className="size-2 shrink-0 rounded-full bg-primary" />
+        )}
         <ChevronsUpDownIcon className="opacity-50" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-60">
@@ -53,6 +60,11 @@ export function OrganizationSwitcher({
             <DropdownMenuItem key={organization.id} onClick={() => switchTo(organization.id)}>
               <span className="truncate">{organization.name}</span>
               {organization.id === activeId && <CheckIcon className="ml-auto" />}
+              {organization.id !== activeId && (organization.unread ?? 0) > 0 && (
+                <Badge variant="secondary" className="ml-auto">
+                  {tn("unreadElsewhere", { count: organization.unread ?? 0 })}
+                </Badge>
+              )}
             </DropdownMenuItem>
           ))}
         </DropdownMenuGroup>

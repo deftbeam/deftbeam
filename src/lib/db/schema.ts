@@ -12,5 +12,8 @@ export * from "./auth-schema";
 // Subscriptions and processed webhook events.
 export * from "./billing-schema";
 
+// In-app notifications and each person's notification preferences.
+export * from "./notification-schema";
+
 // Your product's tables, starting with the example "project".
 export * from "./app-schema";

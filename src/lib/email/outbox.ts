@@ -10,6 +10,8 @@ export type RenderedEmail = {
   subject: string;
   html: string;
   text: string;
+  /** Extra headers, such as List-Unsubscribe on notification emails. */
+  headers?: Record<string, string>;
 };
 
 export type OutboxEntry = RenderedEmail & { sentAt: string; links: string[] };

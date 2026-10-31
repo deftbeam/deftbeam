@@ -117,13 +117,15 @@ src/
 │                         server.ts (provider, lookups), provider.ts (providers by name),
 │                         extension.ts + extensions.ts (billing modules)
 ├─ lib/db/                schema.ts, auth-schema.ts (generated), billing-schema.ts,
-│                         app-schema.ts (product tables), index.ts (client)
+│                         notification-schema.ts, app-schema.ts (product tables), index.ts (client)
 ├─ lib/email/             the only place that imports Nodemailer / Resend / React Email: send.ts
 │                         (sendEmail), deliver.ts (transports), smtp.ts (SMTP settings from env),
 │                         diagnose.ts (explains failures), oauth.ts (pnpm email:oauth), templates/
 ├─ lib/jobs/              the only place that imports pg-boss: define.ts (defineJob), registry.ts
 │                         (every job), email.ts (email retries), cleanup.ts (daily cleanup),
 │                         runner.ts (processing), server.ts (enqueue for app code)
+├─ lib/notifications/     notify() (in-app notification + email per person's choice), types.ts
+│                         (every type), unsubscribe.ts (signed one-click unsubscribe tokens)
 ├─ lib/forms.ts           validate(schema, formData) -> data or one message per field
 ├─ lib/navigation.ts      navigateWithFullReload() for context changes
 ├─ lib/routes.ts          SIGNED_IN_ROUTES: the proxy and robots.txt read it
@@ -293,6 +295,9 @@ these criteria better than the alternatives.
   email account (principle 3).
 - `sendEmail()` sends immediately and queues a retry only when sending fails (`emailJob` in
   `src/lib/jobs/email.ts`). Keep emails going through it, not straight to `deliver.ts`.
+- Telling members about an event goes through `notify()` (`src/lib/notifications/server.ts`), not
+  a hand-sent email, so people's choices and one-click unsubscribe apply. Only security and
+  billing problems are `essential`. See `docs/notifications.md`.
 
 ### Background jobs
 

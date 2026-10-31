@@ -7,6 +7,8 @@ import { ChangePasswordForm } from "@/features/account/components/change-passwor
 import { DeleteAccountButton } from "@/features/account/components/delete-account-button";
 import { ProfileForm } from "@/features/account/components/profile-form";
 import { accountProfileFields, accountSections } from "@/features/extensions";
+import { NotificationPreferences } from "@/features/notifications/components/notification-preferences";
+import { getPreferences } from "@/features/notifications/queries";
 import { Link } from "@/i18n/navigation";
 import { hasPassword, requireUser } from "@/lib/auth/session";
 
@@ -20,7 +22,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function AccountPage() {
   const [user, withPassword] = await Promise.all([requireUser(), hasPassword()]);
-  const t = await getTranslations("account");
+  const [t, tn, preferences] = await Promise.all([
+    getTranslations("account"),
+    getTranslations("notifications.preferences"),
+    getPreferences(user.id),
+  ]);
 
   return (
     <div className="grid w-full max-w-2xl gap-6">
@@ -56,6 +62,16 @@ export default async function AccountPage() {
             <ChangePasswordForm />
           </CardContent>
         )}
+      </Card>
+
+      <Card id="notifications" className="scroll-mt-6">
+        <CardHeader>
+          <CardTitle>{tn("title")}</CardTitle>
+          <CardDescription>{tn("description")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <NotificationPreferences preferences={preferences} />
+        </CardContent>
       </Card>
 
       {accountSections.map((Section, index) => (

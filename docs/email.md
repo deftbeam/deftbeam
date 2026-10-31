@@ -185,6 +185,11 @@ IP without a login, set `SMTP_AUTH=none`.
 | Welcome             | Email confirmed, or account created via a sign-in provider or a magic link | `auth-emails.tsx`         |
 | Invitation          | An admin invites someone                                                   | `organization-emails.tsx` |
 | Payment failed      | A subscription payment fails (to owners and admins)                        | `billing-emails.tsx`      |
+| Notifications       | Someone joins or is removed, for people who want them by email             | `notification-emails.tsx` |
+
+Notification emails follow each person's choices and carry one-click unsubscribe headers; see
+[notifications.md](notifications.md). To tell people about something new, add a notification type
+there rather than a separate email.
 
 All of them use `ActionEmail` (`action-email.tsx`): a heading, a sentence, one button and the raw
 link. Their text is under `emails` in `src/i18n/messages/`, and each goes out in the recipient's

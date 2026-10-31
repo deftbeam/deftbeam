@@ -315,6 +315,57 @@
     "createOrganization": "Create organization",
     "toggleSidebar": "Toggle sidebar"
   },
+  "notifications": {
+    "bell": "{count, plural, =0 {Notifications} other {Notifications, # unread}}",
+    "title": "Notifications",
+    "markAllRead": "Mark all as read",
+    "empty": "You're all caught up.",
+    "loadFailed": "Couldn't load notifications.",
+    "settings": "Notification settings",
+    "unreadElsewhere": "{count} unread",
+    "types": {
+      "invitationAccepted": {
+        "label": "Someone joins an organization",
+        "title": "{name} joined {organization}",
+        "body": "{name} accepted the invitation and is now a member of {organization}."
+      },
+      "memberRemoved": {
+        "label": "Someone is removed from an organization",
+        "title": "{name} was removed from {organization}",
+        "body": "{name} is no longer a member of {organization} and can't open it anymore."
+      },
+      "paymentFailed": {
+        "label": "A payment fails",
+        "title": "A payment failed for {organization}",
+        "body": "The last payment for {organization} didn't go through. Update the payment details to keep the plan."
+      }
+    },
+    "preferences": {
+      "title": "Notifications",
+      "description": "Choose how you hear about what happens in your organizations.",
+      "type": "Notify me when",
+      "inApp": "In the app",
+      "email": "By email",
+      "essential": "Always on: security and billing problems can't be turned off.",
+      "save": "Save preferences",
+      "saved": "Preferences saved.",
+      "failed": "Couldn't save your preferences."
+    },
+    "email": {
+      "action": "Open {product}",
+      "footnote": "You're receiving this because you're a member of {organization}.",
+      "unsubscribe": "Unsubscribe from these emails."
+    },
+    "unsubscribe": {
+      "title": "Unsubscribe",
+      "confirm": "Stop emails when: {type}?",
+      "description": "You'll still see these notifications in the app. You can turn the emails back on in your account settings.",
+      "submit": "Unsubscribe",
+      "done": "Done. You won't get these emails anymore.",
+      "invalid": "This unsubscribe link is invalid. Change your notification settings in your account instead.",
+      "failed": "Couldn't unsubscribe. Try again in a moment."
+    }
+  },
   "settings": {
     "title": "Settings",
     "navLabel": "Settings",

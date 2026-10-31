@@ -26,6 +26,10 @@ First open-source release.
   Resend; failed sends are retried.
 - **Background jobs** with pg-boss in the same PostgreSQL database (`JOBS_RUNNER=app|worker|cron`):
   email retries and a daily cleanup.
+- **Notifications**: a bell in the app with unread counts (also per organization in the switcher),
+  emails for the same events, per-person choices in account settings, and one-click unsubscribe
+  (`List-Unsubscribe` headers and a signed link that works signed out). Security and billing
+  problems can't be turned off. `notify()` in `src/lib/notifications/server.ts` adds your own.
 - **Languages**: English and Simplified Chinese (next-intl), including emails in each user's saved
   language.
 - **Product shell**: sidebar, dashboard, account settings (profile, password, account deletion)

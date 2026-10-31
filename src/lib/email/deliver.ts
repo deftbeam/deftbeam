@@ -11,6 +11,7 @@ export type EmailMessage = {
   to: string;
   subject: string;
   react: React.ReactElement;
+  headers?: Record<string, string>;
 };
 
 export type EmailEnv = SmtpEnv &
@@ -21,12 +22,18 @@ let resend: Resend | undefined;
 let warnedAboutOutbox = false;
 
 /** Turns a React Email message into the HTML and plain text that every transport sends. */
-export async function renderEmail({ to, subject, react }: EmailMessage): Promise<RenderedEmail> {
+export async function renderEmail({
+  to,
+  subject,
+  react,
+  headers,
+}: EmailMessage): Promise<RenderedEmail> {
   return {
     to,
     subject,
     html: await render(react),
     text: await render(react, { plainText: true }),
+    ...(headers && { headers }),
   };
 }
 
@@ -44,12 +51,12 @@ export async function deliverEmail(env: EmailEnv, message: EmailMessage): Promis
  * the rendered email, since a React element can't be saved in the database.
  */
 export async function deliverRenderedEmail(env: EmailEnv, email: RenderedEmail): Promise<void> {
-  const { to, subject, html, text } = email;
+  const { to, subject, html, text, headers } = email;
 
   if (env.EMAIL_TRANSPORT === "smtp") {
     smtp ??= createTransport(smtpOptions(env));
     try {
-      await smtp.sendMail({ from: env.EMAIL_FROM, to, subject, html, text });
+      await smtp.sendMail({ from: env.EMAIL_FROM, to, subject, html, text, headers });
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
       throw new Error(`Sending the email to ${to} over SMTP failed: ${reason}`, { cause: error });
@@ -59,7 +66,14 @@ export async function deliverRenderedEmail(env: EmailEnv, email: RenderedEmail):
 
   if (env.EMAIL_TRANSPORT === "resend") {
     resend ??= new Resend(env.RESEND_API_KEY);
-    const { error } = await resend.emails.send({ from: env.EMAIL_FROM, to, subject, html, text });
+    const { error } = await resend.emails.send({
+      from: env.EMAIL_FROM,
+      to,
+      subject,
+      html,
+      text,
+      headers,
+    });
     if (error) throw new Error(`Resend rejected the email to ${to}: ${error.message}`);
     return;
   }

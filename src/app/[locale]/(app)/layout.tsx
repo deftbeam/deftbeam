@@ -9,6 +9,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { AccountLanguageSwitcher } from "@/features/account/components/account-language-switcher";
 import { CurrentUserMenu } from "@/features/auth/components/current-user-menu";
 import { signedInBanners } from "@/features/extensions";
+import { NotificationBell } from "@/features/notifications/components/notification-bell";
+import { unreadElsewhere } from "@/features/notifications/queries";
 import { OrganizationSwitcher } from "@/features/organizations/components/organization-switcher";
 import { AppSidebar } from "@/features/shell/components/app-sidebar";
 import { listOrganizations, requireOrg } from "@/lib/auth/organization";
@@ -37,6 +39,9 @@ export default function AppLayout({ children }: LayoutProps<"/[locale]">) {
             <CurrentOrganizationSwitcher />
           </Suspense>
           <div className="ml-auto flex items-center gap-1">
+            <Suspense fallback={<Skeleton className="size-8 rounded-md" />}>
+              <NotificationBell />
+            </Suspense>
             <AccountLanguageSwitcher />
             <ThemeToggle />
             <Suspense fallback={<Skeleton className="size-8 rounded-full" />}>
@@ -56,10 +61,14 @@ export default function AppLayout({ children }: LayoutProps<"/[locale]">) {
 }
 
 async function CurrentOrganizationSwitcher() {
-  const [{ organization }, organizations] = await Promise.all([requireOrg(), listOrganizations()]);
+  const [{ user, organization }, organizations] = await Promise.all([
+    requireOrg(),
+    listOrganizations(),
+  ]);
+  const unread = await unreadElsewhere(user.id, organization.id);
   return (
     <OrganizationSwitcher
-      organizations={organizations.map(({ id, name }) => ({ id, name }))}
+      organizations={organizations.map(({ id, name }) => ({ id, name, unread: unread[id] ?? 0 }))}
       activeId={organization.id}
     />
   );

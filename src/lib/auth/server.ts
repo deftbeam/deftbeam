@@ -6,6 +6,7 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { magicLink, organization } from "better-auth/plugins";
 import { and, count, desc, eq } from "drizzle-orm";
+import { after } from "next/server";
 
 import { site } from "@/config/site";
 import { localeFromHeaders, localeOf, supportedLocale } from "@/i18n/locale";
@@ -23,6 +24,7 @@ import {
 } from "@/lib/email/templates/auth-emails";
 import { InvitationEmail } from "@/lib/email/templates/organization-emails";
 import { env } from "@/lib/env";
+import { notify, type NotifyOptions } from "@/lib/notifications/server";
 
 import { appUrl, queueEmail, translatedError } from "./extension";
 import { authExtensionPlugins, authExtensions } from "./extensions";
@@ -44,6 +46,15 @@ async function handledByExtension(run: (extension: Extension) => Promise<boolean
 
 function membersChanged(organizationId: string) {
   for (const extension of authExtensions) extension.membersChanged?.(organizationId);
+}
+
+// After the response, like emails, so notifying never slows down or fails the request.
+function notifyLater(options: NotifyOptions) {
+  after(() =>
+    notify(options).catch((error) =>
+      console.error(`[notifications] ${options.type} failed`, error),
+    ),
+  );
 }
 
 async function queueWelcomeEmail(user: { email: string; name: string }) {
@@ -254,9 +265,26 @@ export const auth = betterAuth({
             });
           }
         },
-        afterAcceptInvitation: async ({ organization }) => membersChanged(organization.id),
+        afterAcceptInvitation: async ({ organization, user }) => {
+          membersChanged(organization.id);
+          notifyLater({
+            type: "invitationAccepted",
+            organizationId: organization.id,
+            to: { minimumRole: "admin" },
+            except: user.id,
+            data: { name: user.name },
+          });
+        },
         afterAddMember: async ({ organization }) => membersChanged(organization.id),
-        afterRemoveMember: async ({ organization }) => membersChanged(organization.id),
+        afterRemoveMember: async ({ organization, user }) => {
+          membersChanged(organization.id);
+          notifyLater({
+            type: "memberRemoved",
+            organizationId: organization.id,
+            to: { minimumRole: "admin" },
+            data: { name: user.name },
+          });
+        },
         // Deleting the organization would orphan a subscription that keeps charging.
         beforeDeleteOrganization: async ({ organization, user }) => {
           const account = await getBillingAccount(organization.id);

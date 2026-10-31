@@ -315,6 +315,57 @@
     "createOrganization": "创建组织",
     "toggleSidebar": "展开或收起侧边栏"
   },
+  "notifications": {
+    "bell": "{count, plural, =0 {通知} other {通知，# 条未读}}",
+    "title": "通知",
+    "markAllRead": "全部标为已读",
+    "empty": "没有新的通知。",
+    "loadFailed": "无法加载通知。",
+    "settings": "通知设置",
+    "unreadElsewhere": "{count} 条未读",
+    "types": {
+      "invitationAccepted": {
+        "label": "有人加入组织",
+        "title": "{name} 加入了 {organization}",
+        "body": "{name} 接受了邀请，现在是 {organization} 的成员。"
+      },
+      "memberRemoved": {
+        "label": "有人被移出组织",
+        "title": "{name} 已被移出 {organization}",
+        "body": "{name} 不再是 {organization} 的成员，也无法再访问它。"
+      },
+      "paymentFailed": {
+        "label": "付款失败",
+        "title": "{organization} 的一笔付款失败",
+        "body": "{organization} 最近一次付款未成功。请更新付款信息以保留当前套餐。"
+      }
+    },
+    "preferences": {
+      "title": "通知",
+      "description": "选择你希望如何获知组织中发生的事。",
+      "type": "在以下情况通知我",
+      "inApp": "应用内",
+      "email": "邮件",
+      "essential": "始终开启：安全和计费问题的通知无法关闭。",
+      "save": "保存设置",
+      "saved": "设置已保存。",
+      "failed": "无法保存你的设置。"
+    },
+    "email": {
+      "action": "打开 {product}",
+      "footnote": "你收到这封邮件，是因为你是 {organization} 的成员。",
+      "unsubscribe": "退订此类邮件。"
+    },
+    "unsubscribe": {
+      "title": "退订",
+      "confirm": "停止接收以下情况的邮件：{type}？",
+      "description": "你仍会在应用内看到这些通知。你可以随时在账户设置中重新开启邮件。",
+      "submit": "退订",
+      "done": "已退订，你不会再收到此类邮件。",
+      "invalid": "此退订链接无效。请改为在账户中修改通知设置。",
+      "failed": "退订失败，请稍后再试。"
+    }
+  },
   "settings": {
     "title": "设置",
     "navLabel": "设置",

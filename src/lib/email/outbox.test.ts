@@ -53,6 +53,18 @@ describe("writeToOutbox", () => {
     expect(Number.isNaN(Date.parse(first.sentAt))).toBe(false);
   });
 
+  it("keeps an email's extra headers, such as List-Unsubscribe", async () => {
+    const headers = {
+      "List-Unsubscribe": "<http://localhost:3000/api/notifications/unsubscribe?token=t>",
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    };
+    const file = await writeToOutbox(
+      { to: "ada@example.com", subject: "Hi", html: "<p>hi</p>", text: "hi", headers },
+      dir,
+    );
+    expect(JSON.parse(await readFile(file, "utf8")).headers).toEqual(headers);
+  });
+
   it("fails once for an address with a fail-next marker, then delivers", async () => {
     const email = { to: "Ada@Example.com", subject: "Hi", html: "<p>hi</p>", text: "hi" };
     await mkdir(path.join(dir, FAIL_NEXT_DIR));
