@@ -78,6 +78,10 @@ Essential types have neither the link nor the headers.
    Delivery problems are logged, not thrown. Emails go through `sendEmail()`, so a failed send is
    retried by the job queue.
 
+   From a background job, which can't import `notify()`'s server-only modules, call
+   `notifyMembers()` from `src/lib/notifications/members.ts` with the job's `db` and `env` and a
+   `sendEmail` that renders the email and queues it (`renderEmail()`, then `enqueue(emailJob, ...)`).
+
 The standard email shows the title and body with a button to the type's page. For an email of its
 own, pass `email: ({ t, locale, url, data }) => ({ subject, react })` to `notify()`, as
 `src/features/billing/notifications.ts` does for failed payments.

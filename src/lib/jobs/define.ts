@@ -8,11 +8,19 @@ import type { Env } from "@/lib/env-schema";
 // `@/lib/env` and `@/lib/db` can't be imported. So jobs get the environment and a database
 // connection passed in, instead of importing them.
 export type JobDatabase = PostgresJsDatabase<typeof schema>;
+
+/** `delaySeconds`: run it no sooner than this, for a retry schedule of a job's own. */
+export type EnqueueOptions = { delaySeconds?: number };
+
 export type JobContext = {
   env: Env;
   db: JobDatabase;
   /** Queues another job, like `enqueue()` from `@/lib/jobs/server` does for app code. */
-  enqueue: <Data extends object | null>(job: JobDefinition<Data>, data: Data) => Promise<void>;
+  enqueue: <Data extends object | null>(
+    job: JobDefinition<Data>,
+    data: Data,
+    options?: EnqueueOptions,
+  ) => Promise<void>;
 };
 
 export type JobDefinition<Data extends object | null> = {

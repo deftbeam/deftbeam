@@ -92,7 +92,9 @@ a moment later the queued retry writes the email to `.outbox/`. The end-to-end t
 2. List it in `jobs` in `src/lib/jobs/registry.ts`.
 3. Queue one from a Server Action or route: `await enqueue(reportJob, { organizationId })` with
    `enqueue` from `@/lib/jobs/server`. For something that should happen every day instead, set
-   `daily: true` and leave out the data (`defineJob<null>`).
+   `daily: true` and leave out the data (`defineJob<null>`). To run it later, pass
+   `{ delaySeconds }` as the third argument (also from a job's own `enqueue`), for example for a
+   retry schedule of your own.
 
 Jobs get the environment and their own database connection as arguments because the worker
 runs outside Next.js, where modules marked `server-only` (such as `@/lib/db`) can't be imported.

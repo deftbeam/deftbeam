@@ -5,7 +5,7 @@ import postgres from "postgres";
 import * as schema from "@/lib/db/schema";
 import type { Env } from "@/lib/env-schema";
 
-import type { JobContext, JobDefinition } from "./define";
+import type { EnqueueOptions, JobContext, JobDefinition } from "./define";
 import { jobs } from "./registry";
 
 // The only module that talks to pg-boss directly (with server.ts for queueing). Moving to a hosted
@@ -47,15 +47,17 @@ export async function ensureQueues(boss: PgBoss) {
   }
 }
 
-/** Sends a job with its options, and its dedupe key when it has one. */
+/** Sends a job with its options, its dedupe key when it has one, and an optional delay. */
 export async function sendJob<Data extends object | null>(
   boss: PgBoss,
   job: JobDefinition<Data>,
   data: Data,
+  options: EnqueueOptions = {},
 ) {
   await boss.send(job.name, data, {
     ...job.options,
     ...(job.dedupeKey ? { singletonKey: job.dedupeKey(data) } : {}),
+    ...(options.delaySeconds ? { startAfter: options.delaySeconds } : {}),
   });
 }
 
@@ -69,7 +71,7 @@ export function createJobContext(
     context: {
       env,
       db: drizzle({ client, schema, casing: "snake_case" }),
-      enqueue: (job, data) => sendJob(boss, job, data),
+      enqueue: (job, data, options) => sendJob(boss, job, data, options),
     },
     close: () => client.end(),
   };

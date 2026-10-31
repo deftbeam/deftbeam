@@ -146,4 +146,15 @@ describe("sendJob", () => {
       { retryLimit: 2, singletonKey: "org_1" },
     );
   });
+
+  it("delays the job when asked", async () => {
+    const { sendJob } = await import("./runner");
+    const send = vi.fn(async () => "id");
+    const boss = { send } as unknown as PgBoss;
+    const job = { name: "later", options: { retryLimit: 0 }, run: async () => {} };
+    await sendJob(boss, job, null, { delaySeconds: 30 });
+    await sendJob(boss, job, null, {});
+    expect(send).toHaveBeenNthCalledWith(1, "later", null, { retryLimit: 0, startAfter: 30 });
+    expect(send).toHaveBeenNthCalledWith(2, "later", null, { retryLimit: 0 });
+  });
 });

@@ -4,7 +4,7 @@ import type { PgBoss } from "pg-boss";
 
 import { env } from "@/lib/env";
 
-import type { JobDefinition } from "./define";
+import type { EnqueueOptions, JobDefinition } from "./define";
 import { createBoss, createJobContext, ensureQueues, runDueJobs, sendJob } from "./runner";
 
 // One connection for queueing per server process, opened on first use: most requests never queue
@@ -26,8 +26,12 @@ function producer() {
 }
 
 /** Queues a job; whichever process runs jobs (see JOBS_RUNNER) picks it up. */
-export async function enqueue<Data extends object | null>(job: JobDefinition<Data>, data: Data) {
-  await sendJob(await producer(), job, data);
+export async function enqueue<Data extends object | null>(
+  job: JobDefinition<Data>,
+  data: Data,
+  options?: EnqueueOptions,
+) {
+  await sendJob(await producer(), job, data, options);
 }
 
 /** One pass over the due jobs, for /api/jobs/run with JOBS_RUNNER=cron. */
