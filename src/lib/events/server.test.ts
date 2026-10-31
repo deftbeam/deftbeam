@@ -4,6 +4,8 @@ import { eventListeners } from "./listeners";
 import { clientIp, recordEvent } from "./server";
 
 vi.mock("server-only", () => ({}));
+// An empty registry of its own, so the test doesn't load the listeners a project has added.
+vi.mock("./listeners", () => ({ eventListeners: [] }));
 vi.mock("next/headers", () => ({
   headers: async () => new Headers({ "x-forwarded-for": "203.0.113.7, 10.0.0.1" }),
 }));
