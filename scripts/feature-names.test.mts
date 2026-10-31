@@ -1,0 +1,113 @@
+import { readFileSync } from "node:fs";
+
+import { describe, expect, it } from "vitest";
+
+import {
+  addFeatureMessages,
+  addPlanLimit,
+  featureNames,
+  insertAfterLine,
+  renamedTable,
+  renameFeature,
+} from "./feature-names.mjs";
+
+describe("featureNames", () => {
+  it("derives the singular of regular plurals", () => {
+    expect(featureNames("reports")).toEqual({ plural: "reports", singular: "report" });
+    expect(featureNames("companies").singular).toBe("company");
+    expect(featureNames("boxes").singular).toBe("box");
+    expect(featureNames("searches").singular).toBe("search");
+    expect(featureNames("invoices").singular).toBe("invoice");
+  });
+
+  it("takes an explicit singular", () => {
+    expect(featureNames("people", "person")).toEqual({ plural: "people", singular: "person" });
+  });
+
+  it("refuses names that aren't one lowercase plural word", () => {
+    expect(() => featureNames("Reports")).toThrow(/lowercase/);
+    expect(() => featureNames("support-tickets")).toThrow(/lowercase/);
+    expect(() => featureNames("ab")).toThrow(/3-30/);
+    expect(() => featureNames("people")).toThrow(/--singular/);
+    expect(() => featureNames("glass")).toThrow(/--singular/);
+    expect(() => featureNames("reports", "reports")).toThrow(/different/);
+  });
+});
+
+describe("renameFeature", () => {
+  const names = { plural: "invoices", singular: "invoice" };
+
+  it("renames every form of project, plural first", () => {
+    expect(
+      renameFeature(
+        'createProject(project.id); listProjects(); "No projects yet"; <h1>Projects</h1>; PROJECT',
+        names,
+      ),
+    ).toBe(
+      'createInvoice(invoice.id); listInvoices(); "No invoices yet"; <h1>Invoices</h1>; INVOICE',
+    );
+  });
+
+  it("renames file paths", () => {
+    expect(renameFeature("src/features/projects/components/create-project-form.tsx", names)).toBe(
+      "src/features/invoices/components/create-invoice-form.tsx",
+    );
+  });
+});
+
+describe("insertAfterLine", () => {
+  it("inserts with the anchor's indentation", () => {
+    expect(insertAfterLine('  a: [\n    "/projects",\n  ]', /"\/projects",$/, '"/reports",')).toBe(
+      '  a: [\n    "/projects",\n    "/reports",\n  ]',
+    );
+  });
+
+  it("returns undefined when the anchor is gone", () => {
+    expect(insertAfterLine("nothing here", /projects/, "x")).toBeUndefined();
+  });
+});
+
+describe("against the real template files", () => {
+  it("adds the limit to the type and every plan, wherever projects sits", () => {
+    const widgets = { plural: "testwidgets", singular: "testwidget" };
+    const source = readFileSync("src/lib/billing/plans.ts", "utf8");
+    const plans = addPlanLimit(source, widgets) ?? "";
+    expect(plans).toContain("  testwidgets: number;");
+    const limits = [...plans.matchAll(/limits: \{([^}]*)\}/g)].map((match) => match[1]);
+    expect(limits).toHaveLength(3);
+    for (const entry of limits) {
+      const projects = entry.match(/projects: ([^,\s]+)/)?.[1];
+      expect(entry).toContain(`projects: ${projects}, testwidgets: ${projects}`);
+    }
+    // Not only when projects comes last.
+    expect(
+      addPlanLimit("  projects: number;\nlimits: { projects: 3, reports: 3 }", widgets),
+    ).toContain("limits: { projects: 3, testwidgets: 3, reports: 3 }");
+  });
+
+  it("copies the project table", () => {
+    const names = { plural: "testwidgets", singular: "testwidget" };
+    const table = renamedTable(readFileSync("src/lib/db/app-schema.ts", "utf8"), names);
+    expect(table).toMatch(/^export const testwidget = pgTable\(\n {2}"testwidget",/);
+    expect(table).toContain('index("testwidget_organization_id_idx")');
+    expect(table).not.toMatch(/project/i);
+  });
+});
+
+describe("addFeatureMessages", () => {
+  const names = { plural: "testwidgets", singular: "testwidget" };
+
+  it("copies the Projects messages and sidebar label under the new name", () => {
+    const result = JSON.parse(
+      addFeatureMessages(readFileSync("src/i18n/messages/en/core.json", "utf8"), names) ?? "{}",
+    );
+    expect(result.testwidgets.nameLabel).toBe("Testwidget name");
+    expect(result.testwidgets.usage).toBe("{used} of {limit} testwidgets on the {plan} plan");
+    expect(result.shell.nav.testwidgets).toBe("Testwidgets");
+    expect(result.projects.nameLabel).toBe("Project name");
+  });
+
+  it("returns undefined without a Projects namespace", () => {
+    expect(addFeatureMessages('{"common": {}}', names)).toBeUndefined();
+  });
+});

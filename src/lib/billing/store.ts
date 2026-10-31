@@ -1,0 +1,62 @@
+import "server-only";
+
+import { eq } from "drizzle-orm";
+
+import { db } from "@/lib/db";
+import { billingAccount, billingEvent, organization } from "@/lib/db/schema";
+
+import type { BillingStore } from "./process-event";
+
+export const billingStore: BillingStore = {
+  transaction: (work) =>
+    db.transaction((trx) =>
+      work({
+        async recordEvent({ id, type, provider }) {
+          const inserted = await trx
+            .insert(billingEvent)
+            .values({ id, type, provider })
+            .onConflictDoNothing()
+            .returning({ id: billingEvent.id });
+          return inserted.length > 0;
+        },
+
+        async organizationExists(organizationId) {
+          const rows = await trx
+            .select({ id: organization.id })
+            .from(organization)
+            .where(eq(organization.id, organizationId))
+            .limit(1);
+          return rows.length > 0;
+        },
+
+        async saveSubscription(provider, s) {
+          const values = {
+            provider,
+            customerId: s.customerId,
+            subscriptionId: s.subscriptionId,
+            plan: s.plan,
+            interval: s.interval,
+            status: s.status,
+            currentPeriodEnd: s.currentPeriodEnd,
+            cancelAt: s.cancelAt,
+            quantity: s.quantity,
+            trialEnd: s.trialEnd,
+          };
+          await trx
+            .insert(billingAccount)
+            .values({ organizationId: s.organizationId, ...values })
+            .onConflictDoUpdate({ target: billingAccount.organizationId, set: values });
+        },
+
+        async saveCustomer(provider, organizationId, customerId) {
+          await trx
+            .insert(billingAccount)
+            .values({ organizationId, provider, customerId })
+            .onConflictDoUpdate({
+              target: billingAccount.organizationId,
+              set: { provider, customerId },
+            });
+        },
+      }),
+    ),
+};

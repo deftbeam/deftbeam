@@ -1,0 +1,593 @@
+{
+  "validation": {
+    "emailInvalid": "请输入有效的电子邮件地址",
+    "passwordRequired": "请输入密码",
+    "passwordTooShort": "密码至少需要 {min} 个字符",
+    "passwordTooLong": "最多 128 个字符",
+    "passwordsDontMatch": "两次输入的密码不一致",
+    "currentPasswordRequired": "请输入当前密码",
+    "nameRequired": "请输入姓名",
+    "nameTooLong": "最多 100 个字符",
+    "titleRequired": "请输入名称",
+    "projectNameTooLong": "最多 80 个字符",
+    "descriptionTooLong": "最多 500 个字符",
+    "organizationNameTooLong": "最多 60 个字符",
+    "roleRequired": "请选择角色"
+  },
+  "auth": {
+    "fields": {
+      "name": "姓名",
+      "email": "电子邮件",
+      "password": "密码",
+      "newPassword": "新密码",
+      "confirmNewPassword": "确认新密码",
+      "passwordHint": "至少 {min} 个字符。"
+    },
+    "or": "或",
+    "continueWith": "使用 {provider} 继续",
+    "continueWithFailed": "无法使用 {provider} 继续。",
+    "signIn": {
+      "title": "登录",
+      "description": "欢迎回来。",
+      "submit": "登录",
+      "forgotPassword": "忘记密码？",
+      "sendLink": "通过邮件发送登录链接",
+      "useMagicLink": "改用邮件登录链接",
+      "usePassword": "改用密码登录",
+      "noAccount": "还没有账户？",
+      "signUp": "注册",
+      "passwordReset": "密码已更新。请使用新密码登录。",
+      "confirmEmailFirst": "请先确认你的电子邮件。我们已重新发送了确认链接。",
+      "failed": "登录失败，请重试。",
+      "linkFailed": "无法发送链接，请重试。",
+      "linkSent": "请查收邮件：我们已向 {email} 发送了登录链接。"
+    },
+    "signUp": {
+      "title": "创建账户",
+      "description": "几分钟即可开始使用。",
+      "submit": "创建账户",
+      "failed": "无法创建账户，请重试。",
+      "sent": "请查收邮件：我们已向 <strong>{email}</strong> 发送了确认链接。打开链接即可完成注册。",
+      "wrongAddress": "邮箱地址填错了？",
+      "startOver": "重新开始",
+      "haveAccount": "已有账户？",
+      "signIn": "登录"
+    },
+    "forgotPassword": {
+      "title": "重置密码",
+      "description": "输入你的电子邮件，我们会发送一个设置新密码的链接。",
+      "submit": "发送重置链接",
+      "failed": "出了点问题，请重试。",
+      "sent": "如果 <strong>{email}</strong> 已注册账户，我们已发送了重置密码的链接。",
+      "remembered": "想起来了？",
+      "backToSignIn": "返回登录"
+    },
+    "resetPassword": {
+      "title": "设置新密码",
+      "invalidLink": "此重置链接无效或已过期。",
+      "requestNewLink": "重新获取链接",
+      "submit": "更新密码",
+      "failed": "无法重置密码，请重新获取链接。"
+    }
+  },
+  "authErrors": {
+    "INVALID_EMAIL_OR_PASSWORD": "电子邮件或密码不正确。",
+    "INVALID_PASSWORD": "密码不正确。",
+    "INVALID_EMAIL": "请输入有效的电子邮件地址。",
+    "USER_ALREADY_EXISTS": "该电子邮件已注册账户。",
+    "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "该电子邮件已注册账户，请使用其他电子邮件。",
+    "EMAIL_NOT_VERIFIED": "请先确认你的电子邮件。",
+    "INVALID_TOKEN": "此链接无效或已过期。",
+    "TOKEN_EXPIRED": "此链接已过期。",
+    "PASSWORD_TOO_SHORT": "密码太短。",
+    "PASSWORD_TOO_LONG": "密码太长。",
+    "SESSION_EXPIRED": "登录已过期，请重新登录后再操作。",
+    "ORGANIZATION_ALREADY_EXISTS": "已存在同名组织。",
+    "ORGANIZATION_SLUG_ALREADY_TAKEN": "该组织地址已被使用。",
+    "USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION": "此人已是成员。",
+    "USER_IS_ALREADY_INVITED_TO_THIS_ORGANIZATION": "已向此人发送过邀请。",
+    "INVITATION_NOT_FOUND": "此邀请不存在或已过期。",
+    "YOU_ARE_NOT_THE_RECIPIENT_OF_THE_INVITATION": "此邀请发送给了其他电子邮件地址。",
+    "EMAIL_VERIFICATION_REQUIRED_BEFORE_ACCEPTING_OR_REJECTING_INVITATION": "请先确认你的电子邮件，再处理邀请。",
+    "ORGANIZATION_MEMBERSHIP_LIMIT_REACHED": "该组织已达到当前套餐的成员上限。",
+    "INVITATION_LIMIT_REACHED": "该组织发送的邀请过多。",
+    "YOU_CANNOT_LEAVE_THE_ORGANIZATION_AS_THE_ONLY_OWNER": "你是唯一的所有者。请先将其他成员设为所有者再离开。",
+    "YOU_CANNOT_LEAVE_THE_ORGANIZATION_WITHOUT_AN_OWNER": "组织至少需要一位所有者。",
+    "YOU_ARE_NOT_ALLOWED_TO_INVITE_USERS_TO_THIS_ORGANIZATION": "你无权邀请他人加入此组织。",
+    "YOU_ARE_NOT_ALLOWED_TO_INVITE_USER_WITH_THIS_ROLE": "你无权以此角色邀请他人。",
+    "YOU_ARE_NOT_ALLOWED_TO_UPDATE_THIS_MEMBER": "你无权修改此成员。",
+    "YOU_ARE_NOT_ALLOWED_TO_DELETE_THIS_MEMBER": "你无权移除此成员。",
+    "YOU_ARE_NOT_ALLOWED_TO_UPDATE_THIS_ORGANIZATION": "你无权修改此组织。",
+    "YOU_ARE_NOT_ALLOWED_TO_DELETE_THIS_ORGANIZATION": "你无权删除此组织。",
+    "YOU_ARE_NOT_ALLOWED_TO_CANCEL_THIS_INVITATION": "你无权取消此邀请。",
+    "TOO_MANY_REQUESTS": "尝试次数过多，请稍后再试。"
+  },
+  "site": {
+    "tagline": "本周就上线你的 SaaS，而不是下个季度。",
+    "description": "Kitewell 开箱即用地提供登录、团队、计费和控制台，让你把时间花在只有你能做的产品上。"
+  },
+  "common": {
+    "unlimited": "无限",
+    "language": "语言",
+    "toggleTheme": "切换深色模式"
+  },
+  "notFound": {
+    "title": "页面不存在",
+    "body": "它可能已被删除，或者属于你不在其中的组织。",
+    "toDashboard": "前往控制台"
+  },
+  "marketing": {
+    "nav": {
+      "label": "网站",
+      "pricing": "价格",
+      "signIn": "登录",
+      "getStarted": "开始使用",
+      "dashboard": "控制台"
+    },
+    "footer": {
+      "label": "页脚",
+      "pricing": "价格",
+      "terms": "服务条款",
+      "privacy": "隐私政策",
+      "contact": "联系我们"
+    },
+    "home": {
+      "getStartedFree": "免费开始",
+      "seePricing": "查看价格",
+      "noCard": "无需信用卡。",
+      "featuresTitle": "SaaS 在第一个功能之前所需的一切",
+      "featuresSubtitle": "每个产品都要重做的部分，这里已经做好了。",
+      "features": {
+        "auth": {
+          "title": "身份验证",
+          "body": "支持邮箱验证的邮箱密码登录、魔法链接、密码重置，以及使用 Google 或 GitHub 登录。"
+        },
+        "teams": {
+          "title": "团队与角色",
+          "body": "组织支持所有者、管理员和成员，提供邮件邀请和组织切换。"
+        },
+        "billing": {
+          "title": "订阅计费",
+          "body": "按月和按年套餐、结账、客户门户，并在服务器端执行套餐限制。"
+        },
+        "email": {
+          "title": "事务性邮件",
+          "body": "验证、邀请、密码重置和付款提醒，开发时使用本地发件箱。"
+        },
+        "dashboard": {
+          "title": "控制台与设置",
+          "body": "支持深色模式的响应式应用框架、账户和组织设置，以及一个示例功能。"
+        },
+        "trust": {
+          "title": "值得信赖",
+          "body": "租户隔离、带签名且幂等的 Webhook、经过校验的配置，以及端到端测试。"
+        }
+      },
+      "pricingTitle": "免费开始，随业务增长升级。",
+      "pricingBody": "付费套餐每月 {price} 起，按年付费可省两个月。",
+      "comparePlans": "比较套餐",
+      "faqTitle": "常见问题",
+      "faq": {
+        "free": {
+          "question": "有免费套餐吗？",
+          "answer": "有。免费套餐包含最多 {members} 名成员和 {projects} 个项目，无需信用卡。"
+        },
+        "change": {
+          "question": "之后可以更换套餐吗？",
+          "answer": "随时可以。升级立即生效；降级和取消在当前计费周期结束时生效。"
+        },
+        "billing": {
+          "question": "谁可以管理计费？",
+          "answer": "组织的所有者和管理员。每个组织都有自己的套餐和发票。"
+        },
+        "data": {
+          "question": "我的数据存放在哪里？",
+          "answer": "存放在你自己的 PostgreSQL 数据库中。各组织之间的数据互不共享。"
+        }
+      },
+      "readyTitle": "准备好开始了吗？",
+      "readyBody": "几分钟内创建账户并邀请你的团队。"
+    },
+    "pricing": {
+      "title": "价格",
+      "metaDescription": "随团队成长的简单套餐。免费开始，随时升级或取消。",
+      "subtitle": "免费开始。团队壮大时升级；随时降级或取消。",
+      "faqTitle": "计费问题",
+      "faq": {
+        "member": {
+          "question": "哪些人算作成员？",
+          "answer": "组织中的每个人，包括尚未接受邀请的人。"
+        },
+        "cancel": {
+          "question": "取消后会怎样？",
+          "answer": "你的套餐保留到当前计费周期结束，之后转为免费套餐。不会删除任何数据。"
+        },
+        "failed": {
+          "question": "付款失败怎么办？",
+          "answer": "我们会在几天内重试，并通过邮件通知你的所有者和管理员。重试期间套餐保持有效。"
+        },
+        "refunds": {
+          "question": "可以退款吗？",
+          "answer": "请联系客服，我们会帮你处理。"
+        }
+      }
+    },
+    "legal": {
+      "lastUpdated": "最后更新：{date}",
+      "dateTbd": "[日期]",
+      "placeholderTitle": "占位内容",
+      "placeholderBody": "这是模板文本，不构成法律意见。上线前请替换为针对你的业务撰写的文件。",
+      "terms": {
+        "title": "服务条款",
+        "intro": "本条款适用于你对由 {company}（“我们”）提供的 {product} 的使用。创建账户即表示你同意本条款。",
+        "accountTitle": "1. 你的账户",
+        "accountBody": "你需对你的账户及使用该账户进行的一切操作负责。请妥善保管登录信息，如发现未经授权的使用请及时告知我们。",
+        "paymentTitle": "2. 订阅与付款",
+        "paymentBilled": "付费套餐按月或按年预先计费，直至取消。",
+        "paymentCancel": "取消在当前计费周期结束时生效。",
+        "paymentRefunds": "[说明你的退款政策。]",
+        "useTitle": "3. 可接受的使用",
+        "useBody": "[说明客户不得使用本服务从事的行为。]",
+        "contentTitle": "4. 你的内容",
+        "contentBody": "你保留存入 {product} 的内容的所有权。你仅授权我们为提供服务而存储和处理这些内容。",
+        "liabilityTitle": "5. 责任与终止",
+        "liabilityBody": "[列明担保、责任限制，以及任一方终止协议的方式。]",
+        "contactTitle": "6. 联系方式",
+        "contactBody": "有关本条款的问题：<email></email>。"
+      },
+      "privacy": {
+        "title": "隐私政策",
+        "intro": "本政策说明 {company} 在你使用 {product} 时收集哪些个人数据，以及如何使用这些数据。",
+        "collectTitle": "我们收集的信息",
+        "collectAccount": "账户信息：你的姓名、电子邮件地址，以及（如已设置）密码哈希。",
+        "collectOrganizations": "组织数据：你所属的组织以及你在每个组织中的角色。",
+        "collectBilling": "计费信息，由我们的支付服务商处理；我们不存储银行卡号。",
+        "collectTechnical": "IP 地址和浏览器等技术数据，用于安全和请求频率限制。",
+        "useTitle": "我们如何使用",
+        "useBody": "用于提供服务、保障账户安全、发送你需要的邮件（验证、邀请、计费通知）以及遵守法律。[列出任何分析或营销用途。]",
+        "shareTitle": "我们与谁共享",
+        "shareBody": "[列出你的数据处理方，例如托管、数据库、邮件和支付服务商。]",
+        "rightsTitle": "你的权利",
+        "rightsBody": "你可以随时在账户设置中更新个人资料或删除账户。[说明你所在地区适用的权利及行使方式。]",
+        "contactTitle": "联系方式",
+        "contactBody": "隐私问题：<email></email>。"
+      }
+    }
+  },
+  "plans": {
+    "free": {
+      "name": "免费版",
+      "description": "适合试用。"
+    },
+    "pro": {
+      "name": "专业版",
+      "description": "适合快速交付的小团队。"
+    },
+    "business": {
+      "name": "商业版",
+      "description": "适合成长中的公司。"
+    },
+    "regionLabel": "{plan}套餐",
+    "intervalLabel": "计费周期",
+    "monthly": "按月",
+    "yearly": "按年（省两个月）",
+    "perMonth": " / 月",
+    "perYear": " / 年",
+    "forever": " 永久",
+    "currentPlan": "当前套餐",
+    "members": "最多 {count} 名成员",
+    "projects": "{count} 个项目",
+    "unlimitedProjects": "无限项目",
+    "support": {
+      "community": "社区支持",
+      "email": "邮件支持",
+      "priority": "优先支持"
+    },
+    "startWith": "开始使用{plan}",
+    "startFree": "免费开始",
+    "upgradeTo": "升级到{plan}",
+    "switchTo": "切换到{plan}",
+    "switchInterval": "改为{interval, select, monthly {按月} other {按年}}计费",
+    "perMemberPerMonth": " / 成员 / 月",
+    "perMemberPerYear": " / 成员 / 年",
+    "trial": "{days} 天免费试用",
+    "startTrial": "免费试用 {plan} {days} 天",
+    "storage": "{size} 文件存储空间"
+  },
+  "roles": {
+    "owner": "所有者",
+    "admin": "管理员",
+    "member": "成员"
+  },
+  "shell": {
+    "mainNavigation": "主导航",
+    "nav": {
+      "dashboard": "控制台",
+      "projects": "项目",
+      "settings": "设置"
+    },
+    "accountMenu": "账户菜单",
+    "accountSettings": "账户设置",
+    "signOut": "退出登录",
+    "switchOrganization": "切换组织",
+    "selectOrganization": "选择组织",
+    "organizations": "组织",
+    "createOrganization": "创建组织",
+    "toggleSidebar": "展开或收起侧边栏"
+  },
+  "settings": {
+    "title": "设置",
+    "navLabel": "设置",
+    "account": "账户",
+    "profileAndSecurity": "个人资料与安全",
+    "organization": "组织",
+    "general": "常规",
+    "members": "成员",
+    "billing": "计费"
+  },
+  "dashboard": {
+    "title": "控制台",
+    "welcome": "欢迎，{name}",
+    "overview": "概览",
+    "plan": "套餐",
+    "yourRole": "你的角色：{role}",
+    "members": "成员",
+    "membersDetail": "包括待接受的邀请",
+    "projects": "项目",
+    "projectsDetail": "示例功能",
+    "usage": "{used} / {limit}",
+    "recentProjects": "最近的项目",
+    "recentProjectsDescription": "{organization} 的最新工作。",
+    "viewAll": "查看全部",
+    "noProjects": "还没有项目。<link>创建一个</link>。"
+  },
+  "confirm": {
+    "typeToConfirm": "输入 <strong>{text}</strong> 以确认",
+    "cancel": "取消"
+  },
+  "projects": {
+    "title": "项目",
+    "usage": "{plan}套餐：已使用 {used} / {limit} 个项目",
+    "new": "新建项目",
+    "atLimit": "你已达到{plan}套餐的上限。<link>升级</link>以创建更多项目。",
+    "empty": "还没有项目",
+    "emptyHint": "在上方创建你的第一个项目。",
+    "listLabel": "项目",
+    "formerMember": "前成员",
+    "seePlans": "查看套餐",
+    "nameLabel": "项目名称",
+    "descriptionLabel": "描述（可选）",
+    "create": "创建项目",
+    "limitReached": "{plan}套餐最多可创建 {limit} 个项目。请在“设置 > 计费”中升级以创建更多。",
+    "detailTitle": "项目",
+    "allProjects": "全部项目",
+    "createdBy": "由 {name} 创建于 {date}",
+    "aFormerMember": "一位前成员",
+    "noDescription": "没有描述。",
+    "delete": "删除项目",
+    "deleteTitle": "删除 {name}？",
+    "deleteDescription": "这将为组织中的所有人永久删除该项目。",
+    "notFoundOrNotAllowed": "项目不存在，或你无权删除它。"
+  },
+  "organizations": {
+    "nameLabel": "组织名称",
+    "namePlaceholder": "示例公司",
+    "new": {
+      "title": "创建组织",
+      "description": "组织包含团队的成员、计费和数据。之后还可以创建更多组织。",
+      "submit": "创建组织",
+      "failed": "无法创建组织，请重试。",
+      "openExisting": "或打开你已加入的组织"
+    },
+    "invitation": {
+      "metaTitle": "接受邀请",
+      "join": "加入 {organization}",
+      "title": "邀请",
+      "invitedYou": "{inviter} 邀请你以{role, select, owner {所有者} admin {管理员} other {成员}}身份加入。",
+      "wrongRecipient": "此邀请发送给了其他电子邮件地址。你当前以 <strong>{email}</strong> 登录；请退出后使用受邀地址登录。",
+      "invalid": "此邀请无效、已过期或已被使用。请重新获取邀请。",
+      "toDashboard": "前往控制台",
+      "accept": "接受",
+      "decline": "拒绝",
+      "declined": "已拒绝邀请。",
+      "acceptFailed": "无法接受邀请。",
+      "declineFailed": "无法拒绝邀请。"
+    },
+    "settings": {
+      "metaTitle": "组织设置",
+      "general": "常规",
+      "adminsOnly": "只有管理员和所有者可以更改这些设置。",
+      "name": "名称：",
+      "save": "保存",
+      "renamed": "组织已重命名。",
+      "renameFailed": "无法重命名组织。",
+      "dangerZone": "危险操作",
+      "ownerDanger": "离开前需要有另一位所有者。删除会为所有人移除该组织。",
+      "memberDanger": "离开此组织。之后需要新的邀请才能重新加入。",
+      "leave": "离开组织",
+      "leaveTitle": "离开 {name}？",
+      "leaveDescription": "你将立即失去访问权限。管理员可以重新邀请你。",
+      "leaveConfirm": "离开",
+      "leaveFailed": "无法离开组织。",
+      "delete": "删除组织",
+      "deleteTitle": "删除 {name}？",
+      "deleteDescription": "这将永久删除该组织及其成员关系和邀请，且无法撤销。",
+      "deleteConfirm": "永久删除",
+      "deleteFailed": "无法删除组织。"
+    },
+    "members": {
+      "metaTitle": "成员",
+      "inviteTitle": "邀请队友",
+      "inviteDescription": "对方会收到一封包含加入 {organization} 链接的邮件。",
+      "title": "成员",
+      "count": "{organization} 共有 {count} 人。",
+      "listLabel": "成员",
+      "you": "（你）",
+      "pendingTitle": "待接受的邀请",
+      "pendingLabel": "待接受的邀请",
+      "expires": "{role} · {date} 过期",
+      "email": "电子邮件",
+      "emailPlaceholder": "teammate@example.com",
+      "role": "角色",
+      "sendInvite": "发送邀请",
+      "inviteSent": "已向 {email} 发送邀请。",
+      "inviteFailed": "无法发送邀请。",
+      "roleFor": "{name} 的角色",
+      "roleFailed": "无法更改角色。",
+      "remove": "移除",
+      "removeTitle": "移除 {name}？",
+      "removeDescription": "对方将立即失去对此组织的访问权限。之后可以重新邀请。",
+      "removeConfirm": "移除成员",
+      "removeFailed": "无法移除成员。",
+      "cancelInvitation": "取消",
+      "cancelInvitationFor": "取消对 {email} 的邀请"
+    }
+  },
+  "billing": {
+    "metaTitle": "计费",
+    "thanks": "你已使用{plan}套餐，感谢支持！",
+    "currentPlanLabel": "当前套餐",
+    "planTitle": "{plan}套餐",
+    "endsOn": "你的套餐将于 {date} 结束，在此之前仍可使用。",
+    "renewsOn": "将于 {date} 续订。",
+    "upgradeHint": "升级以获得更多成员和项目。",
+    "members": "成员",
+    "projects": "项目",
+    "membersUsage": "{used} / {limit}",
+    "projectsLimit": "最多 {limit}",
+    "paymentFailed": "你上次付款失败。请更新付款信息以保留当前套餐。",
+    "manage": "管理计费",
+    "adminsOnly": "只有所有者和管理员可以更改套餐。",
+    "status": {
+      "past_due": "逾期未付",
+      "trialing": "试用中",
+      "active": "生效中"
+    },
+    "pending": "已收到付款，正在激活你的套餐…",
+    "pendingTooLong": "付款确认比平时慢。请一分钟后刷新此页面；如果套餐仍未变化，请联系客服。",
+    "local": {
+      "testMode": "测试模式：本地计费服务，不会产生真实扣款。",
+      "checkoutTitle": "测试结账",
+      "checkoutInvalid": "此结账链接无效或已过期。",
+      "subscribe": "订阅{plan}，{interval, select, monthly {按月} other {按年}}计费。",
+      "plan": "套餐",
+      "price": "价格",
+      "perInterval": "{price} / {interval, select, monthly {月} other {年}}",
+      "email": "电子邮件",
+      "pay": "使用测试卡付款",
+      "cancel": "取消",
+      "portalTitle": "测试客户门户",
+      "portalInvalid": "此门户链接无效或已过期。",
+      "summary": "{plan}（{interval}），{quantity} 个席位，状态：{status}",
+      "summaryCanceling": "{plan}（{interval}），{quantity} 个席位，状态：{status}，将在本期结束时取消",
+      "noSubscription": "没有生效中的订阅。",
+      "switchTo": "切换到{plan}（{interval}）",
+      "resume": "恢复订阅",
+      "cancelAtPeriodEnd": "在周期结束时取消",
+      "recover": "模拟重试成功",
+      "fail": "模拟付款失败",
+      "endNow": "立即结束订阅",
+      "returnToApp": "返回应用",
+      "interval": {
+        "monthly": "按月",
+        "yearly": "按年"
+      },
+      "perMemberBreakdown": "{count} 名成员 × {price}",
+      "trial": "免费试用",
+      "trialTerms": "免费 {days} 天，之后从银行卡扣费，除非你提前取消。",
+      "trialEndingSoon": "模拟试用将在 2 天后结束",
+      "endTrial": "模拟试用结束"
+    },
+    "planChanged": "你已切换到{plan}套餐。",
+    "trialEnds": "免费试用至 {date}（还剩 {days} 天）。之后套餐将继续，并收取首次付款。",
+    "billedFor": "计费成员",
+    "billedMembers": "{count} 名成员"
+  },
+  "account": {
+    "title": "账户",
+    "back": "返回应用",
+    "profile": "个人资料",
+    "profileDescription": "队友看到的你的信息。",
+    "password": "密码",
+    "noPassword": "你通过魔法链接或第三方登录方式登录，因此没有可更改的密码。",
+    "delete": "删除账户",
+    "deleteHint": "如果你是某个组织唯一的所有者，请先将其他成员设为所有者或删除该组织。",
+    "emailHelp": "你的登录邮箱。可在下方“邮箱”中修改。",
+    "saveProfile": "保存个人资料",
+    "profileSaved": "个人资料已保存。",
+    "profileFailed": "无法保存个人资料。",
+    "currentPassword": "当前密码",
+    "changePassword": "更改密码",
+    "passwordChanged": "密码已更改，其他设备已退出登录。",
+    "passwordFailed": "无法更改密码。",
+    "deleteTitle": "删除你的账户？",
+    "deleteDescription": "这将永久删除你的账户，并将你从所有组织中移除，且无法撤销。",
+    "deleteConfirm": "删除我的账户",
+    "deletePhrase": "删除我的账户",
+    "deleteFailed": "无法删除你的账户。"
+  },
+  "emails": {
+    "pasteLink": "或将此链接粘贴到浏览器中：",
+    "verify": {
+      "subject": "确认你的电子邮件",
+      "preview": "确认你的电子邮件地址",
+      "heading": "确认你的电子邮件",
+      "body": "感谢注册。请确认你的电子邮件地址以完成账户创建。",
+      "action": "确认电子邮件",
+      "footnote": "如果你没有创建账户，请忽略此邮件。"
+    },
+    "resetPassword": {
+      "subject": "重置你的密码",
+      "preview": "重置你的密码",
+      "heading": "重置你的密码",
+      "body": "有人请求重置你账户的密码。此链接将在一小时后失效。",
+      "action": "设置新密码",
+      "footnote": "如果这不是你本人的请求，请忽略此邮件，你的密码不会改变。"
+    },
+    "accountExists": {
+      "subject": "你已经有账户了",
+      "preview": "你已经有 {product} 账户了",
+      "heading": "你已经有账户了",
+      "body": "有人用这个邮箱地址注册，但它已经有账户了。请直接登录。如果忘记了密码，请在登录页选择“忘记密码？”。",
+      "action": "登录",
+      "footnote": "如果这不是你本人的操作，请忽略此邮件，你的账户没有任何变化。"
+    },
+    "magicLink": {
+      "subject": "你的登录链接",
+      "preview": "你的登录链接",
+      "heading": "登录 {product}",
+      "body": "点击下方按钮登录。此链接只能使用一次，五分钟后失效。",
+      "action": "登录",
+      "footnote": "如果你没有尝试登录，请忽略此邮件。"
+    },
+    "welcome": {
+      "subject": "欢迎使用 {product}",
+      "preview": "欢迎使用 {product}",
+      "heading": "欢迎，{name}",
+      "body": "你的账户已准备就绪。前往控制台开始使用吧。",
+      "action": "打开控制台",
+      "footnote": "你收到此邮件是因为你创建了账户。"
+    },
+    "invitation": {
+      "subject": "{inviter} 邀请你加入 {organization}",
+      "preview": "加入 {product} 上的 {organization}",
+      "heading": "加入 {organization}",
+      "body": "{inviter} 邀请你以{role, select, owner {所有者} admin {管理员} other {成员}}身份加入 {organization}。邀请将在七天后失效。",
+      "action": "接受邀请",
+      "footnote": "如果你没有预期收到此邀请，请忽略此邮件。"
+    },
+    "paymentFailed": {
+      "subject": "{organization} 付款失败",
+      "preview": "{organization} 付款失败",
+      "heading": "你的付款未成功",
+      "body": "我们无法从 {organization} 的付款方式扣款。我们会在接下来几天内重试；请更新付款信息以保留当前套餐。",
+      "action": "更新付款信息",
+      "footnote": "你收到此邮件是因为你是该组织的所有者或管理员。"
+    }
+  },
+  "authServer": {
+    "memberLimit": "{plan}套餐最多允许 {limit} 名成员（包括待接受的邀请）。请升级以邀请更多成员。",
+    "onlyOwner": "你是 {organization} 唯一的所有者。删除账户前，请先将其他成员设为所有者或删除该组织。",
+    "cancelSubscriptionFirst": "删除此组织前，请先在“设置 > 计费”中取消订阅。"
+  }
+}

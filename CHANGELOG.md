@@ -1,0 +1,38 @@
+# Changelog
+
+What each Kitewell version changes, and what to do when you update to it. Read the **upgrade
+notes** before merging a new version; [docs/updating.md](docs/updating.md) explains how to bring
+one into your customized copy.
+
+## Unreleased
+
+First open-source release.
+
+### Included
+
+- **Next.js 16** with the App Router and Cache Components, React 19, TypeScript in strict mode,
+  Tailwind CSS v4 and shadcn/ui, with light and dark mode.
+- **Sign-in** (Better Auth): email and password with email verification and password reset,
+  magic links, and Google and GitHub, each switched on by its environment variables.
+- **Organizations**: owner, admin and member roles, email invitations and an organization
+  switcher; every record belongs to an organization, and another organization's records are not
+  found.
+- **Subscription billing**: Stripe Checkout and Customer Portal, or a built-in local test provider
+  (`BILLING_PROVIDER=local|stripe`); flat monthly and yearly plans whose limits are defined in
+  `src/lib/billing/plans.ts` and enforced on the server; signed, idempotent webhooks as the only
+  source of subscription state.
+- **Email**: React Email templates, written to a local outbox by default, or sent through any SMTP
+  server (QQ Mail, Gmail, Outlook and Microsoft 365 included, with password or OAuth2 login) or
+  Resend; failed sends are retried.
+- **Background jobs** with pg-boss in the same PostgreSQL database (`JOBS_RUNNER=app|worker|cron`):
+  email retries and a daily cleanup.
+- **Languages**: English and Simplified Chinese (next-intl), including emails in each user's saved
+  language.
+- **Product shell**: sidebar, dashboard, account settings (profile, password, account deletion)
+  and organization settings (name, members, billing).
+- **Projects**, an example feature to copy, and `pnpm new:feature <name>` to copy it.
+- **Marketing site**: landing page, pricing page, legal page templates, sitemap, robots and share
+  image.
+- **Tooling**: `pnpm dev:setup`, `pnpm dev:doctor`, `pnpm email:test`, `pnpm email:oauth`, unit
+  tests (Vitest), end-to-end tests (Playwright), CI on GitHub Actions, Docker images
+  (`Dockerfile`) and a Vercel configuration (`vercel.json`).

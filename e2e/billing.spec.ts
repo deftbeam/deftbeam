@@ -1,0 +1,137 @@
+import {
+  currentPlan,
+  inPortal,
+  newOrganization,
+  planCard,
+  PRO_TRIAL_DAYS,
+  subscribe,
+  usage,
+} from "./support/billing";
+import { expect, formError, formMessage, test } from "./support/fixtures";
+import { hasEmail, uniqueEmail } from "./support/outbox";
+
+// These run against BILLING_PROVIDER=local (see ./support/billing.ts).
+
+test("upgrade unlocks the plan; canceling keeps it until the end; ending reverts to Free", async ({
+  page,
+}) => {
+  await newOrganization(page);
+  await page.goto("/settings/billing");
+  await expect(currentPlan(page)).toContainText("Free plan");
+  await expect(usage(page)).toHaveText("1 of 3");
+
+  await subscribe(page, "Pro");
+  await expect(currentPlan(page)).toContainText("Pro plan");
+  await expect(usage(page)).toHaveText("1 of 10");
+  if (PRO_TRIAL_DAYS > 0) {
+    await expect(currentPlan(page)).toContainText("Trial");
+    await expect(currentPlan(page)).toContainText(`(${PRO_TRIAL_DAYS} days left)`);
+    // The trial ends and the first payment goes through.
+    await inPortal(page, "Simulate the trial ending");
+  }
+  await expect(currentPlan(page)).toContainText("Active");
+  await expect(currentPlan(page)).toContainText("Renews on");
+
+  await inPortal(page, "Cancel at period end");
+  await expect(currentPlan(page)).toContainText("Pro plan");
+  await expect(currentPlan(page)).toContainText("Your plan ends on");
+
+  await inPortal(page, "End subscription now");
+  await expect(currentPlan(page)).toContainText("Free plan");
+  await expect(usage(page)).toHaveText("1 of 3");
+
+  // Subscribing again is paid from the start (one trial per organization).
+  await expect(planCard(page, "Pro")).not.toContainText("free trial");
+  await expect(planCard(page, "Pro").getByRole("button")).toHaveText("Upgrade to Pro");
+});
+
+test("switching plans in the portal changes the limits", async ({ page }) => {
+  await newOrganization(page);
+  await subscribe(page, "Pro");
+  await inPortal(page, "Switch to Business (yearly)");
+  await expect(currentPlan(page)).toContainText("Business plan");
+  await expect(usage(page)).toHaveText("1 of 50");
+
+  // The plan cards open on the subscription's interval, and offer the other one for its plan.
+  const intervals = page.getByRole("radiogroup", { name: "Billing interval" });
+  await expect(intervals.getByRole("radio", { name: /Yearly/ })).toBeChecked();
+  await intervals.getByRole("radio", { name: "Monthly" }).click();
+  await page.getByRole("button", { name: "Switch to monthly billing" }).click();
+  // The local provider (like Stripe) makes the change in its portal.
+  await expect(page).toHaveURL(/\/billing\/local\/portal\?token=/);
+});
+
+test("a failed payment emails the owner and keeps access while retrying", async ({ page }) => {
+  const { name: organization, email } = await newOrganization(page);
+  await subscribe(page);
+
+  await inPortal(page, "Simulate a failed payment");
+  await expect(currentPlan(page)).toContainText("Past due");
+  await expect(currentPlan(page)).toContainText("Pro plan");
+  await expect(currentPlan(page)).toContainText("Your last payment failed");
+  await expect
+    .poll(() => hasEmail(email, new RegExp(`Payment failed for ${organization}`)))
+    .toBe(true);
+
+  await inPortal(page, "Simulate a successful retry");
+  await expect(currentPlan(page)).toContainText("Active");
+  await expect(currentPlan(page)).not.toContainText("Your last payment failed");
+});
+
+test("the plan's member limit blocks invitations until an upgrade", async ({ page }) => {
+  await newOrganization(page);
+  const invite = async (email: string) => {
+    await page.goto("/settings/members");
+    await page.getByLabel("Email").fill(email);
+    await page.getByRole("button", { name: "Send invite" }).click();
+  };
+
+  // Free allows 3 seats: the owner plus two pending invitations.
+  await invite(uniqueEmail("seat2"));
+  await expect(formMessage(page)).toContainText("Invitation sent");
+  await invite(uniqueEmail("seat3"));
+  await expect(formMessage(page)).toContainText("Invitation sent");
+  await invite(uniqueEmail("seat4"));
+  await expect(formError(page)).toContainText("The Free plan allows 3 members");
+
+  await subscribe(page, "Pro");
+  await expect(usage(page)).toHaveText("3 of 10");
+  await invite(uniqueEmail("seat4"));
+  await expect(formMessage(page)).toContainText("Invitation sent");
+});
+
+test("an organization with an active subscription can't be deleted", async ({ page }) => {
+  const { name: organization } = await newOrganization(page);
+  await subscribe(page);
+
+  await page.goto("/settings/organization");
+  await page.getByRole("button", { name: "Delete organization" }).click();
+  await page.getByLabel(`Type ${organization} to confirm`).fill(organization);
+  await page.getByRole("button", { name: "Delete forever" }).click();
+  await expect(page.getByRole("alertdialog")).toContainText("Cancel the subscription");
+});
+
+test("the webhook rejects unsigned and forged events", async ({ request }) => {
+  const forged = {
+    id: "evt_forged",
+    type: "subscription.changed",
+    subscription: {
+      organizationId: "org_x",
+      customerId: "cus_x",
+      subscriptionId: "sub_x",
+      plan: "business",
+      interval: "yearly",
+      status: "active",
+      currentPeriodEnd: null,
+      cancelAt: null,
+    },
+  };
+  const unsigned = await request.post("/api/billing/webhook", { data: forged });
+  expect(unsigned.status()).toBe(400);
+
+  const badSignature = await request.post("/api/billing/webhook", {
+    data: forged,
+    headers: { "x-local-billing-signature": "not-a-real-signature" },
+  });
+  expect(badSignature.status()).toBe(400);
+});

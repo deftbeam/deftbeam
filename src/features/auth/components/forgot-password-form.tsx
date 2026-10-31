@@ -1,0 +1,89 @@
+"use client";
+
+import { useLocale, useTranslations } from "next-intl";
+import { useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import { FieldGroup } from "@/components/ui/field";
+import { Spinner } from "@/components/ui/spinner";
+import { getPathname, Link } from "@/i18n/navigation";
+import { authClient } from "@/lib/auth/client";
+import { validate, type FieldErrors } from "@/lib/forms";
+
+import { useAuthErrorText } from "../error-text";
+import { forgotPasswordSchema } from "../schemas";
+import { FormMessage } from "./form-message";
+import { TextField } from "./text-field";
+
+export function ForgotPasswordForm() {
+  const t = useTranslations("auth");
+  const errorText = useAuthErrorText();
+  const locale = useLocale();
+  const [pending, setPending] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [error, setError] = useState<string | null>(null);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFieldErrors({});
+    setError(null);
+
+    const { data, errors } = validate(forgotPasswordSchema, new FormData(event.currentTarget));
+    if (errors) return setFieldErrors(errors);
+
+    setPending(true);
+    try {
+      const result = await authClient.requestPasswordReset({
+        email: data.email,
+        // The emailed link opens the reset page in the language the request was made in.
+        redirectTo: getPathname({ href: "/reset-password", locale }),
+      });
+      if (result.error) setError(errorText(result.error, t("forgotPassword.failed")));
+      else setSentTo(data.email);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  if (sentTo) {
+    // Same message whether or not the account exists, so this page can't be used to find out
+    // who has an account.
+    return (
+      <FormMessage tone="success">
+        {t.rich("forgotPassword.sent", {
+          email: sentTo,
+          strong: (chunks) => <strong>{chunks}</strong>,
+        })}
+      </FormMessage>
+    );
+  }
+
+  return (
+    <div className="grid gap-6">
+      {error && <FormMessage tone="error">{error}</FormMessage>}
+      <form onSubmit={onSubmit} noValidate>
+        <FieldGroup>
+          <TextField
+            name="email"
+            label={t("fields.email")}
+            type="email"
+            autoComplete="email"
+            error={fieldErrors.email}
+            required
+          />
+          <Button type="submit" size="lg" disabled={pending}>
+            {pending && <Spinner />}
+            {t("forgotPassword.submit")}
+          </Button>
+        </FieldGroup>
+      </form>
+      <p className="text-center text-sm text-muted-foreground">
+        {t("forgotPassword.remembered")}{" "}
+        <Link href="/sign-in" className="text-foreground underline-offset-4 hover:underline">
+          {t("forgotPassword.backToSignIn")}
+        </Link>
+      </p>
+    </div>
+  );
+}

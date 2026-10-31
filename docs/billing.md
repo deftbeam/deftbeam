@@ -1,0 +1,129 @@
+# Billing
+
+Each **organization** has one subscription. Owners and admins manage it in Settings > Billing.
+
+## How it works
+
+- **Plans** are defined once in `src/lib/billing/plans.ts`: limits, display prices, support
+  level, pricing model (`flat` or `perMember`) and free trial length. Names and descriptions are
+  translated, under `plans` in `src/i18n/messages/`. The pricing page, billing page and limit
+  checks all read it.
+- **Limits** are checked on the server with `can(plan, "projects", used)`, where `plan` comes
+  from `getEntitlements(organization.id)`. Code never compares plan names.
+- **Checkout and plan changes** happen with the provider: its checkout to subscribe, and its
+  customer portal to change plans, cancel, update the payment method or download invoices.
+- **The webhook** (`src/app/api/billing/webhook/route.ts`) is the only thing that changes a
+  subscription in the database. Returning from checkout doesn't grant access; the page waits for
+  the webhook (usually a second or two) and refreshes itself.
+- **Every event is processed exactly once**: its ID is stored in the same transaction as its
+  effect, so duplicate deliveries are skipped and a failure is rolled back for the provider to
+  retry.
+- **Events can arrive out of order**, so for subscription events each provider reads the
+  subscription's current state from its API instead of trusting the event's copy.
+
+| Situation             | What happens                                                                                              |
+| --------------------- | --------------------------------------------------------------------------------------------------------- |
+| Payment fails         | Status becomes past due, owners and admins get an email, the plan stays active while the provider retries |
+| Retries fail          | The provider cancels the subscription; the organization drops to Free                                     |
+| Canceled              | The plan stays until the end of the paid period, then drops to Free                                       |
+| Downgrade below usage | Existing data stays; new items are refused until usage is under the limit                                 |
+| Delete organization   | Refused while the subscription renews; cancel it first                                                    |
+
+## Trials and per-member pricing
+
+The plan model supports both, but the default plans don't use them: every plan has
+`pricing: "flat"` and `trialDays: 0`.
+
+**Free trials.** Give a plan `trialDays` and its checkout starts with a free trial, once per
+organization (`trialDaysFor()`): an organization that has had a subscription before, even a
+canceled one, pays from the start. The pricing cards and the checkout button then mention the
+trial. During the trial the status is `trialing`, which unlocks the plan like `active`, and
+Settings > Billing shows when it ends. Trial state comes from the webhook like every other
+status. No "your trial ends soon" email is included.
+
+With Stripe, checkout passes the trial length and still collects a card, so the subscription
+turns into a paid one when the trial ends unless it's canceled. To start trials **without a
+card**, add `payment_method_collection: "if_required"` to the checkout session in `stripe.ts`,
+and `trial_settings: { end_behavior: { missing_payment_method: "cancel" } }` to its
+`subscription_data`, so trials without a card end instead of failing to charge.
+
+**Per-member pricing.** A plan with `pricing: "perMember"` is billed for each member: its price
+in `plans.ts` and at the provider is the price of one member, and checkout starts with the
+current member count (`billableQuantity()`). Settings > Billing shows the quantity as "Billed
+for". Keeping the quantity in step when members join or leave is not included: it would be a
+background job that counts members when it runs and calls the provider's `updateQuantity()`,
+never something set from a request. Until you add one, keep plans flat.
+
+## The local provider (default)
+
+With `BILLING_PROVIDER=local`, checkout and the customer portal are test pages inside the app
+(`src/app/[locale]/billing/local`). They send signed webhooks to the same endpoint Stripe uses,
+so the whole flow works without a provider account. The portal can also simulate a failed
+payment and a successful retry, and, for a plan with a trial, the trial ending.
+
+It only works when `NEXT_PUBLIC_APP_URL` is localhost; the app refuses to start otherwise, so a
+deployed site can't end up taking "payments" through it.
+
+## Connecting Stripe
+
+1. **Create the prices.** In the Stripe Dashboard (test mode), create two products, Pro and
+   Business, each with a monthly and a yearly recurring price. Match the amounts in
+   `plans.ts`, or change `plans.ts` to match.
+2. **Configure the Customer Portal** (Settings > Billing > Customer portal): allow updating
+   payment methods, viewing invoices, canceling at the end of the period, and switching plans
+   between your four prices.
+3. **Add the webhook endpoint** `<NEXT_PUBLIC_APP_URL>/api/billing/webhook` with these events:
+   `checkout.session.completed`, `customer.subscription.created`,
+   `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.payment_failed`.
+4. **Set the environment:**
+
+   ```bash
+   BILLING_PROVIDER=stripe
+   STRIPE_SECRET_KEY=sk_test_...
+   STRIPE_WEBHOOK_SECRET=whsec_...
+   STRIPE_PRICE_PRO_MONTHLY=price_...
+   STRIPE_PRICE_PRO_YEARLY=price_...
+   STRIPE_PRICE_BUSINESS_MONTHLY=price_...
+   STRIPE_PRICE_BUSINESS_YEARLY=price_...
+   ```
+
+Customers can enter a discount code at checkout: create a coupon with a promotion code in the
+Stripe Dashboard. Checkout accepts it without changes to the app.
+
+**Testing locally with Stripe:** run
+`stripe listen --forward-to localhost:3000/api/billing/webhook` with the
+[Stripe CLI](https://docs.stripe.com/stripe-cli) and use the signing secret it prints as
+`STRIPE_WEBHOOK_SECRET`. Pay with the test card `4242 4242 4242 4242`, any future date and any
+CVC. Note that `BILLING_PROVIDER=stripe` with a localhost app URL is allowed, so this works.
+
+**Going live:** repeat the steps in live mode. Live mode has its own keys, prices and webhook
+signing secret.
+
+## Adding a limit or a plan
+
+**A new limit** (say, reports): add it to `Limits` and to every plan in `plans.ts`, then check
+it with `can(plan, "reports", used)` wherever usage grows.
+
+**A new paid plan** (say, Enterprise):
+
+1. `plans.ts`: add it to `PAID_PLAN_IDS` and `PLANS`, with its `pricing` and `trialDays`.
+2. `src/lib/env-schema.ts`: add `STRIPE_PRICE_ENTERPRISE_MONTHLY` and `_YEARLY` to the schema
+   and to `STRIPE_KEYS`.
+3. `src/lib/billing/provider.ts`: add the two prices to Stripe's `prices` map.
+4. `.env.example`: document the new variables.
+5. `src/i18n/messages/<locale>/core.json`: its name and description under `plans.enterprise`,
+   for every language.
+6. Stripe: create the prices and allow them in the Customer Portal.
+
+TypeScript flags any place that still needs the new plan.
+
+## Adding another provider
+
+Everything provider-specific is in `src/lib/billing/stripe.ts`, behind the `BillingProvider`
+interface in `types.ts`. To add another provider, implement that interface (including
+`updateQuantity`, for per-member plans), translating its webhooks into the four `BillingEvent`
+types and reading the subscription's current state, with its quantity and trial end, from its
+API. Add its variables in an env module (see `src/lib/env-module.ts`), listed in `ENV_MODULES`
+in `src/lib/env-schema.ts` with its name in `billingProviders`, and its factory to `PROVIDERS`
+in `provider.ts`. `stripe.test.ts` shows the tests to write: signatures, out-of-order events and
+each event type.

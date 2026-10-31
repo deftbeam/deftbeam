@@ -1,0 +1,303 @@
+import "server-only";
+
+import { betterAuth } from "better-auth";
+import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { APIError, createAuthMiddleware } from "better-auth/api";
+import { nextCookies } from "better-auth/next-js";
+import { magicLink, organization } from "better-auth/plugins";
+import { and, count, desc, eq } from "drizzle-orm";
+
+import { site } from "@/config/site";
+import { localeFromHeaders, localeOf, supportedLocale } from "@/i18n/locale";
+import { getTranslator } from "@/i18n/translator";
+import { can, hasAccess } from "@/lib/billing/entitlements";
+import { countSeats, getBillingAccount, getEntitlements } from "@/lib/billing/server";
+import { db } from "@/lib/db";
+import * as schema from "@/lib/db/schema";
+import {
+  AccountExistsEmail,
+  MagicLinkEmail,
+  ResetPasswordEmail,
+  VerifyEmail,
+  WelcomeEmail,
+} from "@/lib/email/templates/auth-emails";
+import { InvitationEmail } from "@/lib/email/templates/organization-emails";
+import { env } from "@/lib/env";
+
+import { appUrl, queueEmail, translatedError } from "./extension";
+import { authExtensionPlugins, authExtensions } from "./extensions";
+import { builtInSocialProviders } from "./providers";
+
+// Auth modules (./extensions.ts) add plugins and take part in the callbacks below.
+type Extension = (typeof authExtensions)[number];
+
+/** Runs a callback of every module that has it, in order. */
+async function forEachExtension(run: (extension: Extension) => unknown) {
+  for (const extension of authExtensions) await run(extension);
+}
+
+/** Whether a module handled it instead (its callback returned true). */
+async function handledByExtension(run: (extension: Extension) => Promise<boolean> | undefined) {
+  for (const extension of authExtensions) if (await run(extension)) return true;
+  return false;
+}
+
+function membersChanged(organizationId: string) {
+  for (const extension of authExtensions) extension.membersChanged?.(organizationId);
+}
+
+async function queueWelcomeEmail(user: { email: string; name: string }) {
+  const locale = localeOf(user);
+  const t = await getTranslator(locale);
+  queueEmail({
+    to: user.email,
+    subject: t("emails.welcome.subject", { product: site.name }),
+    react: WelcomeEmail({ name: user.name, url: appUrl("/dashboard", locale), t, locale }),
+  });
+}
+
+export const auth = betterAuth({
+  appName: site.name,
+  baseURL: env.NEXT_PUBLIC_APP_URL,
+  secret: env.BETTER_AUTH_SECRET,
+  database: drizzleAdapter(db, { provider: "pg", schema }),
+
+  emailAndPassword: {
+    enabled: true,
+    requireEmailVerification: true,
+    minPasswordLength: 8,
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: async ({ user, url }) => {
+      const locale = localeOf(user);
+      const t = await getTranslator(locale);
+      queueEmail({
+        to: user.email,
+        subject: t("emails.resetPassword.subject"),
+        react: ResetPasswordEmail({ url, t, locale }),
+      });
+    },
+    // Signing up with a registered address answers like a new sign-up, so the form never reveals
+    // which addresses have accounts; the owner is told by email instead. The email links only to
+    // sign-in, never to a verification link: whoever created an unverified account may know its
+    // password, so the owner signs in (which re-sends the confirmation) or resets the password.
+    onExistingUserSignUp: async ({ user }) => {
+      const locale = localeOf(user);
+      const t = await getTranslator(locale);
+      queueEmail({
+        to: user.email,
+        subject: t("emails.accountExists.subject"),
+        react: AccountExistsEmail({ url: appUrl("/sign-in", locale), t, locale }),
+      });
+    },
+  },
+
+  emailVerification: {
+    sendOnSignUp: true,
+    // Signing in with an unverified address re-sends the link instead of failing silently.
+    sendOnSignIn: true,
+    autoSignInAfterVerification: true,
+    sendVerificationEmail: async ({ user, url }) => {
+      if (await handledByExtension((ext) => ext.sendVerificationEmail?.({ user, url }))) return;
+      const locale = localeOf(user);
+      const t = await getTranslator(locale);
+      queueEmail({
+        to: user.email,
+        subject: t("emails.verify.subject"),
+        react: VerifyEmail({ url, t, locale }),
+      });
+    },
+    afterEmailVerification: async (user, request) => {
+      if (await handledByExtension((ext) => ext.afterEmailVerification?.(user, request))) return;
+      await queueWelcomeEmail(user);
+    },
+  },
+
+  user: {
+    // The language emails and server messages use. Sign-up sends the page's language, the
+    // language switcher updates it, and the hooks below keep it to a supported value.
+    additionalFields: {
+      locale: { type: "string", required: false, input: true },
+    },
+    deleteUser: {
+      enabled: true,
+      // Deleting the only owner would leave an organization nobody can manage, possibly with
+      // a subscription still charging. They must hand it over or delete it first.
+      beforeDelete: async (user) => {
+        const owned = await db
+          .select({ organizationId: schema.member.organizationId, name: schema.organization.name })
+          .from(schema.member)
+          .innerJoin(schema.organization, eq(schema.member.organizationId, schema.organization.id))
+          .where(and(eq(schema.member.userId, user.id), eq(schema.member.role, "owner")));
+
+        for (const { organizationId, name } of owned) {
+          const [owners] = await db
+            .select({ value: count() })
+            .from(schema.member)
+            .where(
+              and(
+                eq(schema.member.organizationId, organizationId),
+                eq(schema.member.role, "owner"),
+              ),
+            );
+          if ((owners?.value ?? 0) <= 1) {
+            throw await translatedError("BAD_REQUEST", user, "onlyOwner", { organization: name });
+          }
+        }
+        // Their memberships go with the account; read now because they're gone afterwards.
+        const memberships = await db
+          .select({ organizationId: schema.member.organizationId })
+          .from(schema.member)
+          .where(eq(schema.member.userId, user.id));
+        for (const { organizationId } of memberships) membersChanged(organizationId);
+        await forEachExtension((ext) => ext.beforeDeleteUser?.(user));
+      },
+      afterDelete: (user) => forEachExtension((ext) => ext.afterDeleteUser?.(user)),
+    },
+  },
+
+  // Sign-in providers come from the environment; see ./providers.ts.
+  socialProviders: builtInSocialProviders(),
+  trustedOrigins: authExtensions.flatMap((ext) => ext.trustedOrigins?.() ?? []),
+
+  databaseHooks: {
+    user: {
+      create: {
+        // Sign-ups without a language (OAuth, magic link) get the one they were browsing in.
+        before: async (user, ctx) => {
+          const locale =
+            user.locale === undefined || user.locale === null
+              ? localeFromHeaders(ctx?.request?.headers ?? ctx?.headers)
+              : supportedLocale(user.locale);
+          return { data: { ...user, locale } };
+        },
+        // Password sign-ups get their welcome email after verifying (above). OAuth and magic
+        // link sign-ups arrive already verified, so they get it on creation.
+        after: async (user) => {
+          if (user.emailVerified) await queueWelcomeEmail(user);
+        },
+      },
+      update: {
+        before: async (user) => {
+          if (!("locale" in user)) return;
+          return { data: { ...user, locale: supportedLocale(user.locale) } };
+        },
+      },
+    },
+    session: {
+      create: {
+        // Start every new session in the organization the user joined most recently, so
+        // signing in lands on a workspace instead of the "pick an organization" screen.
+        before: async (session) => {
+          const [latest] = await db
+            .select({ organizationId: schema.member.organizationId })
+            .from(schema.member)
+            .where(eq(schema.member.userId, session.userId))
+            .orderBy(desc(schema.member.createdAt))
+            .limit(1);
+          return { data: { ...session, activeOrganizationId: latest?.organizationId ?? null } };
+        },
+      },
+    },
+  },
+
+  hooks: {
+    // Leaving runs none of the organization plugin's member hooks below. After-hooks also run
+    // when the endpoint failed (`returned` is then the error), so check.
+    after: createAuthMiddleware(async (ctx) => {
+      if (
+        ctx.path === "/organization/leave" &&
+        typeof ctx.body?.organizationId === "string" &&
+        !(ctx.context.returned instanceof APIError)
+      ) {
+        membersChanged(ctx.body.organizationId);
+      }
+    }),
+  },
+
+  plugins: [
+    magicLink({
+      // The address may not have an account yet, so the link comes in the language of the page
+      // it was requested from.
+      sendMagicLink: async ({ email, url }, ctx) => {
+        if (await handledByExtension((ext) => ext.sendMagicLink?.(email))) return;
+        const locale = localeFromHeaders(ctx?.request?.headers ?? ctx?.headers);
+        const t = await getTranslator(locale);
+        queueEmail({
+          to: email,
+          subject: t("emails.magicLink.subject"),
+          react: MagicLinkEmail({ url, t, locale }),
+        });
+      },
+    }),
+    organization({
+      // Only verified addresses can accept, so an invitation can't be claimed by someone who
+      // merely signed up with the invited address.
+      requireEmailVerificationOnInvitation: true,
+      invitationExpiresIn: 7 * 24 * 60 * 60,
+      // The plan's member limit. Better Auth checks this when an invitation is accepted;
+      // `beforeCreateInvitation` below also checks it when one is sent.
+      membershipLimit: async (_user, organization) =>
+        (await getEntitlements(organization.id)).plan.limits.members,
+      organizationHooks: {
+        beforeCreateInvitation: async ({ invitation, inviter }) => {
+          const [{ plan }, seats] = await Promise.all([
+            getEntitlements(invitation.organizationId),
+            countSeats(invitation.organizationId),
+          ]);
+          if (!can(plan, "members", seats)) {
+            const t = await getTranslator(localeOf(inviter));
+            throw new APIError("FORBIDDEN", {
+              message: t("authServer.memberLimit", {
+                plan: t(`plans.${plan.id}.name`),
+                limit: plan.limits.members,
+              }),
+            });
+          }
+        },
+        afterAcceptInvitation: async ({ organization }) => membersChanged(organization.id),
+        afterAddMember: async ({ organization }) => membersChanged(organization.id),
+        afterRemoveMember: async ({ organization }) => membersChanged(organization.id),
+        // Deleting the organization would orphan a subscription that keeps charging.
+        beforeDeleteOrganization: async ({ organization, user }) => {
+          const account = await getBillingAccount(organization.id);
+          if (
+            account &&
+            hasAccess(account.status) &&
+            account.plan !== "free" &&
+            !account.cancelAt
+          ) {
+            throw await translatedError("BAD_REQUEST", user, "cancelSubscriptionFirst");
+          }
+          await forEachExtension((ext) => ext.beforeDeleteOrganization?.(organization));
+        },
+        afterDeleteOrganization: ({ organization }) =>
+          forEachExtension((ext) => ext.afterDeleteOrganization?.(organization)),
+      },
+      // In the inviter's language: the invitee may not have an account, or a language, yet. The
+      // link has no language prefix, so it opens in the invitee's browser language.
+      sendInvitationEmail: async ({ id, email, role, organization, inviter }) => {
+        const locale = localeOf(inviter.user);
+        const t = await getTranslator(locale);
+        const names = { inviter: inviter.user.name, organization: organization.name };
+        queueEmail({
+          to: email,
+          subject: t("emails.invitation.subject", names),
+          react: InvitationEmail({
+            inviterName: inviter.user.name,
+            organizationName: organization.name,
+            role,
+            url: `${env.NEXT_PUBLIC_APP_URL}/accept-invitation/${id}`,
+            t,
+            locale,
+          }),
+        });
+      },
+    }),
+    ...authExtensionPlugins,
+    // Must stay last: lets auth calls made from Server Actions set cookies.
+    nextCookies(),
+  ],
+});
+
+export type Session = typeof auth.$Infer.Session;
+export type User = Session["user"];

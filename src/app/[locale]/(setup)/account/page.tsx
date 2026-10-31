@@ -1,0 +1,76 @@
+import { ArrowLeftIcon } from "lucide-react";
+import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
+
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ChangePasswordForm } from "@/features/account/components/change-password-form";
+import { DeleteAccountButton } from "@/features/account/components/delete-account-button";
+import { ProfileForm } from "@/features/account/components/profile-form";
+import { accountProfileFields, accountSections } from "@/features/extensions";
+import { Link } from "@/i18n/navigation";
+import { hasPassword, requireUser } from "@/lib/auth/session";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("account");
+  return { title: t("title") };
+}
+
+// Account settings belong to the person, not an organization, so this page lives outside the
+// organization area and works even for someone who has no organization.
+
+export default async function AccountPage() {
+  const [user, withPassword] = await Promise.all([requireUser(), hasPassword()]);
+  const t = await getTranslations("account");
+
+  return (
+    <div className="grid w-full max-w-2xl gap-6">
+      <div className="grid gap-2">
+        <Link
+          href="/dashboard"
+          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeftIcon className="size-4" /> {t("back")}
+        </Link>
+        <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
+      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("profile")}</CardTitle>
+          <CardDescription>{t("profileDescription")}</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-6">
+          {accountProfileFields.map((Field, index) => (
+            <Field key={index} />
+          ))}
+          <ProfileForm name={user.name} email={user.email} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("password")}</CardTitle>
+          {!withPassword && <CardDescription>{t("noPassword")}</CardDescription>}
+        </CardHeader>
+        {withPassword && (
+          <CardContent>
+            <ChangePasswordForm />
+          </CardContent>
+        )}
+      </Card>
+
+      {accountSections.map((Section, index) => (
+        <Section key={index} />
+      ))}
+
+      <Card className="border-destructive/40">
+        <CardHeader>
+          <CardTitle>{t("delete")}</CardTitle>
+          <CardDescription>{t("deleteHint")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <DeleteAccountButton hasPassword={withPassword} />
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

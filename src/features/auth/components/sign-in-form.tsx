@@ -1,0 +1,181 @@
+"use client";
+
+import { useLocale, useTranslations } from "next-intl";
+import { useSearchParams } from "next/navigation";
+import { useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import { FieldGroup, FieldSeparator } from "@/components/ui/field";
+import { Spinner } from "@/components/ui/spinner";
+import { getPathname, Link, useRouter } from "@/i18n/navigation";
+import { safeCallbackUrl, withCallbackUrl } from "@/lib/auth/callback-url";
+import { authClient } from "@/lib/auth/client";
+import type { SocialButton } from "@/lib/auth/providers";
+
+import { validate, type FieldErrors } from "@/lib/forms";
+
+import { useAuthErrorText } from "../error-text";
+import { magicLinkSchema, signInSchema } from "../schemas";
+import { signInExtensions } from "../sign-in-extensions";
+import { FormMessage } from "./form-message";
+import { SocialButtons } from "./social-buttons";
+import { TextField } from "./text-field";
+
+type Mode = "password" | "magic-link";
+
+export function SignInForm({ providers }: { providers: SocialButton[] }) {
+  const t = useTranslations("auth");
+  const errorText = useAuthErrorText();
+  const router = useRouter();
+  const locale = useLocale();
+  const searchParams = useSearchParams();
+  const callbackUrl = safeCallbackUrl(searchParams.get("callbackUrl"));
+  // Links in emails land in the language the user signed in with, whatever browser opens them.
+  const localizedCallbackUrl = getPathname({ href: callbackUrl, locale });
+  const passwordWasReset = searchParams.get("reset") === "success";
+
+  const [mode, setMode] = useState<Mode>("password");
+  const [pending, setPending] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [message, setMessage] = useState<{ tone: "error" | "success"; text: string } | null>(
+    passwordWasReset ? { tone: "success", text: t("signIn.passwordReset") } : null,
+  );
+
+  async function signInWithPassword(formData: FormData) {
+    const { data, errors } = validate(signInSchema, formData);
+    if (errors) return setFieldErrors(errors);
+
+    const { data: result, error } = await authClient.signIn.email({
+      ...data,
+      callbackURL: localizedCallbackUrl,
+    });
+    const nextStep = signInExtensions
+      .map((extension) => extension.nextStep?.(result, callbackUrl))
+      .find(Boolean);
+    if (nextStep) {
+      router.push(nextStep);
+      return;
+    }
+    if (!error) {
+      router.push(callbackUrl);
+      return;
+    }
+    // Better Auth re-sends the verification email on this error (`sendOnSignIn`).
+    if (error.code === "EMAIL_NOT_VERIFIED") {
+      setMessage({ tone: "success", text: t("signIn.confirmEmailFirst") });
+    } else {
+      setMessage({ tone: "error", text: errorText(error, t("signIn.failed")) });
+    }
+  }
+
+  async function sendMagicLink(formData: FormData) {
+    const { data, errors } = validate(magicLinkSchema, formData);
+    if (errors) return setFieldErrors(errors);
+
+    const { error } = await authClient.signIn.magicLink({
+      email: data.email,
+      callbackURL: localizedCallbackUrl,
+    });
+    setMessage(
+      error
+        ? { tone: "error", text: errorText(error, t("signIn.linkFailed")) }
+        : { tone: "success", text: t("signIn.linkSent", { email: data.email }) },
+    );
+  }
+
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFieldErrors({});
+    setMessage(null);
+    setPending(true);
+    const formData = new FormData(event.currentTarget);
+    try {
+      await (mode === "password" ? signInWithPassword(formData) : sendMagicLink(formData));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  function switchMode(next: Mode) {
+    setMode(next);
+    setFieldErrors({});
+    setMessage(null);
+  }
+
+  return (
+    <div className="grid gap-6">
+      {message && <FormMessage tone={message.tone}>{message.text}</FormMessage>}
+
+      <div className="grid gap-2">
+        <SocialButtons
+          providers={providers}
+          callbackUrl={localizedCallbackUrl}
+          onError={(text) => setMessage({ tone: "error", text })}
+        />
+        {signInExtensions.map(
+          ({ Button: ExtensionButton }, index) =>
+            ExtensionButton && (
+              <ExtensionButton
+                key={index}
+                onSignedIn={() => router.push(callbackUrl)}
+                onError={(text) => setMessage({ tone: "error", text })}
+              />
+            ),
+        )}
+      </div>
+      <FieldSeparator>{t("or")}</FieldSeparator>
+
+      <form onSubmit={onSubmit} noValidate>
+        <FieldGroup>
+          <TextField
+            name="email"
+            label={t("fields.email")}
+            type="email"
+            autoComplete="email"
+            error={fieldErrors.email}
+            required
+          />
+          {mode === "password" && (
+            <TextField
+              name="password"
+              label={t("fields.password")}
+              type="password"
+              autoComplete="current-password"
+              error={fieldErrors.password}
+              required
+              labelAction={
+                <Link
+                  href="/forgot-password"
+                  className="text-sm text-muted-foreground hover:underline"
+                >
+                  {t("signIn.forgotPassword")}
+                </Link>
+              }
+            />
+          )}
+          <Button type="submit" size="lg" disabled={pending}>
+            {pending && <Spinner />}
+            {mode === "password" ? t("signIn.submit") : t("signIn.sendLink")}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => switchMode(mode === "password" ? "magic-link" : "password")}
+          >
+            {mode === "password" ? t("signIn.useMagicLink") : t("signIn.usePassword")}
+          </Button>
+        </FieldGroup>
+      </form>
+
+      <p className="text-center text-sm text-muted-foreground">
+        {t("signIn.noAccount")}{" "}
+        <Link
+          href={withCallbackUrl("/sign-up", callbackUrl)}
+          className="text-foreground underline-offset-4 hover:underline"
+        >
+          {t("signIn.signUp")}
+        </Link>
+      </p>
+    </div>
+  );
+}

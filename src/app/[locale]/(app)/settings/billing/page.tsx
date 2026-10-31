@@ -1,0 +1,144 @@
+import type { Metadata } from "next";
+import { getFormatter, getTranslations } from "next-intl/server";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { openBillingPortal } from "@/features/billing/actions";
+import { CheckoutPending } from "@/features/billing/components/checkout-pending";
+import { PricingPlans } from "@/features/billing/components/pricing-plans";
+import { FormMessage } from "@/features/auth/components/form-message";
+import { billingUsage } from "@/features/extensions";
+import { requireOrg } from "@/lib/auth/organization";
+import { hasRole } from "@/lib/auth/roles";
+import { formatLimit, hasAccess, trialDaysFor, trialDaysLeft } from "@/lib/billing/entitlements";
+import { INTERVALS, PLANS, type Interval } from "@/lib/billing/plans";
+import { countSeats, getEntitlements } from "@/lib/billing/server";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("billing");
+  return { title: t("metaTitle") };
+}
+
+export default async function BillingPage({
+  searchParams,
+}: PageProps<"/[locale]/settings/billing">) {
+  const { organization, member } = await requireOrg();
+  const [{ plan, account }, seats, { checkout, changed }] = await Promise.all([
+    getEntitlements(organization.id),
+    countSeats(organization.id),
+    searchParams,
+  ]);
+  const canManage = hasRole(member.role, "admin");
+  const subscribed = Boolean(account && hasAccess(account.status) && plan.id !== "free");
+  const [t, tAll, format] = await Promise.all([
+    getTranslations("billing"),
+    getTranslations(),
+    getFormatter(),
+  ]);
+  const currentInterval = subscribed && isInterval(account?.interval) ? account.interval : null;
+  const planName = tAll(`plans.${plan.id}.name`);
+  const unlimited = tAll("common.unlimited");
+  const formatDate = (date: Date) =>
+    format.dateTime(date, { month: "long", day: "numeric", year: "numeric" });
+  const trialEnd = subscribed && account?.status === "trialing" ? account.trialEnd : null;
+  const description =
+    subscribed && account?.cancelAt
+      ? t("endsOn", { date: formatDate(account.cancelAt) })
+      : trialEnd
+        ? t("trialEnds", { date: formatDate(trialEnd), days: trialDaysLeft(trialEnd) })
+        : subscribed && account?.currentPeriodEnd
+          ? t("renewsOn", { date: formatDate(account.currentPeriodEnd) })
+          : t("upgradeHint");
+
+  return (
+    <div className="grid gap-6">
+      {checkout === "success" &&
+        (subscribed ? (
+          <FormMessage tone="success">{t("thanks", { plan: planName })}</FormMessage>
+        ) : (
+          <CheckoutPending />
+        ))}
+      {/* After a plan change made in the app (providers with `changePlan`); the webhook brings
+          the new plan. */}
+      {typeof changed === "string" &&
+        (changed === plan.id ? (
+          <FormMessage tone="success">{t("planChanged", { plan: planName })}</FormMessage>
+        ) : (
+          <CheckoutPending />
+        ))}
+
+      <Card role="region" aria-label={t("currentPlanLabel")}>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            {t("planTitle", { plan: planName })}
+            <SubscriptionBadge status={subscribed ? account!.status : null} />
+          </CardTitle>
+          <CardDescription>{description}</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4">
+          <dl className="grid grid-cols-2 gap-4 text-sm sm:max-w-sm">
+            <div>
+              <dt className="text-muted-foreground">{t("members")}</dt>
+              <dd className="font-medium" data-testid="usage-members">
+                {t("membersUsage", {
+                  used: seats,
+                  limit: formatLimit(plan.limits.members, unlimited),
+                })}
+              </dd>
+            </div>
+            {subscribed && plan.pricing === "perMember" && (
+              <div>
+                <dt className="text-muted-foreground">{t("billedFor")}</dt>
+                <dd className="font-medium" data-testid="billed-members">
+                  {t("billedMembers", { count: account!.quantity })}
+                </dd>
+              </div>
+            )}
+            {billingUsage.map((Usage, index) => (
+              <Usage key={index} />
+            ))}
+            <div>
+              <dt className="text-muted-foreground">{t("projects")}</dt>
+              <dd className="font-medium">
+                {t("projectsLimit", { limit: formatLimit(plan.limits.projects, unlimited) })}
+              </dd>
+            </div>
+          </dl>
+          {account?.status === "past_due" && (
+            <FormMessage tone="error">{t("paymentFailed")}</FormMessage>
+          )}
+          {canManage && account?.customerId && (
+            <form action={openBillingPortal}>
+              <Button type="submit" variant="outline">
+                {t("manage")}
+              </Button>
+            </form>
+          )}
+          {!canManage && <p className="text-sm text-muted-foreground">{t("adminsOnly")}</p>}
+        </CardContent>
+      </Card>
+
+      {/* Keyed by the subscription: Next.js keeps this page mounted between visits, and the
+          cards' interval toggle must start over when the plan changes. */}
+      <PricingPlans
+        key={`${plan.id}-${currentInterval}`}
+        mode="billing"
+        currentPlan={plan.id}
+        currentInterval={currentInterval}
+        canManage={canManage}
+        trialEligible={trialDaysFor(PLANS.pro, account) > 0}
+      />
+    </div>
+  );
+}
+
+function isInterval(value: string | null | undefined): value is Interval {
+  return (INTERVALS as readonly (string | null | undefined)[]).includes(value);
+}
+
+async function SubscriptionBadge({ status }: { status: string | null }) {
+  if (status !== "past_due" && status !== "trialing" && status !== "active") return null;
+  const t = await getTranslations("billing.status");
+  return <Badge variant={status === "past_due" ? "destructive" : "secondary"}>{t(status)}</Badge>;
+}

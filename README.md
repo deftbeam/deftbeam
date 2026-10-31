@@ -1,0 +1,264 @@
+# Kitewell
+
+An open-source Next.js SaaS starter kit. Sign-in, teams, subscription billing, transactional
+email and a dashboard work out of the box, so you can start on the part of your product only you
+can build.
+
+- **Auth**: email and password with verification and password reset, magic links, and sign-in
+  with Google or GitHub (Better Auth)
+- **Organizations**: owners, admins and members, email invitations, organization switcher
+- **Billing**: Free, Pro and Business plans, monthly and yearly, through Stripe (Checkout and
+  Customer Portal) or a built-in local test provider; plan limits enforced on the server, signed
+  and idempotent webhooks
+- **Email**: React Email templates sent through any SMTP server (QQ Mail, Gmail, Outlook,
+  Microsoft 365 and others, with password or OAuth2 login) or Resend; failed sends are retried
+- **Background jobs**: a job queue in your PostgreSQL database (pg-boss), run by the app server,
+  a worker container or Vercel Cron, with email retries and a daily cleanup built in
+- **Product shell**: responsive sidebar, dashboard, account settings (profile, password, account
+  deletion) and organization settings, dark mode, and an example feature ("Projects") that shows
+  the pattern to copy
+- **Marketing**: landing page, pricing page, legal page templates, sitemap, robots, share image
+- **Languages**: English and Simplified Chinese throughout, including emails; each user's
+  language is saved, and adding a language is a translated messages file (next-intl)
+- **Quality**: TypeScript strict mode, a validated environment, unit tests (Vitest) and
+  end-to-end tests (Playwright), including the full billing flow, run on GitHub Actions
+
+Built with Next.js 16, React 19, Tailwind CSS v4, shadcn/ui, Better Auth, Drizzle ORM,
+PostgreSQL, pg-boss, Stripe, Nodemailer, Resend, React Email and next-intl.
+
+## Quick start
+
+You need [Node.js 22.12+](https://nodejs.org), [pnpm](https://pnpm.io) (`corepack enable`
+installs it) and [Docker](https://www.docker.com/products/docker-desktop/) running.
+
+```bash
+pnpm install
+pnpm dev:setup
+pnpm dev
+```
+
+`pnpm dev:setup` creates `.env` with a generated secret, starts PostgreSQL in Docker (or uses the
+PostgreSQL server in `DATABASE_URL`, if it's already reachable), applies the database migrations
+and adds a demo account. It's safe to run again.
+
+Open http://localhost:3000 and sign in as **demo@example.com** / **demo-password**, or create
+your own account. No external accounts are needed to try everything:
+
+- **Emails** (confirmation, password reset, magic links, invitations) are written to `.outbox/`
+  and their links are printed in the terminal running `pnpm dev`.
+- **Billing** uses a built-in test checkout and customer portal (`BILLING_PROVIDER=local`): in
+  Settings > Billing you can subscribe, switch plans, cancel and simulate a failed payment.
+
+When you're ready for real payments and email, see [docs/billing.md](docs/billing.md) and
+[docs/email.md](docs/email.md).
+
+### Troubleshooting
+
+Start with `pnpm dev:doctor`: it checks Node.js, pnpm, `.env`, the database and its migrations,
+and the test browser, and prints how to fix each problem. For email, `pnpm email:test
+you@example.com` sends a test email with your settings and explains why sending fails.
+
+**`pnpm db:migrate` fails with no message, or the database times out**: on some machines
+`localhost` resolves only to the IPv6 address `::1`, which Docker's Postgres port doesn't answer.
+Use `127.0.0.1` instead of `localhost` in `DATABASE_URL` in `.env` (the default in
+`.env.example`); `pnpm dev:setup` changes it for you when it detects this, and `pnpm dev:doctor`
+reports it.
+
+**`packages field missing or empty`, `Unsupported engine`, or `Node.js 22.12 or newer is
+required`**: the terminal is running an older Node.js or pnpm than this project needs. Check:
+
+```bash
+node -v
+```
+
+```bash
+pnpm -v
+```
+
+You need Node.js 22.12+ and pnpm 12 (the version pinned in `package.json`). Install a current
+Node.js LTS, run `corepack enable` once, then open a **new** terminal; corepack then runs the
+pinned pnpm automatically. If `pnpm -v` still shows an old version, a globally installed pnpm is
+shadowing corepack: remove it with `npm uninstall -g pnpm`. IDE terminals (VS Code, JetBrains)
+keep the PATH they started with, so restart the IDE after installing Node.js.
+
+**`Docker isn't running`**: start Docker Desktop and run `pnpm dev:setup` again. Or, to use a
+PostgreSQL server you already have, set `DATABASE_URL` in `.env`; setup then skips Docker.
+
+**Port 5432 is already in use**: another PostgreSQL is running. Stop it, or set a different
+`POSTGRES_PORT` in `.env` and the same port in `DATABASE_URL`.
+
+## Project structure
+
+```
+src/
+├─ app/                  routes only; pages stay thin
+│  ├─ [locale]/          every page, once per language (/pricing, /zh/pricing):
+│  │  ├─ (marketing)/    landing, pricing, terms, privacy
+│  │  ├─ (auth)/         sign-in, sign-up, password reset
+│  │  ├─ (setup)/        create or pick an organization, accept an invitation, /account
+│  │  ├─ (app)/          the product: dashboard, projects, settings (needs an organization)
+│  │  └─ billing/local/  test checkout and portal for BILLING_PROVIDER=local
+│  └─ api/               auth endpoints, billing webhook, health check, jobs cron route
+├─ features/<name>/      product logic: actions.ts, queries.ts, components/
+├─ components/ui/        shadcn/ui components (yours to edit)
+├─ config/site.ts        product name, company, support email
+├─ i18n/                 languages, and messages/<language>/core.json with every text
+└─ lib/
+   ├─ auth/              Better Auth setup, session and organization helpers
+   ├─ billing/           plans, entitlements, Stripe and local providers, webhooks
+   ├─ db/                Drizzle schema and client
+   ├─ email/             sending and templates
+   ├─ jobs/              background jobs: the queue, email retries, daily cleanup
+   └─ env-schema.ts      every environment variable, validated at startup
+drizzle/                 SQL migrations
+e2e/                     Playwright tests
+scripts/                 setup, doctor, seed, feature, email, worker and migration scripts
+docs/                    one page per area
+```
+
+Each vendor is imported in exactly one folder (`lib/auth`, `lib/billing`, `lib/email`,
+`lib/jobs`), so replacing one doesn't ripple through the app.
+
+## Scripts
+
+| Script                        | What it does                                                      |
+| ----------------------------- | ----------------------------------------------------------------- |
+| `pnpm dev:setup`              | One-time local setup (see Quick start)                            |
+| `pnpm dev:doctor`             | Check the local setup and explain how to fix each problem         |
+| `pnpm new:feature <name>`     | Create a feature by copying the Projects example                  |
+| `pnpm dev`                    | Start the dev server                                              |
+| `pnpm build`, `pnpm start`    | Production build, and serve it                                    |
+| `pnpm check`                  | Typecheck, lint, format check and unit tests                      |
+| `pnpm test`                   | Unit tests (Vitest)                                               |
+| `pnpm test:e2e`               | End-to-end tests (Playwright; builds the app, needs the database) |
+| `pnpm format`                 | Format every file with Prettier                                   |
+| `pnpm db:up`, `db:down`       | Start or stop local PostgreSQL                                    |
+| `pnpm db:generate`            | Write a migration from schema changes                             |
+| `pnpm db:migrate`             | Apply pending migrations                                          |
+| `pnpm db:migrate:deploy`      | Apply migrations in production (what the `migrate` image runs)    |
+| `pnpm db:seed`                | Add the demo account (local only)                                 |
+| `pnpm db:studio`              | Browse the database in Drizzle Studio                             |
+| `pnpm auth:generate`          | Regenerate the auth tables after changing auth plugins            |
+| `pnpm email:test <to>`        | Send a test email with the configured transport                   |
+| `pnpm email:oauth <provider>` | Get the OAuth2 refresh token for Gmail or Microsoft               |
+| `pnpm jobs:work`              | Process background jobs in their own process (`JOBS_RUNNER`)      |
+
+## Make it yours
+
+1. **Rebrand**: edit `src/config/site.ts` (name, company, support email), the tagline and
+   description (`site` in each language's `src/i18n/messages/<locale>/core.json`), the color
+   tokens in `src/app/globals.css`, and `src/app/icon.svg`. Emails, page titles and the share
+   image follow automatically.
+2. **Rewrite the landing page**: its text is under `marketing.home` in the messages files, its
+   layout in `src/app/[locale]/(marketing)/page.tsx`.
+3. **Replace the legal templates** (`marketing.legal` in the messages files, pages in
+   `src/app/[locale]/(marketing)/terms` and `privacy`) with documents written for your business,
+   then remove the `placeholder` prop.
+4. **Set your prices** (see below) and connect Stripe ([docs/billing.md](docs/billing.md)).
+
+### Build your first feature
+
+The example "Projects" feature is the template. The quickest start is to copy it:
+
+```bash
+pnpm new:feature reports
+```
+
+This creates the table, queries, actions, pages and end-to-end test for "reports" (one lowercase
+plural word; pass `--singular` for irregular ones like `people`), adds the route to the signed-in
+routes and the sidebar, gives it a plan limit, and copies the Projects texts into every messages
+file. Then run `pnpm db:generate` and `pnpm db:migrate`, and change the columns, fields and texts
+to fit (translate the copied texts in languages other than English). Keep
+`src/features/projects` until you've generated what you need: it's the template.
+
+To build one by hand instead, say "Reports":
+
+1. **Table**: add it to `src/lib/db/app-schema.ts` with an `organizationId` column that cascades
+   on delete, then run `pnpm db:generate` and `pnpm db:migrate`.
+2. **Reads**: `src/features/reports/queries.ts`, every query filtered by the organization ID.
+3. **Writes**: `src/features/reports/actions.ts`, following the four steps at the top of
+   `src/features/projects/actions.ts`: who (`requireOrg()`), what (Zod), allowed (role and
+   `can()`), write (scoped to `organization.id`).
+4. **Pages**: `src/app/[locale]/(app)/reports/page.tsx`, and add the link to `NAV` in
+   `src/features/shell/components/app-sidebar.tsx`.
+5. **Texts**: a `reports` group and a `shell.nav.reports` label in each language's
+   `src/i18n/messages/<locale>/core.json`; see [docs/i18n.md](docs/i18n.md).
+6. **Routing**: add `reports` to `SIGNED_IN_ROUTES` in `src/lib/routes.ts`; the proxy and
+   robots.txt read it. `src/signed-in-routes.test.ts` fails if a signed-in route is missing from
+   that list or from the sidebar.
+7. **Tests**: copy `e2e/projects.spec.ts`, including the "another organization's project is not
+   found" test.
+
+Never read an organization ID from the browser: always use the one `requireOrg()` returns. See
+[docs/organizations.md](docs/organizations.md).
+
+### Add or change a plan
+
+Plans live in `src/lib/billing/plans.ts`: limits, display prices and support level; their names
+and descriptions are under `plans` in the messages files. The pricing page, billing page and
+limit checks all read from there. To add a limit, add it to `Limits` and check it with
+`can(plan, "yourLimit", used)`. To add a paid plan, also add its Stripe price IDs;
+[docs/billing.md](docs/billing.md) lists every place.
+
+## Going live
+
+[docs/deployment.md](docs/deployment.md) covers Vercel (`vercel.json` schedules the jobs cron
+route) and Docker (`Dockerfile`, with images for the app, migrations and a jobs worker), the
+production checklist, and the order of operations (database, migrations, billing webhook, email
+domain, OAuth apps).
+
+## Documentation
+
+- [Authentication](docs/auth.md)
+- [Organizations and roles](docs/organizations.md)
+- [Billing](docs/billing.md)
+- [Email](docs/email.md)
+- [Background jobs](docs/jobs.md)
+- [Languages](docs/i18n.md)
+- [Deployment](docs/deployment.md)
+- [Pitfalls](docs/pitfalls.md): traps this codebase has already hit, and how to avoid them
+- [Updating to a new version](docs/updating.md), with each version's changes and upgrade notes in
+  the [changelog](CHANGELOG.md)
+
+## Testing
+
+```bash
+pnpm check        # typecheck, lint, format, unit tests
+pnpm db:up
+pnpm test:e2e     # builds the app and runs every flow in a real browser
+```
+
+The end-to-end tests run against a production build with the local billing provider and the
+email outbox, so they need no external services. Install the browser once with
+`pnpm exec playwright install chromium`.
+
+### Continuous integration
+
+`.github/workflows/ci.yml` runs the same checks on GitHub Actions for every pull request and every
+push to `main`: `pnpm check` on Node.js 22 and 24, then the production build, the database
+migrations and the end-to-end tests against a PostgreSQL service. It needs no secrets or
+configuration; when the end-to-end tests fail, their traces are attached to the run as
+`playwright-test-results` (open them with `pnpm exec playwright show-trace <file>`). To require
+it before merging, add the CI checks as required status checks in your repository's branch
+protection settings.
+
+## Contributing
+
+Contributions are welcome: bug reports, fixes, documentation and focused improvements. See
+[CONTRIBUTING.md](CONTRIBUTING.md) for how to set up, the checks a change must pass, and how
+contributions are licensed.
+
+## Kitewell Pro
+
+Kitewell Pro is the commercial edition of Kitewell, built on the same code. It adds two-factor
+sign-in, passkeys, a list of signed-in devices and email change; sign-in with Microsoft, Apple
+and any OpenID Connect provider; an operator admin panel for finding users and organizations,
+banning users and signing in as them, with an operator log; Paddle billing (merchant of record,
+Alipay subscriptions, promo codes); free trials and per-member pricing; and file uploads
+(profile pictures, organization logos and attachments, stored in S3-compatible storage or
+locally, with a per-plan storage limit).
+
+## License
+
+Kitewell is released under the MIT license; see [LICENSE](LICENSE). Third-party components keep
+their own licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

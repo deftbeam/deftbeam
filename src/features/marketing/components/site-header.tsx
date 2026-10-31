@@ -1,0 +1,62 @@
+import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
+
+import { LanguageSwitcher } from "@/components/language-switcher";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { buttonVariants } from "@/components/ui/button";
+import { site } from "@/config/site";
+import { Link } from "@/i18n/navigation";
+import { mightBeSignedIn } from "@/lib/auth/session";
+
+export async function SiteHeader() {
+  const t = await getTranslations("marketing.nav");
+  return (
+    <header className="sticky top-0 z-20 border-b bg-background/80 backdrop-blur">
+      <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:gap-6 sm:px-6">
+        <Link href="/" className="font-heading font-semibold">
+          {site.name}
+        </Link>
+        <nav
+          aria-label={t("label")}
+          className="flex items-center gap-4 text-sm text-muted-foreground"
+        >
+          <Link href="/pricing" className="hover:text-foreground">
+            {t("pricing")}
+          </Link>
+        </nav>
+        <div className="ml-auto flex items-center gap-2">
+          <LanguageSwitcher />
+          <ThemeToggle />
+          {/* Reading the cookie is request data, so it streams in; signed-out links show first. */}
+          <Suspense fallback={<SignedOutActions />}>
+            <AccountActions />
+          </Suspense>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+async function AccountActions() {
+  if (!(await mightBeSignedIn())) return <SignedOutActions />;
+  const t = await getTranslations("marketing.nav");
+  return (
+    <Link href="/dashboard" className={buttonVariants({ size: "sm" })}>
+      {t("dashboard")}
+    </Link>
+  );
+}
+
+async function SignedOutActions() {
+  const t = await getTranslations("marketing.nav");
+  return (
+    <>
+      <Link href="/sign-in" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+        {t("signIn")}
+      </Link>
+      <Link href="/sign-up" className={buttonVariants({ size: "sm" })}>
+        {t("getStarted")}
+      </Link>
+    </>
+  );
+}

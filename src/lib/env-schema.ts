@@ -1,0 +1,204 @@
+import { z } from "zod";
+
+import { smtpService } from "./email/smtp";
+import { isLocalUrl, type EnvModule } from "./env-module";
+
+const STRIPE_KEYS = [
+  "STRIPE_SECRET_KEY",
+  "STRIPE_WEBHOOK_SECRET",
+  "STRIPE_PRICE_PRO_MONTHLY",
+  "STRIPE_PRICE_PRO_YEARLY",
+  "STRIPE_PRICE_BUSINESS_MONTHLY",
+  "STRIPE_PRICE_BUSINESS_YEARLY",
+] as const;
+
+// Modules with variables of their own (their files say what each is for). Their variables are
+// added to the schema below, so each module is listed twice: here, and spread into the object.
+const ENV_MODULES: EnvModule[] = [];
+
+const BILLING_PROVIDERS = [
+  "local",
+  "stripe",
+  ...ENV_MODULES.flatMap((entry) => entry.billingProviders ?? []),
+];
+
+// Every environment variable the app reads is declared here or in a module listed above, and only
+// there. Add new variables to .env.example in the same change.
+export const envSchema = z
+  .object({
+    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    DATABASE_URL: z.url({
+      protocol: /^postgres(ql)?$/,
+      error: "must be a postgres:// or postgresql:// connection URL",
+    }),
+    NEXT_PUBLIC_APP_URL: z.url({
+      protocol: /^https?$/,
+      error: "must be the app's public http(s) URL, e.g. http://localhost:3000",
+    }),
+
+    // Auth
+    BETTER_AUTH_SECRET: z
+      .string({ error: "is required; generate one with `openssl rand -base64 32`" })
+      .min(32, "must be at least 32 characters; generate one with `openssl rand -base64 32`"),
+    GOOGLE_CLIENT_ID: z.string().optional(),
+    GOOGLE_CLIENT_SECRET: z.string().optional(),
+    GITHUB_CLIENT_ID: z.string().optional(),
+    GITHUB_CLIENT_SECRET: z.string().optional(),
+
+    // Email
+    EMAIL_TRANSPORT: z.enum(["outbox", "smtp", "resend"]).default("outbox"),
+    EMAIL_FROM: z.string().default("Kitewell <noreply@example.com>"),
+    RESEND_API_KEY: z.string().optional(),
+    SMTP_SERVICE: z.string().optional(),
+    SMTP_HOST: z.string().optional(),
+    SMTP_PORT: z.coerce
+      .number({ error: "must be a port number, e.g. 465 or 587" })
+      .int()
+      .min(1)
+      .max(65535)
+      .optional(),
+    SMTP_SECURITY: z.enum(["tls", "starttls"]).optional(),
+    SMTP_AUTH: z.enum(["password", "oauth2", "none"]).optional(),
+    SMTP_USER: z.string().optional(),
+    SMTP_PASSWORD: z.string().optional(),
+    SMTP_OAUTH_CLIENT_ID: z.string().optional(),
+    SMTP_OAUTH_CLIENT_SECRET: z.string().optional(),
+    SMTP_OAUTH_REFRESH_TOKEN: z.string().optional(),
+    SMTP_OAUTH_TOKEN_URL: z
+      .url({ protocol: /^https$/, error: "must be an https:// URL" })
+      .optional(),
+    SMTP_OAUTH_SCOPE: z.string().optional(),
+
+    // Billing
+    BILLING_PROVIDER: z
+      .string()
+      .default("local")
+      .refine((value) => BILLING_PROVIDERS.includes(value), {
+        error: `must be one of ${BILLING_PROVIDERS.join(", ")}`,
+      }),
+    STRIPE_SECRET_KEY: z.string().optional(),
+    STRIPE_WEBHOOK_SECRET: z.string().optional(),
+    STRIPE_PRICE_PRO_MONTHLY: z.string().optional(),
+    STRIPE_PRICE_PRO_YEARLY: z.string().optional(),
+    STRIPE_PRICE_BUSINESS_MONTHLY: z.string().optional(),
+    STRIPE_PRICE_BUSINESS_YEARLY: z.string().optional(),
+
+    // Background jobs
+    JOBS_RUNNER: z.enum(["app", "worker", "cron"]).default("app"),
+    CRON_SECRET: z.string().min(16, "must be at least 16 characters").optional(),
+    // Set by Vercel on its builds and functions.
+    VERCEL: z.string().optional(),
+  })
+  .superRefine((env, ctx) => {
+    if (env.JOBS_RUNNER === "cron" && !env.CRON_SECRET) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["CRON_SECRET"],
+        message: "is required when JOBS_RUNNER=cron; generate one with `openssl rand -base64 32`",
+      });
+    }
+    // Serverless functions stop between requests, so nothing there could keep processing jobs.
+    if (env.VERCEL && env.JOBS_RUNNER !== "cron") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["JOBS_RUNNER"],
+        message: "must be 'cron' on Vercel, with CRON_SECRET set (docs/deployment.md)",
+      });
+    }
+    if (env.BILLING_PROVIDER === "local" && !isLocalUrl(env.NEXT_PUBLIC_APP_URL)) {
+      // The local provider lets anyone "pay" with one click. It must never run on a real
+      // domain, so a deployed app can't end up on it by forgetting to set BILLING_PROVIDER.
+      ctx.addIssue({
+        code: "custom",
+        path: ["BILLING_PROVIDER"],
+        message: `is 'local', which only works on localhost; set BILLING_PROVIDER=${BILLING_PROVIDERS.slice(1).join(" or ")}`,
+      });
+    }
+    if (env.BILLING_PROVIDER === "stripe") {
+      for (const key of STRIPE_KEYS) {
+        if (!env[key]) {
+          ctx.addIssue({
+            code: "custom",
+            path: [key],
+            message: "is required when BILLING_PROVIDER=stripe",
+          });
+        }
+      }
+    }
+    // A half-configured OAuth provider fails at sign-in time with an opaque error, so
+    // require both halves or neither.
+    for (const provider of ["GOOGLE", "GITHUB"] as const) {
+      const id = env[`${provider}_CLIENT_ID`];
+      const secret = env[`${provider}_CLIENT_SECRET`];
+      if (Boolean(id) !== Boolean(secret)) {
+        ctx.addIssue({
+          code: "custom",
+          path: [id ? `${provider}_CLIENT_SECRET` : `${provider}_CLIENT_ID`],
+          message: `set both ${provider}_CLIENT_ID and ${provider}_CLIENT_SECRET, or neither`,
+        });
+      }
+    }
+    if (env.EMAIL_TRANSPORT === "resend" && !env.RESEND_API_KEY) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["RESEND_API_KEY"],
+        message: "is required when EMAIL_TRANSPORT=resend",
+      });
+    }
+    if (env.EMAIL_TRANSPORT === "smtp") {
+      const auth = env.SMTP_AUTH ?? "password";
+      if (env.SMTP_SERVICE && !smtpService(env.SMTP_SERVICE)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["SMTP_SERVICE"],
+          message: `"${env.SMTP_SERVICE}" is not a known provider; set SMTP_HOST instead (docs/email.md)`,
+        });
+      } else if (!env.SMTP_SERVICE && !env.SMTP_HOST) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["SMTP_HOST"],
+          message: "is required when EMAIL_TRANSPORT=smtp, unless SMTP_SERVICE names the provider",
+        });
+      }
+      const required = {
+        password: ["SMTP_USER", "SMTP_PASSWORD"],
+        oauth2: [
+          "SMTP_USER",
+          "SMTP_OAUTH_CLIENT_ID",
+          "SMTP_OAUTH_CLIENT_SECRET",
+          "SMTP_OAUTH_REFRESH_TOKEN",
+        ],
+        none: [],
+      } as const;
+      for (const key of required[auth]) {
+        if (!env[key]) {
+          ctx.addIssue({
+            code: "custom",
+            path: [key],
+            message: `is required when EMAIL_TRANSPORT=smtp and SMTP_AUTH=${auth}`,
+          });
+        }
+      }
+    }
+    for (const envModule of ENV_MODULES) envModule.check?.(env, ctx);
+  });
+
+export type Env = z.infer<typeof envSchema>;
+
+/**
+ * Validates an environment and throws one readable error listing every problem.
+ * Empty strings count as missing: `FOO=` in a .env file is a common copy-paste slip.
+ */
+export function parseEnv(source: Record<string, string | undefined>): Env {
+  const cleaned = Object.fromEntries(
+    Object.entries(source).filter(([, value]) => value !== undefined && value !== ""),
+  );
+  const result = envSchema.safeParse(cleaned);
+  if (!result.success) {
+    throw new Error(
+      `Invalid environment variables:\n${z.prettifyError(result.error)}\n` +
+        "Copy .env.example to .env and fill in the missing values.",
+    );
+  }
+  return result.data;
+}

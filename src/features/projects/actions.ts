@@ -1,0 +1,111 @@
+"use server";
+
+import { and, count, eq } from "drizzle-orm";
+import { getTranslations } from "next-intl/server";
+import { refresh } from "next/cache";
+import { z } from "zod";
+
+import { recordDeleted } from "@/features/extensions";
+import { validate, type FieldErrors } from "@/lib/forms";
+import { requireOrg } from "@/lib/auth/organization";
+import { hasRole } from "@/lib/auth/roles";
+import { can, formatLimit } from "@/lib/billing/entitlements";
+import { getEntitlements } from "@/lib/billing/server";
+import { db } from "@/lib/db";
+import { organization as organizationTable, project } from "@/lib/db/schema";
+
+import { createProjectSchema } from "./schemas";
+
+// The pattern every mutation in this app follows. Copy it for your own features:
+//   1. Who:     requireOrg() — the session and active organization, never IDs from the form.
+//   2. What:    validate the input with Zod.
+//   3. Allowed: check the role and the plan's entitlement.
+//   4. Write:   scope the query to organization.id.
+
+export type CreateProjectState =
+  | { status: "idle" }
+  | { status: "success" }
+  | {
+      status: "error";
+      message?: string;
+      fieldErrors?: FieldErrors;
+      /** What the user typed, so the form can show it again. */
+      values?: Record<string, string>;
+    };
+
+export async function createProject(
+  _previous: CreateProjectState,
+  formData: FormData,
+): Promise<CreateProjectState> {
+  const { user, organization } = await requireOrg();
+  const values = {
+    name: String(formData.get("name") ?? ""),
+    description: String(formData.get("description") ?? ""),
+  };
+
+  const { data, errors } = validate(createProjectSchema, formData);
+  if (errors) return { status: "error", fieldErrors: errors, values };
+
+  const { plan } = await getEntitlements(organization.id);
+  const created = await db.transaction(async (tx) => {
+    // Lock the organization row so two requests at the limit can't both pass the count check.
+    await tx
+      .select({ id: organizationTable.id })
+      .from(organizationTable)
+      .where(eq(organizationTable.id, organization.id))
+      .for("update");
+    const [used] = await tx
+      .select({ value: count() })
+      .from(project)
+      .where(eq(project.organizationId, organization.id));
+    if (!can(plan, "projects", used?.value ?? 0)) return false;
+
+    await tx.insert(project).values({
+      organizationId: organization.id,
+      name: data.name,
+      description: data.description,
+      createdById: user.id,
+    });
+    return true;
+  });
+
+  if (!created) {
+    const t = await getTranslations();
+    return {
+      status: "error",
+      message: t("projects.limitReached", {
+        plan: t(`plans.${plan.id}.name`),
+        limit: formatLimit(plan.limits.projects, t("common.unlimited")),
+      }),
+      values,
+    };
+  }
+  refresh();
+  return { status: "success" };
+}
+
+/** Deletes a project. Its creator and the organization's admins may do this. */
+export async function deleteProject(projectId: string): Promise<string | null> {
+  const { user, organization, member } = await requireOrg();
+  const id = z.string().min(1).parse(projectId);
+
+  const conditions = [eq(project.id, id), eq(project.organizationId, organization.id)];
+  if (!hasRole(member.role, "admin")) conditions.push(eq(project.createdById, user.id));
+
+  const deleted = await db
+    .delete(project)
+    .where(and(...conditions))
+    .returning({ id: project.id });
+  // Same answer for "doesn't exist", "another organization's" and "not yours", so the response
+  // reveals nothing about other organizations' data.
+  if (deleted.length === 0) {
+    return (await getTranslations("projects"))("notFoundOrNotAllowed");
+  }
+  // What other features keep for the project (its attachments, ...) goes with it.
+  for (const hook of recordDeleted) {
+    await hook({ type: "project", id, organizationId: organization.id });
+  }
+
+  refresh();
+  return null;
+}

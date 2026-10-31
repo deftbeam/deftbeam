@@ -1,0 +1,15 @@
+node_modules
+.next
+.git
+.idea
+.vscode
+.outbox
+coverage
+playwright-report
+test-results
+blob-report
+# Secrets never go into an image; pass them at runtime instead.
+.env
+.env.*
+!.env.example
+CLAUDE.local.md

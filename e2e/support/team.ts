@@ -1,0 +1,34 @@
+import type { Page } from "@playwright/test";
+
+import { expect, formMessage, submitSignUp, type TestUser } from "./fixtures";
+import { latestEmailLink } from "./outbox";
+
+/** Sends an invitation from Settings > Members. */
+export async function invite(page: Page, email: string, role: "Member" | "Admin" = "Member") {
+  await page.goto("/settings/members");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Role", { exact: true }).selectOption({ label: role });
+  await page.getByRole("button", { name: "Send invite" }).click();
+  await expect(formMessage(page)).toContainText(`Invitation sent to ${email}`);
+}
+
+/** The invitee follows the email link as a brand-new user: sign up, verify, accept. */
+export async function acceptAsNewUser(page: Page, invitee: TestUser, organization: string) {
+  const inviteLink = await latestEmailLink(
+    invitee.email,
+    new RegExp(`invited you to ${organization}`),
+  );
+  await page.goto(inviteLink);
+  await expect(page).toHaveURL(/\/sign-in\?callbackUrl=%2Faccept-invitation%2F/);
+
+  await page.getByRole("link", { name: "Sign up" }).click();
+  await expect(page).toHaveURL(/\/sign-up\?callbackUrl=%2Faccept-invitation%2F/);
+  await submitSignUp(page, invitee);
+
+  // Confirming the email returns to the invitation, already signed in.
+  await page.goto(await latestEmailLink(invitee.email, /Confirm your email/));
+  await expect(page).toHaveURL(/\/accept-invitation\//);
+  await expect(page.getByRole("heading", { name: `Join ${organization}` })).toBeVisible();
+  await page.getByRole("button", { name: "Accept" }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+}

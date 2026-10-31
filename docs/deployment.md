@@ -1,0 +1,125 @@
+# Deployment
+
+Kitewell is a standard Next.js app with a PostgreSQL database. It runs on
+[Vercel](#vercel) or anywhere that runs a [Docker](#docker) container.
+
+## Before the first deploy
+
+- [ ] A production PostgreSQL database (Neon, Supabase, RDS, ...)
+- [ ] A new `BETTER_AUTH_SECRET` (`openssl rand -base64 32`), never the development one
+- [ ] `NEXT_PUBLIC_APP_URL` set to the real `https://` address
+- [ ] Stripe in live mode (prices, Customer Portal, webhook endpoint); see
+      [billing.md](billing.md)
+- [ ] An email provider: any SMTP server (QQ Mail, Gmail, Outlook, ...) or Resend
+      ([email.md](email.md)), checked with `pnpm email:test you@example.com`
+- [ ] Production apps for the sign-in providers you use ([auth.md](auth.md))
+- [ ] Where background jobs run (`JOBS_RUNNER`): the app server, a worker container, or Vercel
+      Cron ([jobs.md](jobs.md))
+- [ ] Your own terms and privacy policy, with the `placeholder` prop removed
+- [ ] Your name, company and support email in `src/config/site.ts`
+
+The app validates every variable when it starts and refuses to run if one is missing or wrong,
+naming each problem. In particular it refuses `BILLING_PROVIDER=local` on a real domain.
+
+### Production environment
+
+```bash
+NEXT_PUBLIC_APP_URL=https://app.yourdomain.com
+DATABASE_URL=postgres://...
+BETTER_AUTH_SECRET=...
+BILLING_PROVIDER=stripe
+STRIPE_SECRET_KEY=sk_live_...
+STRIPE_WEBHOOK_SECRET=whsec_...
+STRIPE_PRICE_PRO_MONTHLY=price_...
+STRIPE_PRICE_PRO_YEARLY=price_...
+STRIPE_PRICE_BUSINESS_MONTHLY=price_...
+STRIPE_PRICE_BUSINESS_YEARLY=price_...
+EMAIL_TRANSPORT=smtp
+SMTP_HOST=smtp.yourprovider.com
+SMTP_PORT=587
+SMTP_USER=hello@yourdomain.com
+SMTP_PASSWORD=...
+EMAIL_FROM=YourApp <hello@yourdomain.com>
+# Or OAuth2 (SMTP_AUTH=oauth2), or EMAIL_TRANSPORT=resend with RESEND_API_KEY: see email.md
+# Optional: GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET, GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET
+# Background jobs: app (default), worker (with the worker container), or on Vercel:
+# JOBS_RUNNER=cron and CRON_SECRET=... (openssl rand -base64 32)
+```
+
+### Migrations
+
+Apply migrations **before** the new version starts serving traffic:
+
+- from your machine or CI: `DATABASE_URL=<production url> pnpm db:migrate:deploy`
+- with Docker: the `migrate` image (below)
+
+Migrations are the SQL files in `drizzle/`, written by `pnpm db:generate` and committed with the
+code that needs them.
+
+## Vercel
+
+1. Import the repository in Vercel. The defaults (Next.js, `pnpm install`, `pnpm build`) are
+   right.
+2. Add the production environment variables (Settings > Environment Variables), including
+   `JOBS_RUNNER=cron` and a `CRON_SECRET` (`openssl rand -base64 32`). The build refuses to run
+   on Vercel without them.
+3. Run the migrations against the production database (see above).
+4. Deploy, then point the Stripe webhook at `https://<your domain>/api/billing/webhook`.
+
+**Background jobs on Vercel:** functions stop between requests, so jobs run when Vercel Cron
+calls `/api/jobs/run`. `vercel.json` schedules it once a day (03:00 UTC), the most the Hobby
+plan allows; Vercel sends the `CRON_SECRET` with each call. Emails are still sent immediately;
+only a failed send waits for the next call to be retried, so on the Pro plan run it more often,
+for example every 10 minutes (`"schedule": "*/10 * * * *"`). See [jobs.md](jobs.md).
+
+**Database connections on serverless:** each function instance opens its own connections. Use
+your provider's **pooled** connection string. If the pooler runs in transaction mode (Supabase
+on port 6543, PgBouncer), disable prepared statements in `src/lib/db/index.ts`:
+`postgres(env.DATABASE_URL, { prepare: false })`.
+
+## Docker
+
+The `Dockerfile` builds a small production image from Next.js's standalone output, plus a
+separate `migrate` image and an optional `worker` image for background jobs.
+
+```bash
+# NEXT_PUBLIC_APP_URL is compiled into the browser code, so it's a build argument.
+docker build --build-arg NEXT_PUBLIC_APP_URL=https://app.yourdomain.com -t yourapp .
+docker build --target migrate -t yourapp-migrate .
+
+docker run --rm --env-file .env.production yourapp-migrate     # apply migrations
+docker run -d -p 3000:3000 --env-file .env.production yourapp  # start the app
+```
+
+- Every other variable is read when the container starts; none are baked into the image, and
+  `.dockerignore` keeps `.env` files out of it. That includes the sign-in providers: the image
+  is built without them, and the buttons follow the container's variables.
+- The image runs as a non-root user and has a health check on `GET /api/health`, which returns
+  `200 {"status":"ok"}` when the database answers and `503` when it doesn't.
+- Changing `NEXT_PUBLIC_APP_URL` means rebuilding the image.
+- Background jobs run inside the app container by default (`JOBS_RUNNER=app`). To run them
+  separately, for example so a slow job never competes with page requests, start a worker
+  container next to the app and set `JOBS_RUNNER=worker` for both:
+
+  ```bash
+  docker build --target worker -t yourapp-worker .
+  docker run -d --env-file .env.production -e JOBS_RUNNER=worker yourapp-worker
+  docker run -d -p 3000:3000 --env-file .env.production -e JOBS_RUNNER=worker yourapp
+  ```
+
+  Run more than one worker if you like: each job is processed once. Stopping a worker
+  (`docker stop`) lets jobs in progress finish first; see [jobs.md](jobs.md).
+
+- Put a reverse proxy (Caddy, nginx, a cloud load balancer) in front to terminate HTTPS. It must
+  set `x-forwarded-for`: the auth rate limiter uses it to identify clients, and without a proxy
+  in front, clients could forge it ([auth.md](auth.md#rate-limiting-behind-a-proxy)).
+
+## After deploying
+
+- Sign up with a real address and confirm the email arrives.
+- Subscribe to a plan with a real card, check Settings > Billing updates, then refund and cancel
+  in Stripe.
+- In Stripe, check the webhook endpoint shows successful deliveries.
+- Check the app's (or worker's) logs for lines starting with `[jobs]`: errors there are jobs that
+  failed every attempt.
+- Turn on backups for the database.

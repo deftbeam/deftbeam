@@ -1,0 +1,147 @@
+"use client";
+
+import { useLocale, useTranslations } from "next-intl";
+import { useSearchParams } from "next/navigation";
+import { useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import { FieldDescription, FieldGroup, FieldSeparator } from "@/components/ui/field";
+import { Spinner } from "@/components/ui/spinner";
+import { getPathname, Link } from "@/i18n/navigation";
+import { DEFAULT_SIGNED_IN_PATH, safeCallbackUrl, withCallbackUrl } from "@/lib/auth/callback-url";
+import { authClient } from "@/lib/auth/client";
+import type { SocialButton } from "@/lib/auth/providers";
+
+import { validate, type FieldErrors } from "@/lib/forms";
+
+import { useAuthErrorText } from "../error-text";
+import { MIN_PASSWORD_LENGTH, signUpSchema } from "../schemas";
+import { FormMessage } from "./form-message";
+import { SocialButtons } from "./social-buttons";
+import { TextField } from "./text-field";
+
+export function SignUpForm({ providers }: { providers: SocialButton[] }) {
+  const t = useTranslations("auth");
+  const errorText = useAuthErrorText();
+  const locale = useLocale();
+  // Where to go after confirming the email, e.g. back to an invitation.
+  const callbackUrl = safeCallbackUrl(useSearchParams().get("callbackUrl"));
+  // The confirmation link lands in the language the user signed up in.
+  const localizedCallbackUrl = getPathname({ href: callbackUrl, locale });
+  // A new account has no organization yet, so by default the confirmation link goes straight to
+  // creating one. /dashboard would send it there too, but that redirect runs while the page
+  // streams, as a late full reload that can interrupt someone who has already started typing.
+  const confirmationUrl = getPathname({
+    href: callbackUrl === DEFAULT_SIGNED_IN_PATH ? "/organizations/new" : callbackUrl,
+    locale,
+  });
+  const [pending, setPending] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [error, setError] = useState<string | null>(null);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFieldErrors({});
+    setError(null);
+
+    const { data, errors } = validate(signUpSchema, new FormData(event.currentTarget));
+    if (errors) return setFieldErrors(errors);
+
+    setPending(true);
+    try {
+      // The verification link lands on `callbackURL`; verifying also signs the user in.
+      const result = await authClient.signUp.email({
+        ...data,
+        // Saved on the account: emails use it.
+        locale,
+        callbackURL: confirmationUrl,
+      });
+      if (result.error) setError(errorText(result.error, t("signUp.failed")));
+      else setSentTo(data.email);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  if (sentTo) {
+    return (
+      <div className="grid gap-6">
+        <FormMessage tone="success">
+          {t.rich("signUp.sent", {
+            email: sentTo,
+            strong: (chunks) => <strong>{chunks}</strong>,
+          })}
+        </FormMessage>
+        <p className="text-center text-sm text-muted-foreground">
+          {t("signUp.wrongAddress")}{" "}
+          <button
+            type="button"
+            className="text-foreground underline-offset-4 hover:underline"
+            onClick={() => setSentTo(null)}
+          >
+            {t("signUp.startOver")}
+          </button>
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid gap-6">
+      {error && <FormMessage tone="error">{error}</FormMessage>}
+
+      <SocialButtons providers={providers} callbackUrl={localizedCallbackUrl} onError={setError} />
+      {providers.length > 0 && <FieldSeparator>{t("or")}</FieldSeparator>}
+
+      <form onSubmit={onSubmit} noValidate>
+        <FieldGroup>
+          <TextField
+            name="name"
+            label={t("fields.name")}
+            autoComplete="name"
+            error={fieldErrors.name}
+            required
+          />
+          <TextField
+            name="email"
+            label={t("fields.email")}
+            type="email"
+            autoComplete="email"
+            error={fieldErrors.email}
+            required
+          />
+          <div className="grid gap-2">
+            <TextField
+              name="password"
+              label={t("fields.password")}
+              type="password"
+              autoComplete="new-password"
+              error={fieldErrors.password}
+              required
+            />
+            {!fieldErrors.password && (
+              <FieldDescription>
+                {t("fields.passwordHint", { min: MIN_PASSWORD_LENGTH })}
+              </FieldDescription>
+            )}
+          </div>
+          <Button type="submit" size="lg" disabled={pending}>
+            {pending && <Spinner />}
+            {t("signUp.submit")}
+          </Button>
+        </FieldGroup>
+      </form>
+
+      <p className="text-center text-sm text-muted-foreground">
+        {t("signUp.haveAccount")}{" "}
+        <Link
+          href={withCallbackUrl("/sign-in", callbackUrl)}
+          className="text-foreground underline-offset-4 hover:underline"
+        >
+          {t("signUp.signIn")}
+        </Link>
+      </p>
+    </div>
+  );
+}

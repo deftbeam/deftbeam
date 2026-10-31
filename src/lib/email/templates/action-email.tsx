@@ -1,0 +1,87 @@
+import { Body, Button, Container, Head, Heading, Hr, Html, Link, Preview, Text } from "react-email";
+
+import { site } from "@/config/site";
+
+// The shared shape of every transactional email: a heading, a short explanation, one button,
+// and the raw link for mail clients that block buttons. Edit the styles here to rebrand all
+// emails at once. Email clients ignore external CSS, so styles are inline. The text comes in
+// already translated (the "emails" messages), in the recipient's language.
+export function ActionEmail({
+  lang,
+  pasteLink,
+  preview,
+  heading,
+  body,
+  actionLabel,
+  actionUrl,
+  footnote,
+}: {
+  /** The recipient's language, as an HTML language tag. */
+  lang: string;
+  /** The line before the raw link, e.g. "Or paste this link into your browser:". */
+  pasteLink: string;
+  preview: string;
+  heading: string;
+  body: string;
+  actionLabel: string;
+  actionUrl: string;
+  footnote: string;
+}) {
+  return (
+    <Html lang={lang}>
+      <Head />
+      <Preview>{preview}</Preview>
+      <Body style={styles.body}>
+        <Container style={styles.container}>
+          <Text style={styles.brand}>{site.name}</Text>
+          <Heading as="h1" style={styles.heading}>
+            {heading}
+          </Heading>
+          <Text style={styles.text}>{body}</Text>
+          <Button href={actionUrl} style={styles.button}>
+            {actionLabel}
+          </Button>
+          <Text style={styles.muted}>
+            {pasteLink}{" "}
+            <Link href={actionUrl} style={styles.link}>
+              {actionUrl}
+            </Link>
+          </Text>
+          <Hr style={styles.hr} />
+          <Text style={styles.muted}>{footnote}</Text>
+        </Container>
+      </Body>
+    </Html>
+  );
+}
+
+const styles = {
+  body: {
+    backgroundColor: "#f6f6f6",
+    fontFamily: "Helvetica, Arial, sans-serif",
+    padding: "24px 0",
+  },
+  container: {
+    backgroundColor: "#ffffff",
+    borderRadius: 8,
+    margin: "0 auto",
+    maxWidth: 480,
+    padding: 32,
+  },
+  brand: { fontSize: 14, fontWeight: 600, letterSpacing: 0.5, margin: "0 0 24px" },
+  heading: { fontSize: 22, fontWeight: 600, margin: "0 0 16px" },
+  text: { color: "#333333", fontSize: 15, lineHeight: "24px", margin: "0 0 24px" },
+  button: {
+    backgroundColor: "#171717",
+    borderRadius: 6,
+    color: "#ffffff",
+    display: "inline-block",
+    fontSize: 15,
+    fontWeight: 600,
+    padding: "12px 20px",
+    textDecoration: "none",
+  },
+  link: { color: "#171717", wordBreak: "break-all" as const },
+  muted: { color: "#737373", fontSize: 13, lineHeight: "20px", margin: "24px 0 0" },
+  hr: { borderColor: "#e5e5e5", margin: "32px 0 0" },
+};

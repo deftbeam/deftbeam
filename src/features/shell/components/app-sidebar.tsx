@@ -1,0 +1,94 @@
+"use client";
+
+import { FolderKanbanIcon, LayoutDashboardIcon, SettingsIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { Suspense } from "react";
+
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarRail,
+  useSidebar,
+} from "@/components/ui/sidebar";
+import { site } from "@/config/site";
+import { Link, usePathname } from "@/i18n/navigation";
+
+// The app's main navigation. Add your product's pages here, with their label under
+// "shell.nav" in the messages files; src/signed-in-routes.test.ts checks that every page under
+// src/app/[locale]/(app) has an entry.
+export const NAV = [
+  { href: "/dashboard", label: "dashboard", icon: LayoutDashboardIcon },
+  { href: "/projects", label: "projects", icon: FolderKanbanIcon },
+  { href: "/settings/organization", label: "settings", icon: SettingsIcon, section: "/settings" },
+];
+
+export function AppSidebar() {
+  const t = useTranslations("shell");
+  return (
+    <Sidebar collapsible="icon">
+      <SidebarHeader>
+        <Link href="/dashboard" className="flex h-8 items-center px-2 font-heading font-semibold">
+          <span className="group-data-[collapsible=icon]:hidden">{site.name}</span>
+          <span className="hidden group-data-[collapsible=icon]:inline" aria-hidden>
+            {site.name.charAt(0)}
+          </span>
+        </Link>
+      </SidebarHeader>
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupContent>
+            {/* The current path is request data on dynamic routes, so it is read inside a
+                boundary; the fallback is the same menu without a highlighted item. */}
+            <Suspense fallback={<NavMenu activePath={null} />}>
+              <CurrentNavMenu />
+            </Suspense>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+      <SidebarRail aria-label={t("toggleSidebar")} title={t("toggleSidebar")} />
+    </Sidebar>
+  );
+}
+
+function CurrentNavMenu() {
+  // Without the language prefix, so it compares with NAV's paths in every language.
+  return <NavMenu activePath={usePathname()} />;
+}
+
+function NavMenu({ activePath }: { activePath: string | null }) {
+  const t = useTranslations("shell");
+  const { isMobile, setOpenMobile } = useSidebar();
+
+  return (
+    <SidebarMenu aria-label={t("mainNavigation")}>
+      {NAV.map((item) => {
+        const active = activePath?.startsWith(item.section ?? item.href) ?? false;
+        return (
+          <SidebarMenuItem key={item.href}>
+            <SidebarMenuButton
+              isActive={active}
+              tooltip={t(`nav.${item.label}`)}
+              render={
+                <Link
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  // On phones the sidebar is an overlay; close it after navigating.
+                  onClick={() => isMobile && setOpenMobile(false)}
+                />
+              }
+            >
+              <item.icon />
+              <span>{t(`nav.${item.label}`)}</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        );
+      })}
+    </SidebarMenu>
+  );
+}

@@ -1,0 +1,188 @@
+"use client";
+
+import { CheckIcon } from "lucide-react";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useState } from "react";
+
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Link } from "@/i18n/navigation";
+import { formatPrice, PLANS, type Interval, type Plan, type PlanId } from "@/lib/billing/plans";
+import { sizeUnit } from "@/lib/size";
+import { cn } from "@/lib/utils";
+
+import { startCheckout } from "../actions";
+
+/**
+ * The plan cards, shared by the public pricing page and Settings > Billing so both always show
+ * the same plans and prices (all from src/lib/billing/plans.ts). Each card's highlights come
+ * from the plan's limits, so they can't drift from what the app enforces.
+ *   - "public":  every card links to sign-up.
+ *   - "billing": owners and admins get checkout buttons; the current plan is marked.
+ */
+export function PricingPlans(
+  props:
+    | { mode: "public" }
+    | {
+        mode: "billing";
+        currentPlan: PlanId;
+        /** The paid plan's billing interval; the other interval of that plan can be switched to. */
+        currentInterval: Interval | null;
+        /** Owners and admins can buy. */ canManage: boolean;
+        /** The organization never subscribed, so a checkout starts the plan's free trial. */
+        trialEligible: boolean;
+      },
+) {
+  const t = useTranslations("plans");
+  const locale = useLocale();
+  const format = useFormatter();
+  // Subscribers start on their own interval, so the current plan's card shows what they pay.
+  const [interval, setBillingInterval] = useState<Interval>(
+    (props.mode === "billing" && props.currentInterval) || "monthly",
+  );
+  // Trials are only for organizations that never subscribed; public visitors haven't.
+  const showTrial = props.mode === "public" || props.trialEligible;
+  const pricePer = (plan: Plan) =>
+    plan.pricing === "perMember"
+      ? t(interval === "monthly" ? "perMemberPerMonth" : "perMemberPerYear")
+      : t(interval === "monthly" ? "perMonth" : "perYear");
+  const formatSize = (bytes: number) => {
+    const { value, unit } = sizeUnit(bytes);
+    return format.number(value, { style: "unit", unit, maximumFractionDigits: 1 });
+  };
+  const highlights = (plan: Plan) => [
+    t("members", { count: plan.limits.members }),
+    Number.isFinite(plan.limits.projects)
+      ? t("projects", { count: plan.limits.projects })
+      : t("unlimitedProjects"),
+    // Plans without file storage (a limit of 0) don't advertise it.
+    ...(plan.limits.storageMb > 0
+      ? [t("storage", { size: formatSize(plan.limits.storageMb * 1024 * 1024) })]
+      : []),
+    t(`support.${plan.support}`),
+  ];
+
+  return (
+    <div className="grid gap-6">
+      <div className="flex justify-center">
+        <div
+          role="radiogroup"
+          aria-label={t("intervalLabel")}
+          className="inline-flex rounded-lg border p-1"
+        >
+          {(["monthly", "yearly"] as const).map((option) => (
+            <button
+              key={option}
+              type="button"
+              role="radio"
+              aria-checked={interval === option}
+              onClick={() => setBillingInterval(option)}
+              className={cn(
+                "rounded-md px-3 py-1 text-sm",
+                interval === option
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground",
+              )}
+            >
+              {t(option)}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-3">
+        {Object.values(PLANS).map((plan) => {
+          const isCurrent = props.mode === "billing" && plan.id === props.currentPlan;
+          const otherInterval =
+            props.mode === "billing" &&
+            isCurrent &&
+            props.currentInterval !== null &&
+            props.currentInterval !== interval;
+          const name = t(`${plan.id}.name`);
+          return (
+            <Card
+              key={plan.id}
+              role="region"
+              aria-label={t("regionLabel", { plan: name })}
+              className={cn(isCurrent && "border-primary")}
+            >
+              <CardHeader>
+                <CardTitle className="flex items-center justify-between">
+                  {name}
+                  {isCurrent && <Badge>{t("currentPlan")}</Badge>}
+                </CardTitle>
+                <CardDescription>{t(`${plan.id}.description`)}</CardDescription>
+              </CardHeader>
+              <CardContent className="grid flex-1 content-start gap-4">
+                <p>
+                  <span className="text-3xl font-semibold">
+                    {formatPrice(plan.price?.[interval] ?? 0, locale)}
+                  </span>
+                  <span className="text-sm text-muted-foreground">
+                    {plan.price ? pricePer(plan) : t("forever")}
+                  </span>
+                </p>
+                {showTrial && plan.trialDays > 0 && (
+                  <Badge variant="secondary" className="w-fit">
+                    {t("trial", { days: plan.trialDays })}
+                  </Badge>
+                )}
+                <ul className="grid gap-2 text-sm">
+                  {highlights(plan).map((highlight) => (
+                    <li key={highlight} className="flex items-center gap-2">
+                      <CheckIcon className="size-4 text-muted-foreground" aria-hidden />
+                      {highlight}
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+
+              {props.mode === "public" && (
+                <CardFooter>
+                  <Link
+                    href="/sign-up"
+                    className={cn(
+                      buttonVariants({ variant: plan.id === "pro" ? "default" : "outline" }),
+                      "w-full",
+                    )}
+                  >
+                    {plan.price ? t("startWith", { plan: name }) : t("startFree")}
+                  </Link>
+                </CardFooter>
+              )}
+
+              {props.mode === "billing" &&
+                props.canManage &&
+                plan.price &&
+                (!isCurrent || otherInterval) && (
+                  <CardFooter>
+                    <form action={startCheckout} className="w-full">
+                      <input type="hidden" name="plan" value={plan.id} />
+                      <input type="hidden" name="interval" value={interval} />
+                      <Button type="submit" className="w-full">
+                        {otherInterval
+                          ? t("switchInterval", { interval })
+                          : props.trialEligible && plan.trialDays > 0
+                            ? t("startTrial", { plan: name, days: plan.trialDays })
+                            : t(props.currentPlan === "free" ? "upgradeTo" : "switchTo", {
+                                plan: name,
+                              })}
+                      </Button>
+                    </form>
+                  </CardFooter>
+                )}
+            </Card>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

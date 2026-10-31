@@ -1,0 +1,121 @@
+import type { Metadata } from "next";
+import { getFormatter, getTranslations } from "next-intl/server";
+
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { CancelInvitationButton } from "@/features/organizations/components/cancel-invitation-button";
+import { InviteMemberForm } from "@/features/organizations/components/invite-member-form";
+import { MemberActions } from "@/features/organizations/components/member-actions";
+import { openInvitations } from "@/features/organizations/invitations";
+import { requireOrg } from "@/lib/auth/organization";
+import { assignableRoles, canManageMember, hasRole, topRole } from "@/lib/auth/roles";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("organizations.members");
+  return { title: t("metaTitle") };
+}
+
+export default async function MembersPage() {
+  const { user, organization, member: me } = await requireOrg();
+  const roles = assignableRoles(me.role);
+  const canInvite = hasRole(me.role, "admin");
+  const invitations = openInvitations(organization.invitations);
+  const [t, tRoles, format] = await Promise.all([
+    getTranslations("organizations.members"),
+    getTranslations("roles"),
+    getFormatter(),
+  ]);
+
+  return (
+    <div className="grid gap-6">
+      {canInvite && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("inviteTitle")}</CardTitle>
+            <CardDescription>
+              {t("inviteDescription", { organization: organization.name })}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <InviteMemberForm roles={roles} />
+          </CardContent>
+        </Card>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("title")}</CardTitle>
+          <CardDescription>
+            {t("count", { count: organization.members.length, organization: organization.name })}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ul className="divide-y" aria-label={t("listLabel")}>
+            {organization.members.map((member) => {
+              const isMe = member.userId === user.id;
+              return (
+                <li key={member.id} className="flex items-center justify-between gap-4 py-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Avatar>
+                      {member.user.image && <AvatarImage src={member.user.image} alt="" />}
+                      <AvatarFallback>{member.user.name.charAt(0).toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">
+                        {member.user.name}{" "}
+                        {isMe && <span className="text-muted-foreground">{t("you")}</span>}
+                      </p>
+                      <p className="truncate text-sm text-muted-foreground">{member.user.email}</p>
+                    </div>
+                  </div>
+                  {!isMe && canManageMember(me.role, member.role) ? (
+                    <MemberActions
+                      memberId={member.id}
+                      memberName={member.user.name}
+                      role={member.role}
+                      roles={roles}
+                    />
+                  ) : (
+                    <Badge variant="secondary">{tRoles(topRole(member.role))}</Badge>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </CardContent>
+      </Card>
+
+      {invitations.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("pendingTitle")}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="divide-y" aria-label={t("pendingLabel")}>
+              {invitations.map((invitation) => (
+                <li key={invitation.id} className="flex items-center justify-between gap-4 py-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">{invitation.email}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {t("expires", {
+                        role: tRoles(topRole(invitation.role)),
+                        date: format.dateTime(new Date(invitation.expiresAt), {
+                          month: "short",
+                          day: "numeric",
+                        }),
+                      })}
+                    </p>
+                  </div>
+                  {canInvite && (
+                    <CancelInvitationButton invitationId={invitation.id} email={invitation.email} />
+                  )}
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}

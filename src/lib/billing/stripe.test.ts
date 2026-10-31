@@ -1,0 +1,279 @@
+import Stripe from "stripe";
+import { describe, expect, it, vi } from "vitest";
+
+import { planForPrice, type PriceIds } from "./price-ids";
+import { createStripeProvider } from "./stripe";
+import { WebhookSignatureError } from "./types";
+
+const prices: PriceIds = {
+  pro: { monthly: "price_pro_m", yearly: "price_pro_y" },
+  business: { monthly: "price_biz_m", yearly: "price_biz_y" },
+};
+const webhookSecret = "whsec_test_secret";
+const periodEnd = 1_800_000_000; // seconds, as Stripe sends them
+
+function subscription(overrides: Partial<Stripe.Subscription> = {}) {
+  return {
+    id: "sub_1",
+    object: "subscription",
+    customer: "cus_1",
+    status: "active",
+    metadata: { organizationId: "org_1" },
+    cancel_at: null,
+    cancel_at_period_end: false,
+    trial_end: null,
+    items: {
+      object: "list",
+      data: [
+        { id: "si_1", price: { id: "price_pro_y" }, quantity: 1, current_period_end: periodEnd },
+      ],
+    },
+    ...overrides,
+  } as unknown as Stripe.Subscription;
+}
+
+function setup(current = subscription()) {
+  // A real Stripe client: signatures are checked by the SDK itself. Only the API call that
+  // reads the current subscription is stubbed, so the tests run offline.
+  const stripe = new Stripe("sk_test_offline");
+  const retrieve = vi
+    .spyOn(stripe.subscriptions, "retrieve")
+    .mockResolvedValue(current as Stripe.Response<Stripe.Subscription>);
+  const provider = createStripeProvider({ stripe, webhookSecret, prices });
+
+  async function deliver(type: string, object: object, secret = webhookSecret) {
+    const payload = JSON.stringify({ id: "evt_1", object: "event", type, data: { object } });
+    const signature = await stripe.webhooks.generateTestHeaderStringAsync({ payload, secret });
+    return provider.parseWebhook(payload, new Headers({ "stripe-signature": signature }));
+  }
+  return { deliver, retrieve, provider, stripe };
+}
+
+describe("Stripe webhooks", () => {
+  it("rejects a payload signed with the wrong secret", async () => {
+    const { deliver } = setup();
+    await expect(
+      deliver("customer.subscription.updated", { id: "sub_1" }, "whsec_attacker"),
+    ).rejects.toBeInstanceOf(WebhookSignatureError);
+  });
+
+  it("rejects a payload without a signature", async () => {
+    const { provider } = setup();
+    await expect(provider.parseWebhook("{}", new Headers())).rejects.toBeInstanceOf(
+      WebhookSignatureError,
+    );
+  });
+
+  it("maps a subscription event using the subscription's current state", async () => {
+    const { deliver, retrieve } = setup(subscription({ cancel_at_period_end: true }));
+    const event = await deliver("customer.subscription.updated", {
+      id: "sub_1",
+      status: "incomplete",
+    });
+
+    expect(retrieve).toHaveBeenCalledWith("sub_1");
+    expect(event).toEqual({
+      id: "evt_1",
+      type: "subscription.changed",
+      subscription: {
+        organizationId: "org_1",
+        customerId: "cus_1",
+        subscriptionId: "sub_1",
+        plan: "pro",
+        interval: "yearly",
+        // From the current subscription, not the stale "incomplete" copy in the event.
+        status: "active",
+        currentPeriodEnd: new Date(periodEnd * 1000),
+        cancelAt: new Date(periodEnd * 1000),
+        quantity: 1,
+        trialEnd: null,
+      },
+    });
+  });
+
+  it("maps a deleted subscription to its canceled state", async () => {
+    const { deliver } = setup(subscription({ status: "canceled" }));
+    const event = await deliver("customer.subscription.deleted", { id: "sub_1" });
+    expect(event).toMatchObject({
+      type: "subscription.changed",
+      subscription: { status: "canceled" },
+    });
+  });
+
+  it("links the customer from a completed subscription checkout", async () => {
+    const { deliver } = setup();
+    const event = await deliver("checkout.session.completed", {
+      mode: "subscription",
+      client_reference_id: "org_1",
+      customer: "cus_1",
+    });
+    expect(event).toEqual({
+      id: "evt_1",
+      type: "checkout.completed",
+      organizationId: "org_1",
+      customerId: "cus_1",
+    });
+  });
+
+  it("ignores one-time payment checkouts", async () => {
+    const { deliver } = setup();
+    const event = await deliver("checkout.session.completed", {
+      mode: "payment",
+      customer: "cus_1",
+    });
+    expect(event).toMatchObject({ type: "ignored" });
+  });
+
+  it("finds the organization of a failed invoice payment", async () => {
+    const { deliver, retrieve } = setup();
+    const event = await deliver("invoice.payment_failed", {
+      parent: { subscription_details: { subscription: "sub_1" } },
+    });
+    expect(retrieve).toHaveBeenCalledWith("sub_1");
+    expect(event).toEqual({ id: "evt_1", type: "payment.failed", organizationId: "org_1" });
+  });
+
+  it("ignores event types the app doesn't use", async () => {
+    const { deliver } = setup();
+    expect(await deliver("customer.created", {})).toEqual({
+      id: "evt_1",
+      type: "ignored",
+      providerType: "customer.created",
+    });
+  });
+
+  it("fails loudly on a price that isn't configured", async () => {
+    const unknown = subscription({
+      items: { data: [{ price: { id: "price_other" }, current_period_end: periodEnd }] },
+    } as unknown as Partial<Stripe.Subscription>);
+    const { deliver } = setup(unknown);
+    await expect(deliver("customer.subscription.updated", { id: "sub_1" })).rejects.toThrow(
+      /unknown price/,
+    );
+  });
+
+  it("fails loudly on a subscription created outside the app", async () => {
+    const { deliver } = setup(subscription({ metadata: {} }));
+    await expect(deliver("customer.subscription.created", { id: "sub_1" })).rejects.toThrow(
+      /organizationId/,
+    );
+  });
+});
+
+describe("Stripe trials and quantities", () => {
+  const trialEnd = 1_790_000_000;
+  const items = (quantity: number) =>
+    ({
+      object: "list",
+      data: [{ id: "si_1", price: { id: "price_biz_m" }, quantity, current_period_end: trialEnd }],
+    }) as unknown as Stripe.Subscription["items"];
+
+  it("maps a trial: trialing, with its end date", async () => {
+    const { deliver } = setup(
+      subscription({ status: "trialing", trial_end: trialEnd, items: items(3) }),
+    );
+    const event = await deliver("customer.subscription.created", { id: "sub_1" });
+    expect(event).toMatchObject({
+      subscription: {
+        plan: "business",
+        status: "trialing",
+        trialEnd: new Date(trialEnd * 1000),
+        quantity: 3,
+      },
+    });
+  });
+
+  it("maps a converted trial: active, keeping when the trial ended", async () => {
+    const { deliver } = setup(subscription({ status: "active", trial_end: trialEnd }));
+    const event = await deliver("customer.subscription.updated", { id: "sub_1" });
+    expect(event).toMatchObject({
+      subscription: { status: "active", trialEnd: new Date(trialEnd * 1000), cancelAt: null },
+    });
+  });
+
+  it("maps a trial canceled before it ends: access until the trial's end, then canceled", async () => {
+    const canceling = setup(
+      subscription({
+        status: "trialing",
+        trial_end: trialEnd,
+        cancel_at_period_end: true,
+        items: items(1),
+      }),
+    );
+    expect(await canceling.deliver("customer.subscription.updated", { id: "sub_1" })).toMatchObject(
+      { subscription: { status: "trialing", cancelAt: new Date(trialEnd * 1000) } },
+    );
+
+    const ended = setup(subscription({ status: "canceled", trial_end: trialEnd }));
+    expect(await ended.deliver("customer.subscription.deleted", { id: "sub_1" })).toMatchObject({
+      subscription: { status: "canceled" },
+    });
+  });
+
+  it("maps a changed quantity", async () => {
+    const { deliver } = setup(subscription({ items: items(7) }));
+    const event = await deliver("customer.subscription.updated", { id: "sub_1" });
+    expect(event).toMatchObject({ subscription: { quantity: 7 } });
+  });
+
+  it("starts checkout with the quantity, and the trial only when there is one", async () => {
+    const { provider, stripe } = setup();
+    const create = vi
+      .spyOn(stripe.checkout.sessions, "create")
+      .mockResolvedValue({ url: "https://checkout.stripe.test/s" } as never);
+    const input = {
+      organizationId: "org_1",
+      email: "owner@example.com",
+      customerId: null,
+      plan: "business" as const,
+      interval: "monthly" as const,
+      locale: "en",
+      successUrl: "https://app.example.com/settings/billing?checkout=success",
+      cancelUrl: "https://app.example.com/settings/billing",
+    };
+
+    await provider.createCheckout({ ...input, quantity: 5, trialDays: 14 });
+    expect(create).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        line_items: [{ price: "price_biz_m", quantity: 5 }],
+        subscription_data: { metadata: { organizationId: "org_1" }, trial_period_days: 14 },
+      }),
+    );
+
+    await provider.createCheckout({ ...input, quantity: 1, trialDays: 0 });
+    expect(create).toHaveBeenLastCalledWith(
+      expect.objectContaining({ subscription_data: { metadata: { organizationId: "org_1" } } }),
+    );
+  });
+
+  it("updates the quantity of the subscription's item, prorated", async () => {
+    const { provider, stripe } = setup(subscription({ items: items(2) }));
+    const update = vi.spyOn(stripe.subscriptions, "update").mockResolvedValue({} as never);
+    await provider.updateQuantity({
+      subscription: {
+        organizationId: "org_1",
+        customerId: "cus_1",
+        subscriptionId: "sub_1",
+        plan: "business",
+        interval: "monthly",
+        status: "active",
+        currentPeriodEnd: null,
+        cancelAt: null,
+        quantity: 2,
+        trialEnd: null,
+      },
+      quantity: 3,
+    });
+    expect(update).toHaveBeenCalledWith("sub_1", {
+      items: [{ id: "si_1", quantity: 3 }],
+      proration_behavior: "create_prorations",
+    });
+  });
+});
+
+describe("planForPrice", () => {
+  it("finds the plan and interval of a configured price", () => {
+    expect(planForPrice(prices, "price_biz_m")).toEqual({ plan: "business", interval: "monthly" });
+    expect(planForPrice(prices, "price_nope")).toBeNull();
+  });
+});

@@ -1,0 +1,72 @@
+import type { Metadata } from "next";
+import { useTranslations } from "next-intl";
+import { Suspense } from "react";
+
+import { ThemeToggle } from "@/components/theme-toggle";
+import { Separator } from "@/components/ui/separator";
+import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { Skeleton } from "@/components/ui/skeleton";
+import { AccountLanguageSwitcher } from "@/features/account/components/account-language-switcher";
+import { CurrentUserMenu } from "@/features/auth/components/current-user-menu";
+import { signedInBanners } from "@/features/extensions";
+import { OrganizationSwitcher } from "@/features/organizations/components/organization-switcher";
+import { AppSidebar } from "@/features/shell/components/app-sidebar";
+import { listOrganizations, requireOrg } from "@/lib/auth/organization";
+
+// Signed-in pages stay out of search results.
+export const metadata: Metadata = { robots: { index: false, follow: false } };
+
+// Everything under src/app/[locale]/(app) requires a signed-in user with an active organization.
+// The session is read inside Suspense boundaries so the shell (sidebar, top bar) renders
+// instantly while the check streams in.
+export default function AppLayout({ children }: LayoutProps<"/[locale]">) {
+  const t = useTranslations("shell");
+  return (
+    <SidebarProvider>
+      <AppSidebar />
+      <SidebarInset>
+        <Suspense>
+          {signedInBanners.map((Banner, index) => (
+            <Banner key={index} />
+          ))}
+        </Suspense>
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
+          <SidebarTrigger className="-ml-1" aria-label={t("toggleSidebar")} />
+          <Separator orientation="vertical" className="mr-1 h-4" />
+          <Suspense fallback={<Skeleton className="h-8 w-32" />}>
+            <CurrentOrganizationSwitcher />
+          </Suspense>
+          <div className="ml-auto flex items-center gap-1">
+            <AccountLanguageSwitcher />
+            <ThemeToggle />
+            <Suspense fallback={<Skeleton className="size-8 rounded-full" />}>
+              <CurrentUserMenu />
+            </Suspense>
+          </div>
+        </header>
+        {/* SidebarInset is already the page's <main> landmark. */}
+        <div className="flex-1 px-4 py-6 sm:px-6 lg:py-8">
+          <Suspense fallback={<Skeleton className="mx-auto h-32 w-full max-w-4xl" />}>
+            <InOrganization>{children}</InOrganization>
+          </Suspense>
+        </div>
+      </SidebarInset>
+    </SidebarProvider>
+  );
+}
+
+async function CurrentOrganizationSwitcher() {
+  const [{ organization }, organizations] = await Promise.all([requireOrg(), listOrganizations()]);
+  return (
+    <OrganizationSwitcher
+      organizations={organizations.map(({ id, name }) => ({ id, name }))}
+      activeId={organization.id}
+    />
+  );
+}
+
+// Renders the page only with a valid session and active organization; redirects otherwise.
+async function InOrganization({ children }: { children: React.ReactNode }) {
+  await requireOrg();
+  return children;
+}

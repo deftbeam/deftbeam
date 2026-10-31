@@ -1,0 +1,65 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
+import { FormMessage } from "@/features/auth/components/form-message";
+import { useAuthErrorText } from "@/features/auth/error-text";
+import { TextField } from "@/features/auth/components/text-field";
+import { validate, type FieldErrors } from "@/lib/forms";
+import { authClient } from "@/lib/auth/client";
+
+import { organizationNameSchema } from "../schemas";
+
+export function RenameOrganizationForm({ name }: { name: string }) {
+  const t = useTranslations("organizations");
+  const errorText = useAuthErrorText();
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [message, setMessage] = useState<{ tone: "error" | "success"; text: string } | null>(null);
+
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFieldErrors({});
+    setMessage(null);
+
+    const { data, errors } = validate(organizationNameSchema, new FormData(event.currentTarget));
+    if (errors) return setFieldErrors(errors);
+
+    setPending(true);
+    const result = await authClient.organization.update({ data: { name: data.name } });
+    setPending(false);
+    if (result.error) {
+      setMessage({
+        tone: "error",
+        text: errorText(result.error, t("settings.renameFailed")),
+      });
+      return;
+    }
+    setMessage({ tone: "success", text: t("settings.renamed") });
+    router.refresh();
+  }
+
+  return (
+    <form onSubmit={onSubmit} noValidate className="grid gap-4">
+      {message && <FormMessage tone={message.tone}>{message.text}</FormMessage>}
+      <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
+        <TextField
+          name="name"
+          label={t("nameLabel")}
+          defaultValue={name}
+          error={fieldErrors.name}
+          required
+        />
+        <Button type="submit" disabled={pending}>
+          {pending && <Spinner />}
+          {t("settings.save")}
+        </Button>
+      </div>
+    </form>
+  );
+}

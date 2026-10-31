@@ -1,0 +1,123 @@
+// One-time local setup: `pnpm dev:setup`. Safe to run again; every step skips work already done.
+//   1. checks Node.js
+//   2. creates .env from .env.example, with a freshly generated BETTER_AUTH_SECRET
+//   3. uses the database in DATABASE_URL if it's reachable, otherwise starts Postgres in Docker
+//   4. applies migrations and adds a demo account
+// When something fails, `pnpm dev:doctor` checks the whole setup and says how to fix each problem.
+import { spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+
+import nextEnv from "@next/env";
+import postgres from "postgres";
+
+const MIN_NODE = [22, 12];
+
+function fail(message) {
+  console.error(`\n✖ ${message}\n`);
+  process.exit(1);
+}
+
+function step(message) {
+  console.log(`\n▸ ${message}`);
+}
+
+function run(command) {
+  // `shell: true` so `pnpm` and `docker` resolve the same way they do in a terminal on Windows.
+  const result = spawnSync(command, { stdio: "inherit", shell: true });
+  if (result.status !== 0)
+    fail(`"${command}" failed. Fix the error above and run pnpm dev:setup again.`);
+}
+
+step("Checking Node.js");
+const [major, minor] = process.versions.node.split(".").map(Number);
+if (major < MIN_NODE[0] || (major === MIN_NODE[0] && minor < MIN_NODE[1])) {
+  fail(`Node.js ${MIN_NODE.join(".")} or newer is required; this is ${process.versions.node}.`);
+}
+console.log(`  Node.js ${process.versions.node}`);
+
+step("Preparing .env");
+let env = existsSync(".env") ? readFileSync(".env", "utf8") : readFileSync(".env.example", "utf8");
+if (/^BETTER_AUTH_SECRET=\s*$/m.test(env)) {
+  env = env.replace(
+    /^BETTER_AUTH_SECRET=\s*$/m,
+    `BETTER_AUTH_SECRET=${randomBytes(32).toString("base64")}`,
+  );
+  console.log("  Generated BETTER_AUTH_SECRET");
+}
+// Written with LF line endings: Docker and shells choke on CRLF in env files.
+writeFileSync(".env", env.replace(/\r\n/g, "\n"));
+console.log("  .env is ready");
+
+async function databaseIsReachable(url) {
+  if (!url) return false;
+  const sql = postgres(url, { max: 1, connect_timeout: 3, onnotice: () => {} });
+  try {
+    await sql`select 1`;
+    return true;
+  } catch {
+    return false;
+  } finally {
+    await sql.end();
+  }
+}
+
+// On some machines `localhost` resolves only to the IPv6 address ::1, where Docker's port isn't
+// answering, while 127.0.0.1 works. Database drivers then time out with no clear error.
+function withIpv4Loopback(url) {
+  const parsed = new URL(url);
+  if (parsed.hostname !== "localhost") return null;
+  parsed.hostname = "127.0.0.1";
+  return parsed.toString();
+}
+
+step("Connecting to the database");
+nextEnv.loadEnvConfig(process.cwd(), false, { info: () => {}, error: console.error });
+if (await databaseIsReachable(process.env.DATABASE_URL)) {
+  // An existing PostgreSQL server (or the Docker one, already running): no Docker needed.
+  console.log("  Using the database in DATABASE_URL");
+} else {
+  if (spawnSync("docker info", { stdio: "ignore", shell: true }).status !== 0) {
+    fail(
+      "Can't reach the database in DATABASE_URL, and Docker isn't running. Start Docker Desktop\n" +
+        "  (or the Docker daemon), or point DATABASE_URL in .env at a PostgreSQL server, then run\n" +
+        "  pnpm dev:setup again.",
+    );
+  }
+  console.log("  Starting PostgreSQL in Docker");
+  run("pnpm db:up");
+  if (!(await databaseIsReachable(process.env.DATABASE_URL))) {
+    const ipv4 = withIpv4Loopback(process.env.DATABASE_URL);
+    if (!ipv4 || !(await databaseIsReachable(ipv4))) {
+      fail(
+        "PostgreSQL started, but the app can't connect with DATABASE_URL. Check the host, port and\n" +
+          "  password in .env, then run pnpm dev:doctor.",
+      );
+    }
+    writeFileSync(
+      ".env",
+      readFileSync(".env", "utf8").replace(/^DATABASE_URL=.*$/m, `DATABASE_URL=${ipv4}`),
+    );
+    // Commands run below inherit this process's environment, which still has the old value.
+    process.env.DATABASE_URL = ipv4;
+    console.log(
+      "  On this machine localhost means IPv6 (::1), where the database doesn't answer:\n" +
+        "  changed DATABASE_URL in .env to use 127.0.0.1",
+    );
+  }
+}
+
+step("Applying database migrations");
+run("pnpm db:migrate");
+
+step("Adding the demo account");
+run("pnpm db:seed");
+
+console.log(`
+✔ Setup complete. Start the app with:
+
+    pnpm dev
+
+Then open http://localhost:3000 and sign in as demo@example.com / demo-password,
+or create your own account (confirmation emails land in .outbox/).
+`);

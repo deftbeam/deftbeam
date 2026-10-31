@@ -1,0 +1,49 @@
+import { defineConfig, devices } from "@playwright/test";
+
+import { testModules } from "./e2e/support/modules";
+
+const port = Number(process.env.PORT ?? 3000);
+const baseURL = `http://localhost:${port}`;
+
+export default defineConfig({
+  testDir: "./e2e",
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 2 : 0,
+  reporter: process.env.CI ? "github" : "list",
+  // The parallel browsers and the app server share one machine's CPU, so a navigation can take a
+  // few seconds while other tests run. The 5-second default made assertions fail on busy machines
+  // before the page had finished loading.
+  expect: { timeout: 10_000 },
+  use: {
+    baseURL,
+    trace: "on-first-retry",
+  },
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  webServer: [
+    // Servers modules' tests need, like a stand-in sign-in provider.
+    ...testModules.flatMap((module) =>
+      (module.servers ?? []).map((server) => ({ ...server, reuseExistingServer: !process.env.CI })),
+    ),
+    {
+      // Tests run against a production build so they catch build-only failures too.
+      command: `pnpm build && pnpm start --port ${port}`,
+      url: baseURL,
+      reuseExistingServer: !process.env.CI,
+      timeout: 180_000,
+      env: {
+        // Email links and Better Auth's origin check must point at the test server's port.
+        NEXT_PUBLIC_APP_URL: baseURL,
+        // The tests read verification and reset links from .outbox/.
+        EMAIL_TRANSPORT: "outbox",
+        // Sign-in providers with placeholder credentials, enough to check where their buttons
+        // lead.
+        GOOGLE_CLIENT_ID: "e2e-google",
+        GOOGLE_CLIENT_SECRET: "e2e",
+        GITHUB_CLIENT_ID: "e2e-github",
+        GITHUB_CLIENT_SECRET: "e2e",
+        ...Object.assign({}, ...testModules.map((module) => module.appEnv)),
+      },
+    },
+  ],
+});

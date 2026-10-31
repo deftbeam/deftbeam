@@ -1,0 +1,593 @@
+{
+  "validation": {
+    "emailInvalid": "Enter a valid email address",
+    "passwordRequired": "Enter your password",
+    "passwordTooShort": "Use at least {min} characters",
+    "passwordTooLong": "Use at most 128 characters",
+    "passwordsDontMatch": "Passwords don't match",
+    "currentPasswordRequired": "Enter your current password",
+    "nameRequired": "Enter your name",
+    "nameTooLong": "Use at most 100 characters",
+    "titleRequired": "Enter a name",
+    "projectNameTooLong": "Use at most 80 characters",
+    "descriptionTooLong": "Use at most 500 characters",
+    "organizationNameTooLong": "Use at most 60 characters",
+    "roleRequired": "Choose a role"
+  },
+  "auth": {
+    "fields": {
+      "name": "Name",
+      "email": "Email",
+      "password": "Password",
+      "newPassword": "New password",
+      "confirmNewPassword": "Confirm new password",
+      "passwordHint": "At least {min} characters."
+    },
+    "or": "or",
+    "continueWith": "Continue with {provider}",
+    "continueWithFailed": "Couldn't continue with {provider}.",
+    "signIn": {
+      "title": "Sign in",
+      "description": "Welcome back.",
+      "submit": "Sign in",
+      "forgotPassword": "Forgot password?",
+      "sendLink": "Email me a sign-in link",
+      "useMagicLink": "Email me a sign-in link instead",
+      "usePassword": "Sign in with a password instead",
+      "noAccount": "No account yet?",
+      "signUp": "Sign up",
+      "passwordReset": "Password updated. Sign in with your new password.",
+      "confirmEmailFirst": "Confirm your email first. We've sent you a new link.",
+      "failed": "Couldn't sign you in. Try again.",
+      "linkFailed": "Couldn't send the link. Try again.",
+      "linkSent": "Check your inbox: we sent a sign-in link to {email}."
+    },
+    "signUp": {
+      "title": "Create your account",
+      "description": "Start building in minutes.",
+      "submit": "Create account",
+      "failed": "Couldn't create your account. Try again.",
+      "sent": "Check your inbox: we sent a confirmation link to <strong>{email}</strong>. Open it to finish creating your account.",
+      "wrongAddress": "Wrong address?",
+      "startOver": "Start over",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in"
+    },
+    "forgotPassword": {
+      "title": "Reset your password",
+      "description": "Enter your email and we'll send you a link to choose a new password.",
+      "submit": "Send reset link",
+      "failed": "Something went wrong. Try again.",
+      "sent": "If an account exists for <strong>{email}</strong>, we've sent a link to reset its password.",
+      "remembered": "Remembered it?",
+      "backToSignIn": "Back to sign in"
+    },
+    "resetPassword": {
+      "title": "Choose a new password",
+      "invalidLink": "This reset link is invalid or has expired.",
+      "requestNewLink": "Request a new link",
+      "submit": "Update password",
+      "failed": "Couldn't reset your password. Request a new link."
+    }
+  },
+  "authErrors": {
+    "INVALID_EMAIL_OR_PASSWORD": "Invalid email or password.",
+    "INVALID_PASSWORD": "That password isn't right.",
+    "INVALID_EMAIL": "Enter a valid email address.",
+    "USER_ALREADY_EXISTS": "An account with this email already exists.",
+    "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "An account with this email already exists. Use another email.",
+    "EMAIL_NOT_VERIFIED": "Confirm your email first.",
+    "INVALID_TOKEN": "This link is invalid or has expired.",
+    "TOKEN_EXPIRED": "This link has expired.",
+    "PASSWORD_TOO_SHORT": "The password is too short.",
+    "PASSWORD_TOO_LONG": "The password is too long.",
+    "SESSION_EXPIRED": "Your session has expired. Sign in again to do this.",
+    "ORGANIZATION_ALREADY_EXISTS": "An organization with this name already exists.",
+    "ORGANIZATION_SLUG_ALREADY_TAKEN": "That organization address is taken.",
+    "USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION": "This person is already a member.",
+    "USER_IS_ALREADY_INVITED_TO_THIS_ORGANIZATION": "This person has already been invited.",
+    "INVITATION_NOT_FOUND": "This invitation doesn't exist or has expired.",
+    "YOU_ARE_NOT_THE_RECIPIENT_OF_THE_INVITATION": "This invitation was sent to a different email address.",
+    "EMAIL_VERIFICATION_REQUIRED_BEFORE_ACCEPTING_OR_REJECTING_INVITATION": "Confirm your email before answering an invitation.",
+    "ORGANIZATION_MEMBERSHIP_LIMIT_REACHED": "This organization has reached its plan's member limit.",
+    "INVITATION_LIMIT_REACHED": "This organization has sent too many invitations.",
+    "YOU_CANNOT_LEAVE_THE_ORGANIZATION_AS_THE_ONLY_OWNER": "You're the only owner. Make someone else an owner before leaving.",
+    "YOU_CANNOT_LEAVE_THE_ORGANIZATION_WITHOUT_AN_OWNER": "An organization needs at least one owner.",
+    "YOU_ARE_NOT_ALLOWED_TO_INVITE_USERS_TO_THIS_ORGANIZATION": "You're not allowed to invite people to this organization.",
+    "YOU_ARE_NOT_ALLOWED_TO_INVITE_USER_WITH_THIS_ROLE": "You're not allowed to invite someone with this role.",
+    "YOU_ARE_NOT_ALLOWED_TO_UPDATE_THIS_MEMBER": "You're not allowed to change this member.",
+    "YOU_ARE_NOT_ALLOWED_TO_DELETE_THIS_MEMBER": "You're not allowed to remove this member.",
+    "YOU_ARE_NOT_ALLOWED_TO_UPDATE_THIS_ORGANIZATION": "You're not allowed to change this organization.",
+    "YOU_ARE_NOT_ALLOWED_TO_DELETE_THIS_ORGANIZATION": "You're not allowed to delete this organization.",
+    "YOU_ARE_NOT_ALLOWED_TO_CANCEL_THIS_INVITATION": "You're not allowed to cancel this invitation.",
+    "TOO_MANY_REQUESTS": "Too many attempts. Wait a moment and try again."
+  },
+  "site": {
+    "tagline": "Launch your SaaS this week, not this quarter.",
+    "description": "Kitewell gives you sign-in, teams, billing and a dashboard out of the box, so you can spend your time on the product only you can build."
+  },
+  "common": {
+    "unlimited": "Unlimited",
+    "language": "Language",
+    "toggleTheme": "Toggle dark mode"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "It may have been deleted, or it belongs to an organization you're not in.",
+    "toDashboard": "Go to dashboard"
+  },
+  "marketing": {
+    "nav": {
+      "label": "Site",
+      "pricing": "Pricing",
+      "signIn": "Sign in",
+      "getStarted": "Get started",
+      "dashboard": "Dashboard"
+    },
+    "footer": {
+      "label": "Footer",
+      "pricing": "Pricing",
+      "terms": "Terms",
+      "privacy": "Privacy",
+      "contact": "Contact"
+    },
+    "home": {
+      "getStartedFree": "Get started free",
+      "seePricing": "See pricing",
+      "noCard": "No credit card required.",
+      "featuresTitle": "Everything a SaaS needs before its first feature",
+      "featuresSubtitle": "The parts every product rebuilds, already done.",
+      "features": {
+        "auth": {
+          "title": "Authentication",
+          "body": "Email and password with verification, magic links, password reset, and sign-in with Google or GitHub."
+        },
+        "teams": {
+          "title": "Teams and roles",
+          "body": "Organizations with owners, admins and members, email invitations, and an organization switcher."
+        },
+        "billing": {
+          "title": "Subscription billing",
+          "body": "Monthly and yearly plans, checkout, a customer portal, and plan limits enforced on the server."
+        },
+        "email": {
+          "title": "Transactional email",
+          "body": "Verification, invitations, password resets and payment alerts, with a local outbox for development."
+        },
+        "dashboard": {
+          "title": "Dashboard and settings",
+          "body": "A responsive app shell with dark mode, account and organization settings, and an example feature."
+        },
+        "trust": {
+          "title": "Built to be trusted",
+          "body": "Tenant isolation, signed and idempotent webhooks, validated configuration, and end-to-end tests."
+        }
+      },
+      "pricingTitle": "Start free. Upgrade when you grow.",
+      "pricingBody": "Paid plans start at {price} a month, with two months free on yearly billing.",
+      "comparePlans": "Compare plans",
+      "faqTitle": "Questions",
+      "faq": {
+        "free": {
+          "question": "Is there a free plan?",
+          "answer": "Yes. The Free plan includes up to {members} members and {projects} projects, with no credit card required."
+        },
+        "change": {
+          "question": "Can I change plans later?",
+          "answer": "Anytime. Upgrades take effect immediately; downgrades and cancellations apply at the end of the billing period."
+        },
+        "billing": {
+          "question": "Who can manage billing?",
+          "answer": "Owners and admins of an organization. Every organization has its own plan and invoices."
+        },
+        "data": {
+          "question": "Where is my data stored?",
+          "answer": "In your own PostgreSQL database. Nothing is shared between organizations."
+        }
+      },
+      "readyTitle": "Ready to build?",
+      "readyBody": "Create your account and invite your team in minutes."
+    },
+    "pricing": {
+      "title": "Pricing",
+      "metaDescription": "Simple plans that grow with your team. Start free; upgrade or cancel anytime.",
+      "subtitle": "Start free. Upgrade when your team grows; downgrade or cancel anytime.",
+      "faqTitle": "Billing questions",
+      "faq": {
+        "member": {
+          "question": "What counts as a member?",
+          "answer": "Everyone in the organization, including people with a pending invitation."
+        },
+        "cancel": {
+          "question": "What happens when I cancel?",
+          "answer": "You keep your plan until the end of the billing period, then move to the Free plan. Nothing is deleted."
+        },
+        "failed": {
+          "question": "What if a payment fails?",
+          "answer": "We retry for several days and email your owners and admins. Your plan stays active while we retry."
+        },
+        "refunds": {
+          "question": "Do you offer refunds?",
+          "answer": "Contact support and we'll sort it out."
+        }
+      }
+    },
+    "legal": {
+      "lastUpdated": "Last updated: {date}",
+      "dateTbd": "[Date]",
+      "placeholderTitle": "Placeholder",
+      "placeholderBody": "This is template text, not legal advice. Replace it with a document written for your business before you launch.",
+      "terms": {
+        "title": "Terms of Service",
+        "intro": "These terms govern your use of {product}, provided by {company} (\"we\"). By creating an account you agree to them.",
+        "accountTitle": "1. Your account",
+        "accountBody": "You are responsible for your account and for everything done with it. Keep your sign-in details secure and tell us promptly about any unauthorized use.",
+        "paymentTitle": "2. Subscriptions and payment",
+        "paymentBilled": "Paid plans are billed in advance, monthly or yearly, until canceled.",
+        "paymentCancel": "Cancellations take effect at the end of the current billing period.",
+        "paymentRefunds": "[Describe your refund policy.]",
+        "useTitle": "3. Acceptable use",
+        "useBody": "[Describe what customers may not do with the service.]",
+        "contentTitle": "4. Your content",
+        "contentBody": "You keep ownership of the content you put into {product}. You give us permission to store and process it only to provide the service.",
+        "liabilityTitle": "5. Liability and termination",
+        "liabilityBody": "[Set out warranties, limitations of liability, and how either party may end the agreement.]",
+        "contactTitle": "6. Contact",
+        "contactBody": "Questions about these terms: <email></email>."
+      },
+      "privacy": {
+        "title": "Privacy Policy",
+        "intro": "This policy explains what personal data {company} collects when you use {product}, and how it is used.",
+        "collectTitle": "What we collect",
+        "collectAccount": "Account details: your name, email address and, if you set one, a password hash.",
+        "collectOrganizations": "Organization data: the organizations you belong to and your role in each.",
+        "collectBilling": "Billing details, handled by our payment provider; we don't store card numbers.",
+        "collectTechnical": "Technical data such as IP address and browser, used for security and rate limiting.",
+        "useTitle": "How we use it",
+        "useBody": "To provide the service, keep accounts secure, send the emails you need (verification, invitations, billing notices) and comply with the law. [List any analytics or marketing uses.]",
+        "shareTitle": "Who we share it with",
+        "shareBody": "[List your processors, e.g. hosting, database, email and payment providers.]",
+        "rightsTitle": "Your rights",
+        "rightsBody": "You can update your profile or delete your account at any time in Account settings. [Describe the rights that apply where you operate, and how to exercise them.]",
+        "contactTitle": "Contact",
+        "contactBody": "Privacy questions: <email></email>."
+      }
+    }
+  },
+  "plans": {
+    "free": {
+      "name": "Free",
+      "description": "For trying things out."
+    },
+    "pro": {
+      "name": "Pro",
+      "description": "For small teams shipping fast."
+    },
+    "business": {
+      "name": "Business",
+      "description": "For growing companies."
+    },
+    "regionLabel": "{plan} plan",
+    "intervalLabel": "Billing interval",
+    "monthly": "Monthly",
+    "yearly": "Yearly (2 months free)",
+    "perMonth": " / month",
+    "perYear": " / year",
+    "forever": " forever",
+    "currentPlan": "Current plan",
+    "members": "Up to {count} members",
+    "projects": "{count} projects",
+    "unlimitedProjects": "Unlimited projects",
+    "support": {
+      "community": "Community support",
+      "email": "Email support",
+      "priority": "Priority support"
+    },
+    "startWith": "Start with {plan}",
+    "startFree": "Start free",
+    "upgradeTo": "Upgrade to {plan}",
+    "switchTo": "Switch to {plan}",
+    "switchInterval": "Switch to {interval, select, monthly {monthly} other {yearly}} billing",
+    "perMemberPerMonth": " per member / month",
+    "perMemberPerYear": " per member / year",
+    "trial": "{days}-day free trial",
+    "startTrial": "Try {plan} free for {days} days",
+    "storage": "{size} of file storage"
+  },
+  "roles": {
+    "owner": "Owner",
+    "admin": "Admin",
+    "member": "Member"
+  },
+  "shell": {
+    "mainNavigation": "Main navigation",
+    "nav": {
+      "dashboard": "Dashboard",
+      "projects": "Projects",
+      "settings": "Settings"
+    },
+    "accountMenu": "Account menu",
+    "accountSettings": "Account settings",
+    "signOut": "Sign out",
+    "switchOrganization": "Switch organization",
+    "selectOrganization": "Select organization",
+    "organizations": "Organizations",
+    "createOrganization": "Create organization",
+    "toggleSidebar": "Toggle sidebar"
+  },
+  "settings": {
+    "title": "Settings",
+    "navLabel": "Settings",
+    "account": "Account",
+    "profileAndSecurity": "Profile & security",
+    "organization": "Organization",
+    "general": "General",
+    "members": "Members",
+    "billing": "Billing"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "welcome": "Welcome, {name}",
+    "overview": "Overview",
+    "plan": "Plan",
+    "yourRole": "Your role: {role}",
+    "members": "Members",
+    "membersDetail": "Including pending invitations",
+    "projects": "Projects",
+    "projectsDetail": "Your example feature",
+    "usage": "{used} of {limit}",
+    "recentProjects": "Recent projects",
+    "recentProjectsDescription": "The latest work in {organization}.",
+    "viewAll": "View all",
+    "noProjects": "No projects yet. <link>Create one</link>."
+  },
+  "confirm": {
+    "typeToConfirm": "Type <strong>{text}</strong> to confirm",
+    "cancel": "Cancel"
+  },
+  "projects": {
+    "title": "Projects",
+    "usage": "{used} of {limit} projects on the {plan} plan",
+    "new": "New project",
+    "atLimit": "You've reached the {plan} plan's limit. <link>Upgrade</link> to create more.",
+    "empty": "No projects yet",
+    "emptyHint": "Create your first one above.",
+    "listLabel": "Projects",
+    "formerMember": "Former member",
+    "seePlans": "See plans",
+    "nameLabel": "Project name",
+    "descriptionLabel": "Description (optional)",
+    "create": "Create project",
+    "limitReached": "The {plan} plan allows {limit} projects. Upgrade in Settings > Billing for more.",
+    "detailTitle": "Project",
+    "allProjects": "All projects",
+    "createdBy": "Created by {name} on {date}",
+    "aFormerMember": "a former member",
+    "noDescription": "No description.",
+    "delete": "Delete project",
+    "deleteTitle": "Delete {name}?",
+    "deleteDescription": "This permanently deletes the project for everyone in the organization.",
+    "notFoundOrNotAllowed": "Project not found, or you're not allowed to delete it."
+  },
+  "organizations": {
+    "nameLabel": "Organization name",
+    "namePlaceholder": "Acme Inc.",
+    "new": {
+      "title": "Create an organization",
+      "description": "Organizations hold your team's members, billing and data. You can create more later.",
+      "submit": "Create organization",
+      "failed": "Couldn't create the organization. Try again.",
+      "openExisting": "Or open one you belong to"
+    },
+    "invitation": {
+      "metaTitle": "Accept invitation",
+      "join": "Join {organization}",
+      "title": "Invitation",
+      "invitedYou": "{inviter} invited you to join as {role, select, owner {an owner} admin {an admin} other {a member}}.",
+      "wrongRecipient": "This invitation was sent to a different email address. You're signed in as <strong>{email}</strong>; sign out and sign in with the invited address.",
+      "invalid": "This invitation is invalid, has expired, or was already used. Ask for a new one.",
+      "toDashboard": "Go to dashboard",
+      "accept": "Accept",
+      "decline": "Decline",
+      "declined": "Invitation declined.",
+      "acceptFailed": "Couldn't accept the invitation.",
+      "declineFailed": "Couldn't decline the invitation."
+    },
+    "settings": {
+      "metaTitle": "Organization settings",
+      "general": "General",
+      "adminsOnly": "Only admins and owners can change these settings.",
+      "name": "Name: ",
+      "save": "Save",
+      "renamed": "Organization renamed.",
+      "renameFailed": "Couldn't rename the organization.",
+      "dangerZone": "Danger zone",
+      "ownerDanger": "Leaving requires another owner. Deleting removes the organization for everyone.",
+      "memberDanger": "Leave this organization. You'll need a new invitation to come back.",
+      "leave": "Leave organization",
+      "leaveTitle": "Leave {name}?",
+      "leaveDescription": "You'll lose access right away. An admin can invite you back.",
+      "leaveConfirm": "Leave",
+      "leaveFailed": "Couldn't leave the organization.",
+      "delete": "Delete organization",
+      "deleteTitle": "Delete {name}?",
+      "deleteDescription": "This permanently deletes the organization, its memberships and invitations. It can't be undone.",
+      "deleteConfirm": "Delete forever",
+      "deleteFailed": "Couldn't delete the organization."
+    },
+    "members": {
+      "metaTitle": "Members",
+      "inviteTitle": "Invite a teammate",
+      "inviteDescription": "They'll get an email with a link to join {organization}.",
+      "title": "Members",
+      "count": "{count, plural, one {# person} other {# people}} in {organization}.",
+      "listLabel": "Members",
+      "you": "(you)",
+      "pendingTitle": "Pending invitations",
+      "pendingLabel": "Pending invitations",
+      "expires": "{role} · expires {date}",
+      "email": "Email",
+      "emailPlaceholder": "teammate@example.com",
+      "role": "Role",
+      "sendInvite": "Send invite",
+      "inviteSent": "Invitation sent to {email}.",
+      "inviteFailed": "Couldn't send the invitation.",
+      "roleFor": "Role for {name}",
+      "roleFailed": "Couldn't change the role.",
+      "remove": "Remove",
+      "removeTitle": "Remove {name}?",
+      "removeDescription": "They lose access to this organization immediately. You can invite them again later.",
+      "removeConfirm": "Remove member",
+      "removeFailed": "Couldn't remove the member.",
+      "cancelInvitation": "Cancel",
+      "cancelInvitationFor": "Cancel invitation for {email}"
+    }
+  },
+  "billing": {
+    "metaTitle": "Billing",
+    "thanks": "You're on the {plan} plan. Thanks!",
+    "currentPlanLabel": "Current plan",
+    "planTitle": "{plan} plan",
+    "endsOn": "Your plan ends on {date}. You keep access until then.",
+    "renewsOn": "Renews on {date}.",
+    "upgradeHint": "Upgrade for more members and projects.",
+    "members": "Members",
+    "projects": "Projects",
+    "membersUsage": "{used} of {limit}",
+    "projectsLimit": "up to {limit}",
+    "paymentFailed": "Your last payment failed. Update your payment details to keep your plan.",
+    "manage": "Manage billing",
+    "adminsOnly": "Only owners and admins can change the plan.",
+    "status": {
+      "past_due": "Past due",
+      "trialing": "Trial",
+      "active": "Active"
+    },
+    "pending": "Payment received. Activating your plan…",
+    "pendingTooLong": "Your payment is taking longer than usual to confirm. Refresh this page in a minute; if your plan still hasn't changed, contact support.",
+    "local": {
+      "testMode": "Test mode: local billing provider. No real payment is taken.",
+      "checkoutTitle": "Test checkout",
+      "checkoutInvalid": "This checkout link is invalid or has expired.",
+      "subscribe": "Subscribe to {plan}, billed {interval, select, monthly {monthly} other {yearly}}.",
+      "plan": "Plan",
+      "price": "Price",
+      "perInterval": "{price} / {interval, select, monthly {month} other {year}}",
+      "email": "Email",
+      "pay": "Pay with test card",
+      "cancel": "Cancel",
+      "portalTitle": "Test customer portal",
+      "portalInvalid": "This portal link is invalid or has expired.",
+      "summary": "{plan} ({interval}), {quantity, plural, one {# seat} other {# seats}}, status: {status}",
+      "summaryCanceling": "{plan} ({interval}), {quantity, plural, one {# seat} other {# seats}}, status: {status}, cancels at period end",
+      "noSubscription": "No active subscription.",
+      "switchTo": "Switch to {plan} ({interval})",
+      "resume": "Resume subscription",
+      "cancelAtPeriodEnd": "Cancel at period end",
+      "recover": "Simulate a successful retry",
+      "fail": "Simulate a failed payment",
+      "endNow": "End subscription now",
+      "returnToApp": "Return to app",
+      "interval": {
+        "monthly": "monthly",
+        "yearly": "yearly"
+      },
+      "perMemberBreakdown": "{count, plural, one {# member} other {# members}} × {price}",
+      "trial": "Free trial",
+      "trialTerms": "Free for {days} days, then the card is charged unless you cancel first.",
+      "trialEndingSoon": "Simulate the trial ending in 2 days",
+      "endTrial": "Simulate the trial ending"
+    },
+    "planChanged": "You're now on the {plan} plan.",
+    "trialEnds": "Free trial until {date} ({days, plural, one {# day} other {# days}} left). Then your plan continues and the first payment is taken.",
+    "billedFor": "Billed for",
+    "billedMembers": "{count, plural, one {# member} other {# members}}"
+  },
+  "account": {
+    "title": "Account",
+    "back": "Back to the app",
+    "profile": "Profile",
+    "profileDescription": "How you appear to your teammates.",
+    "password": "Password",
+    "noPassword": "You sign in with a magic link or a sign-in provider, so there's no password to change.",
+    "delete": "Delete account",
+    "deleteHint": "If you're the only owner of an organization, make someone else an owner or delete the organization first.",
+    "emailHelp": "Your sign-in address. Change it under Email below.",
+    "saveProfile": "Save profile",
+    "profileSaved": "Profile saved.",
+    "profileFailed": "Couldn't save your profile.",
+    "currentPassword": "Current password",
+    "changePassword": "Change password",
+    "passwordChanged": "Password changed. Other devices have been signed out.",
+    "passwordFailed": "Couldn't change your password.",
+    "deleteTitle": "Delete your account?",
+    "deleteDescription": "This permanently deletes your account and removes you from every organization. It can't be undone.",
+    "deleteConfirm": "Delete my account",
+    "deletePhrase": "delete my account",
+    "deleteFailed": "Couldn't delete your account."
+  },
+  "emails": {
+    "pasteLink": "Or paste this link into your browser:",
+    "verify": {
+      "subject": "Confirm your email",
+      "preview": "Confirm your email address",
+      "heading": "Confirm your email",
+      "body": "Thanks for signing up. Confirm your email address to finish creating your account.",
+      "action": "Confirm email",
+      "footnote": "If you didn't create an account, you can ignore this email."
+    },
+    "resetPassword": {
+      "subject": "Reset your password",
+      "preview": "Reset your password",
+      "heading": "Reset your password",
+      "body": "Someone asked to reset the password for your account. The link expires in one hour.",
+      "action": "Choose a new password",
+      "footnote": "If you didn't ask for this, you can ignore this email; your password won't change."
+    },
+    "accountExists": {
+      "subject": "You already have an account",
+      "preview": "You already have a {product} account",
+      "heading": "You already have an account",
+      "body": "Someone tried to sign up with this email address, but it already has an account. Sign in instead. If you don't remember your password, choose \"Forgot password?\" on the sign-in page.",
+      "action": "Sign in",
+      "footnote": "If you didn't try to sign up, you can ignore this email; nothing about your account has changed."
+    },
+    "magicLink": {
+      "subject": "Your sign-in link",
+      "preview": "Your sign-in link",
+      "heading": "Sign in to {product}",
+      "body": "Use the button below to sign in. The link works once and expires in five minutes.",
+      "action": "Sign in",
+      "footnote": "If you didn't try to sign in, you can ignore this email."
+    },
+    "welcome": {
+      "subject": "Welcome to {product}",
+      "preview": "Welcome to {product}",
+      "heading": "Welcome, {name}",
+      "body": "Your account is ready. Head to your dashboard to get started.",
+      "action": "Open dashboard",
+      "footnote": "You're receiving this because you created an account."
+    },
+    "invitation": {
+      "subject": "{inviter} invited you to {organization}",
+      "preview": "Join {organization} on {product}",
+      "heading": "Join {organization}",
+      "body": "{inviter} invited you to join {organization} as {role, select, owner {an owner} admin {an admin} other {a member}}. The invitation expires in seven days.",
+      "action": "Accept invitation",
+      "footnote": "If you weren't expecting this invitation, you can ignore this email."
+    },
+    "paymentFailed": {
+      "subject": "Payment failed for {organization}",
+      "preview": "Payment failed for {organization}",
+      "heading": "Your payment didn't go through",
+      "body": "We couldn't charge the payment method for {organization}. We'll retry over the next few days; update your payment details to keep your plan.",
+      "action": "Update payment details",
+      "footnote": "You're receiving this because you're an owner or admin of this organization."
+    }
+  },
+  "authServer": {
+    "memberLimit": "The {plan} plan allows {limit} members, including pending invitations. Upgrade to invite more.",
+    "onlyOwner": "You're the only owner of {organization}. Make someone else an owner, or delete the organization, before deleting your account.",
+    "cancelSubscriptionFirst": "Cancel the subscription in Settings > Billing before deleting this organization."
+  }
+}

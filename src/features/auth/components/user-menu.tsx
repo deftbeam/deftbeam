@@ -1,0 +1,90 @@
+"use client";
+
+import { LogOutIcon, UserIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
+
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useRouter } from "@/i18n/navigation";
+import { authClient } from "@/lib/auth/client";
+import { navigateWithFullReload } from "@/lib/navigation";
+
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]!.toUpperCase())
+    .join("");
+}
+
+/** A link other features add to the menu (see `userMenuLinks` in src/features/extensions.ts). */
+export type UserMenuLink = { href: string; label: string; icon: React.ReactNode };
+
+export function UserMenu({
+  user,
+  links = [],
+}: {
+  user: { name: string; email: string; image?: string | null };
+  links?: UserMenuLink[];
+}) {
+  const t = useTranslations("shell");
+  const router = useRouter();
+
+  async function signOut() {
+    await authClient.signOut();
+    navigateWithFullReload("/sign-in");
+  }
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon"
+            className="rounded-full"
+            aria-label={t("accountMenu")}
+          />
+        }
+      >
+        <Avatar>
+          {user.image && <AvatarImage src={user.image} alt="" />}
+          <AvatarFallback>{initials(user.name) || "?"}</AvatarFallback>
+        </Avatar>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>
+            <div className="truncate font-medium text-foreground">{user.name}</div>
+            <div className="truncate text-xs font-normal">{user.email}</div>
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => router.push("/account")}>
+          <UserIcon />
+          {t("accountSettings")}
+        </DropdownMenuItem>
+        {links.map((link) => (
+          <DropdownMenuItem key={link.href} onClick={() => router.push(link.href)}>
+            {link.icon}
+            {link.label}
+          </DropdownMenuItem>
+        ))}
+        <DropdownMenuItem onClick={signOut}>
+          <LogOutIcon />
+          {t("signOut")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

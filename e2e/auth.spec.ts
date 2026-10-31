@@ -1,0 +1,124 @@
+import {
+  createOrganization,
+  expect,
+  formError,
+  formMessage,
+  PASSWORD,
+  signIn,
+  signOut,
+  signUp,
+  signUpAndVerify,
+  signUpWithOrganization,
+  test,
+} from "./support/fixtures";
+import { hasEmail, latestEmailLink, uniqueEmail } from "./support/outbox";
+
+test("sign up, verify email, sign out, sign back in", async ({ page }) => {
+  const user = { name: "Ada Lovelace", email: uniqueEmail("signup") };
+
+  await signUpAndVerify(page, user);
+  await expect.poll(() => hasEmail(user.email, /Welcome to Kitewell/)).toBe(true);
+  await createOrganization(page, "Analytical Engines");
+  await expect(page.getByRole("heading", { name: "Welcome, Ada Lovelace" })).toBeVisible();
+
+  await signOut(page);
+
+  // A signed-out visit to a protected page lands on sign-in and comes back afterwards, in the
+  // organization the user was last in.
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL(/\/sign-in\?callbackUrl=%2Fdashboard$/);
+  await page.getByLabel("Email").fill(user.email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.getByRole("heading", { name: "Welcome, Ada Lovelace" })).toBeVisible();
+  await expect(page.getByText("Analytical Engines", { exact: true }).first()).toBeVisible();
+});
+
+test("an unverified account cannot sign in and gets a fresh link", async ({ page }) => {
+  const user = { name: "Unverified", email: uniqueEmail("unverified") };
+  await signUp(page, user);
+  const since = new Date();
+
+  await signIn(page, user.email);
+  await expect(formMessage(page)).toContainText("Confirm your email first");
+  await expect(page).toHaveURL(/\/sign-in/);
+  await latestEmailLink(user.email, /Confirm your email/, since);
+});
+
+test("signing up again with a registered address emails the owner", async ({ page }) => {
+  const user = { name: "Signed Up Twice", email: uniqueEmail("twice") };
+  await signUp(page, user);
+  const since = new Date();
+
+  // The second attempt shows the same "check your inbox" as a new sign-up (signUp checks it),
+  // so the form doesn't reveal that the account exists.
+  await signUp(page, user);
+  expect(await latestEmailLink(user.email, /You already have an account/, since)).toMatch(
+    /\/sign-in$/,
+  );
+});
+
+test("a wrong password shows an error", async ({ page }) => {
+  const user = { name: "Grace Hopper", email: uniqueEmail("wrongpw") };
+  await signUpWithOrganization(page, user, "Compilers Inc");
+  await signOut(page);
+
+  await signIn(page, user.email, "not the password");
+  await expect(formError(page)).toBeVisible();
+  await expect(page).toHaveURL(/\/sign-in/);
+});
+
+test("forgot password resets it and the old one stops working", async ({ page }) => {
+  const user = { name: "Reset Me", email: uniqueEmail("reset") };
+  await signUpWithOrganization(page, user, "Reset Co");
+  await signOut(page);
+
+  await page.goto("/forgot-password");
+  await page.getByLabel("Email").fill(user.email);
+  await page.getByRole("button", { name: "Send reset link" }).click();
+  await expect(formMessage(page)).toContainText("If an account exists");
+
+  await page.goto(await latestEmailLink(user.email, /Reset your password/));
+  await expect(page).toHaveURL(/\/reset-password\?token=/);
+  const newPassword = "a brand new password";
+  await page.getByLabel("New password", { exact: true }).fill(newPassword);
+  await page.getByLabel("Confirm new password").fill(newPassword);
+  await page.getByRole("button", { name: "Update password" }).click();
+
+  await expect(page).toHaveURL(/\/sign-in\?reset=success$/);
+  await expect(formMessage(page)).toContainText("Password updated");
+
+  await signIn(page, user.email, PASSWORD);
+  await expect(formError(page)).toBeVisible();
+
+  await signIn(page, user.email, newPassword);
+  await expect(page).toHaveURL(/\/dashboard$/);
+});
+
+test("forgot password does not reveal whether an account exists", async ({ page }) => {
+  await page.goto("/forgot-password");
+  await page.getByLabel("Email").fill(uniqueEmail("nobody"));
+  await page.getByRole("button", { name: "Send reset link" }).click();
+  await expect(formMessage(page)).toContainText("If an account exists");
+});
+
+test("an invalid reset link offers a new one", async ({ page }) => {
+  await page.goto("/reset-password?error=INVALID_TOKEN");
+  await expect(formError(page)).toContainText("invalid or has expired");
+  await expect(page.getByRole("link", { name: "Request a new link" })).toBeVisible();
+});
+
+test("magic link signs in a new user", async ({ page }) => {
+  const email = uniqueEmail("magic");
+  await page.goto("/sign-in");
+  await page.getByRole("button", { name: "Email me a sign-in link instead" }).click();
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Email me a sign-in link", exact: true }).click();
+  await expect(formMessage(page)).toContainText("Check your inbox");
+
+  await page.goto(await latestEmailLink(email, /Your sign-in link/));
+  await expect(page).toHaveURL(/\/organizations\/new$/);
+  await expect(page.getByRole("button", { name: "Account menu" })).toBeVisible();
+  await expect.poll(() => hasEmail(email, /Welcome to Kitewell/)).toBe(true);
+});

@@ -1,0 +1,74 @@
+import { createTransport, type Transporter } from "nodemailer";
+import { render } from "react-email";
+import { Resend } from "resend";
+
+import type { Env } from "@/lib/env-schema";
+
+import { writeToOutbox, type RenderedEmail } from "./outbox";
+import { smtpOptions, type SmtpEnv } from "./smtp";
+
+export type EmailMessage = {
+  to: string;
+  subject: string;
+  react: React.ReactElement;
+};
+
+export type EmailEnv = SmtpEnv &
+  Pick<Env, "NODE_ENV" | "EMAIL_TRANSPORT" | "EMAIL_FROM" | "RESEND_API_KEY">;
+
+let smtp: Transporter | undefined;
+let resend: Resend | undefined;
+let warnedAboutOutbox = false;
+
+/** Turns a React Email message into the HTML and plain text that every transport sends. */
+export async function renderEmail({ to, subject, react }: EmailMessage): Promise<RenderedEmail> {
+  return {
+    to,
+    subject,
+    html: await render(react),
+    text: await render(react, { plainText: true }),
+  };
+}
+
+/**
+ * Renders and sends an email with the transport `env` selects. App code calls `sendEmail()` in
+ * send.ts instead; this takes the environment as an argument so `pnpm email:test` can run the
+ * same code outside Next.js.
+ */
+export async function deliverEmail(env: EmailEnv, message: EmailMessage): Promise<void> {
+  await deliverRenderedEmail(env, await renderEmail(message));
+}
+
+/**
+ * Sends an already rendered email. Retries from the job queue use this directly: the queue stores
+ * the rendered email, since a React element can't be saved in the database.
+ */
+export async function deliverRenderedEmail(env: EmailEnv, email: RenderedEmail): Promise<void> {
+  const { to, subject, html, text } = email;
+
+  if (env.EMAIL_TRANSPORT === "smtp") {
+    smtp ??= createTransport(smtpOptions(env));
+    try {
+      await smtp.sendMail({ from: env.EMAIL_FROM, to, subject, html, text });
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      throw new Error(`Sending the email to ${to} over SMTP failed: ${reason}`, { cause: error });
+    }
+    return;
+  }
+
+  if (env.EMAIL_TRANSPORT === "resend") {
+    resend ??= new Resend(env.RESEND_API_KEY);
+    const { error } = await resend.emails.send({ from: env.EMAIL_FROM, to, subject, html, text });
+    if (error) throw new Error(`Resend rejected the email to ${to}: ${error.message}`);
+    return;
+  }
+
+  if (env.NODE_ENV === "production" && !warnedAboutOutbox) {
+    warnedAboutOutbox = true;
+    console.warn(
+      "[email] EMAIL_TRANSPORT=outbox in production: emails are written to disk, not delivered.",
+    );
+  }
+  await writeToOutbox(email);
+}

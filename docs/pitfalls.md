@@ -1,0 +1,127 @@
+# Pitfalls
+
+Traps this codebase has already fallen into, each with how it shows up, why, and what to do. Read
+the section for the area you're changing before you start; when you fix a bug that took more than
+one attempt to understand, add it here. `CLAUDE.md` carries the one-line version of each rule.
+
+## Next.js 16
+
+**A redirect from inside a `<Suspense>` boundary arrives late.**
+Symptom: a page loads, the user starts typing, then it reloads to another page; e2e tests fail now
+and then at the step after a redirect. Cause: once a page has started streaming, `redirect()` can
+only be sent as a meta refresh, which the browser follows as a full reload when that part of the
+stream arrives, seconds later on a busy server. Do: send users straight to where they'll end up
+(the sign-up confirmation link opens `/organizations/new`, not `/dashboard`). Redirects inside
+Suspense are fine as a fallback, not as the normal path.
+
+**Visited pages stay mounted, hidden.**
+Symptom: a returning visitor finds a form disabled; a test locator matches two "Email" fields.
+Cause: Next.js keeps earlier pages in an Activity boundary for back-navigation, with their React
+state and DOM. Do: reset pending state before navigating away; use `navigateWithFullReload()`
+when the user's context changes; in tests, filter locators with `{ visible: true }`.
+
+**Two fields with the same `name` on one page share an `id`.**
+Symptom: a label points at the wrong input; Playwright fills the wrong field. Do: generate ids
+with `useId()`, as `TextField` does; never build an `id` from the field name alone.
+
+**A prefetched link can show data from before a change.**
+Symptom: after a Server Action changes data, following a `<Link>` that was rendered before shows
+the old state. Cause: links in the viewport are prefetched; a prefetch that lands after the
+action's `refresh()` is reused. Do: when leaving a page that just changed shared state for one
+that shows it (like returning from a billing portal), use a plain `<a>` (a full page load).
+
+**`router.refresh()` right after `router.push()` re-renders the old route.**
+Do: a push already fetches fresh data for dynamic pages. Refresh only when staying on the page.
+
+**Stale route types break `typecheck` and `build`.**
+Symptom: "Cannot find module ... page.js" after pages move. Cause: `next dev` leaves route types
+in `.next/dev/types`, which nothing else refreshes. Do: nothing; `pnpm typecheck` and `pnpm build`
+clear them first (`scripts/clear-dev-types.mjs`). Keep that step.
+
+**Instrumentation and jobs can't import page-only modules.**
+Symptom: the build fails with "'next/root-params' can only be used inside the App Directory".
+Cause: `src/i18n/navigation.ts` (and so `getPathname`) pulls in `next/root-params`; job code is
+bundled into instrumentation. Do: in job code build paths with `localizedPath()` from
+`src/i18n/paths.ts`; never import `@/i18n/navigation` there.
+
+## Languages (next-intl)
+
+**Dots in a message key mean nesting.**
+Symptom: the page shows a raw key instead of its text. Cause: next-intl reads `user.banned` as
+`user` → `banned`. Do: message keys are camelCase words (`userBanned`); map dotted identifiers
+(event names, statuses) to keys with a typed table.
+
+## Database and local setup
+
+**`localhost` can resolve only to IPv6.**
+Symptom: `pnpm db:migrate` stops at "applying migrations" with no message, or the database times
+out, on one machine but not another. Cause: Node resolves `localhost` to `::1` only, which
+Docker's Postgres port doesn't answer; `127.0.0.1` works. Do: use `127.0.0.1` in local URLs
+(`.env.example` does); `pnpm dev:setup` switches an old `.env`, `pnpm dev:doctor` reports it.
+
+**drizzle-kit picks its driver from what's installed, and hides its errors.**
+Since pg-boss brought in `pg`, drizzle-kit uses `pg` rather than `postgres`. A connection
+problem then fails silently. Do: when `pnpm db:migrate` fails without a message, check the
+connection first (`pnpm dev:doctor`).
+
+## Background jobs
+
+**A queue processes one job per poll unless told otherwise.**
+Symptom: a burst of jobs (an email retry per failed send during a provider outage) runs about
+two seconds apart, and work lags by minutes. Do: the runner fetches batches of 10 and keeps going while batches are full;
+jobs that read the latest state when they run set `dedupeKey`, so one waiting job covers a burst.
+
+**A queue's policy is fixed when it's first created.**
+Do: add `dedupeKey` to new jobs, not to an existing queue; changing it later means deleting the
+queue (and its waiting jobs) first.
+
+**Job code runs outside Next.js.**
+Symptom: "This module cannot be imported from a Client Component module" or an `env` that's
+undefined, in `pnpm jobs:work`. Do: use the `env`, `db` and `enqueue` the job gets; never import
+`server-only` modules (`@/lib/env`, `@/lib/db`, `@/lib/auth/*`) from job code.
+
+**A job can run more than once.**
+A worker can stop halfway; pg-boss then retries. Do: check whether the work is done before doing
+it, or make doing it twice harmless (the daily cleanup only deletes rows that are already
+expired, so a second run finds nothing).
+
+## Billing
+
+**A per-member quantity must not be set from a request.**
+Several membership changes can race. Do: if you add quantity syncing, do it in a job that counts
+members when it runs (with a `dedupeKey`), and let the provider's webhook store the result.
+
+**A trial is once per organization.**
+Do: decide with `trialDaysFor()`; any past subscription, even a canceled one, rules out another.
+
+## End-to-end tests
+
+**The browsers and the server share one machine's CPU.**
+Symptom: random tests time out on a busy machine, more with tracing on. Do: assertions wait 10
+seconds (`playwright.config.ts`); don't treat trace-mode failures under full parallel load as app
+bugs before checking whether the server itself is slow (`/api/health` timings).
+
+**Data from earlier runs stays in the database.**
+Symptom: a locator matches entries from yesterday's run (organization names, project titles).
+Do: filter by something unique to this run, such as the email from `uniqueEmail()`.
+
+**Playwright matches names as substrings by default.**
+Symptom: "Simulate the trial ending" also matches "Simulate the trial ending in 2 days".
+Do: pass `exact: true` when one button's name starts another's.
+
+**A dev server on the same database takes the tests' background jobs.**
+Symptom: with `pnpm dev` running, e2e tests that wait for queued work (an email retry, a
+reminder, a portal action's follow-up) fail now and then, and pass when rerun alone. Cause: both
+servers run the job queue (`JOBS_RUNNER=app`) on one database, so the dev server can process a
+job the test server queued. Do: stop `pnpm dev` while `pnpm test:e2e` runs, or point the tests'
+server at a database of its own.
+
+**A Server Action that stays on the same URL gives no URL to wait for.**
+Do: wait for its POST response (`page.waitForResponse`) before the next step, as the billing tests'
+`inPortal()` does.
+
+## Dependencies
+
+**The newest release can be refused.**
+pnpm's supply-chain policy rejects versions published in the last day. Do: install the previous
+version and pin it exactly; never add an exclusion to get the newest one.

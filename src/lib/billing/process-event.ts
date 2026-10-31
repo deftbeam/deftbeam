@@ -1,0 +1,62 @@
+import type { BillingEvent, SubscriptionSnapshot } from "./types";
+
+/** The writes event processing needs, run inside one database transaction. */
+export interface BillingStoreTx {
+  /** Records the event; returns false if it was already recorded (a duplicate delivery). */
+  recordEvent(event: { id: string; type: string; provider: string }): Promise<boolean>;
+  organizationExists(organizationId: string): Promise<boolean>;
+  saveSubscription(provider: string, subscription: SubscriptionSnapshot): Promise<void>;
+  saveCustomer(provider: string, organizationId: string, customerId: string): Promise<void>;
+}
+
+export interface BillingStore {
+  transaction<T>(work: (tx: BillingStoreTx) => Promise<T>): Promise<T>;
+}
+
+export type ProcessResult =
+  | { status: "processed"; notify?: { type: "payment.failed"; organizationId: string } }
+  | { status: "duplicate" }
+  | { status: "ignored"; reason: string };
+
+/**
+ * Applies one webhook event. Safe to call any number of times with the same event: the event
+ * ID is recorded in the same transaction as its effects, so a duplicate delivery is skipped,
+ * and a failure rolls back both, letting the provider's retry try again.
+ *
+ * Notifications (emails) are returned instead of sent, so the caller sends them only after
+ * the transaction has committed.
+ */
+export async function processBillingEvent(
+  event: BillingEvent,
+  provider: string,
+  store: BillingStore,
+): Promise<ProcessResult> {
+  if (event.type === "ignored")
+    return { status: "ignored", reason: `unhandled ${event.providerType}` };
+
+  return store.transaction(async (tx): Promise<ProcessResult> => {
+    const isNew = await tx.recordEvent({ id: event.id, type: event.type, provider });
+    if (!isNew) return { status: "duplicate" };
+
+    const organizationId =
+      event.type === "subscription.changed"
+        ? event.subscription.organizationId
+        : event.organizationId;
+    // Events can outlive their organization (deleted after canceling). Nothing to update then;
+    // the event stays recorded so retries don't loop.
+    if (!(await tx.organizationExists(organizationId))) {
+      return { status: "ignored", reason: `organization ${organizationId} no longer exists` };
+    }
+
+    switch (event.type) {
+      case "subscription.changed":
+        await tx.saveSubscription(provider, event.subscription);
+        return { status: "processed" };
+      case "checkout.completed":
+        await tx.saveCustomer(provider, event.organizationId, event.customerId);
+        return { status: "processed" };
+      case "payment.failed":
+        return { status: "processed", notify: { type: "payment.failed", organizationId } };
+    }
+  });
+}

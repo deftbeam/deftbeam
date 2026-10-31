@@ -1,0 +1,102 @@
+import { site } from "../src/config/site";
+import { formatPrice, PLANS } from "../src/lib/billing/plans";
+import en from "../src/i18n/messages/en/core.json";
+import { expect, signUpWithOrganization, test } from "./support/fixtures";
+import { uniqueEmail } from "./support/outbox";
+
+test("the landing page leads to sign-up and pricing", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(en.site.tagline);
+
+  await page.getByRole("link", { name: "Get started free" }).first().click();
+  await expect(page).toHaveURL(/\/sign-up$/);
+
+  await page.goto("/");
+  await page.getByRole("link", { name: "See pricing" }).click();
+  await expect(page).toHaveURL(/\/pricing$/);
+});
+
+test("pricing shows every plan, monthly and yearly", async ({ page }) => {
+  await page.goto("/pricing");
+  const pro = page.getByRole("region", { name: "Pro plan" });
+  await expect(page.getByRole("region", { name: "Free plan" })).toContainText("$0");
+  await expect(pro).toContainText("$19");
+  await expect(pro).toContainText("/ month");
+  await expect(page.getByRole("region", { name: "Business plan" })).toContainText(
+    formatPrice(PLANS.business.price!.monthly, "en"),
+  );
+
+  await page.getByRole("radio", { name: /Yearly/ }).click();
+  await expect(pro).toContainText("$190");
+  await expect(pro).toContainText("/ year");
+
+  await page
+    .getByRole("region", { name: "Free plan" })
+    .getByRole("link", { name: "Start free" })
+    .click();
+  await expect(page).toHaveURL(/\/sign-up$/);
+});
+
+test("the header offers the dashboard to signed-in visitors", async ({ page }) => {
+  await page.goto("/");
+  const header = page.getByRole("banner");
+  await expect(header.getByRole("link", { name: "Sign in" })).toBeVisible();
+
+  await signUpWithOrganization(
+    page,
+    { name: "Back Again", email: uniqueEmail("header") },
+    "Header Co",
+  );
+  await page.goto("/");
+  await expect(header.getByRole("link", { name: "Dashboard" })).toBeVisible();
+  await expect(header.getByRole("link", { name: "Sign in" })).toHaveCount(0);
+});
+
+test("legal pages are reachable and marked as placeholders", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("contentinfo").getByRole("link", { name: "Terms" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Terms of Service" })).toBeVisible();
+  await expect(page.getByText("This is template text, not legal advice.")).toBeVisible();
+
+  await page.getByRole("contentinfo").getByRole("link", { name: "Privacy" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Privacy Policy" })).toBeVisible();
+});
+
+test("search engines get a sitemap, robots rules and share metadata", async ({ page, request }) => {
+  const robots = await (await request.get("/robots.txt")).text();
+  expect(robots).toContain("Disallow: /dashboard");
+  expect(robots).toContain("Disallow: /api/");
+  expect(robots).toMatch(/Sitemap: http:\/\/localhost:\d+\/sitemap\.xml/);
+
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  expect(sitemap).toMatch(/<loc>http:\/\/localhost:\d+\/pricing<\/loc>/);
+  expect(sitemap).not.toContain("/dashboard");
+
+  const image = await request.get("/opengraph-image");
+  expect(image.status()).toBe(200);
+  expect(image.headers()["content-type"]).toBe("image/png");
+
+  await page.goto("/pricing");
+  await expect(page).toHaveTitle(`Pricing | ${site.name}`);
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    "content",
+    /\/opengraph-image/,
+  );
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /Simple plans/);
+  await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+});
+
+test("signed-in pages ask search engines not to index them", async ({ page }) => {
+  await signUpWithOrganization(
+    page,
+    { name: "No Index", email: uniqueEmail("noindex") },
+    "Hidden Co",
+  );
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+});
+
+test("unknown pages show the 404 page", async ({ page }) => {
+  const response = await page.goto("/this-page-does-not-exist");
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+});

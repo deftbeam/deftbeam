@@ -1,0 +1,123 @@
+// Pure helpers for `pnpm new:feature`, kept apart from the file system work so they can be
+// unit-tested (feature-names.test.ts).
+
+export type FeatureNames = {
+  /** Lowercase plural: the route, folder and limit name ("reports"). */
+  plural: string;
+  /** Lowercase singular: the table and record name ("report"). */
+  singular: string;
+};
+
+/**
+ * Validates the name given to `pnpm new:feature` and derives its singular. One lowercase word
+ * keeps every derived name unambiguous; rename by hand afterwards for multi-word features.
+ */
+export function featureNames(input: string, singular?: string): FeatureNames {
+  const plural = input.trim();
+  if (!/^[a-z]{3,30}$/.test(plural)) {
+    throw new Error(
+      `"${input}" isn't one lowercase word of 3-30 letters. Use a plural like "reports" or ` +
+        '"invoices", and rename by hand afterwards if you need more words.',
+    );
+  }
+  if (singular !== undefined) {
+    if (!/^[a-z]{2,30}$/.test(singular) || singular === plural) {
+      throw new Error(`--singular must be one lowercase word, different from "${plural}".`);
+    }
+    return { plural, singular };
+  }
+  if (/ies$/.test(plural)) return { plural, singular: plural.replace(/ies$/, "y") };
+  if (/(s|x|z|ch|sh)es$/.test(plural)) return { plural, singular: plural.replace(/es$/, "") };
+  if (/[^s]s$/.test(plural)) return { plural, singular: plural.slice(0, -1) };
+  throw new Error(`Can't tell the singular of "${plural}"; pass it with --singular.`);
+}
+
+function capitalize(word: string): string {
+  return word[0].toUpperCase() + word.slice(1);
+}
+
+/** Rewrites every form of "project(s)" in the template to the new feature's names. */
+export function renameFeature(text: string, names: FeatureNames): string {
+  const forms: Record<string, string> = {
+    projects: names.plural,
+    Projects: capitalize(names.plural),
+    PROJECTS: names.plural.toUpperCase(),
+    project: names.singular,
+    Project: capitalize(names.singular),
+    PROJECT: names.singular.toUpperCase(),
+  };
+  return text.replace(/projects?|Projects?|PROJECTS?/g, (match) => forms[match]);
+}
+
+/**
+ * Inserts `addition` on a new line after the first line matching `anchor`, with the same
+ * indentation. Undefined when no line matches, so the caller can list a manual step instead.
+ */
+export function insertAfterLine(
+  text: string,
+  anchor: RegExp,
+  addition: string,
+): string | undefined {
+  const lines = text.split("\n");
+  const index = lines.findIndex((line) => anchor.test(line));
+  if (index === -1) return undefined;
+  const indent = lines[index].match(/^\s*/)?.[0] ?? "";
+  lines.splice(index + 1, 0, ...addition.split("\n").map((line) => indent + line));
+  return lines.join("\n");
+}
+
+/**
+ * Adds the feature's limit to src/lib/billing/plans.ts, starting from the Projects values on
+ * every plan. Undefined when the file no longer has the Projects limit to copy.
+ */
+export function addPlanLimit(text: string, names: FeatureNames): string | undefined {
+  const typed = insertAfterLine(
+    text,
+    /^\s*projects: number;$/,
+    `/** Limit for the "${capitalize(names.plural)}" feature. */\n${names.plural}: number;`,
+  );
+  if (!typed) return undefined;
+  let plans = 0;
+  // Right after `projects: <value>` in each plan's limits, wherever it sits among the others.
+  const result = typed.replace(
+    /(limits: \{[^}]*?\bprojects: ([^,}\s]+))/g,
+    (_, head: string, value: string) => {
+      plans += 1;
+      return `${head}, ${names.plural}: ${value}`;
+    },
+  );
+  return plans > 0 ? result : undefined;
+}
+
+/** The `project` table definition in app-schema.ts, renamed, or undefined if it's gone. */
+export function renamedTable(schema: string, names: FeatureNames): string | undefined {
+  const table = schema.match(/export const project = pgTable\([\s\S]*?\n\);\n/)?.[0];
+  return table && renameFeature(table, names);
+}
+
+type Messages = { [key: string]: string | Messages };
+
+/**
+ * Adds the feature's messages to one messages file: a renamed copy of the "projects" namespace,
+ * and its sidebar label. Undefined when the file has no "projects" namespace to copy.
+ */
+export function addFeatureMessages(json: string, names: FeatureNames): string | undefined {
+  const messages = JSON.parse(json) as Messages;
+  const template = messages.projects;
+  if (typeof template !== "object") return undefined;
+  const rename = (node: Messages): Messages =>
+    Object.fromEntries(
+      Object.entries(node).map(([key, value]) => [
+        key,
+        typeof value === "string" ? renameFeature(value, names) : rename(value),
+      ]),
+    );
+  messages[names.plural] = rename(template);
+  const shell = messages.shell;
+  if (typeof shell === "object" && typeof shell.nav === "object") {
+    const label = shell.nav.projects;
+    shell.nav[names.plural] =
+      typeof label === "string" ? renameFeature(label, names) : names.plural;
+  }
+  return `${JSON.stringify(messages, null, 2)}\n`;
+}

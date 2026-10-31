@@ -1,0 +1,57 @@
+import "server-only";
+
+import { APIError } from "better-auth/api";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { cache } from "react";
+
+import { hasRole, type Role } from "./roles";
+import { auth } from "./server";
+import { getSession } from "./session";
+
+export const NO_ORGANIZATION_PATH = "/organizations/new";
+
+/** The active organization with its members and invitations, or null. One query per request. */
+const getActiveOrganization = cache(async () => {
+  try {
+    return await auth.api.getFullOrganization({ headers: await headers() });
+  } catch (error) {
+    // A session can still point at an organization the user was removed from; Better Auth
+    // answers that with an error rather than null.
+    if (error instanceof APIError) return null;
+    throw error;
+  }
+});
+
+/** Every organization the signed-in user belongs to. */
+export const listOrganizations = cache(async () =>
+  auth.api.listOrganizations({ headers: await headers() }),
+);
+
+/**
+ * The tenant boundary. Returns the signed-in user, their active organization and their
+ * membership in it, or redirects. Org-owned data must be read and written with
+ * `organization.id` from here, never with an organization ID sent by the browser:
+ *
+ *   const { organization } = await requireOrg();
+ *   db.select().from(projects).where(eq(projects.organizationId, organization.id));
+ */
+export async function requireOrg() {
+  const session = await getSession();
+  if (!session) redirect("/sign-in");
+  if (!session.session.activeOrganizationId) redirect(NO_ORGANIZATION_PATH);
+
+  const organization = await getActiveOrganization();
+  const member = organization?.members.find((m) => m.userId === session.user.id);
+  // The active organization was deleted, or the user was removed from it.
+  if (!organization || !member) redirect(NO_ORGANIZATION_PATH);
+
+  return { user: session.user, organization, member };
+}
+
+/** Like `requireOrg`, but sends members below `minimum` back to the dashboard. */
+export async function requireOrgRole(minimum: Role) {
+  const context = await requireOrg();
+  if (!hasRole(context.member.role, minimum)) redirect("/dashboard");
+  return context;
+}

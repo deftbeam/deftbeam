@@ -1,0 +1,93 @@
+import {
+  expect,
+  formError,
+  formMessage,
+  PASSWORD,
+  signIn,
+  signOut,
+  signUpAndVerify,
+  signUpWithOrganization,
+  test,
+} from "./support/fixtures";
+import { uniqueEmail } from "./support/outbox";
+
+test("update the profile name", async ({ page }) => {
+  await signUpWithOrganization(
+    page,
+    { name: "Old Name", email: uniqueEmail("profile") },
+    "Profile Co",
+  );
+
+  await page.goto("/account");
+  await page.getByLabel("Name", { exact: true }).fill("New Name");
+  await page.getByRole("button", { name: "Save profile" }).click();
+  await expect(formMessage(page)).toContainText("Profile saved");
+
+  await page.goto("/dashboard");
+  await expect(page.getByRole("heading", { name: "Welcome, New Name" })).toBeVisible();
+});
+
+test("change the password", async ({ page }) => {
+  const email = uniqueEmail("chpw");
+  await signUpWithOrganization(page, { name: "Pass Word", email }, "Password Co");
+  const newPassword = "an entirely new password";
+
+  await page.goto("/account");
+  await page.getByLabel("Current password").fill("not my password");
+  await page.getByLabel("New password", { exact: true }).fill(newPassword);
+  await page.getByLabel("Confirm new password").fill(newPassword);
+  await page.getByRole("button", { name: "Change password" }).click();
+  await expect(formError(page)).toBeVisible();
+
+  await page.getByLabel("Current password").fill(PASSWORD);
+  await page.getByLabel("New password", { exact: true }).fill(newPassword);
+  await page.getByLabel("Confirm new password").fill(newPassword);
+  await page.getByRole("button", { name: "Change password" }).click();
+  await expect(formMessage(page)).toContainText("Password changed");
+
+  await signOut(page);
+  await signIn(page, email, newPassword);
+  await expect(page).toHaveURL(/\/dashboard$/);
+});
+
+test("the only owner of an organization can't delete their account until it's handled", async ({
+  page,
+}) => {
+  const email = uniqueEmail("delacct");
+  await signUpWithOrganization(page, { name: "Leaving Soon", email }, "Solo Org");
+
+  const deleteAccount = async () => {
+    await page.goto("/account");
+    await page.getByRole("button", { name: "Delete account" }).click();
+    const dialog = page.getByRole("alertdialog");
+    await dialog.getByLabel("Password").fill(PASSWORD);
+    await dialog.getByLabel("Type delete my account to confirm").fill("delete my account");
+    await dialog.getByRole("button", { name: "Delete my account" }).click();
+    return dialog;
+  };
+
+  const dialog = await deleteAccount();
+  await expect(dialog).toContainText("You're the only owner of Solo Org");
+
+  // Delete the organization first, then the account goes.
+  await page.goto("/settings/organization");
+  await page.getByRole("button", { name: "Delete organization" }).click();
+  await page.getByLabel("Type Solo Org to confirm").fill("Solo Org");
+  await page.getByRole("button", { name: "Delete forever" }).click();
+  await expect(page).toHaveURL(/\/organizations\/new$/);
+
+  await deleteAccount();
+  await expect(page).toHaveURL(/\/$/);
+
+  await signIn(page, email);
+  await expect(formError(page)).toBeVisible();
+});
+
+test("account settings are reachable without an organization", async ({ page }) => {
+  await signUpAndVerify(page, { name: "No Org Yet", email: uniqueEmail("noorg") });
+  await page.getByRole("button", { name: "Account menu" }).click();
+  await page.getByRole("menuitem", { name: "Account settings" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+  await expect(page.getByRole("heading", { name: "Account", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Delete account" })).toBeVisible();
+});

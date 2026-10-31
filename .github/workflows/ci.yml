@@ -1,0 +1,109 @@
+# Runs the quality gates from CLAUDE.md on every pull request and every push to main:
+# `pnpm check` on each supported Node.js line, then the production build and the Playwright
+# end-to-end tests against a real PostgreSQL. No secrets or external accounts are needed: email
+# goes to the outbox and billing uses the local test provider, as in development.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# A newer push to the same branch or pull request cancels the run it replaces.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+# The app validates these at build and start. They point at the throwaway database below.
+env:
+  DATABASE_URL: postgres://kitewell:kitewell@127.0.0.1:5432/kitewell
+  NEXT_PUBLIC_APP_URL: http://localhost:3000
+
+jobs:
+  check:
+    name: Check (Node.js ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # The lines package.json's "engines" allows.
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v7
+      # Installs the pnpm version pinned in package.json's "packageManager".
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Generate a throwaway auth secret
+        run: echo "BETTER_AUTH_SECRET=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+      - name: Typecheck, lint, format check and unit tests
+        run: pnpm check
+
+  e2e:
+    name: Build and end-to-end tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        # Same image as docker-compose.yml.
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: kitewell
+          POSTGRES_PASSWORD: kitewell
+          POSTGRES_DB: kitewell
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U kitewell -d kitewell"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Generate a throwaway auth secret
+        run: echo "BETTER_AUTH_SECRET=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+      # The same command production deploys use, so CI also proves the migrations apply cleanly.
+      - name: Apply database migrations
+        run: pnpm db:migrate:deploy
+
+      - name: Read the Playwright version
+        id: playwright
+        run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+      - name: Cache the Playwright browser
+        id: browser-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - name: Install the Playwright browser
+        if: steps.browser-cache.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Install the browser's system libraries
+        if: steps.browser-cache.outputs.cache-hit == 'true'
+        run: pnpm exec playwright install-deps chromium
+
+      # Builds the app and serves it with `next start` (see playwright.config.ts).
+      - name: End-to-end tests
+        run: pnpm test:e2e
+
+      - name: Upload test traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-test-results
+          path: test-results/
+          retention-days: 7
