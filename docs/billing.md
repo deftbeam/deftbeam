@@ -121,8 +121,8 @@ TypeScript flags any place that still needs the new plan.
 
 For something an organization buys once outside its subscription (a pack of credits, a report),
 the providers have `createPurchaseCheckout()`: pass a `PurchaseProduct` (an ID, the units it
-grants, its display price and, for Stripe, a one-time price ID) and send the person to the URL it
-returns. Nothing is granted from the success page: the webhook reports `purchase.completed`, and
+grants, its display price and the provider's one-time price ID in `priceIds`, such as
+`{ stripe: "price_..." }`) and send the person to the URL it returns. Nothing is granted from the success page: the webhook reports `purchase.completed`, and
 processing records it in `billing_purchase`, once per purchase (Stripe's checkout session), in
 the same transaction as the event. Stripe's session is read back from its API, and only a paid
 one counts; payments that settle later arrive as `checkout.session.async_payment_succeeded`, so
@@ -132,6 +132,13 @@ What a purchase's units mean is up to the feature that sells it, which reads `bi
 for its organization. The local provider's test checkout supports purchases, so the flow works
 without an account. Kitewell itself sells nothing this way; the table stays empty until you add a
 product.
+
+## Charges on the next invoice
+
+For a one-off amount billed with the subscription (usage beyond what a plan includes, a setup
+fee), `chargeOnNextInvoice()` adds it to the subscription's next invoice: on Stripe an invoice
+item, sent with an idempotency key so a retried call adds it once. The local provider accepts it
+without billing anything. Whoever calls it records what was charged, so it isn't charged twice.
 
 ## Adding another provider
 

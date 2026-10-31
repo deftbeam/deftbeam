@@ -50,8 +50,25 @@ export type PurchaseProduct = {
   units: number;
   /** The display price in cents, as on the subscription plans; the provider's price is billed. */
   priceCents: number;
-  /** Stripe's price for it (a one-time price). */
-  stripePriceId?: string;
+  /** The provider's one-time price for it, by provider ID ("stripe", ...). */
+  priceIds?: Partial<Record<string, string>>;
+};
+
+/**
+ * A one-off charge added to a subscription's next invoice, such as usage beyond what the plan
+ * includes: `quantity` units at `unitAmountCents` each (USD, like the plans).
+ */
+export type InvoiceCharge = {
+  subscriptionId: string;
+  customerId: string;
+  /** Shown on the invoice. */
+  description: string;
+  quantity: number;
+  unitAmountCents: number;
+  /** For providers that charge catalog prices only: the price of one unit, by provider ID. */
+  priceIds?: Partial<Record<string, string>>;
+  /** Sending the same charge again with this key adds it once, where the provider supports it. */
+  idempotencyKey: string;
 };
 
 export type PurchaseCheckoutInput = {
@@ -92,6 +109,11 @@ export interface BillingProvider {
    * from the success redirect. Providers without one-time payments leave it out.
    */
   createPurchaseCheckout?(input: PurchaseCheckoutInput): Promise<{ url: string }>;
+  /**
+   * Adds a one-off charge to the subscription's next invoice (see InvoiceCharge). The caller
+   * records what it charged, so it doesn't charge twice.
+   */
+  chargeOnNextInvoice?(charge: InvoiceCharge): Promise<void>;
   /**
    * Moves an existing subscription to another plan or interval, for providers whose customer
    * portal can't. Without it, plan changes happen in the portal. The webhook that

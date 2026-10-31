@@ -122,12 +122,13 @@ export function createStripeProvider({
     },
 
     async createPurchaseCheckout(input) {
-      if (!input.product.stripePriceId) {
+      const price = input.product.priceIds?.stripe;
+      if (!price) {
         throw new Error(`No Stripe price is configured for the product ${input.product.id}`);
       }
       const session = await stripe.checkout.sessions.create({
         mode: "payment",
-        line_items: [{ price: input.product.stripePriceId, quantity: 1 }],
+        line_items: [{ price, quantity: 1 }],
         ...(input.customerId
           ? { customer: input.customerId }
           : { customer_email: input.email, customer_creation: "always" }),
@@ -144,6 +145,21 @@ export function createStripeProvider({
       });
       if (!session.url) throw new Error("Stripe returned a checkout session without a URL");
       return { url: session.url };
+    },
+
+    // An invoice item on the subscription is billed with its next invoice. Stripe's idempotency
+    // key makes a repeated call (a retried job) add it once.
+    async chargeOnNextInvoice(charge) {
+      await stripe.invoiceItems.create(
+        {
+          customer: charge.customerId,
+          subscription: charge.subscriptionId,
+          currency: "usd",
+          amount: charge.quantity * charge.unitAmountCents,
+          description: charge.description,
+        },
+        { idempotencyKey: charge.idempotencyKey },
+      );
     },
 
     async updateQuantity({ subscription, quantity }) {

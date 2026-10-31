@@ -193,7 +193,12 @@ describe("Stripe webhooks", () => {
     };
     await provider.createPurchaseCheckout!({
       ...input,
-      product: { id: "credits", units: 10_000, priceCents: 500, stripePriceId: "price_credits" },
+      product: {
+        id: "credits",
+        units: 10_000,
+        priceCents: 500,
+        priceIds: { stripe: "price_credits" },
+      },
     });
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -209,6 +214,31 @@ describe("Stripe webhooks", () => {
         product: { id: "credits", units: 10_000, priceCents: 500 },
       }),
     ).rejects.toThrow("No Stripe price");
+  });
+
+  it("adds a charge to the subscription's next invoice, once per key", async () => {
+    const { provider, stripe } = setup();
+    const create = vi
+      .spyOn(stripe.invoiceItems, "create")
+      .mockResolvedValue({} as Stripe.Response<Stripe.InvoiceItem>);
+    await provider.chargeOnNextInvoice!({
+      subscriptionId: "sub_1",
+      customerId: "cus_1",
+      description: "API requests beyond the plan, October 2026",
+      quantity: 3,
+      unitAmountCents: 100,
+      idempotencyKey: "usage-org_1-apiRequests-2026-10",
+    });
+    expect(create).toHaveBeenCalledWith(
+      {
+        customer: "cus_1",
+        subscription: "sub_1",
+        currency: "usd",
+        amount: 300,
+        description: "API requests beyond the plan, October 2026",
+      },
+      { idempotencyKey: "usage-org_1-apiRequests-2026-10" },
+    );
   });
 
   it("finds the organization of a failed invoice payment", async () => {

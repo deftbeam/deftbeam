@@ -152,6 +152,10 @@ export function createLocalBilling({ secret, appUrl }: { secret: string; appUrl:
       return { url: `${appUrl}/billing/local/checkout?token=${token}` };
     },
 
+    // The test provider has no invoices; the caller still records the charge, which is what the
+    // app shows.
+    async chargeOnNextInvoice() {},
+
     async createPortal({ organizationId, customerId, returnUrl }) {
       const token = encode({
         kind: "portal",
