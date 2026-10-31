@@ -109,6 +109,7 @@ src/
    ├─ db/                Drizzle schema and client
    ├─ email/             sending and templates
    ├─ jobs/              background jobs: the queue, email retries, daily cleanup
+   ├─ events/            recordEvent(): what happened, for an activity log or webhooks you add
    ├─ notifications/     notify(): in-app notifications and emails, per-person preferences
    └─ env-schema.ts      every environment variable, validated at startup
 drizzle/                 SQL migrations

@@ -124,6 +124,8 @@ src/
 ├─ lib/jobs/              the only place that imports pg-boss: define.ts (defineJob), registry.ts
 │                         (every job), email.ts (email retries), cleanup.ts (daily cleanup),
 │                         runner.ts (processing), server.ts (enqueue for app code)
+├─ lib/events/            recordEvent(): what happened in an organization, handed to the
+│                         listeners in listeners.ts (none by default; an activity log, webhooks)
 ├─ lib/notifications/     notify() (in-app notification + email per person's choice), types.ts
 │                         (every type), unsubscribe.ts (signed one-click unsubscribe tokens)
 ├─ lib/forms.ts           validate(schema, formData) -> data or one message per field
@@ -295,6 +297,9 @@ these criteria better than the alternatives.
   email account (principle 3).
 - `sendEmail()` sends immediately and queues a retry only when sending fails (`emailJob` in
   `src/lib/jobs/email.ts`). Keep emails going through it, not straight to `deliver.ts`.
+- Mutations call `recordEvent()` (`src/lib/events/server.ts`) after the write, as
+  `features/projects/actions.ts` does; organization changes made through Better Auth are recorded
+  in the after-hook of `lib/auth/server.ts`. New event types go in `src/lib/events/types.ts`.
 - Telling members about an event goes through `notify()` (`src/lib/notifications/server.ts`), not
   a hand-sent email, so people's choices and one-click unsubscribe apply. Only security and
   billing problems are `essential`. See `docs/notifications.md`.

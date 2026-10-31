@@ -13,6 +13,7 @@ import { can, formatLimit } from "@/lib/billing/entitlements";
 import { getEntitlements } from "@/lib/billing/server";
 import { db } from "@/lib/db";
 import { organization as organizationTable, project } from "@/lib/db/schema";
+import { recordEvent } from "@/lib/events/server";
 
 import { createProjectSchema } from "./schemas";
 
@@ -21,6 +22,8 @@ import { createProjectSchema } from "./schemas";
 //   2. What:    validate the input with Zod.
 //   3. Allowed: check the role and the plan's entitlement.
 //   4. Write:   scope the query to organization.id.
+// Then record what happened with recordEvent() (src/lib/events), for features such as an
+// activity log.
 
 export type CreateProjectState =
   | { status: "idle" }
@@ -58,15 +61,18 @@ export async function createProject(
       .select({ value: count() })
       .from(project)
       .where(eq(project.organizationId, organization.id));
-    if (!can(plan, "projects", used?.value ?? 0)) return false;
+    if (!can(plan, "projects", used?.value ?? 0)) return null;
 
-    await tx.insert(project).values({
-      organizationId: organization.id,
-      name: data.name,
-      description: data.description,
-      createdById: user.id,
-    });
-    return true;
+    const [row] = await tx
+      .insert(project)
+      .values({
+        organizationId: organization.id,
+        name: data.name,
+        description: data.description,
+        createdById: user.id,
+      })
+      .returning({ id: project.id });
+    return row ?? null;
   });
 
   if (!created) {
@@ -80,6 +86,13 @@ export async function createProject(
       values,
     };
   }
+  await recordEvent({
+    type: "project.created",
+    organizationId: organization.id,
+    actorId: user.id,
+    target: { type: "project", id: created.id },
+    data: { name: data.name },
+  });
   refresh();
   return { status: "success" };
 }
@@ -95,7 +108,7 @@ export async function deleteProject(projectId: string): Promise<string | null> {
   const deleted = await db
     .delete(project)
     .where(and(...conditions))
-    .returning({ id: project.id });
+    .returning({ id: project.id, name: project.name });
   // Same answer for "doesn't exist", "another organization's" and "not yours", so the response
   // reveals nothing about other organizations' data.
   if (deleted.length === 0) {
@@ -105,6 +118,13 @@ export async function deleteProject(projectId: string): Promise<string | null> {
   for (const hook of recordDeleted) {
     await hook({ type: "project", id, organizationId: organization.id });
   }
+  await recordEvent({
+    type: "project.deleted",
+    organizationId: organization.id,
+    actorId: user.id,
+    target: { type: "project", id },
+    data: { name: deleted[0]!.name },
+  });
 
   refresh();
   return null;

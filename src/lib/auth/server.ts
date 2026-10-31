@@ -24,10 +24,12 @@ import {
 } from "@/lib/email/templates/auth-emails";
 import { InvitationEmail } from "@/lib/email/templates/organization-emails";
 import { env } from "@/lib/env";
+import { clientIp, recordEvent } from "@/lib/events/server";
 import { notify, type NotifyOptions } from "@/lib/notifications/server";
 
 import { appUrl, queueEmail, translatedError } from "./extension";
 import { authExtensionPlugins, authExtensions } from "./extensions";
+import { organizationEvent } from "./organization-events";
 import { builtInSocialProviders } from "./providers";
 
 // Auth modules (./extensions.ts) add plugins and take part in the callbacks below.
@@ -215,12 +217,19 @@ export const auth = betterAuth({
     // Leaving runs none of the organization plugin's member hooks below. After-hooks also run
     // when the endpoint failed (`returned` is then the error), so check.
     after: createAuthMiddleware(async (ctx) => {
-      if (
-        ctx.path === "/organization/leave" &&
-        typeof ctx.body?.organizationId === "string" &&
-        !(ctx.context.returned instanceof APIError)
-      ) {
+      if (ctx.context.returned instanceof APIError) return;
+      if (ctx.path === "/organization/leave" && typeof ctx.body?.organizationId === "string") {
         membersChanged(ctx.body.organizationId);
+      }
+      // Organization changes are recorded here, where the caller's session is known.
+      const event = organizationEvent(
+        ctx.path,
+        ctx.context.returned,
+        ctx.context.session?.user.id ?? null,
+      );
+      if (event) {
+        const requestHeaders = ctx.request?.headers ?? ctx.headers;
+        await recordEvent({ ...event, ip: requestHeaders ? clientIp(requestHeaders) : null });
       }
     }),
   },

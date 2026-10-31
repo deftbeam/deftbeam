@@ -9,6 +9,7 @@ import { hasAccess, trialDaysFor } from "@/lib/billing/entitlements";
 import { billableQuantity, INTERVALS, PAID_PLAN_IDS, PLANS } from "@/lib/billing/plans";
 import { billingProvider, countMembers, getBillingAccount } from "@/lib/billing/server";
 import { env } from "@/lib/env";
+import { recordEvent } from "@/lib/events/server";
 
 const BILLING_PAGE = `${env.NEXT_PUBLIC_APP_URL}/settings/billing`;
 
@@ -21,6 +22,12 @@ const checkoutSchema = z.object({
 export async function startCheckout(formData: FormData) {
   const { user, organization } = await requireOrgRole("admin");
   const { plan, interval } = checkoutSchema.parse(Object.fromEntries(formData));
+  await recordEvent({
+    type: "billing.checkoutStarted",
+    organizationId: organization.id,
+    actorId: user.id,
+    data: { plan, interval },
+  });
   const [account, members] = await Promise.all([
     getBillingAccount(organization.id),
     countMembers(organization.id),

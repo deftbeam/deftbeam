@@ -29,6 +29,13 @@ export const accountProfileFields: ComponentType[] = [];
 /** Sections of /account after the password, before account deletion. */
 export const accountSections: ComponentType[] = [];
 
+/**
+ * More pages under Settings > Organization, after Billing: each gives its link (with the label
+ * already translated), or null when the current member shouldn't see it.
+ */
+export const organizationSettingsLinks: (() => Promise<{ href: string; label: string } | null>)[] =
+  [];
+
 /** Fields at the top of an organization's general settings. */
 export const organizationSettingsFields: ComponentType[] = [];
 

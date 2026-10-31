@@ -57,6 +57,29 @@ Rules:
 `src/features/projects` follows all four rules, and `e2e/projects.spec.ts` tests them by opening
 one organization's project URL while another organization is active.
 
+## Recording what happens
+
+After a change is saved, actions call `recordEvent()` from `src/lib/events/server.ts` with the
+organization, the person who did it and what changed:
+
+```ts
+await recordEvent({
+  type: "project.created",
+  organizationId: organization.id,
+  actorId: user.id,
+  target: { type: "project", id: created.id },
+  data: { name: data.name },
+});
+```
+
+Members invited, joining, leaving, removed or given another role, and organization renames are
+recorded for you in the after-hook of `src/lib/auth/server.ts`; checkout and subscription changes
+in the billing action and webhook. Each event goes to the listeners in
+`src/lib/events/listeners.ts`, with the request's IP address and the time. There are none by
+default, so recording costs nothing until you add one: an activity log that writes events to a
+table, or a sender of outgoing webhooks. A listener that fails is logged and never breaks the
+action. New event types go in `src/lib/events/types.ts`.
+
 ## Edge cases already handled
 
 - **No active organization** (first sign-in, or after leaving or deleting the last one):

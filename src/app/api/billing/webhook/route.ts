@@ -6,6 +6,7 @@ import { processBillingEvent } from "@/lib/billing/process-event";
 import { billingProvider } from "@/lib/billing/server";
 import { billingStore } from "@/lib/billing/store";
 import { WebhookSignatureError } from "@/lib/billing/types";
+import { recordEvent } from "@/lib/events/server";
 
 // The ONLY place subscription state changes. Register this URL with the payment provider
 // (Stripe: Developers -> Webhooks, or `stripe listen --forward-to localhost:3000/api/billing/webhook`).
@@ -31,9 +32,23 @@ export async function POST(request: Request) {
     after(() => notifyPaymentFailed(organizationId));
   }
   if (result.status === "processed" && event.type === "subscription.changed") {
+    const { subscription } = event;
     for (const extension of billingExtensions) {
-      extension.subscriptionChanged?.(event.subscription.organizationId);
+      extension.subscriptionChanged?.(subscription.organizationId);
     }
+    await recordEvent({
+      type: "billing.subscriptionChanged",
+      organizationId: subscription.organizationId,
+      actorId: null,
+      target: { type: "subscription", id: subscription.subscriptionId },
+      data: {
+        plan: subscription.plan,
+        interval: subscription.interval,
+        status: subscription.status,
+        cancelAt: subscription.cancelAt?.toISOString() ?? "",
+      },
+      ip: null,
+    });
   }
   return Response.json({ received: true, result: result.status });
 }
