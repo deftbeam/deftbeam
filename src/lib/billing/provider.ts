@@ -3,6 +3,7 @@ import Stripe from "stripe";
 import type { Env } from "@/lib/env-schema";
 
 import { createLocalBilling } from "./local";
+import { parseSalesPrices } from "./price-ids";
 import { createStripeProvider } from "./stripe";
 import type { BillingProvider } from "./types";
 
@@ -27,6 +28,8 @@ function stripeFromEnv(env: Env): BillingProvider {
         yearly: env.STRIPE_PRICE_BUSINESS_YEARLY!,
       },
     },
+    // env-schema refuses a value that doesn't parse.
+    salesPrices: parseSalesPrices(env.STRIPE_SALES_PRICES) ?? {},
   });
 }
 

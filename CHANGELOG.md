@@ -20,7 +20,8 @@ First open-source release.
 - **Subscription billing**: Stripe Checkout and Customer Portal, or a built-in local test provider
   (`BILLING_PROVIDER=local|stripe`); flat monthly and yearly plans whose limits are defined in
   `src/lib/billing/plans.ts` and enforced on the server; signed, idempotent webhooks as the only
-  source of subscription state.
+  source of subscription state. Also one-time purchases, charges on the next invoice, and plans
+  sold by your sales team ("Contact sales", `SALES_PLAN_IDS` and `STRIPE_SALES_PRICES`).
 - **Email**: React Email templates, written to a local outbox by default, or sent through any SMTP
   server (QQ Mail, Gmail, Outlook and Microsoft 365 included, with password or OAuth2 login) or
   Resend; failed sends are retried.

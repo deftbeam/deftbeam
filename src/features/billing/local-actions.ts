@@ -7,7 +7,7 @@ import { requireUser } from "@/lib/auth/session";
 import { billingExtensions } from "@/lib/billing/extensions";
 import { snapshotFromAccount } from "@/lib/billing/snapshot";
 import { localId } from "@/lib/billing/local";
-import { INTERVALS, PAID_PLAN_IDS, type Interval } from "@/lib/billing/plans";
+import { INTERVALS, SUBSCRIPTION_PLAN_IDS, type Interval } from "@/lib/billing/plans";
 import { getBillingAccount, localBillingTools } from "@/lib/billing/server";
 import type { SubscriptionSnapshot } from "@/lib/billing/types";
 
@@ -85,7 +85,7 @@ export async function payLocalPurchase(formData: FormData) {
 const portalAction = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("change-plan"),
-    plan: z.enum(PAID_PLAN_IDS),
+    plan: z.enum(SUBSCRIPTION_PLAN_IDS),
     interval: z.enum(INTERVALS),
   }),
   z.object({ action: z.literal("cancel") }),

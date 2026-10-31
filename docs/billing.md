@@ -117,6 +117,29 @@ it with `can(plan, "reports", used)` wherever usage grows.
 
 TypeScript flags any place that still needs the new plan.
 
+## Plans sold by your sales team
+
+A plan you sell through conversations rather than at checkout (an Enterprise plan with a
+negotiated price) goes in `SALES_PLAN_IDS` instead of `PAID_PLAN_IDS`, with `price: null` and the
+limits it unlocks. Its card on the pricing page and in Settings > Billing shows "Custom" and a
+"Contact sales" link to `site.supportEmail`; no checkout is offered. Kitewell has none by default.
+
+To put an organization on it:
+
+1. In Stripe, create a recurring price for the deal (on a product of its own) and list it in
+   `STRIPE_SALES_PRICES` as `price_id=plan`, comma-separated for several:
+   `STRIPE_SALES_PRICES=price_123=enterprise`. The environment check refuses a plan that isn't in
+   `SALES_PLAN_IDS`.
+2. Create the subscription on that price for the organization's customer (or a new one), with
+   the organization's ID in the subscription's metadata as `organizationId`, the way checkout
+   does.
+3. The webhook reads the subscription back and moves the organization to the plan; the interval
+   comes from the price. Canceling, failed payments and the Customer Portal then work as for any
+   plan.
+
+Locally, the test portal (Settings > Billing > Manage billing, with any plan) can switch to a
+sales-led plan, so its limits can be tried without an account.
+
 ## One-time purchases
 
 For something an organization buys once outside its subscription (a pack of credits, a report),

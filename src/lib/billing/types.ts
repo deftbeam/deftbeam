@@ -1,11 +1,11 @@
-import type { Interval, PaidPlanId } from "./plans";
+import type { Interval, PaidPlanId, SubscriptionPlanId } from "./plans";
 
 /** A subscription's current state, as reported by the payment provider. */
 export type SubscriptionSnapshot = {
   organizationId: string;
   customerId: string;
   subscriptionId: string;
-  plan: PaidPlanId;
+  plan: SubscriptionPlanId;
   interval: Interval;
   /** The provider's status: active, trialing, past_due, canceled, incomplete, unpaid, ... */
   status: string;

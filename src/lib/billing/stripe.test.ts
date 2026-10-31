@@ -1,7 +1,7 @@
 import Stripe from "stripe";
 import { describe, expect, it, vi } from "vitest";
 
-import { planForPrice, type PriceIds } from "./price-ids";
+import { parseSalesPrices, planForPrice, type PriceIds, type SalesPrices } from "./price-ids";
 import { createStripeProvider } from "./stripe";
 import { WebhookSignatureError } from "./types";
 
@@ -32,14 +32,14 @@ function subscription(overrides: Partial<Stripe.Subscription> = {}) {
   } as unknown as Stripe.Subscription;
 }
 
-function setup(current = subscription()) {
+function setup(current = subscription(), salesPrices: SalesPrices = {}) {
   // A real Stripe client: signatures are checked by the SDK itself. Only the API call that
   // reads the current subscription is stubbed, so the tests run offline.
   const stripe = new Stripe("sk_test_offline");
   const retrieve = vi
     .spyOn(stripe.subscriptions, "retrieve")
     .mockResolvedValue(current as Stripe.Response<Stripe.Subscription>);
-  const provider = createStripeProvider({ stripe, webhookSecret, prices });
+  const provider = createStripeProvider({ stripe, webhookSecret, prices, salesPrices });
 
   async function deliver(type: string, object: object, secret = webhookSecret) {
     const payload = JSON.stringify({ id: "evt_1", object: "event", type, data: { object } });
@@ -89,6 +89,38 @@ describe("Stripe webhooks", () => {
         trialEnd: null,
       },
     });
+  });
+
+  it("maps a price of a plan sold by sales, at the interval Stripe bills it", async () => {
+    // No plan is sold by sales by default, so this one exists only in the test.
+    const salesPrices = { price_ent: "enterprise" } as unknown as SalesPrices;
+    const item = {
+      id: "si_1",
+      price: { id: "price_ent", recurring: { interval: "year" } },
+      quantity: 1,
+      current_period_end: periodEnd,
+    };
+    const { deliver } = setup(
+      subscription({ items: { data: [item] } as unknown as Stripe.Subscription["items"] }),
+      salesPrices,
+    );
+    const event = await deliver("customer.subscription.updated", { id: "sub_1" });
+    expect(event).toMatchObject({
+      subscription: { plan: "enterprise", interval: "yearly" },
+    });
+  });
+
+  it("fails loudly on a price that belongs to no plan", async () => {
+    const { deliver } = setup(
+      subscription({
+        items: {
+          data: [{ id: "si_1", price: { id: "price_x" }, current_period_end: periodEnd }],
+        } as unknown as Stripe.Subscription["items"],
+      }),
+    );
+    await expect(deliver("customer.subscription.updated", { id: "sub_1" })).rejects.toThrow(
+      /unknown price/,
+    );
   });
 
   it("maps a deleted subscription to its canceled state", async () => {
@@ -392,5 +424,19 @@ describe("planForPrice", () => {
   it("finds the plan and interval of a configured price", () => {
     expect(planForPrice(prices, "price_biz_m")).toEqual({ plan: "business", interval: "monthly" });
     expect(planForPrice(prices, "price_nope")).toBeNull();
+  });
+});
+
+describe("parseSalesPrices", () => {
+  it("reads nothing from an empty value", () => {
+    expect(parseSalesPrices(undefined)).toEqual({});
+    expect(parseSalesPrices(" ")).toEqual({});
+  });
+
+  it("refuses malformed entries and plans that aren't sold by sales", () => {
+    expect(parseSalesPrices("price_1")).toBeNull();
+    expect(parseSalesPrices("price_1=pro")).toBeNull();
+    expect(parseSalesPrices("price_1=nope")).toBeNull();
+    expect(parseSalesPrices("price_1=a=b")).toBeNull();
   });
 });

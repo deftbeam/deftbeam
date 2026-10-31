@@ -14,8 +14,16 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { site } from "@/config/site";
 import { Link } from "@/i18n/navigation";
-import { formatPrice, PLANS, type Interval, type Plan, type PlanId } from "@/lib/billing/plans";
+import {
+  formatPrice,
+  isSalesPlan,
+  PLANS,
+  type Interval,
+  type Plan,
+  type PlanId,
+} from "@/lib/billing/plans";
 import { sizeUnit } from "@/lib/size";
 import { cn } from "@/lib/utils";
 
@@ -27,6 +35,7 @@ import { startCheckout } from "../actions";
  * from the plan's limits, so they can't drift from what the app enforces.
  *   - "public":  every card links to sign-up.
  *   - "billing": owners and admins get checkout buttons; the current plan is marked.
+ * Plans sold by your sales team (SALES_PLAN_IDS) show "Contact sales" instead of a price.
  */
 export function PricingPlans(
   props:
@@ -58,6 +67,9 @@ export function PricingPlans(
     const { value, unit } = sizeUnit(bytes);
     return format.number(value, { style: "unit", unit, maximumFractionDigits: 1 });
   };
+  const plans = Object.values(PLANS);
+  const contactSales = (name: string) =>
+    `mailto:${site.supportEmail}?subject=${encodeURIComponent(t("contactSalesSubject", { plan: name }))}`;
   const highlights = (plan: Plan) => [
     t("members", { count: plan.limits.members }),
     Number.isFinite(plan.limits.projects)
@@ -98,8 +110,9 @@ export function PricingPlans(
         </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
-        {Object.values(PLANS).map((plan) => {
+      <div className={cn("grid gap-4 md:grid-cols-3", plans.length > 3 && "lg:grid-cols-4")}>
+        {plans.map((plan) => {
+          const sales = isSalesPlan(plan.id);
           const isCurrent = props.mode === "billing" && plan.id === props.currentPlan;
           const otherInterval =
             props.mode === "billing" &&
@@ -122,14 +135,18 @@ export function PricingPlans(
                 <CardDescription>{t(`${plan.id}.description`)}</CardDescription>
               </CardHeader>
               <CardContent className="grid flex-1 content-start gap-4">
-                <p>
-                  <span className="text-3xl font-semibold">
-                    {formatPrice(plan.price?.[interval] ?? 0, locale)}
-                  </span>
-                  <span className="text-sm text-muted-foreground">
-                    {plan.price ? pricePer(plan) : t("forever")}
-                  </span>
-                </p>
+                {sales ? (
+                  <p className="text-3xl font-semibold">{t("customPricing")}</p>
+                ) : (
+                  <p>
+                    <span className="text-3xl font-semibold">
+                      {formatPrice(plan.price?.[interval] ?? 0, locale)}
+                    </span>
+                    <span className="text-sm text-muted-foreground">
+                      {plan.price ? pricePer(plan) : t("forever")}
+                    </span>
+                  </p>
+                )}
                 {showTrial && plan.trialDays > 0 && (
                   <Badge variant="secondary" className="w-fit">
                     {t("trial", { days: plan.trialDays })}
@@ -145,7 +162,18 @@ export function PricingPlans(
                 </ul>
               </CardContent>
 
-              {props.mode === "public" && (
+              {sales && (props.mode === "public" || (props.canManage && !isCurrent)) && (
+                <CardFooter>
+                  <a
+                    href={contactSales(name)}
+                    className={cn(buttonVariants({ variant: "outline" }), "w-full")}
+                  >
+                    {t("contactSales")}
+                  </a>
+                </CardFooter>
+              )}
+
+              {props.mode === "public" && !sales && (
                 <CardFooter>
                   <Link
                     href="/sign-up"

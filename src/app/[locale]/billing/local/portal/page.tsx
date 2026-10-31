@@ -7,7 +7,7 @@ import { FormMessage } from "@/features/auth/components/form-message";
 import { localPortalAction } from "@/features/billing/local-actions";
 import { requireUser } from "@/lib/auth/session";
 import { hasAccess } from "@/lib/billing/entitlements";
-import { PAID_PLAN_IDS, PLANS, type Interval } from "@/lib/billing/plans";
+import { PLANS, SUBSCRIPTION_PLAN_IDS, type Interval } from "@/lib/billing/plans";
 import { getBillingAccount, localBillingTools } from "@/lib/billing/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -73,7 +73,7 @@ export default async function LocalPortalPage({
       <CardContent className="grid gap-3">
         {active && account && (
           <>
-            {PAID_PLAN_IDS.flatMap((plan) =>
+            {SUBSCRIPTION_PLAN_IDS.flatMap((plan) =>
               (["monthly", "yearly"] as const)
                 .filter((interval) => plan !== account.plan || interval !== account.interval)
                 .map((interval) => (

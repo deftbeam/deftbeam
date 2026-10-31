@@ -35,9 +35,23 @@ export type Plan = {
   support: "community" | "email" | "priority";
 };
 
+/** Plans sold at checkout. */
 export const PAID_PLAN_IDS = ["pro", "business"] as const;
 export type PaidPlanId = (typeof PAID_PLAN_IDS)[number];
-export type PlanId = "free" | PaidPlanId;
+
+/**
+ * Plans sold by your sales team instead of at checkout: their card says "Contact sales", and a
+ * subscription you create on one of their prices (STRIPE_SALES_PRICES) puts the organization on
+ * them through the webhook like any other. Their `price` is null. None by default; see
+ * docs/billing.md, "Plans sold by your sales team".
+ */
+export const SALES_PLAN_IDS = [] as const satisfies readonly string[];
+export type SalesPlanId = (typeof SALES_PLAN_IDS)[number];
+
+/** Every plan a subscription can be on. */
+export const SUBSCRIPTION_PLAN_IDS = [...PAID_PLAN_IDS, ...SALES_PLAN_IDS] as const;
+export type SubscriptionPlanId = (typeof SUBSCRIPTION_PLAN_IDS)[number];
+export type PlanId = "free" | SubscriptionPlanId;
 
 export const PLANS: Record<PlanId, Plan> = {
   free: {
@@ -85,6 +99,10 @@ export function billableQuantity(plan: Plan, members: number): number {
 
 export function isPaidPlan(id: string): id is PaidPlanId {
   return (PAID_PLAN_IDS as readonly string[]).includes(id);
+}
+
+export function isSalesPlan(id: string): id is SalesPlanId {
+  return (SALES_PLAN_IDS as readonly string[]).includes(id);
 }
 
 /** A display price in the given language's number format, e.g. "$19" or "US$19". */

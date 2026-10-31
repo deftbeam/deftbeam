@@ -1,6 +1,6 @@
 import type Stripe from "stripe";
 
-import { planForPrice, type PriceIds } from "./price-ids";
+import { planForPrice, salesPlanForPrice, type PriceIds, type SalesPrices } from "./price-ids";
 import {
   WebhookSignatureError,
   type BillingEvent,
@@ -12,6 +12,7 @@ import {
 export function toSnapshot(
   subscription: Stripe.Subscription,
   prices: PriceIds,
+  salesPrices: SalesPrices = {},
 ): SubscriptionSnapshot {
   const organizationId = subscription.metadata.organizationId;
   if (!organizationId) {
@@ -19,10 +20,17 @@ export function toSnapshot(
     throw new Error(`Stripe subscription ${subscription.id} has no organizationId metadata`);
   }
   const item = subscription.items.data[0];
-  const match = item ? planForPrice(prices, item.price.id) : null;
+  const match = item
+    ? (planForPrice(prices, item.price.id) ??
+      salesPlanForPrice(
+        salesPrices,
+        item.price.id,
+        item.price.recurring?.interval === "year" ? "yearly" : "monthly",
+      ))
+    : null;
   if (!item || !match) {
-    // Loud on purpose: a price missing from STRIPE_PRICE_* is a configuration error, and the
-    // failed webhook makes Stripe retry once it's fixed.
+    // Loud on purpose: a price missing from STRIPE_PRICE_* and STRIPE_SALES_PRICES is a
+    // configuration error, and the failed webhook makes Stripe retry once it's fixed.
     throw new Error(`Stripe subscription ${subscription.id} uses an unknown price`);
   }
   const currentPeriodEnd = new Date(item.current_period_end * 1000);
@@ -51,16 +59,19 @@ export function createStripeProvider({
   stripe,
   webhookSecret,
   prices,
+  salesPrices = {},
 }: {
   stripe: Stripe;
   webhookSecret: string;
   prices: PriceIds;
+  /** Prices of plans sold by your sales team (STRIPE_SALES_PRICES). */
+  salesPrices?: SalesPrices;
 }): BillingProvider {
   // Subscription events are not guaranteed to arrive in order, so instead of trusting the
   // event's copy, always read the subscription's CURRENT state. Processing an old event late
   // then still writes the latest state.
   async function currentSnapshot(subscriptionId: string) {
-    return toSnapshot(await stripe.subscriptions.retrieve(subscriptionId), prices);
+    return toSnapshot(await stripe.subscriptions.retrieve(subscriptionId), prices, salesPrices);
   }
 
   // A one-time purchase counts only once it's paid: some payment methods complete the checkout

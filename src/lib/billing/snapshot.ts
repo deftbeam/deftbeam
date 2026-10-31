@@ -1,6 +1,6 @@
 import type { billingAccount } from "@/lib/db/schema";
 
-import type { Interval, PaidPlanId } from "./plans";
+import type { Interval, SubscriptionPlanId } from "./plans";
 import type { SubscriptionSnapshot } from "./types";
 
 type Account = typeof billingAccount.$inferSelect;
@@ -12,7 +12,7 @@ export function snapshotFromAccount(account: Account): SubscriptionSnapshot | nu
     organizationId: account.organizationId,
     customerId: account.customerId,
     subscriptionId: account.subscriptionId,
-    plan: account.plan as PaidPlanId,
+    plan: account.plan as SubscriptionPlanId,
     interval: account.interval as Interval,
     status: account.status ?? "active",
     currentPeriodEnd: account.currentPeriodEnd,

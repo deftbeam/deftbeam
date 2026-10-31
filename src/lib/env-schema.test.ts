@@ -65,6 +65,12 @@ describe("parseEnv", () => {
     );
   });
 
+  it("refuses sales prices for plans that aren't sold by sales", () => {
+    expect(() => parseEnv({ ...valid, STRIPE_SALES_PRICES: "price_1=pro" })).toThrow(
+      /STRIPE_SALES_PRICES/,
+    );
+  });
+
   it("accepts the postgresql:// scheme", () => {
     const env = parseEnv({ ...valid, DATABASE_URL: "postgresql://u:p@db:5432/app" });
     expect(env.DATABASE_URL).toBe("postgresql://u:p@db:5432/app");

@@ -2,7 +2,7 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 import { z } from "zod";
 
-import { INTERVALS, PAID_PLAN_IDS } from "./plans";
+import { INTERVALS, PAID_PLAN_IDS, SUBSCRIPTION_PLAN_IDS } from "./plans";
 import { WebhookSignatureError, type BillingEvent, type BillingProvider } from "./types";
 
 // A stand-in for Stripe so billing works locally with no account: "checkout" and the
@@ -71,7 +71,7 @@ const snapshot = z.object({
   organizationId: z.string(),
   customerId: z.string(),
   subscriptionId: z.string(),
-  plan: z.enum(PAID_PLAN_IDS),
+  plan: z.enum(SUBSCRIPTION_PLAN_IDS),
   interval: z.enum(INTERVALS),
   status: z.string(),
   currentPeriodEnd: z.coerce.date().nullable(),

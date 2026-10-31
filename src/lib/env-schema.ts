@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { parseSalesPrices } from "./billing/price-ids";
 import { smtpService } from "./email/smtp";
 import { isLocalUrl, type EnvModule } from "./env-module";
 
@@ -21,6 +22,14 @@ const BILLING_PROVIDERS = [
   "stripe",
   ...ENV_MODULES.flatMap((entry) => entry.billingProviders ?? []),
 ];
+
+/** A sales prices variable (parseSalesPrices in ./billing/price-ids). Exported for env modules. */
+export const salesPrices = z
+  .string()
+  .optional()
+  .refine((value) => parseSalesPrices(value) !== null, {
+    error: "must be price_id=plan pairs separated by commas, for plans in SALES_PLAN_IDS",
+  });
 
 // Every environment variable the app reads is declared here or in a module listed above, and only
 // there. Add new variables to .env.example in the same change.
@@ -82,6 +91,7 @@ export const envSchema = z
     STRIPE_PRICE_PRO_YEARLY: z.string().optional(),
     STRIPE_PRICE_BUSINESS_MONTHLY: z.string().optional(),
     STRIPE_PRICE_BUSINESS_YEARLY: z.string().optional(),
+    STRIPE_SALES_PRICES: salesPrices,
 
     // Background jobs
     JOBS_RUNNER: z.enum(["app", "worker", "cron"]).default("app"),
