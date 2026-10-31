@@ -7,13 +7,23 @@ import type { OutboxEntry } from "../../src/lib/email/outbox";
 
 const OUTBOX_DIR = path.join(process.cwd(), ".outbox");
 
+// Read a batch at a time: the outbox keeps every email of every run, and opening thousands of
+// files at once, from several parallel tests, runs out of file handles (EMFILE).
+const BATCH = 100;
+
 async function readOutbox(): Promise<OutboxEntry[]> {
-  const files = await readdir(OUTBOX_DIR).catch(() => [] as string[]);
-  const entries = await Promise.all(
-    files
-      .filter((file) => file.endsWith(".json"))
-      .map(async (file) => JSON.parse(await readFile(path.join(OUTBOX_DIR, file), "utf8"))),
+  const files = (await readdir(OUTBOX_DIR).catch(() => [] as string[])).filter((file) =>
+    file.endsWith(".json"),
   );
+  const entries: OutboxEntry[] = [];
+  for (let start = 0; start < files.length; start += BATCH) {
+    const batch = files.slice(start, start + BATCH);
+    entries.push(
+      ...(await Promise.all(
+        batch.map(async (file) => JSON.parse(await readFile(path.join(OUTBOX_DIR, file), "utf8"))),
+      )),
+    );
+  }
   return entries.sort((a, b) => a.sentAt.localeCompare(b.sentAt));
 }
 
