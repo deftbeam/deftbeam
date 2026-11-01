@@ -69,7 +69,8 @@ For each row of the inventory:
 
 1. **Load it twice**: once by URL (`navigate`, a full load), once by clicking to it from another
    page through the real navigation. Missed before: errors that only happen on a client-side
-   navigation.
+   navigation. Once per pass, also switch language from the header's menu on a signed-in page and
+   back: that client navigation replaces the root layout, which no other click does.
 2. **Run `audit.js`** after each load: read `.claude/skills/visual-qa/audit.js` and pass its whole
    contents to `javascript_tool` unchanged. It waits for the page, then reports:
    - `devIssues`: every issue in the Next.js dev overlay, read from the overlay itself. Missed
@@ -106,13 +107,11 @@ Judge against the project's rules, not taste. Each finding names the rule it bre
   submit; an error away from its field; a message that only says "Forbidden"; an empty list with
   no next step; a destructive action without `ConfirmAction`.
 
-Every `devIssues` entry is a finding unless it matches this allowlist exactly. Missed before: real
-errors were waved through as "known noise". To add an entry you need the cause traced to its
-source and the reason it can't be fixed here.
-
-| Issue (start of the message)                                                                        | Why it's allowed                                                                        | Checked    |
-| --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ---------- |
-| `Console Error: Encountered a script tag while rendering React component` from `theme-provider.tsx` | next-themes 0.4.6 (the latest) renders its theme script on the client; development only | 2026-11-01 |
+Every `devIssues` entry is a finding. There is no allowlist: an error that seems to come from a
+library is a finding until it is fixed here or traced to a library bug with no workaround, and
+then it needs the user's agreement before it's ignored. Missed before: "Encountered a script tag"
+was waved through twice as next-themes noise "with no fix"; it had a cause in this code (see
+`docs/pitfalls.md`) and a ten-line fix.
 
 Also not findings: `GET /favicon.ico 404` in development (the icon is `/icon.svg`), and the
 placeholder marker on the terms and privacy pages.

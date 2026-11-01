@@ -59,6 +59,16 @@ of instant navigation renders that page, which can only throw. Do: give the catc
 (`[...rest]/page.tsx`) its own `generateMetadata` and `instant = false`. A record's 404 inside a
 real page keeps that page's title.
 
+**"Encountered a script tag while rendering React component" after switching language.**
+Symptom: the dev overlay shows this console error from `theme-provider.tsx` after choosing another
+language from the menu (also on some 404 pages); it was twice dismissed as next-themes noise.
+Cause: the language is the root layout's segment, so switching it on the client builds a new root
+in the browser, and React warns whenever it creates a `<script>` there (it never runs). next-themes
+renders its theme script inside its provider. Do: the provider passes `scriptProps` with
+`type: "text/plain"` except while hydrating (`useSyncExternalStore`), so the server HTML keeps the
+working script and client-built copies are inert data. Don't render inline scripts from client
+components without the same care.
+
 **A grid column grows to its widest child.**
 Symptom: on a phone the whole settings page scrolled sideways (720px wide on a 375px screen) and
 cards were cut off, though the tab row itself was set to scroll. Cause: a grid item's minimum

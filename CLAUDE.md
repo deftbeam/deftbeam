@@ -386,6 +386,8 @@ section for the area you're changing before you start.
   doesn't stick on the client.
 - A page-level `grid` column is `grid-cols-[minmax(0,1fr)]`: a plain column grows to its widest
   child (a tab row, a table), and the whole page scrolls sideways on a phone.
+- An inline `<script>` from a client component is only for the server's HTML: switching language
+  rebuilds the root in the browser, where React warns about it. See `theme-provider.tsx`.
 - After a change, leave for a page showing that data with a full load (`<a>`), not a prefetched
   `<Link>`.
 - Job and instrumentation code never imports `@/i18n/navigation` (use `localizedPath()`) or
