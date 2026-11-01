@@ -50,6 +50,15 @@ Symptom: "Cannot find module ... page.js" after pages move. Cause: `next dev` le
 in `.next/dev/types`, which nothing else refreshes. Do: nothing; `pnpm typecheck` and `pnpm build`
 clear them first (`scripts/clear-dev-types.mjs`). Keep that step.
 
+**A 404 page's title belongs on the page that calls `notFound()`.**
+Symptom: an unknown address showed "Page not found" in the tab for a moment, then just the site
+name; `pnpm dev` also logged "Could not validate `instant`" for every unknown address. Cause: the
+server HTML took `generateMetadata` from `not-found.tsx`, but the client then applied the metadata
+of the route that actually matched, the catch-all page, which had none; and Next.js's dev check
+of instant navigation renders that page, which can only throw. Do: give the catch-all page
+(`[...rest]/page.tsx`) its own `generateMetadata` and `instant = false`. A record's 404 inside a
+real page keeps that page's title.
+
 **Instrumentation and jobs can't import page-only modules.**
 Symptom: the build fails with "'next/root-params' can only be used inside the App Directory".
 Cause: `src/i18n/navigation.ts` (and so `getPathname`) pulls in `next/root-params`; job code is

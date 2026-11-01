@@ -109,7 +109,8 @@
   "common": {
     "unlimited": "无限",
     "language": "语言",
-    "toggleTheme": "切换深色模式"
+    "toggleTheme": "切换深色模式",
+    "loading": "加载中"
   },
   "notFound": {
     "title": "页面不存在",
@@ -495,7 +496,11 @@
       "removeConfirm": "移除成员",
       "removeFailed": "无法移除成员。",
       "cancelInvitation": "取消",
-      "cancelInvitationFor": "取消对 {email} 的邀请"
+      "cancelInvitationFor": "取消对 {email} 的邀请",
+      "cancelInvitationTitle": "撤销对 {email} 的邀请？",
+      "cancelInvitationDescription": "邮件中的链接将失效。之后可以重新邀请。",
+      "cancelInvitationConfirm": "撤销邀请",
+      "cancelInvitationFailed": "无法撤销邀请。"
     }
   },
   "billing": {
@@ -570,7 +575,7 @@
     "noPassword": "你通过魔法链接或第三方登录方式登录，因此没有可更改的密码。",
     "delete": "删除账户",
     "deleteHint": "如果你是某个组织唯一的所有者，请先将其他成员设为所有者或删除该组织。",
-    "emailHelp": "你的登录邮箱。可在下方“邮箱”中修改。",
+    "emailHelp": "你的登录邮箱。",
     "saveProfile": "保存个人资料",
     "profileSaved": "个人资料已保存。",
     "profileFailed": "无法保存个人资料。",

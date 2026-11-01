@@ -43,8 +43,14 @@ export function OrganizationSwitcher({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
+        // Buttons don't shrink by default; this one must, so a long name truncates instead of
+        // pushing the header's icons off a phone screen.
         render={
-          <Button variant="ghost" className="max-w-56 gap-2" aria-label={t("switchOrganization")} />
+          <Button
+            variant="ghost"
+            className="max-w-56 min-w-0 shrink gap-2"
+            aria-label={t("switchOrganization")}
+          />
         }
       >
         <span className="truncate">{active?.name ?? t("selectOrganization")}</span>

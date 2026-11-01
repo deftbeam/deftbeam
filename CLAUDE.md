@@ -379,6 +379,8 @@ section for the area you're changing before you start.
 - Don't make a redirect inside `<Suspense>` the normal path: it arrives as a late full reload.
   Send users straight to the page they'll end up on.
 - Build input ids with `useId()`, never from the field name: one page can hold two forms.
+- The catch-all 404 page sets its own title and `instant = false`; `not-found.tsx` metadata
+  doesn't stick on the client.
 - After a change, leave for a page showing that data with a full load (`<a>`), not a prefetched
   `<Link>`.
 - Job and instrumentation code never imports `@/i18n/navigation` (use `localizedPath()`) or

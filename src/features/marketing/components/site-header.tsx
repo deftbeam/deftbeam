@@ -12,7 +12,7 @@ export async function SiteHeader() {
   const t = await getTranslations("marketing.nav");
   return (
     <header className="sticky top-0 z-20 border-b bg-background/80 backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:gap-6 sm:px-6">
+      <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 sm:gap-6 sm:px-6">
         <Link href="/" className="font-heading font-semibold">
           {site.name}
         </Link>
@@ -24,7 +24,8 @@ export async function SiteHeader() {
             {t("pricing")}
           </Link>
         </nav>
-        <div className="ml-auto flex items-center gap-2">
+        {/* Tighter on phones: at 375px the default gaps pushed "Get started" off the screen. */}
+        <div className="ml-auto flex items-center gap-1 sm:gap-2">
           <LanguageSwitcher />
           <ThemeToggle />
           {/* Reading the cookie is request data, so it streams in; signed-out links show first. */}

@@ -109,7 +109,8 @@
   "common": {
     "unlimited": "Unlimited",
     "language": "Language",
-    "toggleTheme": "Toggle dark mode"
+    "toggleTheme": "Toggle dark mode",
+    "loading": "Loading"
   },
   "notFound": {
     "title": "Page not found",
@@ -495,7 +496,11 @@
       "removeConfirm": "Remove member",
       "removeFailed": "Couldn't remove the member.",
       "cancelInvitation": "Cancel",
-      "cancelInvitationFor": "Cancel invitation for {email}"
+      "cancelInvitationFor": "Cancel invitation for {email}",
+      "cancelInvitationTitle": "Revoke the invitation for {email}?",
+      "cancelInvitationDescription": "The link in their email stops working. You can invite them again later.",
+      "cancelInvitationConfirm": "Revoke invitation",
+      "cancelInvitationFailed": "Couldn't revoke the invitation."
     }
   },
   "billing": {
@@ -570,7 +575,7 @@
     "noPassword": "You sign in with a magic link or a sign-in provider, so there's no password to change.",
     "delete": "Delete account",
     "deleteHint": "If you're the only owner of an organization, make someone else an owner or delete the organization first.",
-    "emailHelp": "Your sign-in address. Change it under Email below.",
+    "emailHelp": "Your sign-in address.",
     "saveProfile": "Save profile",
     "profileSaved": "Profile saved.",
     "profileFailed": "Couldn't save your profile.",

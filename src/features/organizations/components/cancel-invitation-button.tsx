@@ -1,11 +1,10 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
+import { ConfirmAction } from "@/components/confirm-action";
+import { useAuthErrorText } from "@/features/auth/error-text";
+import { useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth/client";
 
 export function CancelInvitationButton({
@@ -16,26 +15,25 @@ export function CancelInvitationButton({
   email: string;
 }) {
   const t = useTranslations("organizations.members");
+  const errorText = useAuthErrorText();
   const router = useRouter();
-  const [pending, setPending] = useState(false);
 
   async function cancel() {
-    setPending(true);
     const result = await authClient.organization.cancelInvitation({ invitationId });
-    setPending(false);
-    if (!result.error) router.refresh();
+    if (result.error) return errorText(result.error, t("cancelInvitationFailed"));
+    router.refresh();
+    return null;
   }
 
   return (
-    <Button
-      variant="ghost"
+    <ConfirmAction
       size="sm"
-      disabled={pending}
-      onClick={cancel}
-      aria-label={t("cancelInvitationFor", { email })}
-    >
-      {pending && <Spinner />}
-      {t("cancelInvitation")}
-    </Button>
+      triggerLabel={t("cancelInvitation")}
+      triggerAriaLabel={t("cancelInvitationFor", { email })}
+      title={t("cancelInvitationTitle", { email })}
+      description={t("cancelInvitationDescription")}
+      confirmLabel={t("cancelInvitationConfirm")}
+      onConfirm={cancel}
+    />
   );
 }

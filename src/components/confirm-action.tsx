@@ -28,6 +28,7 @@ import { FormMessage } from "@/features/auth/components/form-message";
  */
 export function ConfirmAction({
   triggerLabel,
+  triggerAriaLabel,
   title,
   description,
   confirmLabel,
@@ -37,6 +38,8 @@ export function ConfirmAction({
   size = "default",
 }: {
   triggerLabel: string;
+  /** A fuller name for the trigger when its label alone is ambiguous in a list of rows. */
+  triggerAriaLabel?: string;
   title: string;
   description: React.ReactNode;
   confirmLabel: string;
@@ -72,7 +75,9 @@ export function ConfirmAction({
         }
       }}
     >
-      <AlertDialogTrigger render={<Button variant="destructive" size={size} />}>
+      <AlertDialogTrigger
+        render={<Button variant="destructive" size={size} aria-label={triggerAriaLabel} />}
+      >
         {triggerLabel}
       </AlertDialogTrigger>
       <AlertDialogContent>

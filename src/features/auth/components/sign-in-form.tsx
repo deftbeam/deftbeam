@@ -106,24 +106,29 @@ export function SignInForm({ providers }: { providers: SocialButton[] }) {
     <div className="grid gap-6">
       {message && <FormMessage tone={message.tone}>{message.text}</FormMessage>}
 
-      <div className="grid gap-2">
-        <SocialButtons
-          providers={providers}
-          callbackUrl={localizedCallbackUrl}
-          onError={(text) => setMessage({ tone: "error", text })}
-        />
-        {signInExtensions.map(
-          ({ Button: ExtensionButton }, index) =>
-            ExtensionButton && (
-              <ExtensionButton
-                key={index}
-                onSignedIn={() => router.push(callbackUrl)}
-                onError={(text) => setMessage({ tone: "error", text })}
-              />
-            ),
-        )}
-      </div>
-      <FieldSeparator>{t("or")}</FieldSeparator>
+      {/* Without any other way to sign in, an "or" divider would separate the form from nothing. */}
+      {(providers.length > 0 || signInExtensions.some((extension) => extension.Button)) && (
+        <>
+          <div className="grid gap-2">
+            <SocialButtons
+              providers={providers}
+              callbackUrl={localizedCallbackUrl}
+              onError={(text) => setMessage({ tone: "error", text })}
+            />
+            {signInExtensions.map(
+              ({ Button: ExtensionButton }, index) =>
+                ExtensionButton && (
+                  <ExtensionButton
+                    key={index}
+                    onSignedIn={() => router.push(callbackUrl)}
+                    onError={(text) => setMessage({ tone: "error", text })}
+                  />
+                ),
+            )}
+          </div>
+          <FieldSeparator>{t("or")}</FieldSeparator>
+        </>
+      )}
 
       <form onSubmit={onSubmit} noValidate>
         <FieldGroup>
