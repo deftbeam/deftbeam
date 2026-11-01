@@ -126,10 +126,11 @@ src/
 ├─ features/extensions.ts what features add to pages they don't own (UI slots, record hooks)
 ├─ features/marketing/    site header and footer, FAQ, legal page layout
 ├─ config/site.ts         product name, company, support email (the tagline is in messages)
-├─ i18n/                  routing.ts (languages), navigation.ts (Link, useRouter, getPathname),
-│                         request.ts, locale.ts (user and request language), translator.ts
-│                         (getTranslator for emails), paths.ts (localizedPath), messages.ts
-│                         (areas, loadMessages), messages/<locale>/core.json (all UI text)
+├─ i18n/                  locales.ts (languages), routing.ts, navigation.ts (Link, useRouter,
+│                         getPathname), request.ts, locale.ts (user and request language),
+│                         translator.ts (getTranslator for emails), paths.ts (localizedPath),
+│                         messages.ts (areas, loadMessages), messages/<locale>/core.json (all UI
+│                         text)
 ├─ lib/auth/              the only place that imports the auth library:
 │                         server.ts (config), extension.ts + extensions.ts (auth modules),
 │                         client.ts + client-extensions.ts, session.ts (getSession/requireUser),

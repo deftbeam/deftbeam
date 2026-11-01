@@ -4,6 +4,15 @@ What each Kitewell version changes, and what to do when you update to it. Read t
 notes** before merging a new version; [docs/updating.md](docs/updating.md) explains how to bring
 one into your customized copy.
 
+## Unreleased
+
+### Fixed
+
+- `pnpm dev` and `pnpm start` no longer print "ExperimentalWarning: CommonJS module ...
+  routing.ts is loading ES Module ... next-intl" at startup. The languages moved to
+  `src/i18n/locales.ts`, plain values that `next.config.ts` reads without loading next-intl.
+  If you added a language, move its code from `routing.ts` to `LOCALES` there.
+
 ## 1.0.0 (2026-11-01)
 
 First open-source release.

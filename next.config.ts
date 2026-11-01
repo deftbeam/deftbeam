@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
-import { routing } from "./src/i18n/routing";
+import { DEFAULT_LOCALE, LOCALES } from "./src/i18n/locales";
 import { parseEnv } from "./src/lib/env-schema";
 
 // Fail `next dev` and `next build` at startup when the environment is invalid.
@@ -18,8 +18,8 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // /settings has no page of its own: its first section opens instead, before anything renders.
   redirects: async () =>
-    routing.locales.map((locale) => {
-      const prefix = locale === routing.defaultLocale ? "" : `/${locale}`;
+    LOCALES.map((locale) => {
+      const prefix = locale === DEFAULT_LOCALE ? "" : `/${locale}`;
       return {
         source: `${prefix}/settings`,
         destination: `${prefix}/settings/organization`,

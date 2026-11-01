@@ -1,12 +1,12 @@
 import { defineRouting } from "next-intl/routing";
 
-// The app's languages. English keeps today's addresses (/pricing); the others live under their
-// prefix (/zh/pricing). A first visit follows the browser's language, and a cookie remembers a
-// language the user picks. To add a language, add it here and a matching messages/<code>.json
-// (docs/i18n.md).
+import { DEFAULT_LOCALE, LOCALES } from "./locales";
+
+// The languages come from locales.ts. A first visit follows the browser's language, and a cookie
+// remembers a language the user picks.
 export const routing = defineRouting({
-  locales: ["en", "zh"],
-  defaultLocale: "en",
+  locales: LOCALES,
+  defaultLocale: DEFAULT_LOCALE,
   localePrefix: "as-needed",
 });
 
