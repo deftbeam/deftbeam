@@ -1,131 +1,157 @@
 ---
 name: visual-qa
-description: Walk every page of the running app in a visible browser as each kind of visitor, at desktop and phone width, light and dark, English and Chinese; find what is broken or breaks the interface conventions, fix it at the root, and re-check. Use when asked to test the app visually, do a QA pass, smoke-test the UI, or find and fix UI bugs. Does not test sign-up.
+description: Test every page of the running app (Kitewell or Kitewell Pro) in a visible browser as each kind of visitor, at desktop and phone width, light and dark, English and Chinese, reached both by URL and by clicking through the navigation; run the same audit script on every page, fix what breaks the project's rules at the root, and report a coverage table with no gaps. Use when asked to test the app visually, do a QA pass, smoke-test the UI, or find and fix UI bugs. Does not test sign-up.
 ---
 
 # Visual QA pass
 
-You are testing this app the way a careful person would: by using it in a real browser and
-looking at every screen. Your job is to find defects a visitor would notice, fix each one at its
-cause, and prove the fix in the browser. Passing unit tests are not evidence here; what you saw on
-the page is.
+You are testing this app the way a careful person would, with one difference: you are not allowed
+to rely on noticing things. Every page gets the same mechanical checks, every check leaves a mark
+in a coverage table, and the pass is finished only when that table has no empty cells. Passing unit
+tests are not evidence here; what the browser showed is.
 
-## Scope
+These rules exist because earlier passes missed real bugs. Each rule below names the miss it
+prevents; don't drop one because it seems slow.
 
-- **In:** every page under `src/app/[locale]/` except sign-up, every control on it, for each
-  visitor in `CLAUDE.md` → "User journeys" who can reach it.
-- **Out:** the sign-up form and the email-confirmation flow (covered by `e2e/auth.spec.ts`).
-  Never create accounts through the UI; use the seeded account.
-- **Out:** real external services. Billing uses `BILLING_PROVIDER=local`, email lands in
-  `.outbox/`. If either is configured otherwise in `.env`, stop and say so.
+## 0. Which product, which checkout
 
-## 1. Set up
+Missed before: a pass tested the open-source checkout while the user was looking at Kitewell Pro,
+whose extra pages (activity, API keys, webhooks, single sign-on) were never opened.
 
-1. `pnpm db:up`, `pnpm db:migrate`, `pnpm db:seed` (PowerShell; see `CLAUDE.local.md` for this
-   machine's Node path). The seed's account and password are in `scripts/seed.mjs`; sign in with
-   them and don't repeat them in chat.
-2. Start the app with the built-in browser's `preview_start` and the `dev` entry of
-   `.claude/launch.json`. Don't run `pnpm test:e2e` at the same time: both share the database and
-   the dev server's job runner takes the tests' jobs.
-3. Keep `preview_logs` (level `error`) and `read_console_messages` (`onlyErrors`) open as a second
-   source of truth: check both after every page. A page that looks fine but logs an error is a
-   finding.
+- Name the checkout you're testing and why in your first message. If the user has more than one
+  (`CLAUDE.local.md` lists them) and didn't say which, ask; a screenshot's paths, tabs or file
+  names usually tell you.
+- If a dev server for that checkout is already running (often the user's own on port 3000), use
+  it: Next.js refuses a second `next dev` in the same folder, and restarting someone else's server
+  is their call. Otherwise start one with `preview_start` and `.claude/launch.json`.
+- Never copy files between Kitewell and Kitewell Pro. A fix to shared code is written in each
+  checkout by hand, with identical lines so the later merge is clean.
 
-## 2. Test matrix
+## 1. Inventory before testing
 
-The table is the minimum, not the list of pages. Before starting, list every
-`src/app/[locale]/**/page.tsx` in the checkout you're testing (Kitewell Pro and products built from
-the kit add pages: activity, API keys, webhooks, single sign-on, ...) and add each one the table
-doesn't name to the visitor who can reach it. Reach every page the way people do as well as by
-URL: click through every tab of every navigation, since an error can appear only on a client-side
-navigation.
+Missed before: the plan was a fixed list of the kit's pages, so pages it didn't name were never
+visited.
 
-Go through the pages in this order. Signed-out pages first, so a broken session doesn't hide
-public bugs.
+1. Glob `src/app/[locale]/**/page.tsx` in the checkout. Every file is a row; a dynamic segment
+   (`[id]`) gets a real record's ID and a made-up one.
+2. For each row, write down who can reach it (signed out, signed in without an organization,
+   member, admin/owner; `CLAUDE.md` → "User journeys"), every navigation that leads to it (sidebar,
+   settings tabs, header, buttons, emails), and its forms and destructive actions.
+3. Copy this table into your working notes and fill it as you go. A cell is `pass`, a finding
+   number, or `not covered: <reason>`; it is never empty or "probably fine".
 
-| Visitor           | Pages and actions                                                                                                                                                                                                                                                                                                                                |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Signed out        | `/`, `/pricing`, `/terms`, `/privacy`, `/sign-in` (wrong password, then right), `/forgot-password` (submit; the link lands in `.outbox/`), `/reset-password` from that link, an unknown path (404), `/dashboard` (must redirect to `/sign-in?callbackUrl=...`), every "Get started" and plan-card link (must go to `/sign-up`, don't fill it in) |
-| Signed in, member | `/dashboard`; `/projects`: empty state, create (with an empty name, a too-long name, then valid), open, delete through its confirmation, create past the free limit (3) and read the message; a made-up `/projects/<uuid>` (404, not 403); the sidebar and settings navigation; `/account`: profile, language, password                          |
-| Owner             | `/settings/organization` (rename), `/settings/members` (invite an address; it lands in `.outbox/`; revoke it), `/settings/billing`: buy a paid plan through `/billing/local/checkout`, see the limit lift on `/projects`, cancel in `/billing/local/portal`, see access revert                                                                   |
-| No organization   | `/organizations/new` (create a second organization), switch between the two, and check that no page shows the other one's data after switching                                                                                                                                                                                                   |
-| Signed in, public | `/`, `/pricing`, `/sign-in`: "Get started" and plan cards now lead into the app (see "User journeys"), the header says "Dashboard"                                                                                                                                                                                                               |
+| Page | Visitor | Full load | Clicked to | 375px | Dark | /zh | Actions tried |
+| ---- | ------- | --------- | ---------- | ----- | ---- | --- | ------------- |
 
-The seeded account is an owner. The member row (and an accepted invitation) needs a second account,
-which the seed doesn't create; without one, report the member view as not covered rather than
-signing up.
+Out of scope: the sign-up form and email confirmation (covered by `e2e/auth.spec.ts`); never
+create accounts through the UI. The seeded account (`pnpm db:seed`, credentials in
+`scripts/seed.mjs`, never repeated in chat) is an owner; a member's view needs a second account,
+so without one those cells say `not covered: no member account`. Billing must be
+`BILLING_PROVIDER=local` and email `EMAIL_TRANSPORT=outbox`; if not, stop and say so.
 
-Leave destructive account actions (delete account, delete organization) for last. If you run
-them, re-run `pnpm db:seed` afterwards; it recreates the account only when it is missing.
+## 2. Code sweep before the browser
 
-## 3. Check every page the same way
+Missed before: a whole class of bug was visible in the source in one search, but only looked for
+page by page. Run these searches over `src/` first, with the Grep tool (PowerShell 5.1 drops the
+`"` in a pattern passed to `git grep`, which then silently finds nothing); every hit is a
+candidate to open in the browser, not yet a finding.
 
-For each page, in this order:
+| Search for                                                                              | Why                                                                                                                  |
+| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `render={<Link` or `render={<a` on a `Button`                                           | Base UI's `Button` must render a real `<button>`; a link styled as a button is `<Link className={buttonVariants()}>` |
+| `aria-label="[A-Z]`, `title="[A-Z]`, `sr-only">[A-Z]` in `src/components`               | English that screen readers announce in every language                                                               |
+| `from "next/link"`, or `useRouter`/`usePathname` from `next/navigation`, in client code | Links lose the language prefix (a `refresh()`-only router is fine)                                                   |
+| a `grid` page column without `grid-cols-[minmax(0,1fr)]` that holds a tab row or table  | The column grows to its widest child and the page scrolls sideways on a phone                                        |
 
-1. `get_page_text` / `read_page` first, `screenshot` when layout matters. Reading the tree is
-   cheaper and shows missing accessible names. Act through `find` refs and real clicks. Next.js
-   keeps visited pages and streamed placeholders in the DOM, hidden, so `javascript_tool` reads and
-   clicks can hit an invisible copy: signed-out links on a signed-in page, or a form that "submits"
-   as a plain GET. Before calling something a bug from a script, confirm it on screen, and filter
-   script queries by `el.getClientRects().length > 0`.
-2. Phone width: `resize_window` preset `mobile`, reload, look again; then preset `desktop`. Check
-   `document.documentElement.scrollWidth` equals `clientWidth`: a tab row or table that's wider
-   than the screen is a bug even when it looks fine in a screenshot of the top of the page.
-3. Dark mode: `resize_window` with `colorScheme: "dark"`; look for unreadable text and raw
-   palette colours. Switch back to light.
-4. Chinese: the same path under `/zh`. Any English left on the page, a raw message key such as
-   `projects.title`, or a date in the wrong format is a finding.
-5. Errors: server log and browser console, as in set-up step 3.
+## 3. The same checks on every page
+
+For each row of the inventory:
+
+1. **Load it twice**: once by URL (`navigate`, a full load), once by clicking to it from another
+   page through the real navigation. Missed before: errors that only happen on a client-side
+   navigation.
+2. **Run `audit.js`** after each load: read `.claude/skills/visual-qa/audit.js` and pass its whole
+   contents to `javascript_tool` unchanged. It waits for the page, then reports:
+   - `devIssues`: every issue in the Next.js dev overlay, read from the overlay itself. Missed
+     before: `read_console_messages` said "No console logs" while the overlay showed 3 issues.
+     The overlay is the source of truth; also glance at `preview_logs` for server errors.
+   - `overflow`: anything wider than the screen. Missed before: a screenshot of the top of the
+     page looked fine while the page was 720px wide on a 375px phone.
+   - `unnamedControls`, `rawMessageKeys`, `englishLeft` (on `/zh`), `primaryButtons`.
+3. **Repeat at 375px** (`resize_window` preset `mobile`, then reload) and in **dark mode**
+   (`colorScheme: "dark"`), running the audit again; then go back to `desktop` and light.
+4. **Repeat under `/zh`**. `englishLeft` lists English text; names, emails and other content
+   people typed are not findings, interface text is.
+5. **Look**: one screenshot per page and width, for what a script can't judge (overlapping,
+   unreadable or misaligned things).
+6. **Act**: submit each form empty, invalid and valid; open each destructive action's
+   confirmation; follow each link to where "User journeys" says it should lead.
+
+Use `find`/`read_page` refs and real clicks for actions. Next.js keeps visited pages and streamed
+placeholders in the DOM, hidden, so a hand-written `querySelector` can hit an invisible copy; the
+audit script already filters those out.
 
 ## 4. What counts as a bug
 
-Judge against the project's own rules, not taste. Each finding names the rule it breaks:
+Judge against the project's rules, not taste. Each finding names the rule it breaks:
 
-- **Broken:** an error page, an error in the server log or console, a control that does nothing,
-  a wrong redirect (compare with the "User journeys" table), data from another organization, a
-  stale page after a change, a form still disabled when you come back to it.
-- **Security:** a 403 or any hint that another organization's record exists; a page or control an
-  admin-only action exposes to a member (`CLAUDE.md` → "Organizations").
-- **Conventions** (`CLAUDE.md` → "Interface conventions", "Languages"): no pending state on a
-  submit, an error not next to its field, a message that only says "Forbidden", an empty list
-  with no next step, two primary buttons in one view, a destructive action without
-  `ConfirmAction`, hard-coded text, a control without an accessible name, horizontal scroll or
-  clipped text at phone width.
+- **Broken**: any `devIssues` entry; a server error; an error page; a control that does nothing; a
+  wrong redirect ("User journeys"); data from another organization; a stale page after a change; a
+  form still disabled when you come back to it.
+- **Security**: a 403 or any hint that another organization's record exists; an admin-only page or
+  control a member can reach (`CLAUDE.md` → "Organizations").
+- **Conventions** (`CLAUDE.md` → "Interface conventions", "Languages"): any `overflow`,
+  `unnamedControls` or `rawMessageKeys`; interface text in `englishLeft`; more than one entry in
+  `primaryButtons` (pricing-plan cards are the one accepted exception); no pending state on a
+  submit; an error away from its field; a message that only says "Forbidden"; an empty list with
+  no next step; a destructive action without `ConfirmAction`.
 
-Not a bug: the placeholder marker on terms and privacy, and the dev overlay's own badge when it
-lists no issues. Known development-only noise, already looked into: `GET /favicon.ico 404` (the
-icon is `/icon.svg`) and React's "Encountered a script tag" console error, which comes from
-next-themes' theme script (no fixed release yet).
+Every `devIssues` entry is a finding unless it matches this allowlist exactly. Missed before: real
+errors were waved through as "known noise". To add an entry you need the cause traced to its
+source and the reason it can't be fixed here.
+
+| Issue (start of the message)                                                                        | Why it's allowed                                                                        | Checked    |
+| --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ---------- |
+| `Console Error: Encountered a script tag while rendering React component` from `theme-provider.tsx` | next-themes 0.4.6 (the latest) renders its theme script on the client; development only | 2026-11-01 |
+
+Also not findings: `GET /favicon.ico 404` in development (the icon is `/icon.svg`), and the
+placeholder marker on the terms and privacy pages.
 
 ## 5. Fix loop
 
 For each finding, one at a time:
 
-1. **Reproduce** it twice and write down the exact steps. If it doesn't reproduce, note it as
-   flaky with what you saw, and move on.
-2. **Find the cause** in the code before changing anything. Read `docs/pitfalls.md` for the area
-   first; many symptoms here have a known cause.
-3. **Fix the cause, not the symptom**, following `CLAUDE.md` (four-step actions, messages in every
-   language, shared components over copies). No `try/catch` that hides an error, no
+1. **Reproduce** it twice and write down the steps. If it doesn't reproduce, mark it flaky with
+   what you saw.
+2. **Find the cause** before changing anything; read `docs/pitfalls.md` for the area first. If
+   the code sweep's patterns would have found it, it's a class: search for every other instance.
+3. **Fix the cause**, following `CLAUDE.md`. No `try/catch` that hides an error, no
    `suppressHydrationWarning`, no skipped test.
-4. **Prove it** in the browser with the same steps, and on the visitors and widths the change can
-   affect.
-5. If it took more than one attempt to understand, add it to `docs/pitfalls.md` and its one-line
-   rule to `CLAUDE.md` → "Pitfalls".
+4. **Keep the server compiling.** After every edit, load a page that uses the file and run the
+   audit; a `Build Error` or `Runtime Error` in `devIssues` means fix it before anything else.
+   Missed before: a broken save left the user's own dev server failing until they restarted it.
+5. **Prove it**: rerun the audit on every page that uses the changed file (a shared component or
+   layout means every page under it), at each width it can affect.
+6. If it took more than one attempt to understand, add it to `docs/pitfalls.md` and its one-line
+   rule to `CLAUDE.md` → "Pitfalls"; if it's a pattern, add it to the code sweep in section 2.
 
-Stop and ask instead of fixing when the fix would change the tech stack, billing or auth rules,
-a database schema, or the behaviour a "User journeys" row describes.
+Stop and ask instead of fixing when the fix would change the tech stack, billing or auth rules, a
+database schema, or what a "User journeys" row describes.
 
-Leave the changes uncommitted unless asked to commit. When done, run `pnpm check`, and say which
-gates you could not run (`pnpm build` and `pnpm test:e2e` need the Terminal panel on this machine;
-see `CLAUDE.local.md`).
+Leave changes uncommitted unless asked. When done, run `pnpm check`, and say which gates you
+couldn't run (`pnpm build` and `pnpm test:e2e` need the Terminal panel on this machine; see
+`CLAUDE.local.md`).
 
 ## 6. Report
 
-End with one table, one row per finding, fixed or not:
+The pass is done only when every inventory cell is filled. Report, in this order:
+
+1. The checkout and server you tested, and the code-sweep hits with what each turned out to be.
+2. The coverage table from section 1. Name every `not covered` cell and its reason up front, so
+   gaps are seen, not discovered later by the user.
+3. One row per finding, fixed or not:
 
 | #   | Page and visitor | What you saw (steps) | Rule broken | Cause (`file:line`) | Status: fixed / open / flaky / not a bug |
 | --- | ---------------- | -------------------- | ----------- | ------------------- | ---------------------------------------- |
 
-Then list what you did not cover and why, the gates you ran with their actual output, and the
-gates you didn't run.
+4. The gates you ran, with their actual output, and the ones you didn't.

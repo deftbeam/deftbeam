@@ -275,6 +275,9 @@ What "easy to use" means here, so every feature looks and behaves the same:
   two-factor in your account settings, then try again"), never only "Forbidden".
 - A list with nothing in it says so and points to the next step, like the projects list.
 - One primary button per view; other actions use the `outline` or `ghost` variants.
+- A link that looks like a button is `<Link className={buttonVariants(...)}>` (or `<a>` for a
+  download). `Button` is Base UI's and must render a real `<button>`: `render={<Link />}` logs an
+  error on every page that shows it.
 - Every control has an accessible name (label, `aria-label`): the e2e tests find elements by role
   and name, so a missing one fails them. Check pages at phone width too.
 - Keep `"use client"` components small and at the leaves. A heavy browser-only library (a
@@ -381,6 +384,8 @@ section for the area you're changing before you start.
 - Build input ids with `useId()`, never from the field name: one page can hold two forms.
 - The catch-all 404 page sets its own title and `instant = false`; `not-found.tsx` metadata
   doesn't stick on the client.
+- A page-level `grid` column is `grid-cols-[minmax(0,1fr)]`: a plain column grows to its widest
+  child (a tab row, a table), and the whole page scrolls sideways on a phone.
 - After a change, leave for a page showing that data with a full load (`<a>`), not a prefetched
   `<Link>`.
 - Job and instrumentation code never imports `@/i18n/navigation` (use `localizedPath()`) or

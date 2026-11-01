@@ -59,6 +59,14 @@ of instant navigation renders that page, which can only throw. Do: give the catc
 (`[...rest]/page.tsx`) its own `generateMetadata` and `instant = false`. A record's 404 inside a
 real page keeps that page's title.
 
+**A grid column grows to its widest child.**
+Symptom: on a phone the whole settings page scrolled sideways (720px wide on a 375px screen) and
+cards were cut off, though the tab row itself was set to scroll. Cause: a grid item's minimum
+width is its content's, so an implicit `grid` column became as wide as the longest tab row;
+`overflow-x-auto` on the row never applied because the row was never narrower than its content.
+Do: give page-level grids `grid-cols-[minmax(0,1fr)]` (or `min-w-0` on the item), then let wide
+children scroll inside themselves.
+
 **Instrumentation and jobs can't import page-only modules.**
 Symptom: the build fails with "'next/root-params' can only be used inside the App Directory".
 Cause: `src/i18n/navigation.ts` (and so `getPathname`) pulls in `next/root-params`; job code is
