@@ -42,12 +42,20 @@ export type AuthExtension = {
 
 // Emails go out after the response is sent. Awaiting them would make "no such account" answer
 // measurably faster than "email sent", which leaks which addresses have accounts.
-export function queueEmail(message: EmailMessage) {
-  after(() =>
-    sendEmail(message).catch((error) => {
+/**
+ * `skipIf` is checked when the email is about to go, after the response: for an email the rest of
+ * the request can make pointless (a confirmation link for an address something else confirmed).
+ */
+export function queueEmail(
+  message: EmailMessage,
+  { skipIf }: { skipIf?: () => Promise<boolean> } = {},
+) {
+  after(async () => {
+    if (skipIf && (await skipIf())) return;
+    await sendEmail(message).catch((error) => {
       console.error(`[email] failed to send "${message.subject}" to ${message.to}`, error);
-    }),
-  );
+    });
+  });
 }
 
 /** An absolute link to a page of the app, in the given language. */

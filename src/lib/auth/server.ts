@@ -113,11 +113,24 @@ export const auth = betterAuth({
       if (await handledByExtension((ext) => ext.sendVerificationEmail?.({ user, url }))) return;
       const locale = localeOf(user);
       const t = await getTranslator(locale);
-      queueEmail({
-        to: user.email,
-        subject: t("emails.verify.subject"),
-        react: VerifyEmail({ url, t, locale }),
-      });
+      queueEmail(
+        {
+          to: user.email,
+          subject: t("emails.verify.subject"),
+          react: VerifyEmail({ url, t, locale }),
+        },
+        {
+          // A sign-in that vouches for the address can confirm it later in the same request
+          // (a module's single sign-on does); the link would then only confuse.
+          skipIf: async () => {
+            const [current] = await db
+              .select({ emailVerified: schema.user.emailVerified })
+              .from(schema.user)
+              .where(eq(schema.user.id, user.id));
+            return current?.emailVerified === true;
+          },
+        },
+      );
     },
     afterEmailVerification: async (user, request) => {
       if (await handledByExtension((ext) => ext.afterEmailVerification?.(user, request))) return;
