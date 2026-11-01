@@ -256,6 +256,28 @@ Pages in `app/` stay thin and call into `features/`.
 - Client code imports `Link`, `useRouter` and `usePathname` from `@/i18n/navigation`, never
   from `next/link` or `next/navigation`, so links keep the language prefix.
 
+### Interface conventions
+
+What "easy to use" means here, so every feature looks and behaves the same:
+
+- Before writing a control, look in `src/components/` and the reference feature for one that
+  exists: `ConfirmAction` (destructive actions), `TextField` + `useFieldErrorText()` (fields and
+  their errors), `FormMessage` (a form's result), `StartLink` and `PricingPlans` (public calls to
+  action), `navigateWithFullReload()` (context changes). Reuse beats a near-copy; a new shared
+  piece is made only when a second feature needs it (principle 1).
+- Anything destructive or hard to undo (delete, revoke, disconnect, turn off) goes through
+  `ConfirmAction`, whose text says what will happen and what stays.
+- Forms show a pending state (a disabled button with `Spinner`), errors next to their field, and
+  one success or failure message. A message says what happened and what to do next ("Turn on
+  two-factor in your account settings, then try again"), never only "Forbidden".
+- A list with nothing in it says so and points to the next step, like the projects list.
+- One primary button per view; other actions use the `outline` or `ghost` variants.
+- Every control has an accessible name (label, `aria-label`): the e2e tests find elements by role
+  and name, so a missing one fails them. Check pages at phone width too.
+- Keep `"use client"` components small and at the leaves. A heavy browser-only library (a
+  payment script, a QR code renderer) is imported only by the component that needs it, never
+  from a shared layout or provider, so other pages don't download it.
+
 ### Languages (i18n)
 
 - No interface text in code: every string a user sees (labels, errors, emails, page titles) is a
