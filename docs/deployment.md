@@ -46,6 +46,17 @@ EMAIL_FROM=YourApp <hello@yourdomain.com>
 # JOBS_RUNNER=cron and CRON_SECRET=... (openssl rand -base64 32)
 ```
 
+Before deploying, put these in a `.env.production` (git ignores it) and check them:
+
+```bash
+pnpm dev:doctor --production
+```
+
+It reads only that file (pass another path after `--production`), validates it as the app will
+at startup, and says what's missing or risky for the providers you chose: an `http://` or local
+address, email that would only go to the outbox, Stripe test keys, and how background jobs will
+run. Nothing on this machine is touched.
+
 ### Migrations
 
 Apply migrations **before** the new version starts serving traffic:

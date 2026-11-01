@@ -1,7 +1,10 @@
 // Checks the local setup and says how to fix each problem: `pnpm dev:doctor`. Read-only; safe to
 // run any time, especially when `pnpm dev:setup`, `pnpm dev` or the tests fail for no clear reason.
+// `pnpm dev:doctor --production [file]` checks a production environment file instead (default
+// .env.production), before you deploy: what a real deployment needs for the providers you chose.
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
+import { parseEnv as parseEnvFile } from "node:util";
 
 import nextEnv from "@next/env";
 import { chromium } from "@playwright/test";
@@ -231,6 +234,88 @@ function checkPlaywright() {
   }
 }
 
+function isLocalHost(hostname: string) {
+  return ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
+}
+
+/** `--production [file]`: the variables of a deployment, checked without touching this machine. */
+function checkProduction(file: string) {
+  console.log(`Checking ${file} for production...\n`);
+  if (!existsSync(file)) {
+    fail(
+      `${file} is missing`,
+      "Put your deployment's variables in it (start from .env.example; .gitignore keeps it out of\n" +
+        "git), or pass another file: pnpm dev:doctor --production path/to/file",
+    );
+    return;
+  }
+  // Only this file: the local .env must not fill in what production is missing.
+  const variables = parseEnvFile(readFileSync(file, "utf8"));
+  let env: Env;
+  try {
+    env = parseEnv({ ...variables, NODE_ENV: "production" });
+    ok("Variables are valid");
+  } catch (error) {
+    fail("Variables have problems", error instanceof Error ? error.message : String(error));
+    return;
+  }
+
+  const appUrl = new URL(env.NEXT_PUBLIC_APP_URL);
+  if (appUrl.protocol !== "https:" || isLocalHost(appUrl.hostname)) {
+    fail(
+      `NEXT_PUBLIC_APP_URL is ${env.NEXT_PUBLIC_APP_URL}`,
+      "Set it to the public https:// address people will use: sign-in cookies, email links and\n" +
+        "payment providers' callbacks all depend on it.",
+    );
+  } else {
+    ok("Address", env.NEXT_PUBLIC_APP_URL);
+  }
+  const database = new URL(env.DATABASE_URL);
+  if (isLocalHost(database.hostname)) {
+    warn(
+      `DATABASE_URL points at ${database.hostname}`,
+      "That's right only if the database runs on the same server as the app.",
+    );
+  } else {
+    ok("Database", database.hostname);
+  }
+  if (env.EMAIL_TRANSPORT === "outbox") {
+    fail(
+      "EMAIL_TRANSPORT=outbox",
+      "Emails would only be written to disk: set up SMTP or Resend (docs/email.md).",
+    );
+  } else {
+    checkEmail(env);
+  }
+  checkSignIn(env);
+  checkBilling(env);
+  if (env.BILLING_PROVIDER === "stripe" && env.STRIPE_SECRET_KEY?.startsWith("sk_test_")) {
+    warn(
+      "Stripe is in test mode (sk_test_...)",
+      "Use the live secret key, webhook secret and price IDs to take real payments.",
+    );
+  }
+  const jobs = {
+    app: "the app server processes them; it must keep running, so not serverless",
+    worker: "a `pnpm jobs:work` process processes them; run one next to the app",
+    cron: "processed when /api/jobs/run is called; schedule it every minute",
+  };
+  ok("Background jobs", jobs[env.JOBS_RUNNER]);
+  for (const doctorModule of doctorModules) doctorModule.production?.(env, { ok, warn, fail });
+}
+
+const productionFlag = process.argv.indexOf("--production");
+if (productionFlag !== -1) {
+  const file = process.argv[productionFlag + 1] ?? ".env.production";
+  checkProduction(file);
+  if (failures.length > 0) {
+    console.log(`\n${failures.length} problem(s) to fix before deploying.\n`);
+    process.exit(1);
+  }
+  console.log(`\n${file} is ready for production, as far as its variables go.\n`);
+  process.exit(0);
+}
+
 console.log("Checking your Kitewell setup...\n");
 checkNode();
 checkPnpm();
@@ -240,7 +325,7 @@ if (env) {
   checkEmail(env);
   checkSignIn(env);
   checkBilling(env);
-  for (const doctorModule of doctorModules) doctorModule.check?.(env, { ok, warn, fail });
+  for (const doctorModule of doctorModules) await doctorModule.check?.(env, { ok, warn, fail });
 }
 checkPlaywright();
 

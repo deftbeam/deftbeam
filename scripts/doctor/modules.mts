@@ -14,7 +14,9 @@ export type DoctorModule = {
   /** How to describe each payment provider it adds. */
   billingProviders?: Record<string, (env: Env) => string>;
   /** Checks of its own, run after the others. */
-  check?: (env: Env, report: Report) => void;
+  check?: (env: Env, report: Report) => void | Promise<void>;
+  /** What it needs in production, for `pnpm dev:doctor --production`. */
+  production?: (env: Env, report: Report) => void;
 };
 
 export const doctorModules: DoctorModule[] = [];
