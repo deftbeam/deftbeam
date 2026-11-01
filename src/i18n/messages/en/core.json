@@ -431,7 +431,8 @@
       "description": "Organizations hold your team's members, billing and data. You can create more later.",
       "submit": "Create organization",
       "failed": "Couldn't create the organization. Try again.",
-      "openExisting": "Or open one you belong to"
+      "openExisting": "Or open one you belong to",
+      "openFailed": "Couldn't open the organization. Try again."
     },
     "invitation": {
       "metaTitle": "Accept invitation",

@@ -431,7 +431,8 @@
       "description": "组织包含团队的成员、计费和数据。之后还可以创建更多组织。",
       "submit": "创建组织",
       "failed": "无法创建组织，请重试。",
-      "openExisting": "或打开你已加入的组织"
+      "openExisting": "或打开你已加入的组织",
+      "openFailed": "无法打开该组织，请重试。"
     },
     "invitation": {
       "metaTitle": "接受邀请",
