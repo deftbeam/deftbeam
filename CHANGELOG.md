@@ -37,7 +37,8 @@ First open-source release.
   and organization settings (name, members, billing).
 - **Projects**, an example feature to copy, and `pnpm new:feature <name>` to copy it.
 - **Marketing site**: landing page, pricing page, legal page templates, sitemap, robots and share
-  image.
+  image. Start buttons lead visitors to sign-up and people already signed in into the app
+  (`StartLink`), and the sign-in and sign-up pages send signed-in visitors on.
 - **Tooling**: `pnpm dev:setup`, `pnpm dev:doctor`, `pnpm email:test`, `pnpm email:oauth`, unit
   tests (Vitest), end-to-end tests (Playwright), CI on GitHub Actions, Docker images
   (`Dockerfile`) and a Vercel configuration (`vercel.json`).

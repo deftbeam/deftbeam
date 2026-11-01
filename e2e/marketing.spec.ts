@@ -52,6 +52,42 @@ test("the header offers the dashboard to signed-in visitors", async ({ page }) =
   await expect(header.getByRole("link", { name: "Sign in" })).toHaveCount(0);
 });
 
+test("signed-in visitors' start buttons lead into the app, not to a new account", async ({
+  page,
+}) => {
+  await signUpWithOrganization(
+    page,
+    { name: "Returning Rae", email: uniqueEmail("start") },
+    `Start Co ${Date.now()}`,
+  );
+
+  // The signed-out link is shown first and swapped once the cookie is read, so wait for it.
+  await page.goto("/");
+  const start = page.getByRole("link", { name: "Get started free" }).first();
+  await expect(start).toHaveAttribute("href", "/dashboard");
+  await start.click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+
+  // Paid plans are bought in Settings > Billing; the free plan is what they already have.
+  await page.goto("/pricing");
+  const business = page
+    .getByRole("region", { name: "Business plan" })
+    .getByRole("link", { name: "Start with Business" });
+  await expect(business).toHaveAttribute("href", "/settings/billing");
+  await business.click();
+  await expect(page).toHaveURL(/\/settings\/billing$/);
+  await page.goto("/pricing");
+  await expect(
+    page.getByRole("region", { name: "Free plan" }).getByRole("link", { name: "Start free" }),
+  ).toHaveAttribute("href", "/dashboard");
+
+  // Typed or bookmarked, the forms send them on too.
+  await page.goto("/sign-up");
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto("/sign-in?callbackUrl=%2Fprojects");
+  await expect(page).toHaveURL(/\/projects$/);
+});
+
 test("legal pages are reachable and marked as placeholders", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("contentinfo").getByRole("link", { name: "Terms" }).click();

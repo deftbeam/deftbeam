@@ -5,11 +5,23 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 
+import { safeCallbackUrl } from "./callback-url";
 import { auth } from "./server";
 
 // The Data Access Layer for sessions: every server-side session check goes through here.
 // `cache` makes repeated calls within one request hit the database once.
 export const getSession = cache(async () => auth.api.getSession({ headers: await headers() }));
+
+/**
+ * On the sign-in and sign-up pages: someone already signed in goes where they were headed
+ * instead of to a form for an account they have. A safety net (inside Suspense, the redirect
+ * arrives late): links on public pages already point signed-in visitors into the app.
+ */
+export async function sendSignedInVisitorOn(callbackUrl: string | string[] | undefined) {
+  if (await getSession()) {
+    redirect(safeCallbackUrl(typeof callbackUrl === "string" ? callbackUrl : undefined));
+  }
+}
 
 /** Returns the signed-in user, or redirects to sign-in. Use in pages, layouts and actions. */
 export async function requireUser() {

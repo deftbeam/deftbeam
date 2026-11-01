@@ -15,7 +15,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { site } from "@/config/site";
-import { Link } from "@/i18n/navigation";
 import {
   formatPrice,
   isSalesPlan,
@@ -33,13 +32,21 @@ import { startCheckout } from "../actions";
  * The plan cards, shared by the public pricing page and Settings > Billing so both always show
  * the same plans and prices (all from src/lib/billing/plans.ts). Each card's highlights come
  * from the plan's limits, so they can't drift from what the app enforces.
- *   - "public":  every card links to sign-up.
+ *   - "public":  each card shows the start button it's given (publicStartLinks in
+ *                ./public-start-links.tsx): sign-up, or into the app for signed-in visitors.
  *   - "billing": owners and admins get checkout buttons; the current plan is marked.
  * Plans sold by your sales team (SALES_PLAN_IDS) show "Contact sales" instead of a price.
  */
 export function PricingPlans(
   props:
-    | { mode: "public" }
+    | {
+        mode: "public";
+        /**
+         * Each plan's start button, made on the server with StartLink (it knows whether the
+         * visitor is signed in, which this client component can't). See publicStartLinks().
+         */
+        startLinks: Partial<Record<PlanId, React.ReactNode>>;
+      }
     | {
         mode: "billing";
         currentPlan: PlanId;
@@ -174,17 +181,7 @@ export function PricingPlans(
               )}
 
               {props.mode === "public" && !sales && (
-                <CardFooter>
-                  <Link
-                    href="/sign-up"
-                    className={cn(
-                      buttonVariants({ variant: plan.id === "pro" ? "default" : "outline" }),
-                      "w-full",
-                    )}
-                  >
-                    {plan.price ? t("startWith", { plan: name }) : t("startFree")}
-                  </Link>
-                </CardFooter>
+                <CardFooter>{props.startLinks[plan.id]}</CardFooter>
               )}
 
               {props.mode === "billing" &&

@@ -5,25 +5,31 @@ import { Suspense } from "react";
 import { AuthCard } from "@/features/auth/components/auth-card";
 import { SignUpForm } from "@/features/auth/components/sign-up-form";
 import { socialButtons } from "@/lib/auth/providers";
+import { sendSignedInVisitorOn } from "@/lib/auth/session";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("auth.signUp");
   return { title: t("title") };
 }
 
-export default async function SignUpPage() {
+export default async function SignUpPage({ searchParams }: PageProps<"/[locale]/sign-up">) {
   const t = await getTranslations("auth.signUp");
   return (
     <AuthCard title={t("title")} description={t("description")}>
       {/* The form reads ?callbackUrl and the server's sign-in providers, both only known at
           request time. */}
       <Suspense>
-        <Form />
+        <Form searchParams={searchParams} />
       </Suspense>
     </AuthCard>
   );
 }
 
-async function Form() {
+async function Form({
+  searchParams,
+}: {
+  searchParams: PageProps<"/[locale]/sign-up">["searchParams"];
+}) {
+  await sendSignedInVisitorOn((await searchParams).callbackUrl);
   return <SignUpForm providers={await socialButtons()} />;
 }

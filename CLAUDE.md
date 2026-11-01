@@ -34,6 +34,30 @@ A request passes through: the proxy (redirects only) → the layout's guard (`re
 `requireOrg()`) → the page → the feature's query or action, which checks the session again and
 filters by `organization.id`.
 
+## User journeys
+
+Who can reach a page, and where each way in leads for them. Every page, link and button is
+decided for each of these visitors, not only for the one the feature was written for:
+
+- **Signed out**: a visitor, or someone whose session ended.
+- **Signed in, no organization**: just signed up, or left their last one (`/organizations/new`).
+- **Member** of the active organization.
+- **Admin or owner** of it: changes settings, invites and buys; members see the same pages
+  without those controls (`lib/auth/roles.ts`).
+
+| Way in                                       | Signed out                          | Signed in                                               |
+| -------------------------------------------- | ----------------------------------- | ------------------------------------------------------- |
+| "Get started" (home page, header)            | `/sign-up`                          | `/dashboard` (the header shows "Dashboard")             |
+| Pricing card of a paid plan                  | `/sign-up`                          | `/settings/billing` (owners and admins buy there)       |
+| Pricing card of the free plan                | `/sign-up`                          | `/dashboard`                                            |
+| `/sign-in`, `/sign-up` (typed or bookmarked) | the form                            | `callbackUrl`, else `/dashboard`                        |
+| A signed-in page (`SIGNED_IN_ROUTES`)        | `/sign-in?callbackUrl=...` (proxy)  | the page; without an organization, `/organizations/new` |
+| Invitation link                              | sign-in or sign-up, then back to it | the invitation                                          |
+| A page only admins may open, as a member     | (sign-in)                           | 404, and no link to it                                  |
+
+A new way in (a page linked from outside, an email link, a button on a public page) gets a row
+here in the same change.
+
 @AGENTS.md
 
 The Next.js rules imported above matter: this project runs Next.js 16 with Cache Components
@@ -256,6 +280,9 @@ Pages in `app/` stay thin and call into `features/`.
   `src/lib/billing/plans.ts`. Don't duplicate plan data in marketing copy.
 - Marketing pages must stay prerenderable: no session reads at the top level. The header's
   "Dashboard" link uses `mightBeSignedIn()` (cookie only, inside Suspense).
+- Calls to action on public pages ("Get started", plan cards) go through `StartLink`
+  (`features/marketing/components/start-link.tsx`) or `PricingPlans`, which send signed-in
+  visitors into the app ("User journeys" above). Never a plain link to `/sign-up`.
 - New public pages go in `src/app/sitemap.ts` (it lists every language); new signed-in route
   prefixes go in `SIGNED_IN_ROUTES` in `src/lib/routes.ts` (and, under `(app)`, the sidebar),
   which `src/signed-in-routes.test.ts` checks. Signed-in layouts export
@@ -356,6 +383,10 @@ section for the area you're changing before you start.
   validation; extend them when you change those areas.
 - Playwright covers the money path with the local billing provider: sign up -> subscribe ->
   webhook -> entitlement unlocked -> cancel -> access reverts. Keep it green.
+- Passing tests show the code does what it was written to do, not that it does the right thing
+  for everyone. A change to something people see is checked for every visitor in "User
+  journeys" who can reach it: an e2e test for each way in whose destination depends on who's
+  visiting, and for interface changes a look at the running page signed out and signed in.
 
 ## How to work here
 
