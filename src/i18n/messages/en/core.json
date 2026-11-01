@@ -373,9 +373,6 @@
   "settings": {
     "title": "Settings",
     "navLabel": "Settings",
-    "account": "Account",
-    "profileAndSecurity": "Profile & security",
-    "organization": "Organization",
     "general": "General",
     "members": "Members",
     "billing": "Billing"
