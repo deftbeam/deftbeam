@@ -74,7 +74,8 @@ describe("against the real template files", () => {
     const plans = addPlanLimit(source, widgets) ?? "";
     expect(plans).toContain("  testwidgets: number;");
     const limits = [...plans.matchAll(/limits: \{([^}]*)\}/g)].map((match) => match[1]);
-    expect(limits).toHaveLength(3);
+    // One per plan, however many plans.ts has.
+    expect(limits).toHaveLength([...source.matchAll(/^ {4}id: "/gm)].length);
     for (const entry of limits) {
       const projects = entry.match(/projects: ([^,\s]+)/)?.[1];
       expect(entry).toContain(`projects: ${projects}, testwidgets: ${projects}`);
