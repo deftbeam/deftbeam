@@ -5,7 +5,7 @@ import type { Locale } from "./routing";
  * app's own; a feature with a lot of text can keep it in a file of its own and list it here.
  * Areas may add keys to the same namespaces (account, emails, ...), but never the same key twice.
  */
-export const MESSAGE_AREAS = ["core"] as const;
+export const MESSAGE_AREAS = ["core", "demo"] as const;
 
 export type Messages = { [key: string]: string | Messages };
 
@@ -13,7 +13,8 @@ export type Messages = { [key: string]: string | Messages };
  * The shape of every language's messages, from the English files of the areas above (list each
  * one here too). Code that names keys directly, like emails, is type-checked against it.
  */
-export type AppMessages = typeof import("./messages/en/core.json");
+export type AppMessages = typeof import("./messages/en/core.json") &
+  typeof import("./messages/en/demo.json");
 
 /** Merges message areas into one tree; a key defined twice is an error. */
 export function mergeMessages(areas: Messages[], path = ""): Messages {

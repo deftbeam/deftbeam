@@ -15,7 +15,7 @@ export type EmailMessage = {
 };
 
 export type EmailEnv = SmtpEnv &
-  Pick<Env, "NODE_ENV" | "EMAIL_TRANSPORT" | "EMAIL_FROM" | "RESEND_API_KEY">;
+  Pick<Env, "NODE_ENV" | "EMAIL_TRANSPORT" | "EMAIL_FROM" | "RESEND_API_KEY" | "DEMO_MODE">;
 
 let smtp: Transporter | undefined;
 let resend: Resend | undefined;
@@ -52,6 +52,13 @@ export async function deliverEmail(env: EmailEnv, message: EmailMessage): Promis
  */
 export async function deliverRenderedEmail(env: EmailEnv, email: RenderedEmail): Promise<void> {
   const { to, subject, html, text, headers } = email;
+
+  // A public demo sends nothing: its addresses are made up, and anyone could otherwise use it to
+  // send invitations to real people. /demo/emails shows what the emails look like instead.
+  if (env.DEMO_MODE) {
+    console.info(`[email] demo: not sending "${subject}" to ${to}`);
+    return;
+  }
 
   if (env.EMAIL_TRANSPORT === "smtp") {
     smtp ??= createTransport(smtpOptions(env));

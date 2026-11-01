@@ -13,6 +13,7 @@ import { Faq } from "@/features/marketing/components/faq";
 import { StartLink } from "@/features/marketing/components/start-link";
 import { Link } from "@/i18n/navigation";
 import { formatPrice, PLANS } from "@/lib/billing/plans";
+import { env } from "@/lib/env";
 
 // The landing page. Every section is plain data plus markup, with its text in the messages
 // files (marketing.home): rewrite the copy for your product and delete the sections you don't
@@ -31,6 +32,7 @@ const FAQ = ["free", "change", "billing", "data"] as const;
 
 export default async function LandingPage() {
   const t = await getTranslations("marketing.home");
+  const tDemo = await getTranslations("demo.home");
   const site = await getTranslations("site");
   const locale = await getLocale();
   const proMonthly = PLANS.pro.price!.monthly;
@@ -47,12 +49,16 @@ export default async function LandingPage() {
         </h1>
         <p className="max-w-2xl text-lg text-pretty text-muted-foreground">{site("description")}</p>
         <div className="flex flex-wrap justify-center gap-3">
-          <StartLink className={buttonVariants({ size: "lg" })}>{t("getStartedFree")}</StartLink>
+          <StartLink className={buttonVariants({ size: "lg" })}>
+            {env.DEMO_MODE ? tDemo("tryLive") : t("getStartedFree")}
+          </StartLink>
           <Link href="/pricing" className={buttonVariants({ size: "lg", variant: "outline" })}>
             {t("seePricing")}
           </Link>
         </div>
-        <p className="text-sm text-muted-foreground">{t("noCard")}</p>
+        <p className="text-sm text-muted-foreground">
+          {env.DEMO_MODE ? tDemo("noSignUp") : t("noCard")}
+        </p>
       </section>
 
       <section aria-labelledby="features" className="border-t bg-muted/30">
@@ -102,7 +108,9 @@ export default async function LandingPage() {
         <div className="mx-auto grid max-w-3xl justify-items-center gap-4 px-4 py-20 text-center sm:px-6">
           <h2 className="font-heading text-3xl font-semibold tracking-tight">{t("readyTitle")}</h2>
           <p className="text-muted-foreground">{t("readyBody")}</p>
-          <StartLink className={buttonVariants({ size: "lg" })}>{t("getStartedFree")}</StartLink>
+          <StartLink className={buttonVariants({ size: "lg" })}>
+            {env.DEMO_MODE ? tDemo("tryLive") : t("getStartedFree")}
+          </StartLink>
         </div>
       </section>
     </>

@@ -10,7 +10,7 @@ import { openBillingPortal } from "@/features/billing/actions";
 import { CheckoutPending } from "@/features/billing/components/checkout-pending";
 import { PricingPlans } from "@/features/billing/components/pricing-plans";
 import { FormMessage } from "@/features/auth/components/form-message";
-import { billingUsage } from "@/features/extensions";
+import { billingNotices, billingUsage } from "@/features/extensions";
 import { requireOrg } from "@/lib/auth/organization";
 import { hasRole } from "@/lib/auth/roles";
 import { formatLimit, hasAccess, trialDaysFor, trialDaysLeft } from "@/lib/billing/entitlements";
@@ -128,6 +128,10 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
           {!canManage && <p className="text-sm text-muted-foreground">{t("adminsOnly")}</p>}
         </CardContent>
       </Card>
+
+      {billingNotices.map((Notice, index) => (
+        <Notice key={index} />
+      ))}
 
       {/* Keyed by the subscription: Next.js keeps this page mounted between visits, and the
           cards' interval toggle must start over when the plan changes. */}

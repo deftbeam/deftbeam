@@ -77,6 +77,8 @@ export const auth = betterAuth({
 
   emailAndPassword: {
     enabled: true,
+    // A public demo creates its sandbox accounts itself (./demo.ts); nobody signs up.
+    disableSignUp: env.DEMO_MODE,
     requireEmailVerification: true,
     minPasswordLength: 8,
     revokeSessionsOnPasswordReset: true,
@@ -251,6 +253,7 @@ export const auth = betterAuth({
 
   plugins: [
     magicLink({
+      disableSignUp: env.DEMO_MODE,
       // The address may not have an account yet, so the link comes in the language of the page
       // it was requested from.
       sendMagicLink: async ({ email, url }, ctx) => {

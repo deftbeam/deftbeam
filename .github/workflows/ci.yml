@@ -100,6 +100,10 @@ jobs:
       - name: End-to-end tests
         run: pnpm test:e2e
 
+      # The public demo is a build of its own (DEMO_MODE; see playwright.demo.config.ts).
+      - name: End-to-end tests of the public demo
+        run: pnpm test:e2e:demo
+
       - name: Upload test traces
         if: failure()
         uses: actions/upload-artifact@v7

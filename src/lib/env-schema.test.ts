@@ -65,6 +65,15 @@ describe("parseEnv", () => {
     );
   });
 
+  it("keeps the public demo off unless asked, and needs its button's link when on", () => {
+    expect(parseEnv(valid)).toMatchObject({ DEMO_MODE: false, DEMO_CTA: "github" });
+    expect(() => parseEnv({ ...valid, DEMO_MODE: "true" })).toThrow(/DEMO_CTA_URL/);
+    expect(
+      parseEnv({ ...valid, DEMO_MODE: "true", DEMO_CTA_URL: "https://example.com/buy" }),
+    ).toMatchObject({ DEMO_MODE: true });
+    expect(() => parseEnv({ ...valid, DEMO_MODE: "maybe" })).toThrow(/DEMO_MODE/);
+  });
+
   it("refuses sales prices for plans that aren't sold by sales", () => {
     expect(() => parseEnv({ ...valid, STRIPE_SALES_PRICES: "price_1=pro" })).toThrow(
       /STRIPE_SALES_PRICES/,

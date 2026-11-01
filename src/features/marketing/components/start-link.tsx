@@ -3,6 +3,7 @@ import { Suspense } from "react";
 
 import { Link } from "@/i18n/navigation";
 import { mightBeSignedIn } from "@/lib/auth/session";
+import { env } from "@/lib/env";
 
 /**
  * A "get started" button on public pages: sign-up for visitors, `signedInHref` for people who
@@ -19,8 +20,9 @@ export function StartLink({
   className?: string;
   children: ReactNode;
 }) {
+  // A public demo (DEMO_MODE) has no sign-up: visitors start a sandbox instead.
   const signedOut = (
-    <Link href="/sign-up" className={className}>
+    <Link href={env.DEMO_MODE ? "/demo" : "/sign-up"} className={className}>
       {children}
     </Link>
   );

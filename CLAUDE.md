@@ -45,15 +45,19 @@ decided for each of these visitors, not only for the one the feature was written
 - **Admin or owner** of it: changes settings, invites and buys; members see the same pages
   without those controls (`lib/auth/roles.ts`).
 
-| Way in                                       | Signed out                          | Signed in                                               |
-| -------------------------------------------- | ----------------------------------- | ------------------------------------------------------- |
-| "Get started" (home page, header)            | `/sign-up`                          | `/dashboard` (the header shows "Dashboard")             |
-| Pricing card of a paid plan                  | `/sign-up`                          | `/settings/billing` (owners and admins buy there)       |
-| Pricing card of the free plan                | `/sign-up`                          | `/dashboard`                                            |
-| `/sign-in`, `/sign-up` (typed or bookmarked) | the form                            | `callbackUrl`, else `/dashboard`                        |
-| A signed-in page (`SIGNED_IN_ROUTES`)        | `/sign-in?callbackUrl=...` (proxy)  | the page; without an organization, `/organizations/new` |
-| Invitation link                              | sign-in or sign-up, then back to it | the invitation                                          |
-| A page only admins may open, as a member     | (sign-in)                           | 404, and no link to it                                  |
+| Way in                                       | Signed out                              | Signed in                                               |
+| -------------------------------------------- | --------------------------------------- | ------------------------------------------------------- |
+| "Get started" (home page, header)            | `/sign-up`                              | `/dashboard` (the header shows "Dashboard")             |
+| Pricing card of a paid plan                  | `/sign-up`                              | `/settings/billing` (owners and admins buy there)       |
+| Pricing card of the free plan                | `/sign-up`                              | `/dashboard`                                            |
+| `/sign-in`, `/sign-up` (typed or bookmarked) | the form                                | `callbackUrl`, else `/dashboard`                        |
+| A signed-in page (`SIGNED_IN_ROUTES`)        | `/sign-in?callbackUrl=...` (proxy)      | the page; without an organization, `/organizations/new` |
+| Invitation link                              | sign-in or sign-up, then back to it     | the invitation                                          |
+| A page only admins may open, as a member     | (sign-in)                               | 404, and no link to it                                  |
+| "Try the live demo" (`DEMO_MODE` only)       | `/demo`, then a new sandbox's dashboard | the same: a fresh sandbox replaces the session          |
+
+In a public demo (`DEMO_MODE`, `docs/demo.md`) "Get started" and plan cards lead signed-out
+visitors to `/demo`, and `/sign-in` and `/sign-up` offer a sandbox instead of their forms.
 
 A new way in (a page linked from outside, an email link, a button on a public page) gets a row
 here in the same change.
@@ -123,6 +127,8 @@ src/
 │                         (features/projects is the reference feature; `pnpm new:feature`
 │                         copies it)
 ├─ features/shell/        the sidebar and settings navigation
+├─ features/demo/         the public demo (DEMO_MODE, docs/demo.md): sandboxes, sample data,
+│                         tour; renders nothing unless it's on
 ├─ features/extensions.ts what features add to pages they don't own (UI slots, record hooks)
 ├─ features/marketing/    site header and footer, FAQ, legal page layout
 ├─ config/site.ts         product name, company, support email (the tagline is in messages)
@@ -142,7 +148,8 @@ src/
 │                         server.ts (provider, lookups), provider.ts (providers by name),
 │                         extension.ts + extensions.ts (billing modules)
 ├─ lib/db/                schema.ts, auth-schema.ts (generated), billing-schema.ts,
-│                         notification-schema.ts, app-schema.ts (product tables), index.ts (client)
+│                         notification-schema.ts, app-schema.ts (product tables), demo-schema.ts,
+│                         index.ts (client)
 ├─ lib/email/             the only place that imports Nodemailer / Resend / React Email: send.ts
 │                         (sendEmail), deliver.ts (transports), smtp.ts (SMTP settings from env),
 │                         diagnose.ts (explains failures), oauth.ts (pnpm email:oauth), templates/

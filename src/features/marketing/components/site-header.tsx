@@ -7,6 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { site } from "@/config/site";
 import { Link } from "@/i18n/navigation";
 import { mightBeSignedIn } from "@/lib/auth/session";
+import { env } from "@/lib/env";
 
 export async function SiteHeader() {
   const t = await getTranslations("marketing.nav");
@@ -50,6 +51,15 @@ async function AccountActions() {
 
 async function SignedOutActions() {
   const t = await getTranslations("marketing.nav");
+  // A public demo has no accounts to sign into, only sandboxes to start.
+  if (env.DEMO_MODE) {
+    const tDemo = await getTranslations("demo.nav");
+    return (
+      <Link href="/demo" className={buttonVariants({ size: "sm" })}>
+        {tDemo("tryDemo")}
+      </Link>
+    );
+  }
   return (
     <>
       <Link href="/sign-in" className={buttonVariants({ variant: "ghost", size: "sm" })}>

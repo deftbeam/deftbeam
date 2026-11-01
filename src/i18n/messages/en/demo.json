@@ -1,0 +1,155 @@
+{
+  "demo": {
+    "sample": {
+      "you": "Alex Morgan",
+      "teammate": "Maya Chen",
+      "organization": "Acme Robotics",
+      "projects": {
+        "robot": {
+          "name": "Warehouse robot v2",
+          "description": "Second-generation picker: lighter arm, longer battery life, and a safer stop when people come near."
+        },
+        "calibration": {
+          "name": "Camera calibration",
+          "description": "Recalibrate the depth cameras on every line before the spring rollout."
+        }
+      }
+    },
+    "start": {
+      "button": "Start the live demo",
+      "pending": "Preparing your sandbox…",
+      "tooManyFromYou": "You've started several demos in the last hour. Try again in a little while.",
+      "demoFull": "The demo is very busy right now. Try again in a few minutes."
+    },
+    "banner": {
+      "label": "Live demo",
+      "text": "You're exploring a private demo of {product}. It's deleted in {hours, plural, one {# hour} other {# hours}}.",
+      "emails": "See the emails",
+      "github": "Star on GitHub",
+      "buy": "Get the code"
+    },
+    "tryList": {
+      "title": "Things to try",
+      "description": "Five minutes, and you've seen what your customers will.",
+      "items": {
+        "project": {
+          "title": "Create a project",
+          "body": "Add one, then another: the Free plan stops at 3 and says so."
+        },
+        "upgrade": {
+          "title": "Upgrade to Pro",
+          "body": "Pay with a test card. The webhook unlocks the plan in seconds."
+        },
+        "invite": {
+          "title": "Invite a teammate",
+          "body": "Roles, limits and invitations, just like your team will use them."
+        },
+        "language": {
+          "title": "Switch to 中文",
+          "body": "Every page, email and error message comes in both languages."
+        },
+        "emails": {
+          "title": "See every email",
+          "body": "Sign-up, invitations, payment problems: designed and translated."
+        }
+      }
+    },
+    "billing": {
+      "stripe": "This demo uses Stripe's test mode: pay with card 4242 4242 4242 4242, any future expiry date and any CVC. Nothing is charged.",
+      "other": "This demo uses a test payment provider. Nothing is charged."
+    },
+    "page": {
+      "metaTitle": "Live demo",
+      "badge": "Live demo · no sign-up",
+      "title": "Try {product} in your browser",
+      "subtitle": "Get your own organization with a teammate, projects and a working Stripe checkout. Click around everything your customers would.",
+      "privacy": "Your sandbox is private and deleted after {hours} hours. No email is ever sent.",
+      "tourTitle": "What's inside",
+      "tourSubtitle": "The parts every SaaS needs, already working together.",
+      "tour": {
+        "teams": {
+          "title": "Teams and roles",
+          "body": "Owners, admins and members, invitations and seat limits, an organization switcher."
+        },
+        "billing": {
+          "title": "Real subscription billing",
+          "body": "Upgrade with Stripe's test card and watch the webhook unlock the plan."
+        },
+        "projects": {
+          "title": "An example feature",
+          "body": "Projects show how a feature checks limits, roles and tenants, ready to copy for your own."
+        },
+        "languages": {
+          "title": "Two languages",
+          "body": "English and Simplified Chinese everywhere, from buttons to emails."
+        },
+        "anywhere": {
+          "title": "Dark mode, any screen",
+          "body": "Light and dark themes, and a layout that works on a phone."
+        },
+        "emails": {
+          "title": "Every email, designed",
+          "body": "Verification, invitations, payment problems: see them all, rendered."
+        }
+      },
+      "seeEmails": "See every email",
+      "readyTitle": "Build your product on {product}",
+      "readyBody": "Everything in this demo is in the code you start from.",
+      "cta": {
+        "github": "Star it on GitHub",
+        "buy": "Get the code"
+      }
+    },
+    "emails": {
+      "metaTitle": "Email previews",
+      "title": "Every email, as your customers see it",
+      "subtitle": "{product} sends these for you, in the recipient's language. The demo never sends one, so here they are.",
+      "listLabel": "Emails",
+      "when": {
+        "verify": {
+          "label": "Confirm email",
+          "body": "Sent after signing up with a password."
+        },
+        "welcome": {
+          "label": "Welcome",
+          "body": "Sent once the address is confirmed."
+        },
+        "magicLink": {
+          "label": "Sign-in link",
+          "body": "Sent when someone signs in without a password."
+        },
+        "resetPassword": {
+          "label": "Reset password",
+          "body": "Sent from \"Forgot password?\"."
+        },
+        "accountExists": {
+          "label": "Account exists",
+          "body": "Sent instead of a second account, so sign-up never reveals who has one."
+        },
+        "invitation": {
+          "label": "Invitation",
+          "body": "Sent when an admin invites someone, in the inviter's language."
+        },
+        "invitationAccepted": {
+          "label": "New member",
+          "body": "Sent to admins when someone joins; people can turn it off."
+        },
+        "paymentFailed": {
+          "label": "Payment failed",
+          "body": "Sent to owners and admins while the payment provider retries."
+        }
+      }
+    },
+    "auth": {
+      "title": "This is a live demo",
+      "description": "There are no accounts here: start a private sandbox with sample data instead."
+    },
+    "nav": {
+      "tryDemo": "Try the demo"
+    },
+    "home": {
+      "tryLive": "Try the live demo",
+      "noSignUp": "No sign-up. Your sandbox is private."
+    }
+  }
+}

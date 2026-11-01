@@ -4,8 +4,10 @@ import { Suspense } from "react";
 
 import { AuthCard } from "@/features/auth/components/auth-card";
 import { SignUpForm } from "@/features/auth/components/sign-up-form";
+import { DemoAuthCard } from "@/features/demo/components/demo-auth-card";
 import { socialButtons } from "@/lib/auth/providers";
 import { sendSignedInVisitorOn } from "@/lib/auth/session";
+import { env } from "@/lib/env";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("auth.signUp");
@@ -13,6 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function SignUpPage({ searchParams }: PageProps<"/[locale]/sign-up">) {
+  if (env.DEMO_MODE) return <DemoAuthCard />;
   const t = await getTranslations("auth.signUp");
   return (
     <AuthCard title={t("title")} description={t("description")}>

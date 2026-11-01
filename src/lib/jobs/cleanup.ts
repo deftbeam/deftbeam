@@ -1,6 +1,15 @@
-import { lt } from "drizzle-orm";
+import { inArray, lt } from "drizzle-orm";
 
-import { billingEvent, invitation, notification, session, verification } from "@/lib/db/schema";
+import {
+  billingEvent,
+  demoSandbox,
+  invitation,
+  notification,
+  organization,
+  session,
+  user,
+  verification,
+} from "@/lib/db/schema";
 
 import { defineJob, type JobDatabase } from "./define";
 
@@ -42,12 +51,39 @@ export async function removeExpiredRecords(db: JobDatabase, now = new Date()) {
   };
 }
 
+/**
+ * Deletes the public demo's expired sandboxes (src/features/demo): their organizations, which
+ * takes everything they own and the sandbox rows, and their accounts. Nothing to do unless
+ * DEMO_MODE is on, since only the demo creates sandboxes.
+ */
+export async function removeExpiredSandboxes(db: JobDatabase, now = new Date()) {
+  const expired = await db
+    .select({ organizationId: demoSandbox.organizationId, userIds: demoSandbox.userIds })
+    .from(demoSandbox)
+    .where(lt(demoSandbox.expiresAt, now));
+  if (expired.length === 0) return 0;
+  await db.delete(organization).where(
+    inArray(
+      organization.id,
+      expired.map((sandbox) => sandbox.organizationId),
+    ),
+  );
+  await db.delete(user).where(
+    inArray(
+      user.id,
+      expired.flatMap((sandbox) => sandbox.userIds),
+    ),
+  );
+  return expired.length;
+}
+
 export const cleanupJob = defineJob<null>({
   name: "cleanup",
   daily: true,
   options: { retryLimit: 2, retryDelay: 600 },
   run: async (_data, { db }) => {
     const removed = await removeExpiredRecords(db);
-    console.info(`[jobs] cleanup removed ${JSON.stringify(removed)}`);
+    const sandboxes = await removeExpiredSandboxes(db);
+    console.info(`[jobs] cleanup removed ${JSON.stringify({ ...removed, sandboxes })}`);
   },
 });

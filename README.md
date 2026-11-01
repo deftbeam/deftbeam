@@ -219,6 +219,7 @@ domain, OAuth apps).
 - [Notifications](docs/notifications.md)
 - [Languages](docs/i18n.md)
 - [Deployment](docs/deployment.md)
+- [Public demo](docs/demo.md): turn a deployment into a sandbox anyone can try
 - [Pitfalls](docs/pitfalls.md): traps this codebase has already hit, and how to avoid them
 - [Updating to a new version](docs/updating.md), with each version's changes and upgrade notes in
   the [changelog](CHANGELOG.md)

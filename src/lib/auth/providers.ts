@@ -42,6 +42,8 @@ function providers(): SocialProvider[] {
 }
 
 function enabled(): (SocialProvider & { clientId: string; clientSecret: string })[] {
+  // A public demo signs visitors into sandboxes, never into accounts of their own.
+  if (env.DEMO_MODE) return [];
   return providers().filter(
     (provider): provider is SocialProvider & { clientId: string; clientSecret: string } =>
       Boolean(provider.clientId && provider.clientSecret),

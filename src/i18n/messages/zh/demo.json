@@ -1,0 +1,155 @@
+{
+  "demo": {
+    "sample": {
+      "you": "林晓",
+      "teammate": "陈美雅",
+      "organization": "艾克米机器人",
+      "projects": {
+        "robot": {
+          "name": "仓储机器人二代",
+          "description": "第二代拣货机器人：机械臂更轻、续航更长，有人靠近时停得更安全。"
+        },
+        "calibration": {
+          "name": "相机标定",
+          "description": "在春季上线前，为每条产线重新标定深度相机。"
+        }
+      }
+    },
+    "start": {
+      "button": "开始在线演示",
+      "pending": "正在准备你的沙盒…",
+      "tooManyFromYou": "你在过去一小时内已开始多次演示，请稍后再试。",
+      "demoFull": "演示现在非常繁忙，请几分钟后再试。"
+    },
+    "banner": {
+      "label": "在线演示",
+      "text": "你正在浏览 {product} 的私人演示，它将在 {hours} 小时后删除。",
+      "emails": "查看邮件",
+      "github": "在 GitHub 上加星",
+      "buy": "获取源代码"
+    },
+    "tryList": {
+      "title": "可以试试这些",
+      "description": "五分钟，就能看到你的客户将会看到的一切。",
+      "items": {
+        "project": {
+          "title": "创建项目",
+          "body": "先建一个，再建一个：免费版最多 3 个，到时会明确提示。"
+        },
+        "upgrade": {
+          "title": "升级到专业版",
+          "body": "用测试卡付款，webhook 几秒内就会解锁套餐。"
+        },
+        "invite": {
+          "title": "邀请队友",
+          "body": "角色、人数上限和邀请，和你的团队将来用的完全一样。"
+        },
+        "language": {
+          "title": "切换到 English",
+          "body": "每个页面、邮件和错误提示都有两种语言。"
+        },
+        "emails": {
+          "title": "查看所有邮件",
+          "body": "注册、邀请、付款问题：都已设计并翻译好。"
+        }
+      }
+    },
+    "billing": {
+      "stripe": "此演示使用 Stripe 测试模式：用卡号 4242 4242 4242 4242 付款，有效期填任意未来日期，CVC 任意。不会扣任何费用。",
+      "other": "此演示使用测试付款服务，不会扣任何费用。"
+    },
+    "page": {
+      "metaTitle": "在线演示",
+      "badge": "在线演示 · 无需注册",
+      "title": "在浏览器中体验 {product}",
+      "subtitle": "获得一个属于你自己的组织，里面有队友、项目，以及可用的 Stripe 结账。你的客户能点到的，你都可以点一遍。",
+      "privacy": "你的沙盒是私人的，{hours} 小时后删除，不会发送任何邮件。",
+      "tourTitle": "里面有什么",
+      "tourSubtitle": "每个 SaaS 都需要的部分，已经协同工作。",
+      "tour": {
+        "teams": {
+          "title": "团队与角色",
+          "body": "所有者、管理员和成员，邀请与人数上限，还有组织切换。"
+        },
+        "billing": {
+          "title": "真实的订阅计费",
+          "body": "用 Stripe 测试卡升级，看着 webhook 解锁套餐。"
+        },
+        "projects": {
+          "title": "示例功能",
+          "body": "项目展示了一个功能如何检查上限、角色和租户，可直接照着做你自己的功能。"
+        },
+        "languages": {
+          "title": "两种语言",
+          "body": "从按钮到邮件，处处都有英文和简体中文。"
+        },
+        "anywhere": {
+          "title": "深色模式，任意屏幕",
+          "body": "浅色和深色主题，布局在手机上同样好用。"
+        },
+        "emails": {
+          "title": "每封邮件都经过设计",
+          "body": "验证、邀请、付款问题：在这里查看渲染后的效果。"
+        }
+      },
+      "seeEmails": "查看所有邮件",
+      "readyTitle": "用 {product} 打造你的产品",
+      "readyBody": "这个演示里的一切，都在你起步的代码中。",
+      "cta": {
+        "github": "在 GitHub 上加星",
+        "buy": "获取源代码"
+      }
+    },
+    "emails": {
+      "metaTitle": "邮件预览",
+      "title": "每封邮件，都是客户看到的样子",
+      "subtitle": "{product} 会以收件人的语言替你发送这些邮件。演示从不发送邮件，所以在这里展示。",
+      "listLabel": "邮件",
+      "when": {
+        "verify": {
+          "label": "确认邮箱",
+          "body": "用密码注册后发送。"
+        },
+        "welcome": {
+          "label": "欢迎",
+          "body": "邮箱确认后发送。"
+        },
+        "magicLink": {
+          "label": "登录链接",
+          "body": "无需密码登录时发送。"
+        },
+        "resetPassword": {
+          "label": "重置密码",
+          "body": "通过“忘记密码？”发送。"
+        },
+        "accountExists": {
+          "label": "账户已存在",
+          "body": "代替创建第二个账户发送，注册页因此不会透露谁有账户。"
+        },
+        "invitation": {
+          "label": "邀请",
+          "body": "管理员邀请他人时发送，使用邀请人的语言。"
+        },
+        "invitationAccepted": {
+          "label": "新成员",
+          "body": "有人加入时发送给管理员，可以关闭。"
+        },
+        "paymentFailed": {
+          "label": "付款失败",
+          "body": "付款服务重试期间发送给所有者和管理员。"
+        }
+      }
+    },
+    "auth": {
+      "title": "这是在线演示",
+      "description": "这里没有账户：请开始一个带示例数据的私人沙盒。"
+    },
+    "nav": {
+      "tryDemo": "体验演示"
+    },
+    "home": {
+      "tryLive": "体验在线演示",
+      "noSignUp": "无需注册，你的沙盒是私人的。"
+    }
+  }
+}

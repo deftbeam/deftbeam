@@ -93,6 +93,12 @@ export const envSchema = z
     STRIPE_PRICE_BUSINESS_YEARLY: z.string().optional(),
     STRIPE_SALES_PRICES: salesPrices,
 
+    // Public demo (docs/demo.md): each visitor gets a private sandbox with sample data, deleted
+    // after a day. Off unless set; a product built from the kit never needs it.
+    DEMO_MODE: z.stringbool({ error: "must be true or false" }).default(false),
+    DEMO_CTA_URL: z.url({ protocol: /^https?$/, error: "must be an http(s) URL" }).optional(),
+    DEMO_CTA: z.enum(["github", "buy"]).default("github"),
+
     // Background jobs
     JOBS_RUNNER: z.enum(["app", "worker", "cron"]).default("app"),
     CRON_SECRET: z.string().min(16, "must be at least 16 characters").optional(),
@@ -122,6 +128,13 @@ export const envSchema = z
         code: "custom",
         path: ["BILLING_PROVIDER"],
         message: `is 'local', which only works on localhost; set BILLING_PROVIDER=${BILLING_PROVIDERS.slice(1).join(" or ")}`,
+      });
+    }
+    if (env.DEMO_MODE && !env.DEMO_CTA_URL) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["DEMO_CTA_URL"],
+        message: "is required when DEMO_MODE=true: where the demo's banner button leads",
       });
     }
     if (env.BILLING_PROVIDER === "stripe") {

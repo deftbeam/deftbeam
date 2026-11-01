@@ -17,3 +17,6 @@ export * from "./notification-schema";
 
 // Your product's tables, starting with the example "project".
 export * from "./app-schema";
+
+// The public demo's sandboxes; empty unless DEMO_MODE is on.
+export * from "./demo-schema";

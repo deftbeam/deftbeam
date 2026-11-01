@@ -3,6 +3,10 @@ import "server-only";
 import type { ComponentType } from "react";
 
 import type { UserMenuLink } from "@/features/auth/components/user-menu";
+import { DemoBanner } from "@/features/demo/components/demo-banner";
+import { DemoBillingNotice } from "@/features/demo/components/demo-billing-notice";
+import { DemoTryList } from "@/features/demo/components/demo-try-list";
+import type { DemoSandbox } from "@/features/demo/types";
 import type { User } from "@/lib/auth/server";
 
 // What features add to pages and actions they don't own. Each list is shown or run in order, and
@@ -10,15 +14,24 @@ import type { User } from "@/lib/auth/server";
 // need themselves (requireUser(), requireOrg(); both are cached for the request) and render
 // nothing when they don't apply. Browser-side additions to the sign-in form are in
 // src/features/auth/sign-in-extensions.ts.
+//
+// The public demo (src/features/demo) is listed in a fresh copy: its parts render nothing unless
+// DEMO_MODE is on. Remove its lines and the folder if your product will never run a demo.
 
 /** More usage against the plan, in the list on Settings > Billing (each a `<div>` of dt and dd). */
 export const billingUsage: ComponentType[] = [];
+
+/** Notices above the plans on Settings > Billing. */
+export const billingNotices: ComponentType[] = [DemoBillingNotice];
+
+/** Panels on the dashboard, after the welcome line. */
+export const dashboardPanels: ComponentType[] = [DemoTryList];
 
 /** A feature's record, like a project: its type and ID. */
 export type RecordRef = { type: string; id: string };
 
 /** Above the signed-in pages of the (app) and (setup) layouts, inside Suspense. */
-export const signedInBanners: ComponentType[] = [];
+export const signedInBanners: ComponentType[] = [DemoBanner];
 
 /** Links in the account menu, between "Account settings" and "Sign out". */
 export const userMenuLinks: ((user: User) => Promise<UserMenuLink | null>)[] = [];
@@ -45,3 +58,9 @@ export const recordPanels: ComponentType<{ record: RecordRef }>[] = [];
 /** Runs after a record is deleted, to delete what belongs to it. */
 export const recordDeleted: ((record: RecordRef & { organizationId: string }) => Promise<void>)[] =
   [];
+
+/**
+ * Sample data for a new sandbox of the public demo (DEMO_MODE), added after the organization, its
+ * members and the kit's own sample projects exist. Write it in the sandbox's language (`t`).
+ */
+export const demoSeeders: ((sandbox: DemoSandbox) => Promise<void>)[] = [];

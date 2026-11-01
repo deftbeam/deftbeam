@@ -6,12 +6,14 @@ import { Suspense } from "react";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { dashboardPanels } from "@/features/extensions";
 import { listProjects } from "@/features/projects/queries";
 import { Link } from "@/i18n/navigation";
 import { requireOrg } from "@/lib/auth/organization";
 import { hasRole, topRole } from "@/lib/auth/roles";
 import { formatLimit, hasAccess } from "@/lib/billing/entitlements";
 import { countSeats, getEntitlements } from "@/lib/billing/server";
+import { env } from "@/lib/env";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("dashboard");
@@ -58,7 +60,8 @@ async function Dashboard() {
       show: isAdmin,
     },
   ].filter((step) => step.show);
-  const showSetup = setupSteps.some((step) => !step.done);
+  // A demo's sandbox has its own guided tour among the dashboard panels instead.
+  const showSetup = !env.DEMO_MODE && setupSteps.some((step) => !step.done);
 
   const stats = [
     {
@@ -90,6 +93,10 @@ async function Dashboard() {
         <h1 className="font-heading text-2xl font-semibold">{t("welcome", { name: user.name })}</h1>
         <p className="text-sm text-muted-foreground">{organization.name}</p>
       </div>
+
+      {dashboardPanels.map((Panel, index) => (
+        <Panel key={index} />
+      ))}
 
       {showSetup && (
         <Card>
