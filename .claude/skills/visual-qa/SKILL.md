@@ -33,6 +33,13 @@ the page is.
 
 ## 2. Test matrix
 
+The table is the minimum, not the list of pages. Before starting, list every
+`src/app/[locale]/**/page.tsx` in the checkout you're testing (Kitewell Pro and products built from
+the kit add pages: activity, API keys, webhooks, single sign-on, ...) and add each one the table
+doesn't name to the visitor who can reach it. Reach every page the way people do as well as by
+URL: click through every tab of every navigation, since an error can appear only on a client-side
+navigation.
+
 Go through the pages in this order. Signed-out pages first, so a broken session doesn't hide
 public bugs.
 
@@ -61,7 +68,9 @@ For each page, in this order:
    clicks can hit an invisible copy: signed-out links on a signed-in page, or a form that "submits"
    as a plain GET. Before calling something a bug from a script, confirm it on screen, and filter
    script queries by `el.getClientRects().length > 0`.
-2. Phone width: `resize_window` preset `mobile`, reload, look again; then preset `desktop`.
+2. Phone width: `resize_window` preset `mobile`, reload, look again; then preset `desktop`. Check
+   `document.documentElement.scrollWidth` equals `clientWidth`: a tab row or table that's wider
+   than the screen is a bug even when it looks fine in a screenshot of the top of the page.
 3. Dark mode: `resize_window` with `colorScheme: "dark"`; look for unreadable text and raw
    palette colours. Switch back to light.
 4. Chinese: the same path under `/zh`. Any English left on the page, a raw message key such as
