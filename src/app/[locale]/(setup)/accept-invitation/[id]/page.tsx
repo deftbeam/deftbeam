@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
 
+import { PageSkeleton } from "@/components/page-skeleton";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FormMessage } from "@/features/auth/components/form-message";
@@ -17,9 +19,17 @@ export async function generateMetadata(): Promise<Metadata> {
 
 // The link in invitation emails. Signed-out visitors are sent to sign in (or sign up) first by
 // src/proxy.ts and come back here afterwards.
-export default async function AcceptInvitationPage({
-  params,
-}: PageProps<"/[locale]/accept-invitation/[id]">) {
+// The page's content reads the session and data, so it streams in behind a placeholder and
+// navigations to this page stay instant.
+export default function AcceptInvitationPage(props: PageProps<"/[locale]/accept-invitation/[id]">) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <AcceptInvitation {...props} />
+    </Suspense>
+  );
+}
+
+async function AcceptInvitation({ params }: PageProps<"/[locale]/accept-invitation/[id]">) {
   const [{ id }, user] = await Promise.all([params, requireUser()]);
   const lookup = await getInvitationForCurrentUser(id);
   const t = await getTranslations("organizations.invitation");

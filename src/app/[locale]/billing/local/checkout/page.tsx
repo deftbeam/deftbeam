@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import Link from "next/link";
+import { Suspense } from "react";
 
+import { PageSkeleton } from "@/components/page-skeleton";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FormMessage } from "@/features/auth/components/form-message";
@@ -15,9 +17,17 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("checkoutTitle") };
 }
 
-export default async function LocalCheckoutPage({
-  searchParams,
-}: PageProps<"/[locale]/billing/local/checkout">) {
+// The page's content reads the session and data, so it streams in behind a placeholder and
+// navigations to this page stay instant.
+export default function LocalCheckoutPage(props: PageProps<"/[locale]/billing/local/checkout">) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <LocalCheckout {...props} />
+    </Suspense>
+  );
+}
+
+async function LocalCheckout({ searchParams }: PageProps<"/[locale]/billing/local/checkout">) {
   const [{ token }, user] = await Promise.all([searchParams, requireUser()]);
   const tools = localBillingTools();
   const checkout = typeof token === "string" ? tools?.readCheckoutToken(token) : null;

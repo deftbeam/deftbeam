@@ -1,7 +1,9 @@
 import { ArrowRightIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
+import { Suspense } from "react";
 
+import { PageSkeleton } from "@/components/page-skeleton";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { listProjects } from "@/features/projects/queries";
@@ -17,7 +19,17 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // An overview of the active organization. Replace the cards with your product's own numbers.
-export default async function DashboardPage() {
+// The page's content reads the session and data, so it streams in behind a placeholder and
+// navigations to this page stay instant.
+export default function DashboardPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <Dashboard />
+    </Suspense>
+  );
+}
+
+async function Dashboard() {
   // Pages check the session themselves, even though the layout already does: a layout can be
   // skipped on client navigations, so it is never the only guard.
   const { user, organization, member } = await requireOrg();

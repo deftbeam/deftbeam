@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
 
+import { PageSkeleton } from "@/components/page-skeleton";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FormMessage } from "@/features/auth/components/form-message";
@@ -15,9 +17,17 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("portalTitle") };
 }
 
-export default async function LocalPortalPage({
-  searchParams,
-}: PageProps<"/[locale]/billing/local/portal">) {
+// The page's content reads the session and data, so it streams in behind a placeholder and
+// navigations to this page stay instant.
+export default function LocalPortalPage(props: PageProps<"/[locale]/billing/local/portal">) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <LocalPortal {...props} />
+    </Suspense>
+  );
+}
+
+async function LocalPortal({ searchParams }: PageProps<"/[locale]/billing/local/portal">) {
   const [{ token }] = await Promise.all([searchParams, requireUser()]);
   const portal = typeof token === "string" ? localBillingTools()?.readPortalToken(token) : null;
   const [t, tPlans] = await Promise.all([

@@ -14,6 +14,18 @@ stream arrives, seconds later on a busy server. Do: send users straight to where
 (the sign-up confirmation link opens `/organizations/new`, not `/dashboard`). Redirects inside
 Suspense are fine as a fallback, not as the normal path.
 
+**Instant navigation: a page that reads the session needs a boundary of its own.**
+Symptom: in `pnpm dev`, every signed-in page logs `Error: Route "/[locale]/dashboard": Next.js
+encountered uncached data during prerendering or a navigation`, pointing at `getSession()`, and the
+dev overlay counts an issue. Pages still work and production builds pass, because the check runs in
+development only. Cause: Next.js checks that navigating to a page can show something at once. The
+layout's own `<Suspense>` only covers the first load; on a navigation the layout stays and the new
+page's session or database read waits without a boundary. A `loading.tsx`, turning off
+`partialPrefetching` and `instant = false` on the layout didn't help. Do: wrap the page's content in
+`<Suspense fallback={<PageSkeleton />}>` inside the page itself, as every page in `src/app` does
+(the exported page renders the boundary; an async component inside does the work). A page with
+nothing to show, such as a bare redirect, belongs in `next.config.ts` `redirects` instead.
+
 **Visited pages stay mounted, hidden.**
 Symptom: a returning visitor finds a form disabled; a test locator matches two "Email" fields.
 Cause: Next.js keeps earlier pages in an Activity boundary for back-navigation, with their React

@@ -1,7 +1,9 @@
 import { ArrowLeftIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
 
+import { PageSkeleton } from "@/components/page-skeleton";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChangePasswordForm } from "@/features/account/components/change-password-form";
 import { DeleteAccountButton } from "@/features/account/components/delete-account-button";
@@ -20,7 +22,17 @@ export async function generateMetadata(): Promise<Metadata> {
 // Account settings belong to the person, not an organization, so this page lives outside the
 // organization area and works even for someone who has no organization.
 
-export default async function AccountPage() {
+// The page's content reads the session and data, so it streams in behind a placeholder and
+// navigations to this page stay instant.
+export default function AccountPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <Account />
+    </Suspense>
+  );
+}
+
+async function Account() {
   const [user, withPassword] = await Promise.all([requireUser(), hasPassword()]);
   const [t, tn, preferences] = await Promise.all([
     getTranslations("account"),

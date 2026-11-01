@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
+import { routing } from "./src/i18n/routing";
 import { parseEnv } from "./src/lib/env-schema";
 
 // Fail `next dev` and `next build` at startup when the environment is invalid.
@@ -15,6 +16,16 @@ const nextConfig: NextConfig = {
   output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   cacheComponents: true,
   partialPrefetching: true,
+  // /settings has no page of its own: its first section opens instead, before anything renders.
+  redirects: async () =>
+    routing.locales.map((locale) => {
+      const prefix = locale === routing.defaultLocale ? "" : `/${locale}`;
+      return {
+        source: `${prefix}/settings`,
+        destination: `${prefix}/settings/organization`,
+        permanent: false,
+      };
+    }),
   turbopack: {
     rules: {
       "*.css": {

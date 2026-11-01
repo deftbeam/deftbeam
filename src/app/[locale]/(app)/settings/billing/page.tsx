@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
+import { Suspense } from "react";
 
+import { PageSkeleton } from "@/components/page-skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,9 +22,17 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("metaTitle") };
 }
 
-export default async function BillingPage({
-  searchParams,
-}: PageProps<"/[locale]/settings/billing">) {
+// The page's content reads the session and data, so it streams in behind a placeholder and
+// navigations to this page stay instant.
+export default function BillingPage(props: PageProps<"/[locale]/settings/billing">) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <Billing {...props} />
+    </Suspense>
+  );
+}
+
+async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">) {
   const { organization, member } = await requireOrg();
   const [{ plan, account }, seats, { checkout, changed }] = await Promise.all([
     getEntitlements(organization.id),

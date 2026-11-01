@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { Suspense } from "react";
 
+import { PageSkeleton } from "@/components/page-skeleton";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Separator } from "@/components/ui/separator";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
@@ -51,7 +52,7 @@ export default function AppLayout({ children }: LayoutProps<"/[locale]">) {
         </header>
         {/* SidebarInset is already the page's <main> landmark. */}
         <div className="flex-1 px-4 py-6 sm:px-6 lg:py-8">
-          <Suspense fallback={<Skeleton className="mx-auto h-32 w-full max-w-4xl" />}>
+          <Suspense fallback={<PageSkeleton />}>
             <InOrganization>{children}</InOrganization>
           </Suspense>
         </div>

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
+import { Suspense } from "react";
 
+import { PageSkeleton } from "@/components/page-skeleton";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,7 +18,17 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("metaTitle") };
 }
 
-export default async function MembersPage() {
+// The page's content reads the session and data, so it streams in behind a placeholder and
+// navigations to this page stay instant.
+export default function MembersPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <Members />
+    </Suspense>
+  );
+}
+
+async function Members() {
   const { user, organization, member: me } = await requireOrg();
   const roles = assignableRoles(me.role);
   const canInvite = hasRole(me.role, "admin");

@@ -1,7 +1,9 @@
 import { FolderKanbanIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
+import { Suspense } from "react";
 
+import { PageSkeleton } from "@/components/page-skeleton";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { CreateProjectForm } from "@/features/projects/components/create-project-form";
@@ -17,7 +19,17 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-export default async function ProjectsPage() {
+// The page's content reads the session and data, so it streams in behind a placeholder and
+// navigations to this page stay instant.
+export default function ProjectsPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <Projects />
+    </Suspense>
+  );
+}
+
+async function Projects() {
   const { organization } = await requireOrg();
   const [projects, { plan }] = await Promise.all([
     listProjects(organization.id),

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
 
+import { PageSkeleton } from "@/components/page-skeleton";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { CreateOrganizationForm } from "@/features/organizations/components/create-organization-form";
 import { OrganizationPicker } from "@/features/organizations/components/organization-picker";
@@ -14,7 +16,17 @@ export async function generateMetadata(): Promise<Metadata> {
 
 // Where users land without an active organization (first sign-in, or after leaving or deleting
 // one), and where the organization switcher's "Create organization" item points.
-export default async function NewOrganizationPage() {
+// The page's content reads the session and data, so it streams in behind a placeholder and
+// navigations to this page stay instant.
+export default function NewOrganizationPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <NewOrganization />
+    </Suspense>
+  );
+}
+
+async function NewOrganization() {
   await requireUser();
   const organizations = await listOrganizations();
   const t = await getTranslations("organizations.new");

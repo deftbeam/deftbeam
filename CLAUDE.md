@@ -191,7 +191,9 @@ Pages in `app/` stay thin and call into `features/`.
 
 - Server code reads the session only through `requireUser()` / `getSession()` in
   `lib/auth/session.ts`. Under Cache Components a session read must sit inside a `<Suspense>`
-  boundary; the `(app)` and `(setup)` layouts already wrap their pages in one.
+  boundary, and for instant navigation that boundary is in the page itself: the exported page
+  renders `<Suspense fallback={<PageSkeleton />}>` around an async component that reads the session
+  and data (see `features/projects` pages). The layouts' boundaries only cover the first load.
 - Changing the auth schema (a Better Auth plugin or user field) is three steps: mirror the change
   in `scripts/auth-schema.config.mts`, run `pnpm auth:generate`, then `pnpm db:generate` and
   `pnpm db:migrate`. The CLI can't load `server.ts` itself because of its `server-only` imports.
@@ -371,6 +373,8 @@ these criteria better than the alternatives.
 Symptoms, causes and background for each are in [`docs/pitfalls.md`](docs/pitfalls.md); read the
 section for the area you're changing before you start.
 
+- A page that reads the session or data wraps its content in its own `<Suspense>` with
+  `PageSkeleton`; otherwise `pnpm dev` logs "uncached data" errors on every visit.
 - Don't make a redirect inside `<Suspense>` the normal path: it arrives as a late full reload.
   Send users straight to the page they'll end up on.
 - Build input ids with `useId()`, never from the field name: one page can hold two forms.

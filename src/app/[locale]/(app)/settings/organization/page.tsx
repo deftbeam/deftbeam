@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
 
+import { PageSkeleton } from "@/components/page-skeleton";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   DeleteOrganizationButton,
@@ -16,7 +18,17 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("metaTitle") };
 }
 
-export default async function OrganizationSettingsPage() {
+// The page's content reads the session and data, so it streams in behind a placeholder and
+// navigations to this page stay instant.
+export default function OrganizationSettingsPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <OrganizationSettings />
+    </Suspense>
+  );
+}
+
+async function OrganizationSettings() {
   const { organization, member } = await requireOrg();
   const isAdmin = hasRole(member.role, "admin");
   const isOwner = hasRole(member.role, "owner");

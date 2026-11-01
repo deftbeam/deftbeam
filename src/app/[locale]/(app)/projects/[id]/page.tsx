@@ -2,7 +2,9 @@ import { ArrowLeftIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
+import { PageSkeleton } from "@/components/page-skeleton";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { recordPanels } from "@/features/extensions";
 import { DeleteProjectButton } from "@/features/projects/components/delete-project-button";
@@ -16,7 +18,17 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("detailTitle") };
 }
 
-export default async function ProjectPage({ params }: PageProps<"/[locale]/projects/[id]">) {
+// The page's content reads the session and data, so it streams in behind a placeholder and
+// navigations to this page stay instant.
+export default function ProjectPage(props: PageProps<"/[locale]/projects/[id]">) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <Project {...props} />
+    </Suspense>
+  );
+}
+
+async function Project({ params }: PageProps<"/[locale]/projects/[id]">) {
   const [{ id }, { user, organization, member }] = await Promise.all([params, requireOrg()]);
   // Scoped to the active organization: another organization's project ID is simply not found.
   const project = await getProject(organization.id, id);
