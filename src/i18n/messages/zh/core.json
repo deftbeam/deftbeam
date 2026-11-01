@@ -391,7 +391,13 @@
     "recentProjects": "最近的项目",
     "recentProjectsDescription": "{organization} 的最新工作。",
     "viewAll": "查看全部",
-    "noProjects": "还没有项目。<link>创建一个</link>。"
+    "noProjects": "还没有项目。<link>创建一个</link>。",
+    "setupTitle": "开始使用",
+    "setupDescription": "完成几步设置，让 {organization} 准备就绪。",
+    "setupProject": "创建第一个项目",
+    "setupInvite": "邀请一位队友",
+    "setupPlan": "选择套餐",
+    "setupDone": "（已完成）"
   },
   "confirm": {
     "typeToConfirm": "输入 <strong>{text}</strong> 以确认",
@@ -401,9 +407,9 @@
     "title": "项目",
     "usage": "{plan}套餐：已使用 {used} / {limit} 个项目",
     "new": "新建项目",
-    "atLimit": "你已达到{plan}套餐的上限。<link>升级</link>以创建更多项目。",
+    "atLimit": "你已达到{plan}套餐的上限。升级套餐即可创建更多项目。",
     "empty": "还没有项目",
-    "emptyHint": "在上方创建你的第一个项目。",
+    "emptyHint": "点击“新建项目”创建你的第一个项目。",
     "listLabel": "项目",
     "formerMember": "前成员",
     "seePlans": "查看套餐",
@@ -470,6 +476,7 @@
     },
     "members": {
       "metaTitle": "成员",
+      "invite": "邀请",
       "inviteTitle": "邀请队友",
       "inviteDescription": "对方会收到一封包含加入 {organization} 链接的邮件。",
       "title": "成员",
@@ -566,6 +573,7 @@
   "account": {
     "title": "账户",
     "back": "返回应用",
+    "sectionsLabel": "本页内容",
     "profile": "个人资料",
     "profileDescription": "队友看到的你的信息。",
     "password": "密码",

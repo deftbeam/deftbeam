@@ -5,14 +5,12 @@ import { Suspense } from "react";
 
 import { PageSkeleton } from "@/components/page-skeleton";
 import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { CreateProjectForm } from "@/features/projects/components/create-project-form";
+import { NewProjectDialog } from "@/features/projects/components/new-project-dialog";
 import { listProjects } from "@/features/projects/queries";
 import { Link } from "@/i18n/navigation";
 import { requireOrg } from "@/lib/auth/organization";
 import { can, formatLimit } from "@/lib/billing/entitlements";
 import { getEntitlements } from "@/lib/billing/server";
-import { cn } from "@/lib/utils";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("projects");
@@ -45,7 +43,7 @@ async function Projects() {
 
   return (
     <div className="mx-auto grid max-w-4xl gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-2">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
           <p className="text-sm text-muted-foreground" data-testid="usage-projects">
@@ -55,33 +53,20 @@ async function Projects() {
               plan: planName,
             })}
           </p>
-        </div>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("new")}</CardTitle>
           {!canCreate && (
-            <CardDescription>
-              {t.rich("atLimit", {
-                plan: planName,
-                link: (chunks) => (
-                  <Link
-                    href="/settings/billing"
-                    className="text-foreground underline underline-offset-4"
-                  >
-                    {chunks}
-                  </Link>
-                ),
-              })}
-            </CardDescription>
+            <p className="text-sm text-muted-foreground">{t("atLimit", { plan: planName })}</p>
           )}
-        </CardHeader>
-        <CardContent>
-          {/* Still rendered at the limit: the server action is the real check, and shows why. */}
-          <CreateProjectForm />
-        </CardContent>
-      </Card>
+        </div>
+        {/* At the limit the way forward is a bigger plan, not a form the server will refuse. The
+            action still checks the limit itself: two open dialogs can race past this page. */}
+        {canCreate ? (
+          <NewProjectDialog />
+        ) : (
+          <Link href="/settings/billing" className={buttonVariants({ variant: "outline" })}>
+            {t("seePlans")}
+          </Link>
+        )}
+      </div>
 
       {projects.length === 0 ? (
         <div className="grid justify-items-center gap-2 rounded-lg border border-dashed p-10 text-center">
@@ -111,15 +96,6 @@ async function Projects() {
             </li>
           ))}
         </ul>
-      )}
-
-      {!canCreate && (
-        <Link
-          href="/settings/billing"
-          className={cn(buttonVariants({ variant: "outline" }), "justify-self-start")}
-        >
-          {t("seePlans")}
-        </Link>
       )}
     </div>
   );

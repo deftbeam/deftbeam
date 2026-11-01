@@ -1,4 +1,4 @@
-import { ArrowRightIcon } from "lucide-react";
+import { ArrowRightIcon, CircleCheckIcon, CircleIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
@@ -9,8 +9,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { listProjects } from "@/features/projects/queries";
 import { Link } from "@/i18n/navigation";
 import { requireOrg } from "@/lib/auth/organization";
-import { topRole } from "@/lib/auth/roles";
-import { formatLimit } from "@/lib/billing/entitlements";
+import { hasRole, topRole } from "@/lib/auth/roles";
+import { formatLimit, hasAccess } from "@/lib/billing/entitlements";
 import { countSeats, getEntitlements } from "@/lib/billing/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -33,7 +33,7 @@ async function Dashboard() {
   // Pages check the session themselves, even though the layout already does: a layout can be
   // skipped on client navigations, so it is never the only guard.
   const { user, organization, member } = await requireOrg();
-  const [{ plan }, seats, projects] = await Promise.all([
+  const [{ plan, account }, seats, projects] = await Promise.all([
     getEntitlements(organization.id),
     countSeats(organization.id),
     listProjects(organization.id),
@@ -44,6 +44,21 @@ async function Dashboard() {
     getFormatter(),
   ]);
   const unlimited = tAll("common.unlimited");
+  const isAdmin = hasRole(member.role, "admin");
+
+  // First steps for a new organization, read from its data, so the card needs nothing stored and
+  // leaves once everything is done. Inviting and buying are for owners and admins only.
+  const setupSteps = [
+    { label: t("setupProject"), href: "/projects", done: projects.length > 0, show: true },
+    { label: t("setupInvite"), href: "/settings/members", done: seats > 1, show: isAdmin },
+    {
+      label: t("setupPlan"),
+      href: "/settings/billing",
+      done: hasAccess(account?.status),
+      show: isAdmin,
+    },
+  ].filter((step) => step.show);
+  const showSetup = setupSteps.some((step) => !step.done);
 
   const stats = [
     {
@@ -75,6 +90,42 @@ async function Dashboard() {
         <h1 className="font-heading text-2xl font-semibold">{t("welcome", { name: user.name })}</h1>
         <p className="text-sm text-muted-foreground">{organization.name}</p>
       </div>
+
+      {showSetup && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("setupTitle")}</CardTitle>
+            <CardDescription>
+              {t("setupDescription", { organization: organization.name })}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ol className="grid gap-1" aria-label={t("setupTitle")}>
+              {setupSteps.map((step) => (
+                <li key={step.href}>
+                  <Link
+                    href={step.href}
+                    className="flex items-center gap-3 rounded-md px-2 py-2 text-sm hover:bg-muted"
+                  >
+                    {step.done ? (
+                      <CircleCheckIcon className="size-5 shrink-0 text-primary" />
+                    ) : (
+                      <CircleIcon className="size-5 shrink-0 text-muted-foreground" />
+                    )}
+                    <span
+                      className={step.done ? "text-muted-foreground line-through" : "font-medium"}
+                    >
+                      {step.label}
+                    </span>
+                    {step.done && <span className="sr-only">{t("setupDone")}</span>}
+                    <ArrowRightIcon className="ml-auto size-4 text-muted-foreground" />
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </CardContent>
+        </Card>
+      )}
 
       <section aria-label={t("overview")} className="grid gap-4 sm:grid-cols-3">
         {stats.map((stat) => (

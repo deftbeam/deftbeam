@@ -72,30 +72,48 @@ test("a Chinese account gets Chinese emails and server messages", async ({ page 
   await latestEmailLink(email, /^欢迎使用 Kitewell$/);
 
   // Validation messages come from the "validation" messages.
-  await page.goto("/zh/projects");
-  await page.getByRole("button", { name: "创建项目" }).click();
-  await expect(page.getByText("请输入名称")).toBeVisible();
+  const openNewProject = async (tab: Page) => {
+    await tab.goto("/zh/projects");
+    await tab.getByRole("button", { name: "新建项目" }).click();
+    return tab.getByRole("dialog");
+  };
+  let dialog = await openNewProject(page);
+  await dialog.getByRole("button", { name: "创建项目" }).click();
+  await expect(dialog.getByText("请输入名称")).toBeVisible();
 
-  // A Server Action's error, translated on the server: the Free plan's project limit.
-  for (const name of ["一", "二", "三", "四"]) {
-    await page.getByLabel("项目名称").fill(name);
-    await page.getByRole("button", { name: "创建项目" }).click();
-    if (name !== "四") await expect(page.getByRole("list", { name: "项目" })).toContainText(name);
+  // A Server Action's error, translated on the server: the Free plan's project limit, reached by
+  // a second tab while the form was open.
+  for (const name of ["一", "二"]) {
+    await dialog.getByLabel("项目名称").fill(name);
+    await dialog.getByRole("button", { name: "创建项目" }).click();
+    await expect(page.getByRole("list", { name: "项目" })).toContainText(name);
+    if (name === "一") dialog = await openNewProject(page);
   }
-  await expect(formError(page)).toContainText("免费版套餐最多可创建 3 个项目");
+  const other = await page.context().newPage();
+  const otherDialog = await openNewProject(other);
+  dialog = await openNewProject(page);
+  await dialog.getByLabel("项目名称").fill("三");
+  await dialog.getByRole("button", { name: "创建项目" }).click();
+  await expect(page.getByRole("list", { name: "项目" })).toContainText("三");
+  await otherDialog.getByLabel("项目名称").fill("四");
+  await otherDialog.getByRole("button", { name: "创建项目" }).click();
+  await expect(formError(other)).toContainText("免费版套餐最多可创建 3 个项目");
+  await other.close();
 
   // An organization error from Better Auth, in the inviter's language: the member limit. Free
   // allows three seats, counting the owner and pending invitations.
   await page.goto("/zh/settings/members");
+  await page.getByRole("button", { name: "邀请", exact: true }).click();
+  const invite = page.getByRole("dialog");
   for (const invitee of [uniqueEmail("zh-a"), uniqueEmail("zh-b")]) {
-    await page.getByLabel("电子邮件").fill(invitee);
-    await page.getByRole("button", { name: "发送邀请" }).click();
+    await invite.getByLabel("电子邮件").fill(invitee);
+    await invite.getByRole("button", { name: "发送邀请" }).click();
     await expect(formMessage(page)).toContainText(`已向 ${invitee} 发送邀请`);
     // Invitations go out in the inviter's language.
     await latestEmailLink(invitee, /^李雷 邀请你加入 测试公司/);
   }
-  await page.getByLabel("电子邮件").fill(uniqueEmail("zh-c"));
-  await page.getByRole("button", { name: "发送邀请" }).click();
+  await invite.getByLabel("电子邮件").fill(uniqueEmail("zh-c"));
+  await invite.getByRole("button", { name: "发送邀请" }).click();
   await expect(formError(page)).toContainText("免费版套餐最多允许 3 名成员");
 });
 

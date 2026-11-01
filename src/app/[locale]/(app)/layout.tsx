@@ -3,11 +3,14 @@ import { useTranslations } from "next-intl";
 import { Suspense } from "react";
 
 import { PageSkeleton } from "@/components/page-skeleton";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { ThemeMenuItem, ThemeToggle } from "@/components/theme-toggle";
 import { Separator } from "@/components/ui/separator";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AccountLanguageSwitcher } from "@/features/account/components/account-language-switcher";
+import {
+  AccountLanguageMenuItems,
+  AccountLanguageSwitcher,
+} from "@/features/account/components/account-language-switcher";
 import { CurrentUserMenu } from "@/features/auth/components/current-user-menu";
 import { signedInBanners } from "@/features/extensions";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
@@ -43,10 +46,20 @@ export default function AppLayout({ children }: LayoutProps<"/[locale]">) {
             <Suspense fallback={<Skeleton className="size-8 rounded-md" />}>
               <NotificationBell />
             </Suspense>
-            <AccountLanguageSwitcher />
-            <ThemeToggle />
+            {/* On phones these move into the account menu, leaving room for the organization. */}
+            <div className="hidden items-center gap-1 md:flex">
+              <AccountLanguageSwitcher />
+              <ThemeToggle />
+            </div>
             <Suspense fallback={<Skeleton className="size-8 rounded-full" />}>
-              <CurrentUserMenu />
+              <CurrentUserMenu
+                phoneItems={
+                  <>
+                    <ThemeMenuItem />
+                    <AccountLanguageMenuItems />
+                  </>
+                }
+              />
             </Suspense>
           </div>
         </header>

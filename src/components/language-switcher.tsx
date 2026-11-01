@@ -44,6 +44,23 @@ function Menu({
   trigger: React.ReactElement;
   onChange?: (locale: Locale) => void;
 }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={trigger}>
+        <LanguagesIcon />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <LanguageRadioItems onChange={onChange} />
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/**
+ * The languages as radio items, for a menu that has other items too (the account menu on
+ * phones). Reads the current path and query, so render it inside <Suspense>.
+ */
+export function LanguageRadioItems({ onChange }: { onChange?: (locale: Locale) => void }) {
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
@@ -56,19 +73,12 @@ function Menu({
   }
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={trigger}>
-        <LanguagesIcon />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuRadioGroup value={locale} onValueChange={choose}>
-          {routing.locales.map((option) => (
-            <DropdownMenuRadioItem key={option} value={option} lang={option}>
-              {LOCALE_NAMES[option]}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <DropdownMenuRadioGroup value={locale} onValueChange={choose}>
+      {routing.locales.map((option) => (
+        <DropdownMenuRadioItem key={option} value={option} lang={option}>
+          {LOCALE_NAMES[option]}
+        </DropdownMenuRadioItem>
+      ))}
+    </DropdownMenuRadioGroup>
   );
 }

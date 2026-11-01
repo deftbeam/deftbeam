@@ -75,6 +75,15 @@ export function PricingPlans(
     return format.number(value, { style: "unit", unit, maximumFractionDigits: 1 });
   };
   const plans = Object.values(PLANS);
+  // In Settings > Billing the next plan up is the one step most people take, so it gets the one
+  // primary button (the others are outline) and, on phones, the first place: the card above the
+  // plans already shows the current one.
+  const nextPlanId =
+    props.mode === "billing"
+      ? plans
+          .slice(plans.findIndex((plan) => plan.id === props.currentPlan) + 1)
+          .find((plan) => plan.price && !isSalesPlan(plan.id))?.id
+      : undefined;
   const contactSales = (name: string) =>
     `mailto:${site.supportEmail}?subject=${encodeURIComponent(t("contactSalesSubject", { plan: name }))}`;
   const highlights = (plan: Plan) => [
@@ -132,7 +141,10 @@ export function PricingPlans(
               key={plan.id}
               role="region"
               aria-label={t("regionLabel", { plan: name })}
-              className={cn(isCurrent && "border-primary")}
+              className={cn(
+                isCurrent && "border-primary",
+                plan.id === nextPlanId && "max-md:order-first",
+              )}
             >
               <CardHeader>
                 <CardTitle className="flex items-center justify-between">
@@ -192,7 +204,11 @@ export function PricingPlans(
                     <form action={startCheckout} className="w-full">
                       <input type="hidden" name="plan" value={plan.id} />
                       <input type="hidden" name="interval" value={interval} />
-                      <Button type="submit" className="w-full">
+                      <Button
+                        type="submit"
+                        variant={plan.id === nextPlanId && !otherInterval ? "default" : "outline"}
+                        className="w-full"
+                      >
                         {otherInterval
                           ? t("switchInterval", { interval })
                           : props.trialEligible && plan.trialDays > 0

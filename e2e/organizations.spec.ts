@@ -40,7 +40,7 @@ test("invite a teammate, who signs up from the email and joins", async ({ page, 
 
   // Members can see the team but not manage it.
   await inviteePage.goto("/settings/members");
-  await expect(inviteePage.getByRole("button", { name: "Send invite" })).toHaveCount(0);
+  await expect(inviteePage.getByRole("button", { name: "Invite", exact: true })).toHaveCount(0);
   await expect(inviteePage.getByRole("list", { name: "Members" })).toContainText("Olive Owner");
 
   // ...and the server refuses even when the UI is bypassed.

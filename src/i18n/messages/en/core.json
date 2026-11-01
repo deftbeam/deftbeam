@@ -391,7 +391,13 @@
     "recentProjects": "Recent projects",
     "recentProjectsDescription": "The latest work in {organization}.",
     "viewAll": "View all",
-    "noProjects": "No projects yet. <link>Create one</link>."
+    "noProjects": "No projects yet. <link>Create one</link>.",
+    "setupTitle": "Get started",
+    "setupDescription": "A few steps to set up {organization}.",
+    "setupProject": "Create your first project",
+    "setupInvite": "Invite a teammate",
+    "setupPlan": "Choose a plan",
+    "setupDone": "(done)"
   },
   "confirm": {
     "typeToConfirm": "Type <strong>{text}</strong> to confirm",
@@ -401,9 +407,9 @@
     "title": "Projects",
     "usage": "{used} of {limit} projects on the {plan} plan",
     "new": "New project",
-    "atLimit": "You've reached the {plan} plan's limit. <link>Upgrade</link> to create more.",
+    "atLimit": "You've reached the {plan} plan's limit. A bigger plan gives you more.",
     "empty": "No projects yet",
-    "emptyHint": "Create your first one above.",
+    "emptyHint": "Use New project to create your first one.",
     "listLabel": "Projects",
     "formerMember": "Former member",
     "seePlans": "See plans",
@@ -470,6 +476,7 @@
     },
     "members": {
       "metaTitle": "Members",
+      "invite": "Invite",
       "inviteTitle": "Invite a teammate",
       "inviteDescription": "They'll get an email with a link to join {organization}.",
       "title": "Members",
@@ -566,6 +573,7 @@
   "account": {
     "title": "Account",
     "back": "Back to the app",
+    "sectionsLabel": "On this page",
     "profile": "Profile",
     "profileDescription": "How you appear to your teammates.",
     "password": "Password",

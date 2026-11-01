@@ -14,6 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth/client";
 import { navigateWithFullReload } from "@/lib/navigation";
@@ -33,12 +34,16 @@ export type UserMenuLink = { href: string; label: string; icon: React.ReactNode 
 export function UserMenu({
   user,
   links = [],
+  phoneItems,
 }: {
   user: { name: string; email: string; image?: string | null };
   links?: UserMenuLink[];
+  /** Header controls that move into this menu on phones, where the header has no room. */
+  phoneItems?: React.ReactNode;
 }) {
   const t = useTranslations("shell");
   const router = useRouter();
+  const isMobile = useIsMobile();
 
   async function signOut() {
     await authClient.signOut();
@@ -80,6 +85,13 @@ export function UserMenu({
             {link.label}
           </DropdownMenuItem>
         ))}
+        {isMobile && phoneItems && (
+          <>
+            <DropdownMenuSeparator />
+            {phoneItems}
+            <DropdownMenuSeparator />
+          </>
+        )}
         <DropdownMenuItem onClick={signOut}>
           <LogOutIcon />
           {t("signOut")}

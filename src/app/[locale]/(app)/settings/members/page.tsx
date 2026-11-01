@@ -7,7 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { CancelInvitationButton } from "@/features/organizations/components/cancel-invitation-button";
-import { InviteMemberForm } from "@/features/organizations/components/invite-member-form";
+import { InviteMemberDialog } from "@/features/organizations/components/invite-member-dialog";
 import { MemberActions } from "@/features/organizations/components/member-actions";
 import { openInvitations } from "@/features/organizations/invitations";
 import { requireOrg } from "@/lib/auth/organization";
@@ -41,26 +41,15 @@ async function Members() {
 
   return (
     <div className="grid gap-6">
-      {canInvite && (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("inviteTitle")}</CardTitle>
-            <CardDescription>
-              {t("inviteDescription", { organization: organization.name })}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <InviteMemberForm roles={roles} />
-          </CardContent>
-        </Card>
-      )}
-
       <Card>
-        <CardHeader>
-          <CardTitle>{t("title")}</CardTitle>
-          <CardDescription>
-            {t("count", { count: organization.members.length, organization: organization.name })}
-          </CardDescription>
+        <CardHeader className="flex flex-row items-start justify-between gap-4">
+          <div className="grid gap-1">
+            <CardTitle>{t("title")}</CardTitle>
+            <CardDescription>
+              {t("count", { count: organization.members.length, organization: organization.name })}
+            </CardDescription>
+          </div>
+          {canInvite && <InviteMemberDialog roles={roles} organization={organization.name} />}
         </CardHeader>
         <CardContent>
           <ul className="divide-y" aria-label={t("listLabel")}>

@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -22,6 +22,7 @@ export function InviteMemberForm({ roles }: { roles: Role[] }) {
   const tRoles = useTranslations("roles");
   const errorText = useAuthErrorText();
   const router = useRouter();
+  const roleId = useId();
   const [pending, setPending] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState<{ tone: "error" | "success"; text: string } | null>(null);
@@ -53,7 +54,7 @@ export function InviteMemberForm({ roles }: { roles: Role[] }) {
   return (
     <form onSubmit={onSubmit} noValidate className="grid gap-4">
       {message && <FormMessage tone={message.tone}>{message.text}</FormMessage>}
-      <div className="grid gap-4 sm:grid-cols-[1fr_auto_auto] sm:items-end">
+      <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
         <TextField
           name="email"
           label={t("email")}
@@ -64,8 +65,8 @@ export function InviteMemberForm({ roles }: { roles: Role[] }) {
           required
         />
         <Field>
-          <FieldLabel htmlFor="invite-role">{t("role")}</FieldLabel>
-          <NativeSelect id="invite-role" name="role" defaultValue="member">
+          <FieldLabel htmlFor={roleId}>{t("role")}</FieldLabel>
+          <NativeSelect id={roleId} name="role" defaultValue="member">
             {roles.map((role) => (
               <NativeSelectOption key={role} value={role}>
                 {tRoles(role)}
@@ -73,11 +74,11 @@ export function InviteMemberForm({ roles }: { roles: Role[] }) {
             ))}
           </NativeSelect>
         </Field>
-        <Button type="submit" disabled={pending}>
-          {pending && <Spinner />}
-          {t("sendInvite")}
-        </Button>
       </div>
+      <Button type="submit" disabled={pending} className="sm:justify-self-end">
+        {pending && <Spinner />}
+        {t("sendInvite")}
+      </Button>
     </form>
   );
 }

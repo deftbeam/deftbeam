@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useActionState } from "react";
+import { useActionState, useEffect, useId } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -15,12 +15,25 @@ import { createProject } from "../actions";
 // A Server Action form: it works before JavaScript loads, and the action re-checks everything
 // on the server. React resets the fields after each submit to their default values, so on an
 // error the action sends back what was typed and the defaults restore it.
-export function CreateProjectForm() {
+export function CreateProjectForm({
+  onCreated,
+  cancel,
+}: {
+  /** Called once the project exists, e.g. to close the dialog the form sits in. */
+  onCreated?: () => void;
+  /** A button shown beside submit that dismisses the form. */
+  cancel?: React.ReactNode;
+}) {
   const t = useTranslations("projects");
   const errorText = useFieldErrorText();
+  const descriptionId = useId();
   const [state, formAction, pending] = useActionState(createProject, { status: "idle" });
   const errors = state.status === "error" ? state.fieldErrors : undefined;
   const values = state.status === "error" ? state.values : undefined;
+
+  useEffect(() => {
+    if (state.status === "success") onCreated?.();
+  }, [state, onCreated]);
 
   return (
     <form action={formAction} className="grid gap-4" noValidate>
@@ -35,9 +48,9 @@ export function CreateProjectForm() {
         required
       />
       <Field data-invalid={errors?.description ? true : undefined}>
-        <FieldLabel htmlFor="field-description">{t("descriptionLabel")}</FieldLabel>
+        <FieldLabel htmlFor={descriptionId}>{t("descriptionLabel")}</FieldLabel>
         <Textarea
-          id="field-description"
+          id={descriptionId}
           name="description"
           rows={3}
           defaultValue={values?.description}
@@ -45,10 +58,13 @@ export function CreateProjectForm() {
         />
         {errors?.description && <FieldError>{errorText(errors.description)}</FieldError>}
       </Field>
-      <Button type="submit" disabled={pending} className="justify-self-start">
-        {pending && <Spinner />}
-        {t("create")}
-      </Button>
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        {cancel}
+        <Button type="submit" disabled={pending}>
+          {pending && <Spinner />}
+          {t("create")}
+        </Button>
+      </div>
     </form>
   );
 }

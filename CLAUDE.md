@@ -264,16 +264,20 @@ Pages in `app/` stay thin and call into `features/`.
 What "easy to use" means here, so every feature looks and behaves the same:
 
 - Before writing a control, look in `src/components/` and the reference feature for one that
-  exists: `ConfirmAction` (destructive actions), `TextField` + `useFieldErrorText()` (fields and
-  their errors), `FormMessage` (a form's result), `StartLink` and `PricingPlans` (public calls to
-  action), `navigateWithFullReload()` (context changes). Reuse beats a near-copy; a new shared
-  piece is made only when a second feature needs it (principle 1).
+  exists: `ConfirmAction` (destructive actions), `Dialog` (a form opened from a button),
+  `TextField` + `useFieldErrorText()` (fields and their errors), `FormMessage` (a form's result),
+  `StartLink` and `PricingPlans` (public calls to action), `navigateWithFullReload()` (context
+  changes). Reuse beats a near-copy; a new shared piece is made only when a second feature needs
+  it (principle 1).
 - Anything destructive or hard to undo (delete, revoke, disconnect, turn off) goes through
   `ConfirmAction`, whose text says what will happen and what stays.
 - Forms show a pending state (a disabled button with `Spinner`), errors next to their field, and
   one success or failure message. A message says what happened and what to do next ("Turn on
   two-factor in your account settings, then try again"), never only "Forbidden".
 - A list with nothing in it says so and points to the next step, like the projects list.
+- A page's list comes first; the form that adds to it opens in a `Dialog` from the page's primary
+  button (`NewProjectDialog`). At a plan limit the button gives way to one message and a link to
+  the plans, while the action still checks the limit itself.
 - One primary button per view; other actions use the `outline` or `ghost` variants.
 - A link that looks like a button is `<Link className={buttonVariants(...)}>` (or `<a>` for a
   download). `Button` is Base UI's and must render a real `<button>`: `render={<Link />}` logs an

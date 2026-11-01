@@ -39,6 +39,12 @@ async function Account() {
     getTranslations("notifications.preferences"),
     getPreferences(user.id),
   ]);
+  const sections = [
+    { id: "profile", label: t("profile") },
+    { id: "password", label: t("password") },
+    { id: "notifications", label: tn("title") },
+    { id: "delete", label: t("delete") },
+  ];
 
   return (
     <div className="grid w-full max-w-2xl gap-6">
@@ -50,8 +56,23 @@ async function Account() {
           <ArrowLeftIcon className="size-4" /> {t("back")}
         </Link>
         <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
+        {/* The page is long on a phone; these jump to each section. */}
+        <nav aria-label={t("sectionsLabel")}>
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            {sections.map((section) => (
+              <li key={section.id}>
+                <a
+                  href={`#${section.id}`}
+                  className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                >
+                  {section.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </div>
-      <Card>
+      <Card id="profile" className="scroll-mt-6">
         <CardHeader>
           <CardTitle>{t("profile")}</CardTitle>
           <CardDescription>{t("profileDescription")}</CardDescription>
@@ -64,7 +85,7 @@ async function Account() {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="password" className="scroll-mt-6">
         <CardHeader>
           <CardTitle>{t("password")}</CardTitle>
           {!withPassword && <CardDescription>{t("noPassword")}</CardDescription>}
@@ -90,7 +111,7 @@ async function Account() {
         <Section key={index} />
       ))}
 
-      <Card className="border-destructive/40">
+      <Card id="delete" className="scroll-mt-6 border-destructive/40">
         <CardHeader>
           <CardTitle>{t("delete")}</CardTitle>
           <CardDescription>{t("deleteHint")}</CardDescription>

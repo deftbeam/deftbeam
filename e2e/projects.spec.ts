@@ -10,11 +10,23 @@ import {
 import { PRO_TRIAL_DAYS } from "./support/billing";
 import { uniqueEmail } from "./support/outbox";
 
-async function createProject(page: Page, name: string, description = "") {
+// The form is in a dialog the "New project" button opens.
+async function openNewProject(page: Page) {
   await page.goto("/projects");
-  await page.getByLabel("Project name").fill(name);
-  if (description) await page.getByLabel("Description (optional)").fill(description);
-  await page.getByRole("button", { name: "Create project" }).click();
+  await page.getByRole("button", { name: "New project" }).click();
+  return page.getByRole("dialog");
+}
+
+async function submitProject(page: Page, name: string, description = "") {
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Project name").fill(name);
+  if (description) await dialog.getByLabel("Description (optional)").fill(description);
+  await dialog.getByRole("button", { name: "Create project" }).click();
+}
+
+async function createProject(page: Page, name: string, description = "") {
+  await openNewProject(page);
+  await submitProject(page, name, description);
 }
 
 const projectList = (page: Page) => page.getByRole("list", { name: "Projects" });
@@ -26,17 +38,28 @@ test("create projects up to the plan limit, then upgrade for more", async ({ pag
     "Project Co",
   );
 
-  for (const name of ["Alpha", "Beta", "Gamma"]) {
+  for (const name of ["Alpha", "Beta"]) {
     await createProject(page, name);
     await expect(projectList(page)).toContainText(name);
   }
-  await expect(page.getByTestId("usage-projects")).toHaveText("3 of 3 projects on the Free plan");
 
-  // At the limit the server refuses, says why, and keeps what was typed.
-  await createProject(page, "Delta", "Over the limit");
-  await expect(formError(page)).toContainText("The Free plan allows 3 projects");
-  await expect(page.getByLabel("Project name")).toHaveValue("Delta");
+  // Two tabs open the form one project below the limit. The server lets one through, then
+  // refuses the other, says why, and keeps what was typed.
+  const other = await page.context().newPage();
+  await openNewProject(other);
+  await createProject(page, "Gamma");
+  await expect(projectList(page)).toContainText("Gamma");
+  await submitProject(other, "Delta", "Over the limit");
+  await expect(formError(other)).toContainText("The Free plan allows 3 projects");
+  await expect(other.getByRole("dialog").getByLabel("Project name")).toHaveValue("Delta");
+  await other.close();
+
+  // At the limit the page offers bigger plans instead of the form.
+  await page.goto("/projects");
+  await expect(page.getByTestId("usage-projects")).toHaveText("3 of 3 projects on the Free plan");
   await expect(projectList(page)).not.toContainText("Delta");
+  await expect(page.getByRole("button", { name: "New project" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "See plans" })).toBeVisible();
 
   await page.goto("/settings/billing");
   // A first subscription may start with the plan's free trial, which unlocks it all the same.

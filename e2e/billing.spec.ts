@@ -9,6 +9,7 @@ import {
 } from "./support/billing";
 import { expect, formError, formMessage, test } from "./support/fixtures";
 import { hasEmail, uniqueEmail } from "./support/outbox";
+import { openInvite } from "./support/team";
 
 // These run against BILLING_PROVIDER=local (see ./support/billing.ts).
 
@@ -81,9 +82,9 @@ test("a failed payment emails the owner and keeps access while retrying", async 
 test("the plan's member limit blocks invitations until an upgrade", async ({ page }) => {
   await newOrganization(page);
   const invite = async (email: string) => {
-    await page.goto("/settings/members");
-    await page.getByLabel("Email").fill(email);
-    await page.getByRole("button", { name: "Send invite" }).click();
+    const dialog = await openInvite(page);
+    await dialog.getByLabel("Email").fill(email);
+    await dialog.getByRole("button", { name: "Send invite" }).click();
   };
 
   // Free allows 3 seats: the owner plus two pending invitations.

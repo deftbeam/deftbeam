@@ -3,13 +3,23 @@ import type { Page } from "@playwright/test";
 import { expect, formMessage, submitSignUp, type TestUser } from "./fixtures";
 import { latestEmailLink } from "./outbox";
 
+/** Opens the invite dialog in Settings > Members and returns it. */
+export async function openInvite(page: Page) {
+  await page.goto("/settings/members");
+  await page.getByRole("button", { name: "Invite", exact: true }).click();
+  return page.getByRole("dialog");
+}
+
 /** Sends an invitation from Settings > Members. */
 export async function invite(page: Page, email: string, role: "Member" | "Admin" = "Member") {
-  await page.goto("/settings/members");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Role", { exact: true }).selectOption({ label: role });
-  await page.getByRole("button", { name: "Send invite" }).click();
+  const dialog = await openInvite(page);
+  await dialog.getByLabel("Email").fill(email);
+  await dialog.getByLabel("Role", { exact: true }).selectOption({ label: role });
+  await dialog.getByRole("button", { name: "Send invite" }).click();
   await expect(formMessage(page)).toContainText(`Invitation sent to ${email}`);
+  // The dialog stays open for the next invitation; closing it shows the page behind it again.
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
 }
 
 /** The invitee follows the email link as a brand-new user: sign up, verify, accept. */
