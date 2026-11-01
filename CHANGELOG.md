@@ -4,7 +4,7 @@ What each Kitewell version changes, and what to do when you update to it. Read t
 notes** before merging a new version; [docs/updating.md](docs/updating.md) explains how to bring
 one into your customized copy.
 
-## Unreleased
+## 1.0.0 (2026-11-01)
 
 First open-source release.
 
