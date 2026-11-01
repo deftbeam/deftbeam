@@ -15,6 +15,10 @@ export default defineConfig({
   // few seconds while other tests run. The 5-second default made assertions fail on busy machines
   // before the page had finished loading.
   expect: { timeout: 10_000 },
+  // For the same reason a whole test gets 60 seconds instead of 30: journeys that sign up,
+  // subscribe and then try a feature took 20-30 seconds at full parallelism, and timed out at a
+  // different step each run (docs/pitfalls.md, "End-to-end tests").
+  timeout: 60_000,
   use: {
     baseURL,
     trace: "on-first-retry",

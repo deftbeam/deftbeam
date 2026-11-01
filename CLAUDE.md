@@ -388,6 +388,7 @@ section for the area you're changing before you start.
 - E2E: filter locators by `visible: true` and by run-unique data, use `exact: true` for names
   that prefix others, and wait for a Server Action's response when the URL doesn't change.
   Don't run them while `pnpm dev` uses the same database: its job runner takes the tests' jobs.
+  A test that needs more than the 60-second timeout is split, not given more time.
 
 ## Code conventions
 

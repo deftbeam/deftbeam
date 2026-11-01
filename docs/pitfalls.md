@@ -113,6 +113,14 @@ Symptom: random tests time out on a busy machine, more with tracing on. Do: asse
 seconds (`playwright.config.ts`); don't treat trace-mode failures under full parallel load as app
 bugs before checking whether the server itself is slow (`/api/health` timings).
 
+**Long journeys outgrow the 30-second test timeout under parallel load.**
+Symptom: in a full run the same few long tests (sign up, subscribe, then the feature) fail with
+"Test timeout of 30000ms exceeded" at a different step each time, while `/api/health` stays fast
+and every one passes when rerun alone. Cause: such a test makes dozens of navigations; at 8
+workers each takes a little longer, and the sum passes 30 seconds, Playwright's default for a
+whole test. Do: tests get 60 seconds (`timeout` in `playwright.config.ts`); a journey longer than
+that is split, not given more.
+
 **Data from earlier runs stays in the database.**
 Symptom: a locator matches entries from yesterday's run (organization names, project titles).
 Do: filter by something unique to this run, such as the email from `uniqueEmail()`.
