@@ -26,7 +26,7 @@ function routeFolders(group: string): string[] {
 }
 
 // Pages under (app) that deliberately have no sidebar entry (an onboarding step, say).
-const NOT_IN_SIDEBAR: string[] = [];
+const NOT_IN_SIDEBAR: string[] = ["inbox"]; // the public demo's, linked from its banner
 
 const appRoutes = routeFolders("(app)");
 const signedInRoutes = [

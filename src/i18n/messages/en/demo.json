@@ -24,7 +24,9 @@
     "banner": {
       "label": "Live demo",
       "text": "You're exploring a private demo of {product}. It's deleted in {hours, plural, one {# hour} other {# hours}}.",
-      "emails": "See the emails",
+      "inbox": "Inbox",
+      "viewingAs": "You're using the demo as {name}, the person you invited.",
+      "backTo": "Back to {name}",
       "github": "Star on GitHub",
       "buy": "Get the code"
     },
@@ -48,11 +50,27 @@
           "title": "Switch to 中文",
           "body": "Every page, email and error message comes in both languages."
         },
-        "emails": {
-          "title": "See every email",
-          "body": "Sign-up, invitations, payment problems: designed and translated."
+        "inbox": {
+          "title": "Check the inbox",
+          "body": "Emails land here instead of being sent. Open an invitation as the person you invited."
         }
       }
+    },
+    "inbox": {
+      "metaTitle": "Inbox",
+      "title": "Inbox",
+      "description": "What this sandbox would have emailed. The demo sends nothing: it keeps each email here, as its recipient would see it.",
+      "templates": "Every email template",
+      "emptyTitle": "No emails yet",
+      "empty": "Invite a teammate and the invitation arrives here, ready to open as them.",
+      "emptyAction": "Invite a teammate",
+      "listLabel": "Emails",
+      "to": "To {address}",
+      "invitationHint": "This invitation is waiting for {address}. Open it as them to accept it and join your organization.",
+      "openAs": "Open as {address}",
+      "switching": "Switching…",
+      "notPending": "This invitation has already been answered or canceled.",
+      "addressTaken": "Another demo is using this address. Invite a different one."
     },
     "billing": {
       "stripe": "This demo uses Stripe's test mode: pay with card 4242 4242 4242 4242, any future expiry date and any CVC. Nothing is charged.",

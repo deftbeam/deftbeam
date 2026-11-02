@@ -17,7 +17,7 @@ export async function DemoTryList() {
     { key: "upgrade", href: "/settings/billing" },
     { key: "invite", href: "/settings/members" },
     { key: "language", href: "/dashboard", locale: otherLocale },
-    { key: "emails", href: "/demo/emails" },
+    { key: "inbox", href: "/inbox" },
   ];
 
   return (

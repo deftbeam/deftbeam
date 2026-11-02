@@ -55,6 +55,7 @@ decided for each of these visitors, not only for the one the feature was written
 | Invitation link                              | sign-in or sign-up, then back to it     | the invitation                                          |
 | A page only admins may open, as a member     | (sign-in)                               | 404, and no link to it                                  |
 | "Try the live demo" (`DEMO_MODE` only)       | `/demo`, then a new sandbox's dashboard | the same: a fresh sandbox replaces the session          |
+| Demo inbox, "Open as" on an invitation       | (sign-in)                               | signed in as the invitee, on the invitation             |
 
 In a public demo (`DEMO_MODE`, `docs/demo.md`) "Get started" and plan cards lead signed-out
 visitors to `/demo`, and `/sign-in` and `/sign-up` offer a sandbox instead of their forms.
@@ -128,7 +129,7 @@ src/
 │                         copies it)
 ├─ features/shell/        the sidebar and settings navigation
 ├─ features/demo/         the public demo (DEMO_MODE, docs/demo.md): sandboxes, sample data,
-│                         tour; renders nothing unless it's on
+│                         tour, inbox (/inbox); renders nothing unless it's on
 ├─ features/extensions.ts what features add to pages they don't own (UI slots, record hooks)
 ├─ features/marketing/    site header and footer, FAQ, legal page layout
 ├─ config/site.ts         product name, company, support email (the tagline is in messages)

@@ -2,12 +2,12 @@ import "server-only";
 
 import { createHmac } from "node:crypto";
 
-import { and, arrayContains, count, eq, gt, inArray } from "drizzle-orm";
+import { and, arrayContains, count, eq, gt, inArray, sql } from "drizzle-orm";
 
 import { demoSeeders } from "@/features/extensions";
 import type { Locale } from "@/i18n/routing";
 import { getTranslator } from "@/i18n/translator";
-import { createDemoOwner, type DemoOwner } from "@/lib/auth/demo";
+import { createDemoAccount, type DemoAccount } from "@/lib/auth/demo";
 import { db } from "@/lib/db";
 import {
   demoSandbox,
@@ -49,14 +49,26 @@ export async function sandboxCounts(visitor: string, now: Date) {
   return { fromVisitorLastHour: fromVisitor?.value ?? 0, live: live?.value ?? 0 };
 }
 
-/** The sandbox a demo account belongs to, if any. */
+/** The sandbox a demo account belongs to, if any. Its owner is the first of its accounts. */
 export async function sandboxOf(userId: string) {
   const [sandbox] = await db
-    .select({ expiresAt: demoSandbox.expiresAt })
+    .select({
+      organizationId: demoSandbox.organizationId,
+      userIds: demoSandbox.userIds,
+      expiresAt: demoSandbox.expiresAt,
+    })
     .from(demoSandbox)
     .where(arrayContains(demoSandbox.userIds, [userId]))
     .limit(1);
-  return sandbox ?? null;
+  return sandbox ? { ...sandbox, ownerId: sandbox.userIds[0] } : null;
+}
+
+/** Records an account the sandbox created later, so the cleanup deletes it with the rest. */
+export async function addSandboxAccount(organizationId: string, userId: string) {
+  await db
+    .update(demoSandbox)
+    .set({ userIds: sql`array_append(${demoSandbox.userIds}, ${userId})` })
+    .where(eq(demoSandbox.organizationId, organizationId));
 }
 
 /**
@@ -72,12 +84,12 @@ export async function createSandbox({
   visitor: string;
   locale: Locale;
   now: Date;
-}): Promise<DemoOwner> {
+}): Promise<DemoAccount> {
   const t = await getTranslator(locale);
   const key = crypto.randomUUID().slice(0, 8);
   const ago = (ms: number) => new Date(now.getTime() - ms);
 
-  const owner = await createDemoOwner({
+  const owner = await createDemoAccount({
     name: t("demo.sample.you"),
     // Unique per sandbox, since addresses are unique across accounts; plus-addressing keeps them
     // readable.

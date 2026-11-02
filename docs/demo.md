@@ -7,8 +7,8 @@ you show the product to people who'd rather click around than read about it.
 One environment variable turns it on, and it's off by default. A product built from this code
 never needs it: leave `DEMO_MODE` unset and none of the demo shows, or remove it (see the end).
 
-All of it lives in `src/features/demo/`, plus `src/lib/auth/demo.ts` (the sandbox accounts) and
-`src/lib/email/gallery.tsx` (the email previews).
+All of it lives in `src/features/demo/`, plus `src/lib/auth/demo.ts` (the sandbox accounts),
+`src/lib/email/demo.ts` (the inbox) and `src/lib/email/gallery.tsx` (the email previews).
 
 ## What a visitor gets
 
@@ -19,11 +19,15 @@ All of it lives in `src/features/demo/`, plus `src/lib/auth/demo.ts` (the sandbo
    It stays inside the Free plan's limits (3 seats, 3 projects), so the first things they try
    lead to a limit and then to the upgrade.
 3. **Things to try**, on the dashboard: create a project up to the limit, upgrade with the test
-   card, invite a teammate, switch language, see the emails. It replaces the "Get started" card.
-4. **A banner** on every sandbox page: how long the sandbox lasts, a link to the email previews,
-   and your call to action (`DEMO_CTA`, `DEMO_CTA_URL`).
-5. **`/demo/emails`**: every email the app sends, rendered with sample data in the page's
-   language. The demo itself sends none.
+   card, invite a teammate, switch language, check the inbox. It replaces the "Get started" card.
+4. **A banner** on every sandbox page: how long the sandbox lasts, a link to the inbox, and your
+   call to action (`DEMO_CTA`, `DEMO_CTA_URL`).
+5. **An inbox** (`/inbox`): every email the app would have sent for the sandbox, kept instead of
+   sent and shown as its recipient would see it. An invitation can be opened as the person it was
+   sent to: the visitor becomes them (a sandbox account created on the spot), accepts, sees the
+   app as a member, and goes back to the owner from the banner.
+6. **`/demo/emails`**: every email template, rendered with sample data in the page's language,
+   linked from the inbox.
 
 ## Settings
 
@@ -46,8 +50,9 @@ with its own database, then:
    [billing.md](billing.md) describes, with test keys (`sk_test_...`). Visitors then pay with the
    card `4242 4242 4242 4242`, and the billing page says so. Never use live keys on a demo. (The
    local test provider only works on localhost, so a deployed demo needs Stripe.)
-2. **Email**: nothing to set up. In demo mode every email is dropped before any transport runs
-   (`src/lib/email/deliver.ts`); `EMAIL_TRANSPORT` can stay at its default.
+2. **Email**: nothing to set up. In demo mode `sendEmail()` keeps a sandbox's emails for its
+   inbox and drops the rest; no transport ever runs, so `EMAIL_TRANSPORT` can stay at its
+   default.
 3. **Sign-in providers**: leave Google and GitHub unset; demo mode hides them anyway.
 4. **Jobs**: the daily cleanup deletes expired sandboxes, so the job runner must be running
    ([jobs.md](jobs.md)).
@@ -58,18 +63,22 @@ with its own database, then:
 - **Sandboxes are private.** Each visitor's data lives in their own organization, behind the
   same tenant checks as everything else. Nobody sees anyone else's changes.
 - **Nothing leaves the server.** No email is sent, so the demo can't be used to send invitations
-  to real people, and no sign-in provider is offered.
+  to real people, and no sign-in provider is offered. An email is kept only for the sandbox it
+  belongs to: to one of its accounts, or to an address it invited (the newest pending invitation
+  to that address).
 - **No accounts to take over.** Sign-up, magic-link sign-up and sign-in providers are off. A
-  sandbox's owner has a random password nobody knows; the session the button creates is the only
-  way in, and signing out ends the visit.
+  sandbox's accounts have no password anyone knows: each switch sets a new random one and signs
+  in with it at once, so the session is the only way in, and signing out ends the visit. Opening
+  an invitation creates an account for the invited address inside the sandbox, deleted with it;
+  an address another sandbox already uses can't be opened.
 - **Limits.** One visitor (by IP address, stored only as a keyed hash) can start 5 sandboxes an
   hour, and at most 1,000 sandboxes live at once (`src/features/demo/limits.ts`). The checks
   aren't locked, so two clicks at the same moment can both pass; they exist to stop floods.
 - **Everything is deleted after 24 hours.** The daily cleanup deletes each expired sandbox's
-  accounts and organization, which deletes everything the organization owns, after features have
-  deleted what they keep elsewhere (see below). A Stripe test
-  subscription left behind keeps sending webhooks for an organization that's gone; they're
-  acknowledged and ignored.
+  accounts (the ones it created later too) and organization, which deletes everything the
+  organization owns, its inbox included, after features have deleted what they keep elsewhere
+  (see below). A Stripe test subscription left behind keeps sending webhooks for an organization
+  that's gone; they're acknowledged and ignored.
 
 ## Adding your features' sample data
 

@@ -24,7 +24,9 @@
     "banner": {
       "label": "在线演示",
       "text": "你正在浏览 {product} 的私人演示，它将在 {hours} 小时后删除。",
-      "emails": "查看邮件",
+      "inbox": "收件箱",
+      "viewingAs": "你正在以受邀人 {name} 的身份使用演示。",
+      "backTo": "切回 {name}",
       "github": "在 GitHub 上加星",
       "buy": "获取源代码"
     },
@@ -48,11 +50,27 @@
           "title": "切换到 English",
           "body": "每个页面、邮件和错误提示都有两种语言。"
         },
-        "emails": {
-          "title": "查看所有邮件",
-          "body": "注册、邀请、付款问题：都已设计并翻译好。"
+        "inbox": {
+          "title": "看看收件箱",
+          "body": "邮件不会真的发出，而是留在这里。还可以以受邀人的身份打开邀请。"
         }
       }
+    },
+    "inbox": {
+      "metaTitle": "收件箱",
+      "title": "收件箱",
+      "description": "这个沙盒本应发出的邮件。演示不会发送任何邮件，而是把每封邮件按收件人看到的样子留在这里。",
+      "templates": "所有邮件模板",
+      "emptyTitle": "还没有邮件",
+      "empty": "邀请一位队友，邀请邮件就会出现在这里，并且可以以对方的身份打开。",
+      "emptyAction": "邀请队友",
+      "listLabel": "邮件",
+      "to": "收件人 {address}",
+      "invitationHint": "这封邀请正在等待 {address} 回应。以对方的身份打开，即可接受邀请并加入你的组织。",
+      "openAs": "以 {address} 的身份打开",
+      "switching": "正在切换…",
+      "notPending": "这封邀请已被回应或已取消。",
+      "addressTaken": "另一个演示正在使用这个地址，请邀请其他地址。"
     },
     "billing": {
       "stripe": "此演示使用 Stripe 测试模式：用卡号 4242 4242 4242 4242 付款，有效期填任意未来日期，CVC 任意。不会扣任何费用。",

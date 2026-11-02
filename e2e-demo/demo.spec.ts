@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 
-import { expect, formError, test } from "../e2e/support/fixtures";
+import { expect, formError, formMessage, test } from "../e2e/support/fixtures";
+import { openInvite } from "../e2e/support/team";
 
 // The public demo (DEMO_MODE): `pnpm test:e2e:demo`, see playwright.demo.config.ts. Each test
 // runs as its own visitor (its own IP address, from the fixtures), so the per-visitor limit counts
@@ -50,6 +51,63 @@ test("there are no accounts to create or sign into", async ({ page }) => {
   }
   await page.goto("/");
   await expect(page.getByRole("banner").getByRole("link", { name: "Sign in" })).toHaveCount(0);
+});
+
+test("an invitation lands in the inbox and is accepted as the invitee", async ({ page }) => {
+  await startDemo(page);
+  await expect(page).toHaveURL(/\/dashboard$/);
+
+  // The Free plan's 3 seats are taken (owner, teammate, a pending invitation): free one.
+  await page.goto("/settings/members");
+  await page.getByRole("button", { name: /^Cancel invitation for diego/ }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Revoke invitation" }).click();
+  await expect(page.getByRole("button", { name: /^Cancel invitation for diego/ })).toHaveCount(0);
+
+  const invitee = `sam.lee+${Date.now()}@example.com`;
+  const dialog = await openInvite(page);
+  await dialog.getByLabel("Email").fill(invitee);
+  await dialog.getByRole("button", { name: "Send invite" }).click();
+  await expect(formMessage(page)).toContainText(`Invitation sent to ${invitee}`);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+
+  // Kept instead of sent, after the response: open the inbox until it's there.
+  await expect(
+    page.getByRole("region", { name: "Live demo" }).getByRole("link", { name: "Inbox" }),
+  ).toHaveAttribute("href", "/inbox");
+  await expect(async () => {
+    await page.goto("/inbox");
+    // The page streams in first (slowly under parallel tests); then the email is there or not.
+    await expect(page.getByRole("heading", { level: 1, name: "Inbox" })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Emails" })).toContainText(
+      "invited you to Acme Robotics",
+      { timeout: 1_000 },
+    );
+  }).toPass({ timeout: 30_000 });
+  await page
+    .getByRole("list", { name: "Emails" })
+    .getByRole("link", { name: /invited you to Acme Robotics/ })
+    .click();
+
+  await page.getByRole("button", { name: `Open as ${invitee}` }).click();
+  await expect(page).toHaveURL(/\/accept-invitation\//);
+  await expect(page.getByRole("region", { name: "Live demo" })).toContainText(
+    "You're using the demo as Sam Lee",
+  );
+  await page.getByRole("button", { name: "Accept" }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.getByRole("heading", { name: "Welcome, Sam Lee" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Back to Alex Morgan" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome, Alex Morgan" })).toBeVisible();
+  await page.goto("/settings/members");
+  await expect(page.getByRole("list", { name: "Members" })).toContainText("Sam Lee");
+});
+
+test("a signed-out visitor at /inbox is offered a sandbox", async ({ page }) => {
+  await page.goto("/inbox");
+  await expect(page).toHaveURL(/\/sign-in\?callbackUrl=%2Finbox$/);
+  await expect(page.getByRole("heading", { name: "This is a live demo" })).toBeVisible();
 });
 
 test("every email can be previewed", async ({ page }) => {

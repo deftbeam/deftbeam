@@ -12,11 +12,14 @@ one into your customized copy.
   private sandbox in one click (an organization with sample members, projects and a
   notification, signed in as its owner, deleted after 24 hours), with a "Things to try" tour, a
   banner with your call to action (`DEMO_CTA`, `DEMO_CTA_URL`) and `/demo/emails`, which shows
-  every email. Safe on a public server: no email is sent, sign-up and sign-in providers are off,
+  every email template. Each sandbox has an inbox (`/inbox`) that keeps the emails it would
+  have sent; an invitation there can be opened as the person invited, accepted, and the visitor
+  switched back to the owner. Safe on a public server: no email is sent, sign-up and sign-in
+  providers are off,
   and sandboxes are limited per visitor. Features add sample data through `demoSeeders`, and
   delete what they keep outside the database through `sandboxCleanups`
-  (`src/lib/jobs/sandbox-cleanup.ts`). See `docs/demo.md`. New table `demo_sandbox`: run
-  `pnpm db:migrate`.
+  (`src/lib/jobs/sandbox-cleanup.ts`). See `docs/demo.md`. New tables `demo_sandbox` and
+  `demo_email`: run `pnpm db:migrate`.
 
 ### Fixed
 

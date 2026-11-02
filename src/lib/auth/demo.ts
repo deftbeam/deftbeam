@@ -6,40 +6,47 @@ import { headers } from "next/headers";
 
 import { auth } from "./server";
 
-// The public demo's accounts (DEMO_MODE, src/features/demo). Each visitor gets an owner account
-// with a random password nobody sees: the session it signs them into is the only way in, and the
-// account is deleted with its sandbox a day later.
+// The public demo's accounts (DEMO_MODE, src/features/demo): a sandbox's owner, and the people a
+// visitor opens an invitation as. None has a password anyone knows: signing in sets a new random
+// one and uses it at once, so the session is the only way in. Each is deleted with its sandbox.
 
-export type DemoOwner = { id: string; email: string; password: string };
+export type DemoAccount = { id: string; email: string };
 
-/** Creates a sandbox's owner, already verified, without signing anyone in yet. */
-export async function createDemoOwner(user: {
+/** Creates a demo account, already verified, without signing anyone in. */
+export async function createDemoAccount(user: {
   name: string;
   email: string;
   locale: string;
-}): Promise<DemoOwner> {
+}): Promise<DemoAccount> {
   const context = await auth.$context;
-  const password = randomBytes(24).toString("base64url");
   const created = await context.internalAdapter.createUser(
     { ...user, emailVerified: true },
     { method: "admin" },
   );
-  await context.internalAdapter.linkAccount({
-    userId: created.id,
-    providerId: "credential",
-    accountId: created.id,
-    password: await context.password.hash(password),
-  });
-  return { id: created.id, email: user.email, password };
+  return { id: created.id, email: created.email };
 }
 
 /**
- * Signs the current visitor in as the owner, from a Server Action. Call it once the sandbox's
- * organization exists: a new session starts in the organization joined last (./server.ts).
+ * Signs the current visitor in as a demo account, from a Server Action, replacing their session.
+ * A new session starts in the organization the account joined last (./server.ts).
  */
-export async function signInDemoOwner(owner: DemoOwner) {
+export async function signInDemoAccount(account: DemoAccount) {
+  const context = await auth.$context;
+  const password = randomBytes(24).toString("base64url");
+  const hash = await context.password.hash(password);
+  const accounts = await context.internalAdapter.findAccounts(account.id);
+  if (accounts.some((linked) => linked.providerId === "credential")) {
+    await context.internalAdapter.updatePassword(account.id, hash);
+  } else {
+    await context.internalAdapter.linkAccount({
+      userId: account.id,
+      providerId: "credential",
+      accountId: account.id,
+      password: hash,
+    });
+  }
   await auth.api.signInEmail({
-    body: { email: owner.email, password: owner.password },
+    body: { email: account.email, password },
     headers: await headers(),
   });
 }

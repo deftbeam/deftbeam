@@ -10,4 +10,5 @@ export const SIGNED_IN_ROUTES = [
   "accept-invitation",
   "account",
   "billing",
+  "inbox",
 ];
