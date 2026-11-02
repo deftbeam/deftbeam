@@ -25,8 +25,11 @@
       "label": "Live demo",
       "text": "You're exploring a private demo of {product}. It's deleted in {hours, plural, one {# hour} other {# hours}}.",
       "inbox": "Inbox",
-      "viewingAs": "You're using the demo as {name}, the person you invited.",
+      "viewingAs": "You're viewing the demo as {name}.",
+      "viewingAsRole": "You're viewing the demo as {name}, {role}.",
       "backTo": "Back to {name}",
+      "viewAs": "View as",
+      "viewAsHint": "See the app as",
       "github": "Star on GitHub",
       "buy": "Get the code"
     },
@@ -45,6 +48,10 @@
         "invite": {
           "title": "Invite a teammate",
           "body": "Roles, limits and invitations, just like your team will use them."
+        },
+        "viewAs": {
+          "title": "View as {name}",
+          "body": "Switch to your admin from the banner and see what each role can do."
         },
         "language": {
           "title": "Switch to 中文",

@@ -92,16 +92,34 @@ test("an invitation lands in the inbox and is accepted as the invitee", async ({
   await page.getByRole("button", { name: `Open as ${invitee}` }).click();
   await expect(page).toHaveURL(/\/accept-invitation\//);
   await expect(page.getByRole("region", { name: "Live demo" })).toContainText(
-    "You're using the demo as Sam Lee",
+    "You're viewing the demo as Sam Lee.",
   );
   await page.getByRole("button", { name: "Accept" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByRole("heading", { name: "Welcome, Sam Lee" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Back to Alex Morgan" }).click();
-  await expect(page.getByRole("heading", { name: "Welcome, Alex Morgan" })).toBeVisible();
+  // As a member: the members page has no Invite button.
   await page.goto("/settings/members");
   await expect(page.getByRole("list", { name: "Members" })).toContainText("Sam Lee");
+  await expect(page.getByRole("button", { name: "Invite", exact: true })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Back to Alex Morgan" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome, Alex Morgan" })).toBeVisible();
+});
+
+test("the owner views the app as their admin, then comes back", async ({ page }) => {
+  await startDemo(page);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  const banner = page.getByRole("region", { name: "Live demo" });
+
+  await banner.getByRole("button", { name: "View as" }).click();
+  await page.getByRole("menuitem", { name: /Maya Chen/ }).click();
+  await expect(page.getByRole("heading", { name: "Welcome, Maya Chen" })).toBeVisible();
+  await expect(banner).toContainText("You're viewing the demo as Maya Chen, Admin.");
+
+  await banner.getByRole("button", { name: "Back to Alex Morgan" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome, Alex Morgan" })).toBeVisible();
+  await expect(banner).toContainText("You're exploring a private demo");
 });
 
 test("a signed-out visitor at /inbox is offered a sandbox", async ({ page }) => {

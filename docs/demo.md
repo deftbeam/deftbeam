@@ -19,9 +19,12 @@ All of it lives in `src/features/demo/`, plus `src/lib/auth/demo.ts` (the sandbo
    It stays inside the Free plan's limits (3 seats, 3 projects), so the first things they try
    lead to a limit and then to the upgrade.
 3. **Things to try**, on the dashboard: create a project up to the limit, upgrade with the test
-   card, invite a teammate, switch language, check the inbox. It replaces the "Get started" card.
-4. **A banner** on every sandbox page: how long the sandbox lasts, a link to the inbox, and your
-   call to action (`DEMO_CTA`, `DEMO_CTA_URL`).
+   card, invite a teammate, view the app as the admin teammate, switch language, check the inbox.
+   It replaces the "Get started" card.
+4. **A banner** on every sandbox page: how long the sandbox lasts, a link to the inbox, **View
+   as** (the sandbox's other members, to see the app with their role), and your call to action
+   (`DEMO_CTA`, `DEMO_CTA_URL`). As anyone but the owner, it says who the visitor is and offers
+   **Back to** the owner.
 5. **An inbox** (`/inbox`): every email the app would have sent for the sandbox, kept instead of
    sent and shown as its recipient would see it. An invitation can be opened as the person it was
    sent to: the visitor becomes them (a sandbox account created on the spot), accepts, sees the

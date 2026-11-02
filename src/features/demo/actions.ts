@@ -82,18 +82,21 @@ export async function openInvitationAs(emailId: string): Promise<SwitchState> {
   return { status: "switched", href: `/accept-invitation/${invited.id}` };
 }
 
-/** Signs the visitor back in as their sandbox's owner, after opening an invitation as someone. */
-export async function switchToOwner(): Promise<SwitchState> {
+/**
+ * Signs the visitor in as another account of their own sandbox (a teammate, an invitee, back to
+ * the owner), to see the app with that person's role. Only accounts of the visitor's sandbox.
+ */
+export async function viewAs(userId: string): Promise<SwitchState> {
   if (!env.DEMO_MODE) notFound();
   const current = await requireUser();
   const sandbox = await sandboxOf(current.id);
-  if (!sandbox?.ownerId) notFound();
-  const [owner] = await db
+  if (!sandbox?.userIds.includes(userId)) notFound();
+  const [account] = await db
     .select({ id: user.id, email: user.email })
     .from(user)
-    .where(eq(user.id, sandbox.ownerId));
-  if (!owner) notFound();
+    .where(eq(user.id, userId));
+  if (!account) notFound();
 
-  await signInDemoAccount(owner);
+  await signInDemoAccount(account);
   return { status: "switched", href: "/dashboard" };
 }

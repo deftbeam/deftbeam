@@ -63,6 +63,24 @@ export async function sandboxOf(userId: string) {
   return sandbox ? { ...sandbox, ownerId: sandbox.userIds[0] } : null;
 }
 
+/**
+ * The sandbox's accounts that are members of its organization, with their roles: the people a
+ * visitor can view the demo as. The owner comes first.
+ */
+export async function sandboxMembers(sandbox: { organizationId: string; userIds: string[] }) {
+  const rows = await db
+    .select({ id: user.id, name: user.name, role: member.role })
+    .from(member)
+    .innerJoin(user, eq(user.id, member.userId))
+    .where(
+      and(
+        eq(member.organizationId, sandbox.organizationId),
+        inArray(member.userId, sandbox.userIds),
+      ),
+    );
+  return rows.sort((a, b) => sandbox.userIds.indexOf(a.id) - sandbox.userIds.indexOf(b.id));
+}
+
 /** Records an account the sandbox created later, so the cleanup deletes it with the rest. */
 export async function addSandboxAccount(organizationId: string, userId: string) {
   await db

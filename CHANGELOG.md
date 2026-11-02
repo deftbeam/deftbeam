@@ -13,8 +13,9 @@ one into your customized copy.
   notification, signed in as its owner, deleted after 24 hours), with a "Things to try" tour, a
   banner with your call to action (`DEMO_CTA`, `DEMO_CTA_URL`) and `/demo/emails`, which shows
   every email template. Each sandbox has an inbox (`/inbox`) that keeps the emails it would
-  have sent; an invitation there can be opened as the person invited, accepted, and the visitor
-  switched back to the owner. Safe on a public server: no email is sent, sign-up and sign-in
+  have sent; an invitation there can be opened as the person invited and accepted. The banner's
+  "View as" switches to any member of the sandbox (the admin teammate, accepted invitees) to see
+  the app with their role, and back to the owner. Safe on a public server: no email is sent, sign-up and sign-in
   providers are off,
   and sandboxes are limited per visitor. Features add sample data through `demoSeeders`, and
   delete what they keep outside the database through `sandboxCleanups`

@@ -25,8 +25,11 @@
       "label": "在线演示",
       "text": "你正在浏览 {product} 的私人演示，它将在 {hours} 小时后删除。",
       "inbox": "收件箱",
-      "viewingAs": "你正在以受邀人 {name} 的身份使用演示。",
+      "viewingAs": "你正在以 {name} 的身份查看演示。",
+      "viewingAsRole": "你正在以 {name}（{role}）的身份查看演示。",
       "backTo": "切回 {name}",
+      "viewAs": "切换身份",
+      "viewAsHint": "以谁的身份查看",
       "github": "在 GitHub 上加星",
       "buy": "获取源代码"
     },
@@ -45,6 +48,10 @@
         "invite": {
           "title": "邀请队友",
           "body": "角色、人数上限和邀请，和你的团队将来用的完全一样。"
+        },
+        "viewAs": {
+          "title": "切换成{name}",
+          "body": "在顶部横幅切换到管理员身份，看看每种角色能做什么。"
         },
         "language": {
           "title": "切换到 English",
