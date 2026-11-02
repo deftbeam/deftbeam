@@ -189,8 +189,9 @@ Pages in `app/` stay thin and call into `features/`.
   `features/extensions.ts` (UI slots on shared pages, record hooks),
   `features/auth/sign-in-extensions.ts`, `lib/billing/extensions.ts` and `PROVIDERS` in
   `lib/billing/provider.ts`, env modules in `lib/env-schema.ts` (see `lib/env-module.ts`),
-  message areas in `i18n/messages.ts`, `lib/jobs/registry.ts`, `lib/db/schema.ts` and
-  `lib/routes.ts`.
+  message areas in `i18n/messages.ts`, `lib/jobs/registry.ts`,
+  `lib/jobs/sandbox-cleanup.ts` (the demo's cleanup of data outside the database),
+  `lib/db/schema.ts` and `lib/routes.ts`.
 - A feature adds lines to those lists; it doesn't import itself into shared pages, layouts or
   `lib/auth/server.ts`. Slot components read what they need themselves and render nothing when
   they don't apply. Each list's file says what goes in it.

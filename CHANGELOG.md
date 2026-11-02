@@ -6,6 +6,18 @@ one into your customized copy.
 
 ## Unreleased
 
+### Added
+
+- **Public demo:** `DEMO_MODE=true` turns a deployment into a live demo. `/demo` starts a
+  private sandbox in one click (an organization with sample members, projects and a
+  notification, signed in as its owner, deleted after 24 hours), with a "Things to try" tour, a
+  banner with your call to action (`DEMO_CTA`, `DEMO_CTA_URL`) and `/demo/emails`, which shows
+  every email. Safe on a public server: no email is sent, sign-up and sign-in providers are off,
+  and sandboxes are limited per visitor. Features add sample data through `demoSeeders`, and
+  delete what they keep outside the database through `sandboxCleanups`
+  (`src/lib/jobs/sandbox-cleanup.ts`). See `docs/demo.md`. New table `demo_sandbox`: run
+  `pnpm db:migrate`.
+
 ### Fixed
 
 - `pnpm dev` and `pnpm start` no longer print "ExperimentalWarning: CommonJS module ...

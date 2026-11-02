@@ -66,7 +66,8 @@ with its own database, then:
   hour, and at most 1,000 sandboxes live at once (`src/features/demo/limits.ts`). The checks
   aren't locked, so two clicks at the same moment can both pass; they exist to stop floods.
 - **Everything is deleted after 24 hours.** The daily cleanup deletes each expired sandbox's
-  accounts and organization, which deletes everything the organization owns. A Stripe test
+  accounts and organization, which deletes everything the organization owns, after features have
+  deleted what they keep elsewhere (see below). A Stripe test
   subscription left behind keeps sending webhooks for an organization that's gone; they're
   acknowledged and ignored.
 
@@ -91,6 +92,31 @@ export async function seedDemoReports({ organizationId, ownerId, t, now }: DemoS
 Put its text in `src/i18n/messages/<locale>/demo.json`. Keep it within the Free plan's limits,
 and don't seed anything that reaches outside the server (webhook URLs, identity providers): a
 demo must never fetch an address a visitor typed.
+
+## Deleting what a feature keeps outside the database
+
+The cleanup deletes a sandbox's organization and accounts straight from the database, so rows
+cascade but your features' own deletion code doesn't run. If a feature keeps something
+elsewhere for a sandbox, such as uploaded files in object storage, add a function to
+`sandboxCleanups` in `src/lib/jobs/sandbox-cleanup.ts`. It gets the expired sandboxes'
+organization and account IDs, and runs before their rows are deleted, while you can still look
+up what belongs to them:
+
+```ts
+export const deleteSandboxFiles: SandboxCleanup = async (
+  { organizationIds, userIds },
+  { env, db },
+) => {
+  const rows = await db
+    .select({ key: file.key })
+    .from(file)
+    .where(or(inArray(file.organizationId, organizationIds), inArray(file.userId, userIds)));
+  await storageFor(env).delete(rows.map((row) => row.key));
+};
+```
+
+It's job code, so it uses the `env` and `db` it's given ([jobs.md](jobs.md)). If it throws,
+nothing is deleted and the next daily run tries again, so make it safe to repeat.
 
 ## Testing
 
