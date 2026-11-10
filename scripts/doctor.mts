@@ -217,6 +217,7 @@ function checkSignIn(env: Env) {
 function checkBilling(env: Env) {
   const billing: Record<string, (env: Env) => string> = {
     local: () => "local test provider",
+    none: () => "off: everyone is on the Free plan (BILLING_PROVIDER=none)",
     stripe: () => "Stripe",
     ...Object.assign({}, ...doctorModules.map((entry) => entry.billingProviders)),
   };
@@ -289,6 +290,12 @@ function checkProduction(file: string) {
   }
   checkSignIn(env);
   checkBilling(env);
+  if (env.BILLING_PROVIDER === "none") {
+    warn(
+      "Billing is off (BILLING_PROVIDER=none)",
+      "Nobody can buy a plan. Set up Stripe to take payments (docs/billing.md).",
+    );
+  }
   if (env.BILLING_PROVIDER === "stripe" && env.STRIPE_SECRET_KEY?.startsWith("sk_test_")) {
     warn(
       "Stripe is in test mode (sk_test_...)",

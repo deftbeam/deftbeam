@@ -3,6 +3,42 @@
 Kitewell is a standard Next.js app with a PostgreSQL database. It runs on
 [Vercel](#vercel) or anywhere that runs a [Docker](#docker) container.
 
+## Deploy in five minutes
+
+The **Deploy with Vercel** button in the README gives you a running copy to try, with no setup
+beforehand. You need a GitHub account, a Vercel account and a [Resend](https://resend.com) account
+(the free plan is enough).
+
+1. Click the button. Vercel copies the repository to your GitHub account and offers to create a
+   Postgres database with Neon; accept it. Neon sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
+2. Fill in the variables Vercel asks for:
+   - `BETTER_AUTH_SECRET` and `CRON_SECRET`: two different random values, each from
+     `openssl rand -base64 32`.
+   - `RESEND_API_KEY`: from Resend's dashboard (API Keys).
+   - The rest have working defaults: email through Resend from `onboarding@resend.dev`,
+     `BILLING_PROVIDER=none` and `JOBS_RUNNER=cron`.
+3. Deploy. The production build applies the migrations (`vercel.json` runs
+   `scripts/migrate.mjs --vercel` first), and the app takes its address from Vercel, so
+   `NEXT_PUBLIC_APP_URL` can stay unset for now.
+4. Open the app and sign up **with the email address of your Resend account**. Until you verify a
+   domain in Resend, it sends only from `onboarding@resend.dev` and only to that address, so
+   confirmation emails to anyone else are refused.
+
+What you have then is the whole app with billing switched off: everyone is on the Free plan, and
+Settings > Billing tells owners that payments aren't set up. To turn it into your product:
+
+- **Payments:** set up Stripe as [billing.md](billing.md) describes, set `BILLING_PROVIDER=stripe`
+  and the `STRIPE_*` variables in Vercel (Settings > Environment Variables), and redeploy.
+- **Your domain:** add it in Vercel, set `NEXT_PUBLIC_APP_URL` to `https://` plus the domain, and
+  redeploy. Links in emails use this address.
+- **Email to everyone:** verify your domain in Resend and set `EMAIL_FROM` to an address on it.
+- **The rest of the checklist** below: sign-in providers, your terms and privacy policy, your
+  product's name.
+
+Preview deployments (every branch you push) use the same database and skip migrations, so a
+branch's migration only runs once it reaches production. They also use the production address for
+sign-in and email links unless you set `NEXT_PUBLIC_APP_URL` for the Preview environment.
+
 ## Before the first deploy
 
 - [ ] A production PostgreSQL database (Neon, Supabase, RDS, ...)

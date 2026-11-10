@@ -100,6 +100,10 @@ jobs:
       - name: End-to-end tests
         run: pnpm test:e2e
 
+      # A deployment without billing (BILLING_PROVIDER=none; see playwright.no-billing.config.ts).
+      - name: End-to-end tests without billing
+        run: pnpm test:e2e:no-billing
+
       # The public demo is a build of its own (DEMO_MODE; see playwright.demo.config.ts).
       - name: End-to-end tests of the public demo
         run: pnpm test:e2e:demo

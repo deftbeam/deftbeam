@@ -7,7 +7,12 @@ import { z } from "zod";
 import { requireOrgRole } from "@/lib/auth/organization";
 import { hasAccess, trialDaysFor } from "@/lib/billing/entitlements";
 import { billableQuantity, INTERVALS, PAID_PLAN_IDS, PLANS } from "@/lib/billing/plans";
-import { billingProvider, countMembers, getBillingAccount } from "@/lib/billing/server";
+import {
+  billingEnabled,
+  billingProvider,
+  countMembers,
+  getBillingAccount,
+} from "@/lib/billing/server";
 import { env } from "@/lib/env";
 import { recordEvent } from "@/lib/events/server";
 
@@ -21,6 +26,8 @@ const checkoutSchema = z.object({
 /** Sends an owner or admin to the provider's checkout for a paid plan. */
 export async function startCheckout(formData: FormData) {
   const { user, organization } = await requireOrgRole("admin");
+  // The billing page explains why there's nothing to buy (BILLING_PROVIDER=none).
+  if (!billingEnabled()) redirect(BILLING_PAGE);
   const { plan, interval } = checkoutSchema.parse(Object.fromEntries(formData));
   await recordEvent({
     type: "billing.checkoutStarted",
@@ -74,7 +81,7 @@ export async function startCheckout(formData: FormData) {
 export async function openBillingPortal() {
   const { organization } = await requireOrgRole("admin");
   const account = await getBillingAccount(organization.id);
-  if (!account?.customerId) redirect("/settings/billing");
+  if (!billingEnabled() || !account?.customerId) redirect("/settings/billing");
 
   const { url } = await billingProvider().createPortal({
     organizationId: organization.id,

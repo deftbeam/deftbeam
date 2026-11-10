@@ -1,0 +1,34 @@
+import { defineConfig, devices } from "@playwright/test";
+
+// A deployment without billing (BILLING_PROVIDER=none, docs/billing.md): its own server, so its
+// tests have their own config and folder: `pnpm test:e2e:no-billing`. Run it after
+// `pnpm test:e2e`, not alongside: both build into .next. Timeouts match playwright.config.ts, for
+// the same reasons.
+const port = Number(process.env.PORT ?? 3100);
+const baseURL = `http://localhost:${port}`;
+
+export default defineConfig({
+  testDir: "./e2e-no-billing",
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 2 : 0,
+  reporter: process.env.CI ? "github" : "list",
+  expect: { timeout: 10_000 },
+  timeout: 60_000,
+  use: {
+    baseURL,
+    trace: "on-first-retry",
+  },
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  webServer: {
+    command: `pnpm build && pnpm start --port ${port}`,
+    url: baseURL,
+    reuseExistingServer: !process.env.CI,
+    timeout: 180_000,
+    env: {
+      NEXT_PUBLIC_APP_URL: baseURL,
+      EMAIL_TRANSPORT: "outbox",
+      BILLING_PROVIDER: "none",
+    },
+  },
+});

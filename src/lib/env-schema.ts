@@ -17,11 +17,14 @@ const STRIPE_KEYS = [
 // added to the schema below, so each module is listed twice: here, and spread into the object.
 const ENV_MODULES: EnvModule[] = [];
 
-const BILLING_PROVIDERS = [
-  "local",
+const PAYMENT_PROVIDERS = [
   "stripe",
   ...ENV_MODULES.flatMap((entry) => entry.billingProviders ?? []),
 ];
+
+// "local" is the test provider for localhost; "none" runs without billing, everyone on Free (a
+// fresh deploy before payments are set up).
+const BILLING_PROVIDERS = ["local", "none", ...PAYMENT_PROVIDERS];
 
 /** A sales prices variable (parseSalesPrices in ./billing/price-ids). Exported for env modules. */
 export const salesPrices = z
@@ -102,8 +105,15 @@ export const envSchema = z
     // Background jobs
     JOBS_RUNNER: z.enum(["app", "worker", "cron"]).default("app"),
     CRON_SECRET: z.string().min(16, "must be at least 16 characters").optional(),
-    // Set by Vercel on its builds and functions.
+    // Set by Vercel on its builds and functions. The production address stands in for
+    // NEXT_PUBLIC_APP_URL until that's set (parseEnv below).
     VERCEL: z.string().optional(),
+    VERCEL_PROJECT_PRODUCTION_URL: z.string().optional(),
+    // A direct (unpooled) connection for migrations only (scripts/migrate.mjs); Neon's Vercel
+    // integration sets it.
+    DATABASE_URL_UNPOOLED: z
+      .url({ protocol: /^postgres(ql)?$/, error: "must be a postgres:// connection URL" })
+      .optional(),
   })
   .superRefine((env, ctx) => {
     if (env.JOBS_RUNNER === "cron" && !env.CRON_SECRET) {
@@ -127,7 +137,7 @@ export const envSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["BILLING_PROVIDER"],
-        message: `is 'local', which only works on localhost; set BILLING_PROVIDER=${BILLING_PROVIDERS.slice(1).join(" or ")}`,
+        message: `is 'local', which only works on localhost; set BILLING_PROVIDER=${PAYMENT_PROVIDERS.join(" or ")}, or none to run without billing`,
       });
     }
     if (env.DEMO_MODE && !env.DEMO_CTA_URL) {
@@ -216,6 +226,12 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
   const cleaned = Object.fromEntries(
     Object.entries(source).filter(([, value]) => value !== undefined && value !== ""),
   );
+  // A project deployed with the README's button doesn't know its address until Vercel creates
+  // it, so on Vercel the production address stands in until NEXT_PUBLIC_APP_URL is set. Vercel
+  // gives it without a protocol, at build time and at runtime.
+  if (!cleaned.NEXT_PUBLIC_APP_URL && cleaned.VERCEL && cleaned.VERCEL_PROJECT_PRODUCTION_URL) {
+    cleaned.NEXT_PUBLIC_APP_URL = `https://${cleaned.VERCEL_PROJECT_PRODUCTION_URL}`;
+  }
   const result = envSchema.safeParse(cleaned);
   if (!result.success) {
     throw new Error(

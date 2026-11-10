@@ -3,6 +3,7 @@ import Stripe from "stripe";
 import type { Env } from "@/lib/env-schema";
 
 import { createLocalBilling } from "./local";
+import { createNoBilling } from "./none";
 import { parseSalesPrices } from "./price-ids";
 import { createStripeProvider } from "./stripe";
 import type { BillingProvider } from "./types";
@@ -39,6 +40,7 @@ function stripeFromEnv(env: Env): BillingProvider {
  */
 const PROVIDERS: Record<string, (env: Env) => BillingProvider> = {
   local: (env) => createLocalBillingFromEnv(env).provider,
+  none: createNoBilling,
   stripe: stripeFromEnv,
 };
 

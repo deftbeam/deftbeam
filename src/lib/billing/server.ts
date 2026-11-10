@@ -21,6 +21,11 @@ export function billingProvider(): BillingProvider {
   return provider;
 }
 
+/** False with BILLING_PROVIDER=none: nothing can be bought, so the app offers no checkout. */
+export function billingEnabled(): boolean {
+  return env.BILLING_PROVIDER !== "none";
+}
+
 /** The local provider's extra tools, or null when billing goes through a real provider. */
 export function localBillingTools(): LocalBilling | null {
   if (env.BILLING_PROVIDER !== "local") return null;

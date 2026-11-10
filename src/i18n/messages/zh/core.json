@@ -522,6 +522,8 @@
     "paymentFailed": "你上次付款失败。请更新付款信息以保留当前套餐。",
     "manage": "管理计费",
     "adminsOnly": "只有所有者和管理员可以更改套餐。",
+    "notSetUp": "暂时还不能购买付费套餐，目前所有人都使用免费版。",
+    "notSetUpAdmin": "此部署尚未设置付款。要销售套餐，请接入 Stripe：按计费指南（docs/billing.md）设置 BILLING_PROVIDER 及其密钥，然后重新部署。",
     "status": {
       "past_due": "逾期未付",
       "trialing": "试用中",

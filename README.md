@@ -26,6 +26,17 @@ can build.
 Built with Next.js 16, React 19, Tailwind CSS v4, shadcn/ui, Better Auth, Drizzle ORM,
 PostgreSQL, pg-boss, Stripe, Nodemailer, Resend, React Email and next-intl.
 
+## Deploy your own copy
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fxieqingfu%2Fkitewell&project-name=kitewell&repository-name=kitewell&env=BETTER_AUTH_SECRET%2CCRON_SECRET%2CRESEND_API_KEY%2CEMAIL_FROM%2CEMAIL_TRANSPORT%2CBILLING_PROVIDER%2CJOBS_RUNNER&envDefaults=%7B%22EMAIL_FROM%22%3A%22Kitewell%20%3Conboarding%40resend.dev%3E%22%2C%22EMAIL_TRANSPORT%22%3A%22resend%22%2C%22BILLING_PROVIDER%22%3A%22none%22%2C%22JOBS_RUNNER%22%3A%22cron%22%7D&envDescription=Two%20secrets%20you%20generate%20%28openssl%20rand%20-base64%2032%29%20and%20a%20Resend%20API%20key.%20The%20rest%20can%20stay%20as%20they%20are.&envLink=https%3A%2F%2Fgithub.com%2Fxieqingfu%2Fkitewell%2Fblob%2Fmain%2Fdocs%2Fdeployment.md%23deploy-in-five-minutes&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D)
+
+The button copies this repository to your GitHub account and deploys it on Vercel with a
+Postgres database (Neon), in about five minutes. It asks for two secrets you generate and a
+[Resend](https://resend.com) API key; billing starts switched off, with everyone on the Free plan,
+until you connect Stripe. What it sets up and what to do next:
+[Deploy in five minutes](docs/deployment.md#deploy-in-five-minutes). To work on the code, start
+with the quick start below.
+
 ## Quick start
 
 You need [Node.js 22.12+](https://nodejs.org), [pnpm](https://pnpm.io) (`corepack enable`
@@ -234,7 +245,9 @@ pnpm test:e2e     # builds the app and runs every flow in a real browser
 
 The end-to-end tests run against a production build with the local billing provider and the
 email outbox, so they need no external services. Install the browser once with
-`pnpm exec playwright install chromium`.
+`pnpm exec playwright install chromium`. Two more runs cover other setups, each with a server of
+its own: `pnpm test:e2e:no-billing` (`BILLING_PROVIDER=none`) and `pnpm test:e2e:demo`
+(`DEMO_MODE`). Run them one after another, not alongside: each builds the app.
 
 ### Continuous integration
 

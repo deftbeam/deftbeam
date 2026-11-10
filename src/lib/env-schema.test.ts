@@ -48,6 +48,53 @@ describe("parseEnv", () => {
     });
   });
 
+  it("runs without billing on a real domain, with no payment settings", () => {
+    expect(
+      parseEnv({
+        ...valid,
+        NEXT_PUBLIC_APP_URL: "https://app.example.com",
+        BILLING_PROVIDER: "none",
+      }),
+    ).toMatchObject({ BILLING_PROVIDER: "none" });
+    expect(() => parseEnv({ ...valid, BILLING_PROVIDER: "paypal" })).toThrow(/BILLING_PROVIDER/);
+  });
+
+  describe("on Vercel", () => {
+    const vercel = {
+      DATABASE_URL: valid.DATABASE_URL,
+      BETTER_AUTH_SECRET: valid.BETTER_AUTH_SECRET,
+      VERCEL: "1",
+      JOBS_RUNNER: "cron",
+      CRON_SECRET: "c".repeat(32),
+      BILLING_PROVIDER: "none",
+    };
+
+    it("uses the project's production address until NEXT_PUBLIC_APP_URL is set", () => {
+      const env = parseEnv({ ...vercel, VERCEL_PROJECT_PRODUCTION_URL: "my-app.vercel.app" });
+      expect(env.NEXT_PUBLIC_APP_URL).toBe("https://my-app.vercel.app");
+    });
+
+    it("keeps an address that is set", () => {
+      const env = parseEnv({
+        ...vercel,
+        VERCEL_PROJECT_PRODUCTION_URL: "my-app.vercel.app",
+        NEXT_PUBLIC_APP_URL: "https://app.example.com",
+      });
+      expect(env.NEXT_PUBLIC_APP_URL).toBe("https://app.example.com");
+    });
+
+    it("still requires an address elsewhere", () => {
+      expect(() =>
+        parseEnv({
+          ...vercel,
+          VERCEL: undefined,
+          JOBS_RUNNER: "app",
+          VERCEL_PROJECT_PRODUCTION_URL: "my-app.vercel.app",
+        }),
+      ).toThrow(/NEXT_PUBLIC_APP_URL/);
+    });
+  });
+
   it("requires every Stripe setting when billing through Stripe", () => {
     const stripe = {
       ...valid,

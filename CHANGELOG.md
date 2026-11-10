@@ -22,12 +22,26 @@ one into your customized copy.
   (`src/lib/jobs/sandbox-cleanup.ts`). See `docs/demo.md`. New tables `demo_sandbox` and
   `demo_email`: run `pnpm db:migrate`.
 
+- **Deploy with Vercel:** a button in the README deploys a copy with a Neon database in about
+  five minutes, asking only for two secrets and a Resend API key. See `docs/deployment.md`,
+  "Deploy in five minutes".
+- **Running without billing:** `BILLING_PROVIDER=none` keeps every organization on the Free plan
+  and offers no checkout, for a deployment before payments are set up (`docs/billing.md`).
+- **On Vercel, `NEXT_PUBLIC_APP_URL` can stay unset:** the project's production address is used
+  until it's set. Production builds on Vercel apply the migrations first (`vercel.json`), through
+  `DATABASE_URL_UNPOOLED` when it's set; preview builds skip them.
+
 ### Fixed
 
 - `pnpm dev` and `pnpm start` no longer print "ExperimentalWarning: CommonJS module ...
   routing.ts is loading ES Module ... next-intl" at startup. The languages moved to
   `src/i18n/locales.ts`, plain values that `next.config.ts` reads without loading next-intl.
   If you added a language, move its code from `routing.ts` to `LOCALES` there.
+
+### Upgrade notes
+
+- **Vercel:** `vercel.json` now sets the build command, so every production build applies pending
+  migrations before building. If you apply them another way, remove `buildCommand` there.
 
 ## 1.0.0 (2026-11-01)
 

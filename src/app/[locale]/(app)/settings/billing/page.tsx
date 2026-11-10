@@ -15,7 +15,7 @@ import { requireOrg } from "@/lib/auth/organization";
 import { hasRole } from "@/lib/auth/roles";
 import { formatLimit, hasAccess, trialDaysFor, trialDaysLeft } from "@/lib/billing/entitlements";
 import { INTERVALS, PLANS, type Interval } from "@/lib/billing/plans";
-import { countSeats, getEntitlements } from "@/lib/billing/server";
+import { billingEnabled, countSeats, getEntitlements } from "@/lib/billing/server";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("billing");
@@ -40,6 +40,8 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
     searchParams,
   ]);
   const canManage = hasRole(member.role, "admin");
+  // BILLING_PROVIDER=none: the plans are shown, but nothing can be bought.
+  const canBuy = billingEnabled();
   const subscribed = Boolean(account && hasAccess(account.status) && plan.id !== "free");
   const [t, tAll, format] = await Promise.all([
     getTranslations("billing"),
@@ -59,7 +61,9 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
         ? t("trialEnds", { date: formatDate(trialEnd), days: trialDaysLeft(trialEnd) })
         : subscribed && account?.currentPeriodEnd
           ? t("renewsOn", { date: formatDate(account.currentPeriodEnd) })
-          : t("upgradeHint");
+          : canBuy
+            ? t("upgradeHint")
+            : t("notSetUp");
 
   return (
     <div className="grid gap-6">
@@ -125,7 +129,12 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
               </Button>
             </form>
           )}
-          {!canManage && <p className="text-sm text-muted-foreground">{t("adminsOnly")}</p>}
+          {canBuy && !canManage && (
+            <p className="text-sm text-muted-foreground">{t("adminsOnly")}</p>
+          )}
+          {!canBuy && canManage && (
+            <p className="text-sm text-muted-foreground">{t("notSetUpAdmin")}</p>
+          )}
         </CardContent>
       </Card>
 
@@ -140,7 +149,7 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
         mode="billing"
         currentPlan={plan.id}
         currentInterval={currentInterval}
-        canManage={canManage}
+        canManage={canManage && canBuy}
         trialEligible={trialDaysFor(PLANS.pro, account) > 0}
       />
     </div>

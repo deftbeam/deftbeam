@@ -64,6 +64,17 @@ payment and a successful retry, and, for a plan with a trial, the trial ending.
 It only works when `NEXT_PUBLIC_APP_URL` is localhost; the app refuses to start otherwise, so a
 deployed site can't end up taking "payments" through it.
 
+## Running without billing
+
+With `BILLING_PROVIDER=none` nothing can be bought: every organization stays on the Free plan and
+its limits apply as usual. Settings > Billing shows the plans without checkout buttons, tells
+owners and admins that payments aren't set up, and the checkout and portal actions refuse on the
+server too (`src/lib/billing/none.ts`). The webhook endpoint answers every request with 400.
+
+It's for a deployment before payments are set up, such as one made with the README's Deploy
+button. When Stripe is ready, set `BILLING_PROVIDER=stripe` and its variables and redeploy;
+organizations simply start on Free.
+
 ## Connecting Stripe
 
 1. **Create the prices.** In the Stripe Dashboard (test mode), create two products, Pro and
