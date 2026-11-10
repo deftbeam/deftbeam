@@ -222,17 +222,25 @@ export type Env = z.infer<typeof envSchema>;
  * Validates an environment and throws one readable error listing every problem.
  * Empty strings count as missing: `FOO=` in a .env file is a common copy-paste slip.
  */
+/**
+ * A new Vercel project doesn't know its address until Vercel creates it, so on Vercel the
+ * production address stands in until NEXT_PUBLIC_APP_URL is set. Vercel gives it without a
+ * protocol, at build time and at runtime.
+ */
+export function withVercelAddress(
+  source: Record<string, string | undefined>,
+): Record<string, string | undefined> {
+  if (source.NEXT_PUBLIC_APP_URL || !source.VERCEL || !source.VERCEL_PROJECT_PRODUCTION_URL) {
+    return source;
+  }
+  return { ...source, NEXT_PUBLIC_APP_URL: `https://${source.VERCEL_PROJECT_PRODUCTION_URL}` };
+}
+
 export function parseEnv(source: Record<string, string | undefined>): Env {
   const cleaned = Object.fromEntries(
     Object.entries(source).filter(([, value]) => value !== undefined && value !== ""),
   );
-  // A new Vercel project doesn't know its address until Vercel creates it, so on Vercel the
-  // production address stands in until NEXT_PUBLIC_APP_URL is set. Vercel gives it without a
-  // protocol, at build time and at runtime.
-  if (!cleaned.NEXT_PUBLIC_APP_URL && cleaned.VERCEL && cleaned.VERCEL_PROJECT_PRODUCTION_URL) {
-    cleaned.NEXT_PUBLIC_APP_URL = `https://${cleaned.VERCEL_PROJECT_PRODUCTION_URL}`;
-  }
-  const result = envSchema.safeParse(cleaned);
+  const result = envSchema.safeParse(withVercelAddress(cleaned));
   if (!result.success) {
     throw new Error(
       `Invalid environment variables:\n${z.prettifyError(result.error)}\n` +
