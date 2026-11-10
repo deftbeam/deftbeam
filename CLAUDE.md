@@ -447,6 +447,9 @@ section for the area you're changing before you start.
   work".
 - Machine-specific notes (local paths, tool quirks of one computer) go in `CLAUDE.local.md`,
   which is gitignored.
+- Commits, tags and pull requests are made as the repository's own git user (its configured
+  `user.name` and `user.email`), with no AI attribution: no `Co-Authored-By` trailer naming an AI
+  assistant and no "Generated with" line, in messages or descriptions.
 - When merging a new Kitewell version, follow `docs/updating.md` and the version's upgrade notes
   in `CHANGELOG.md`. Above all, once the project has migrations of its own, never take the kit's
   migration files: regenerate with `pnpm db:generate`, or the kit's migration is silently skipped.
