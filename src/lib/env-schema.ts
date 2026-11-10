@@ -226,9 +226,9 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
   const cleaned = Object.fromEntries(
     Object.entries(source).filter(([, value]) => value !== undefined && value !== ""),
   );
-  // A project deployed with the README's button doesn't know its address until Vercel creates
-  // it, so on Vercel the production address stands in until NEXT_PUBLIC_APP_URL is set. Vercel
-  // gives it without a protocol, at build time and at runtime.
+  // A new Vercel project doesn't know its address until Vercel creates it, so on Vercel the
+  // production address stands in until NEXT_PUBLIC_APP_URL is set. Vercel gives it without a
+  // protocol, at build time and at runtime.
   if (!cleaned.NEXT_PUBLIC_APP_URL && cleaned.VERCEL && cleaned.VERCEL_PROJECT_PRODUCTION_URL) {
     cleaned.NEXT_PUBLIC_APP_URL = `https://${cleaned.VERCEL_PROJECT_PRODUCTION_URL}`;
   }

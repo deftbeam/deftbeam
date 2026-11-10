@@ -71,8 +71,8 @@ its limits apply as usual. Settings > Billing shows the plans without checkout b
 owners and admins that payments aren't set up, and the checkout and portal actions refuse on the
 server too (`src/lib/billing/none.ts`). The webhook endpoint answers every request with 400.
 
-It's for a deployment before payments are set up, such as one made with the README's Deploy
-button. When Stripe is ready, set `BILLING_PROVIDER=stripe` and its variables and redeploy;
+It's for a deployment before payments are set up, such as a first deploy (see deployment.md,
+"Deploy in five minutes"). When Stripe is ready, set `BILLING_PROVIDER=stripe` and its variables and redeploy;
 organizations simply start on Free.
 
 ## Connecting Stripe
