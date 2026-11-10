@@ -70,3 +70,12 @@ test("signed in, the header still leads to the blog", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Blog", level: 1 })).toBeVisible();
   await expect(page.getByRole("link", { name: "Dashboard" }).first()).toBeVisible();
 });
+
+test("on a phone the header fits, and the footer links to the blog", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  // Signed out shows the widest header: "Sign in" and "Get started" next to the links.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await page.getByRole("contentinfo").getByRole("link", { name: "Blog" }).click();
+  await expect(page).toHaveURL(/\/blog$/);
+});

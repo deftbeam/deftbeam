@@ -28,8 +28,13 @@ export async function SiteHeader() {
           <Link href="/pricing" className="hover:text-foreground">
             {t("pricing")}
           </Link>
+          {/* Phones keep Pricing only, so the account buttons fit; the footer has every link. */}
           {links.map((link) => (
-            <Link key={link.href} href={link.href} className="hover:text-foreground">
+            <Link
+              key={link.href}
+              href={link.href}
+              className="hidden hover:text-foreground sm:inline"
+            >
               {link.label}
             </Link>
           ))}
