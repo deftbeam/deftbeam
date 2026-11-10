@@ -1,0 +1,16 @@
+{
+  "blog": {
+    "nav": "博客",
+    "title": "博客",
+    "description": "产品动态、使用指南，以及我们在开发中的心得。",
+    "feed": "通过 RSS 订阅",
+    "empty": "还没有文章。",
+    "postsLabel": "文章",
+    "meta": "{date} · {author} · 阅读约 {minutes} 分钟",
+    "draft": "草稿",
+    "back": "← 全部文章",
+    "readIn": "阅读 {language} 版",
+    "notTranslatedTitle": "这篇文章没有中文版",
+    "notTranslated": "它的语言是：{languages}。"
+  }
+}

@@ -53,6 +53,7 @@ decided for each of these visitors, not only for the one the feature was written
 | `/sign-in`, `/sign-up` (typed or bookmarked) | the form                                | `callbackUrl`, else `/dashboard`                        |
 | A signed-in page (`SIGNED_IN_ROUTES`)        | `/sign-in?callbackUrl=...` (proxy)      | the page; without an organization, `/organizations/new` |
 | Invitation link                              | sign-in or sign-up, then back to it     | the invitation                                          |
+| "Blog" (header, footer), a post's address    | `/blog`, the post                       | the same (the header shows "Dashboard")                 |
 | A page only admins may open, as a member     | (sign-in)                               | 404, and no link to it                                  |
 | "Try the live demo" (`DEMO_MODE` only)       | `/demo`, then a new sandbox's dashboard | the same: a fresh sandbox replaces the session          |
 | Demo inbox, "Open as" on an invitation       | (sign-in)                               | signed in as the invitee, on the invitation             |
@@ -112,7 +113,7 @@ data-fetching code.
 src/
 ├─ app/
 │  ├─ [locale]/           every page, under the language segment (root layout.tsx here):
-│  │  ├─ (marketing)/     landing, pricing, terms, privacy (public, mostly static)
+│  │  ├─ (marketing)/     landing, pricing, blog, terms, privacy (public, mostly static)
 │  │  ├─ (auth)/          sign-in, sign-up, reset password
 │  │  ├─ (setup)/         signed in, no organization needed: create/pick one, accept invitation,
 │  │  │                   /account (profile, password, account deletion)
@@ -132,6 +133,8 @@ src/
 │                         tour, inbox (/inbox); renders nothing unless it's on
 ├─ features/extensions.ts what features add to pages they don't own (UI slots, record hooks)
 ├─ features/marketing/    site header and footer, FAQ, legal page layout
+├─ features/blog/         the blog: posts read from src/content/blog/<locale>/*.mdx (docs/blog.md)
+├─ content/blog/          blog posts, one MDX file per post and language
 ├─ config/site.ts         product name, company, support email (the tagline is in messages)
 ├─ i18n/                  locales.ts (languages), routing.ts, navigation.ts (Link, useRouter,
 │                         getPathname), request.ts, locale.ts (user and request language),
@@ -325,7 +328,8 @@ What "easy to use" means here, so every feature looks and behaves the same:
 - Calls to action on public pages ("Get started", plan cards) go through `StartLink`
   (`features/marketing/components/start-link.tsx`) or `PricingPlans`, which send signed-in
   visitors into the app ("User journeys" above). Never a plain link to `/sign-up`.
-- New public pages go in `src/app/sitemap.ts` (it lists every language); new signed-in route
+- New public pages go in `src/app/sitemap.ts` (it lists every language), or, for a feature's
+  own pages, in `sitemapPages` in `src/features/extensions.ts` (as the blog does); new signed-in route
   prefixes go in `SIGNED_IN_ROUTES` in `src/lib/routes.ts` (and, under `(app)`, the sidebar),
   which `src/signed-in-routes.test.ts` checks. Signed-in layouts export
   `robots: { index: false }`.

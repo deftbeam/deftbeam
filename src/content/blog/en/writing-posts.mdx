@@ -1,0 +1,52 @@
+export const post = {
+  title: "Writing posts for this blog",
+  description: "Where posts live, what each one declares at its top, and how to publish one.",
+  date: "2026-11-10",
+  author: "The team",
+};
+
+This is an example post. Read it, then delete it and write your own: posts are plain files in
+the repository, so they're reviewed and released like the rest of the code.
+
+## Where posts live
+
+Each post is one file, `src/content/blog/<language>/<address>.mdx`. Its name becomes its address:
+this one is `writing-posts.mdx`, so it's at [/blog/writing-posts](/blog/writing-posts). A file
+with the same name in another language's folder is its translation, and the two link to each
+other.
+
+## What a post declares
+
+Every post starts with its details:
+
+```js
+export const post = {
+  title: "Writing posts for this blog",
+  description: "One or two sentences for the list and for search results.",
+  date: "2026-11-10",
+  author: "The team",
+  image: "/blog/writing-posts.png", // optional, 1200 × 630, in public/
+  draft: true, // optional: shown by pnpm dev only
+};
+```
+
+A missing title or a date that isn't `YYYY-MM-DD` stops the build with the file's name, so a
+broken post never reaches readers.
+
+## Writing
+
+Everything after the details is Markdown:
+
+- headings with `##` (the title is already the page's main heading);
+- **bold**, _italic_, `code`, links and lists;
+- code blocks between three backticks;
+- images from `public/`, written as `![What it shows](/blog/picture.png)`.
+
+> Quotes look like this.
+
+Because the file is MDX, a post can also use a React component, imported at its top.
+
+## Publishing
+
+Remove `draft: true` (or never add it), commit, and deploy. The post appears in the list, the
+sitemap and the RSS feed of its language.

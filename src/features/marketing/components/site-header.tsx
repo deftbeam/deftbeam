@@ -5,12 +5,16 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { buttonVariants } from "@/components/ui/button";
 import { site } from "@/config/site";
+import { marketingLinks } from "@/features/extensions";
 import { Link } from "@/i18n/navigation";
 import { mightBeSignedIn } from "@/lib/auth/session";
 import { env } from "@/lib/env";
 
 export async function SiteHeader() {
-  const t = await getTranslations("marketing.nav");
+  const [t, links] = await Promise.all([
+    getTranslations("marketing.nav"),
+    Promise.all(marketingLinks.map((link) => link())),
+  ]);
   return (
     <header className="sticky top-0 z-20 border-b bg-background/80 backdrop-blur">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 sm:gap-6 sm:px-6">
@@ -24,6 +28,11 @@ export async function SiteHeader() {
           <Link href="/pricing" className="hover:text-foreground">
             {t("pricing")}
           </Link>
+          {links.map((link) => (
+            <Link key={link.href} href={link.href} className="hover:text-foreground">
+              {link.label}
+            </Link>
+          ))}
         </nav>
         {/* Tighter on phones: at 375px the default gaps pushed "Get started" off the screen. */}
         <div className="ml-auto flex items-center gap-1 sm:gap-2">

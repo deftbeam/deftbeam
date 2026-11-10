@@ -1,0 +1,16 @@
+{
+  "blog": {
+    "nav": "Blog",
+    "title": "Blog",
+    "description": "News, guides and what we learned building the product.",
+    "feed": "Subscribe with RSS",
+    "empty": "No posts yet.",
+    "postsLabel": "Posts",
+    "meta": "{date} · {author} · {minutes, plural, one {# min read} other {# min read}}",
+    "draft": "Draft",
+    "back": "← All posts",
+    "readIn": "Read in {language}",
+    "notTranslatedTitle": "This post isn't available in English",
+    "notTranslated": "It's written in {languages}."
+  }
+}

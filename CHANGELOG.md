@@ -8,6 +8,13 @@ one into your customized copy.
 
 ### Added
 
+- **Blog:** `/blog` in every language, with posts as MDX files in `src/content/blog/<language>/`
+  (title, description, date, author, an optional share image and `draft`, checked at build
+  time). Translations link to each other, drafts show only in `pnpm dev`, and every page is
+  prerendered, with an RSS feed per language (`/blog/feed`), sitemap entries and `BlogPosting`
+  structured data. The header and footer link to it through the new `marketingLinks` list, and
+  features add sitemap entries through `sitemapPages` (`src/features/extensions.ts`). See
+  `docs/blog.md`.
 - **Public demo:** `DEMO_MODE=true` turns a deployment into a live demo. `/demo` starts a
   private sandbox in one click (an organization with sample members, projects and a
   notification, signed in as its owner, deleted after 24 hours), with a "Things to try" tour, a
@@ -44,6 +51,11 @@ one into your customized copy.
 
 ### Upgrade notes
 
+- **Blog:** run `pnpm install` (adds `@next/mdx`, `@mdx-js/loader`, `@mdx-js/react`,
+  `@types/mdx` and `@tailwindcss/typography`). `next.config.ts` wraps the config with
+  `createMDX()`, `src/mdx-components.tsx` is new, and `globals.css` loads the typography plugin.
+  `src/app/sitemap.ts` is now async and reads `sitemapPages`; if you added pages to it, keep them
+  in `PUBLIC_PATHS`. Delete the example posts in `src/content/blog` before launch.
 - **Vercel:** `vercel.json` now sets the build command, so every production build applies pending
   migrations before building. If you apply them another way, remove `buildCommand` there.
 

@@ -1,3 +1,4 @@
+import createMDX from "@next/mdx";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
@@ -39,4 +40,9 @@ const nextConfig: NextConfig = {
 // Points next-intl at the per-request language and messages.
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
-export default withNextIntl(nextConfig);
+// Compiles .mdx files (blog posts in src/content/blog) to components; src/mdx-components.tsx sets
+// how their elements render. Plain Markdown (CommonMark) plus JSX: no plugins, so it works the
+// same with Turbopack and webpack.
+const withMDX = createMDX();
+
+export default withNextIntl(withMDX(nextConfig));

@@ -62,7 +62,8 @@ licenses (from each package's `package.json`):
 | zod, next-themes, server-only                                     | MIT        |
 | next-intl                                                         | MIT        |
 | lucide-react                                                      | ISC        |
-| tailwindcss, @tailwindcss/turbopack                               | MIT        |
+| tailwindcss, @tailwindcss/turbopack, @tailwindcss/typography      | MIT        |
+| @next/mdx, @mdx-js/loader, @mdx-js/react, @types/mdx              | MIT        |
 | shadcn (CLI)                                                      | MIT        |
 | typescript, @playwright/test                                      | Apache-2.0 |
 | vitest, @vitejs/plugin-react, jsdom                               | MIT        |

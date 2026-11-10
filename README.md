@@ -17,7 +17,8 @@ can build.
 - **Product shell**: responsive sidebar, dashboard, account settings (profile, password, account
   deletion) and organization settings, dark mode, and an example feature ("Projects") that shows
   the pattern to copy
-- **Marketing**: landing page, pricing page, legal page templates, sitemap, robots, share image
+- **Marketing**: landing page, pricing page, a blog (MDX posts in every language, RSS),
+  legal page templates, sitemap, robots, share image
 - **Languages**: English and Simplified Chinese throughout, including emails; each user's
   language is saved, and adding a language is a translated messages file (next-intl)
 - **Quality**: TypeScript strict mode, a validated environment, unit tests (Vitest) and
@@ -230,6 +231,7 @@ domain, OAuth apps).
 - [Notifications](docs/notifications.md)
 - [Languages](docs/i18n.md)
 - [Deployment](docs/deployment.md)
+- [Blog](docs/blog.md): writing posts, translations, drafts
 - [Public demo](docs/demo.md): turn a deployment into a sandbox anyone can try
 - [Pitfalls](docs/pitfalls.md): traps this codebase has already hit, and how to avoid them
 - [Updating to a new version](docs/updating.md), with each version's changes and upgrade notes in
