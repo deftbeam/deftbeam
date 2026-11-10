@@ -1,4 +1,4 @@
-import { PLANS, type Limits, type Plan, type PlanId } from "./plans";
+import { PLANS, SUBSCRIPTION_PLAN_IDS, type Limits, type Plan, type PlanId } from "./plans";
 
 // Statuses that keep paid features on. past_due is included on purpose: the provider retries a
 // failed payment for days before canceling, and customers shouldn't lose access mid-retry.
@@ -15,6 +15,34 @@ export function effectivePlan(
 ): Plan {
   if (!account || !hasAccess(account.status)) return PLANS.free;
   return PLANS[account.plan as PlanId] ?? PLANS.free;
+}
+
+/** A plan given to an organization outside its subscription, until a moment. */
+export type PlanGrant = { plan: PlanId; endsAt: Date };
+
+// Plans from lowest to highest, for choosing between a subscription and a grant.
+const PLAN_ORDER: readonly PlanId[] = ["free", ...SUBSCRIPTION_PLAN_IDS];
+
+/**
+ * The plan an organization can use right now: its subscription's, or a grant's while the grant
+ * lasts and is higher, so a grant never takes away what the organization pays for. `grant` is the
+ * grant in effect, null when the subscription's plan applies.
+ */
+export function planInEffect(
+  account: { plan: string; status: string | null } | null | undefined,
+  grants: readonly (PlanGrant | null)[],
+  now = new Date(),
+): { plan: Plan; grant: PlanGrant | null } {
+  let plan = effectivePlan(account);
+  let grant: PlanGrant | null = null;
+  for (const candidate of grants) {
+    if (!candidate || candidate.endsAt <= now || !(candidate.plan in PLANS)) continue;
+    if (PLAN_ORDER.indexOf(candidate.plan) > PLAN_ORDER.indexOf(plan.id)) {
+      plan = PLANS[candidate.plan];
+      grant = candidate;
+    }
+  }
+  return { plan, grant };
 }
 
 /**

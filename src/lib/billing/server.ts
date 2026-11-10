@@ -7,7 +7,8 @@ import { db } from "@/lib/db";
 import { billingAccount, invitation, member } from "@/lib/db/schema";
 import { env } from "@/lib/env";
 
-import { effectivePlan } from "./entitlements";
+import { planInEffect } from "./entitlements";
+import { billingExtensions } from "./extensions";
 import type { LocalBilling } from "./local";
 import { createBillingProvider, createLocalBillingFromEnv } from "./provider";
 import type { BillingProvider } from "./types";
@@ -42,10 +43,20 @@ export const getBillingAccount = cache(async (organizationId: string) => {
   return account ?? null;
 });
 
-/** What the organization's plan allows, from its stored subscription. */
+/**
+ * What the organization's plan allows: its stored subscription's plan, or a higher one granted by
+ * a billing module (`grantedPlan`) while it lasts. `grant` is set when a grant's plan applies.
+ */
 export async function getEntitlements(organizationId: string) {
-  const account = await getBillingAccount(organizationId);
-  return { plan: effectivePlan(account), account };
+  const [account, grants] = await Promise.all([
+    getBillingAccount(organizationId),
+    Promise.all(billingExtensions.map((extension) => extension.grantedPlan?.(organizationId))),
+  ]);
+  const { plan, grant } = planInEffect(
+    account,
+    grants.map((granted) => granted ?? null),
+  );
+  return { plan, account, grant };
 }
 
 /** Members of the organization: what per-member plans bill for (invitations aren't billed). */

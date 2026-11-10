@@ -10,6 +10,11 @@ Each **organization** has one subscription. Owners and admins manage it in Setti
   checks all read it.
 - **Limits** are checked on the server with `can(plan, "projects", used)`, where `plan` comes
   from `getEntitlements(organization.id)`. Code never compares plan names.
+- **Plans outside a subscription:** a billing module can give an organization a plan by other
+  means (an operator giving one by hand, say) through `grantedPlan` in
+  `src/lib/billing/extensions.ts`. The higher of that plan and the subscription's applies until
+  the grant ends (`planInEffect()`), and Settings > Billing says until when. None are listed in
+  a fresh copy.
 - **Checkout and plan changes** happen with the provider: its checkout to subscribe, and its
   customer portal to change plans, cancel, update the payment method or download invoices.
 - **The webhook** (`src/app/api/billing/webhook/route.ts`) is the only thing that changes a

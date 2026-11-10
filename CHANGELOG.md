@@ -25,6 +25,10 @@ one into your customized copy.
 - **Deploy with Vercel:** a button in the README deploys a copy with a Neon database in about
   five minutes, asking only for two secrets and a Resend API key. See `docs/deployment.md`,
   "Deploy in five minutes".
+- **Plans outside a subscription:** billing modules can give an organization a higher plan for
+  a while (`grantedPlan` in `BillingExtension`), applied by `getEntitlements()`, which now also
+  returns the `grant` in effect; Settings > Billing shows it. Nothing changes until a module
+  uses it (`docs/billing.md`).
 - **Running without billing:** `BILLING_PROVIDER=none` keeps every organization on the Free plan
   and offers no checkout, for a deployment before payments are set up (`docs/billing.md`).
 - **On Vercel, `NEXT_PUBLIC_APP_URL` can stay unset:** the project's production address is used

@@ -13,7 +13,13 @@ import { FormMessage } from "@/features/auth/components/form-message";
 import { billingNotices, billingUsage } from "@/features/extensions";
 import { requireOrg } from "@/lib/auth/organization";
 import { hasRole } from "@/lib/auth/roles";
-import { formatLimit, hasAccess, trialDaysFor, trialDaysLeft } from "@/lib/billing/entitlements";
+import {
+  effectivePlan,
+  formatLimit,
+  hasAccess,
+  trialDaysFor,
+  trialDaysLeft,
+} from "@/lib/billing/entitlements";
 import { INTERVALS, PLANS, type Interval } from "@/lib/billing/plans";
 import { billingEnabled, countSeats, getEntitlements } from "@/lib/billing/server";
 
@@ -34,7 +40,7 @@ export default function BillingPage(props: PageProps<"/[locale]/settings/billing
 
 async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">) {
   const { organization, member } = await requireOrg();
-  const [{ plan, account }, seats, { checkout, changed }] = await Promise.all([
+  const [{ plan, account, grant }, seats, { checkout, changed }] = await Promise.all([
     getEntitlements(organization.id),
     countSeats(organization.id),
     searchParams,
@@ -42,7 +48,8 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
   const canManage = hasRole(member.role, "admin");
   // BILLING_PROVIDER=none: the plans are shown, but nothing can be bought.
   const canBuy = billingEnabled();
-  const subscribed = Boolean(account && hasAccess(account.status) && plan.id !== "free");
+  // A plan given by hand (`grant`) is shown as such: the subscription, if any, isn't what applies.
+  const subscribed = Boolean(account && hasAccess(account.status) && plan.id !== "free" && !grant);
   const [t, tAll, format] = await Promise.all([
     getTranslations("billing"),
     getTranslations(),
@@ -54,8 +61,9 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
   const formatDate = (date: Date) =>
     format.dateTime(date, { month: "long", day: "numeric", year: "numeric" });
   const trialEnd = subscribed && account?.status === "trialing" ? account.trialEnd : null;
-  const description =
-    subscribed && account?.cancelAt
+  const description = grant
+    ? `${t("grantedUntil", { date: formatDate(grant.endsAt) })}${canBuy ? ` ${t("grantedKeep")}` : ""}`
+    : subscribed && account?.cancelAt
       ? t("endsOn", { date: formatDate(account.cancelAt) })
       : trialEnd
         ? t("trialEnds", { date: formatDate(trialEnd), days: trialDaysLeft(trialEnd) })
@@ -147,7 +155,8 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
       <PricingPlans
         key={`${plan.id}-${currentInterval}`}
         mode="billing"
-        currentPlan={plan.id}
+        // With a granted plan, the cards offer that plan too, to keep it once the grant ends.
+        currentPlan={grant ? effectivePlan(account).id : plan.id}
         currentInterval={currentInterval}
         canManage={canManage && canBuy}
         trialEligible={trialDaysFor(PLANS.pro, account) > 0}

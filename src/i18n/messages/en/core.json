@@ -514,6 +514,8 @@
     "planTitle": "{plan} plan",
     "endsOn": "Your plan ends on {date}. You keep access until then.",
     "renewsOn": "Renews on {date}.",
+    "grantedUntil": "Your organization was given this plan until {date}.",
+    "grantedKeep": "To keep it after that, subscribe to it below.",
     "upgradeHint": "Upgrade for more members and projects.",
     "members": "Members",
     "projects": "Projects",

@@ -6,8 +6,10 @@ import {
   effectivePlan,
   formatLimit,
   hasAccess,
+  planInEffect,
   trialDaysFor,
   trialDaysLeft,
+  type PlanGrant,
 } from "./entitlements";
 import { billableQuantity, PLANS, type Plan } from "./plans";
 
@@ -30,6 +32,51 @@ describe("effectivePlan", () => {
 
   it("falls back to Free for a plan that no longer exists", () => {
     expect(effectivePlan({ plan: "enterprise-2019", status: "active" })).toBe(PLANS.free);
+  });
+});
+
+describe("planInEffect", () => {
+  const now = new Date("2026-11-10T12:00:00Z");
+  const later = new Date("2026-12-01T00:00:00Z");
+  const earlier = new Date("2026-11-01T00:00:00Z");
+
+  it("is the subscription's plan without a grant", () => {
+    expect(planInEffect({ plan: "pro", status: "active" }, [], now)).toEqual({
+      plan: PLANS.pro,
+      grant: null,
+    });
+    expect(planInEffect(null, [null], now)).toEqual({ plan: PLANS.free, grant: null });
+  });
+
+  it("gives a higher granted plan while the grant lasts", () => {
+    const grant = { plan: "business" as const, endsAt: later };
+    expect(planInEffect(null, [grant], now)).toEqual({ plan: PLANS.business, grant });
+    expect(planInEffect({ plan: "pro", status: "active" }, [grant], now)).toEqual({
+      plan: PLANS.business,
+      grant,
+    });
+  });
+
+  it("never takes away a higher subscription", () => {
+    const grant = { plan: "pro" as const, endsAt: later };
+    expect(planInEffect({ plan: "business", status: "active" }, [grant], now)).toEqual({
+      plan: PLANS.business,
+      grant: null,
+    });
+  });
+
+  it("falls back once the grant has ended", () => {
+    const grant = { plan: "business" as const, endsAt: earlier };
+    expect(planInEffect({ plan: "pro", status: "active" }, [grant], now)).toEqual({
+      plan: PLANS.pro,
+      grant: null,
+    });
+    expect(planInEffect(null, [{ plan: "business", endsAt: now }], now).plan).toBe(PLANS.free);
+  });
+
+  it("ignores a granted plan that no longer exists", () => {
+    const grant = { plan: "enterprise-2019", endsAt: later } as unknown as PlanGrant;
+    expect(planInEffect(null, [grant], now).plan).toBe(PLANS.free);
   });
 });
 
