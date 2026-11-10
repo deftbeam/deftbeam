@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useActionState, useEffect, useId } from "react";
+import { useActionState, useEffect, useId, useRef } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -11,6 +11,7 @@ import { FormMessage } from "@/features/auth/components/form-message";
 import { TextField, useFieldErrorText } from "@/features/auth/components/text-field";
 
 import { createProject } from "../actions";
+import { projectDescriptionTools } from "../form-extensions";
 
 // A Server Action form: it works before JavaScript loads, and the action re-checks everything
 // on the server. React resets the fields after each submit to their default values, so on an
@@ -27,6 +28,8 @@ export function CreateProjectForm({
   const t = useTranslations("projects");
   const errorText = useFieldErrorText();
   const descriptionId = useId();
+  const form = useRef<HTMLFormElement>(null);
+  const description = useRef<HTMLTextAreaElement>(null);
   const [state, formAction, pending] = useActionState(createProject, { status: "idle" });
   const errors = state.status === "error" ? state.fieldErrors : undefined;
   const values = state.status === "error" ? state.values : undefined;
@@ -36,7 +39,7 @@ export function CreateProjectForm({
   }, [state, onCreated]);
 
   return (
-    <form action={formAction} className="grid gap-4" noValidate>
+    <form ref={form} action={formAction} className="grid gap-4" noValidate>
       {state.status === "error" && state.message && (
         <FormMessage tone="error">{state.message}</FormMessage>
       )}
@@ -50,6 +53,7 @@ export function CreateProjectForm({
       <Field data-invalid={errors?.description ? true : undefined}>
         <FieldLabel htmlFor={descriptionId}>{t("descriptionLabel")}</FieldLabel>
         <Textarea
+          ref={description}
           id={descriptionId}
           name="description"
           rows={3}
@@ -57,6 +61,17 @@ export function CreateProjectForm({
           aria-invalid={errors?.description ? true : undefined}
         />
         {errors?.description && <FieldError>{errorText(errors.description)}</FieldError>}
+        {projectDescriptionTools.map((Tool, index) => (
+          <Tool
+            key={index}
+            getName={() =>
+              form.current ? String(new FormData(form.current).get("name") ?? "") : ""
+            }
+            setDescription={(text) => {
+              if (description.current) description.current.value = text;
+            }}
+          />
+        ))}
       </Field>
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         {cancel}

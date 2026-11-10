@@ -188,7 +188,8 @@ Pages in `app/` stay thin and call into `features/`.
 - Shared code offers registry lists, empty in a fresh copy, where a project's own features plug
   in: `lib/auth/extensions.ts` (auth plugins and callbacks) and `client-extensions.ts`,
   `features/extensions.ts` (UI slots on shared pages, record hooks),
-  `features/auth/sign-in-extensions.ts`, `lib/billing/extensions.ts` and `PROVIDERS` in
+  `features/auth/sign-in-extensions.ts`, `features/projects/form-extensions.ts` (tools in the
+  project form), `lib/billing/extensions.ts` and `PROVIDERS` in
   `lib/billing/provider.ts`, env modules in `lib/env-schema.ts` (see `lib/env-module.ts`),
   message areas in `i18n/messages.ts`, `lib/jobs/registry.ts`,
   `lib/jobs/sandbox-cleanup.ts` (the demo's cleanup of data outside the database),
