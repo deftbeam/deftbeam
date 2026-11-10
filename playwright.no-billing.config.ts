@@ -29,6 +29,8 @@ export default defineConfig({
       NEXT_PUBLIC_APP_URL: baseURL,
       EMAIL_TRANSPORT: "outbox",
       BILLING_PROVIDER: "none",
+      // As in playwright.config.ts: a .env set up for the demo mustn't make this server one.
+      DEMO_MODE: "false",
     },
   },
 });

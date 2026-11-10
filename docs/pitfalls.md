@@ -135,6 +135,13 @@ Do: decide with `trialDaysFor()`; any past subscription, even a canceled one, ru
 
 ## End-to-end tests
 
+**A `.env` set up for the public demo turned the tests' server into one.**
+Symptom: nearly every test times out waiting for the sign-up form's "Name" field, while the
+demo's own tests pass. Cause: `DEMO_MODE=true` in `.env` (to try `/demo` locally) reached the
+server Playwright builds, and in demo mode sign-up offers a sandbox instead of the form. Do: each
+Playwright config sets `DEMO_MODE` for its server in `webServer.env`, which wins over `.env`; a
+new config does the same.
+
 **The browsers and the server share one machine's CPU.**
 Symptom: random tests time out on a busy machine, more with tracing on. Do: assertions wait 10
 seconds (`playwright.config.ts`); don't treat trace-mode failures under full parallel load as app

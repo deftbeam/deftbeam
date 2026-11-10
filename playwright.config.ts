@@ -40,6 +40,9 @@ export default defineConfig({
         NEXT_PUBLIC_APP_URL: baseURL,
         // The tests read verification and reset links from .outbox/.
         EMAIL_TRANSPORT: "outbox",
+        // A .env set up to try the public demo would turn this server into one (no sign-up
+        // form); the demo has its own tests (playwright.demo.config.ts).
+        DEMO_MODE: "false",
         // Sign-in providers with placeholder credentials, enough to check where their buttons
         // lead.
         GOOGLE_CLIENT_ID: "e2e-google",
