@@ -1,6 +1,7 @@
-// A few reports a minute per address, for the public reporting routes (/api/errors,
-// /api/csp-report). Per server process, which is enough to stop a page in a loop or a script
-// filling the error service; it isn't a security boundary.
+// A few requests a minute per address, for the public routes the browser reports to on its own
+// (/api/errors, /api/csp-report, /api/analytics). Per server process, which is enough to stop a
+// page in a loop or a script filling a service; it isn't a security boundary. Core code, so each
+// of those modules can be removed without the others.
 
 const PER_MINUTE = 10;
 

@@ -4,7 +4,7 @@ import { getSession } from "@/lib/auth/session";
 import { env } from "@/lib/env";
 import { reportError } from "@/lib/errors";
 import { clientIp } from "@/lib/events/server";
-import { createReportLimiter } from "@/lib/monitoring/rate-limit";
+import { createReportLimiter } from "@/lib/rate-limit";
 
 // Errors the browser's error pages catch (lib/monitoring/client.ts), reported with the visitor's
 // user and organization. Public, so it's guarded: same origin only, small bodies, and a few

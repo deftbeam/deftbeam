@@ -3,7 +3,7 @@ import { z } from "zod";
 import { env } from "@/lib/env";
 import { reportError } from "@/lib/errors";
 import { clientIp } from "@/lib/events/server";
-import { createReportLimiter } from "@/lib/monitoring/rate-limit";
+import { createReportLimiter } from "@/lib/rate-limit";
 
 // What the Content Security Policy blocked, as browsers report it (the policy's report-uri,
 // lib/monitoring/csp.ts), reported as a warning like an error. Browsers send these reports

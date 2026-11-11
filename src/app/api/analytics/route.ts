@@ -7,7 +7,7 @@ import { hasOptedOut } from "@/lib/analytics/server";
 import { getSession } from "@/lib/auth/session";
 import { env } from "@/lib/env";
 import { clientIp } from "@/lib/events/server";
-import { createReportLimiter } from "@/lib/monitoring/rate-limit";
+import { createReportLimiter } from "@/lib/rate-limit";
 
 // Page views from the browser (features/analytics/components/page-views.tsx), sent on to the
 // analytics service from the server, so no third-party script runs in the page and nothing is
