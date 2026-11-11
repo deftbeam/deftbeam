@@ -98,6 +98,15 @@ const eventSchema = z.discriminatedUnion("type", [
     product: z.string(),
     units: z.number().int().min(1),
   }),
+  z.object({
+    id: z.string(),
+    type: z.literal("purchase.refunded"),
+    purchaseId: z.string(),
+    organizationId: z.string(),
+    product: z.string(),
+    units: z.number().int().min(1),
+    reason: z.enum(["refund", "chargeback"]),
+  }),
 ]);
 
 export function localId(prefix: "cus" | "sub" | "evt" | "pay") {

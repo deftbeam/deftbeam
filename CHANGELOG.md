@@ -115,6 +115,13 @@ one into your customized copy.
 
 ### Fixed
 
+- **Refunds and chargebacks of one-time purchases** were ignored, so a refunded purchase kept
+  what it gave. A refund in full (`charge.refunded`) or a lost dispute (`charge.dispute.closed`)
+  is now read back from Stripe and marks the purchase in `billing_purchase` (`refundedAt`,
+  `refundReason`), once and even when it arrives before the purchase. Partial refunds and open or
+  won disputes change nothing; subscription payments are left to their subscription's events. A
+  new `purchase.refunded` billing event, also accepted by the local provider. See
+  `docs/billing.md`, "One-time purchases".
 - `pnpm new:feature` now produces code that type-checks and finds every message: it adds the
   feature's `.created` and `.deleted` events (and its record as an event target) to
   `src/lib/events/types.ts`, renames message keys as well as texts (`allProjects` became
@@ -133,6 +140,11 @@ one into your customized copy.
 
 ### Upgrade notes
 
+- **Refunds:** run `pnpm db:migrate` (two columns on `billing_purchase`), and add
+  `charge.refunded` and `charge.dispute.closed` to your Stripe webhook endpoint (or run
+  `pnpm billing:setup --webhook <url>` again). A feature of yours that reads `billing_purchase`
+  should now leave out rows with `refundedAt`. If you added a billing provider, map its refunds to
+  `purchase.refunded`, and give any `BillingStoreTx` of your own a `refundPurchase`.
 - **Product analytics:** run `pnpm db:migrate` (a new table, `analytics_opt_out`); nothing is
   collected until you set `ANALYTICS_PROVIDER`. A new message area, `analytics`: a language you
   added needs `analytics.json` too. `src/app/[locale]/layout.tsx` renders the new `everyPage` list

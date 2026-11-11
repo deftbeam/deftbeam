@@ -105,6 +105,49 @@ export function createStripeProvider({
     };
   }
 
+  // A refund or lost dispute takes a one-time purchase back. Read back from Stripe: the charge
+  // must be refunded in full (partial refunds are goodwill gestures) and the dispute lost (one
+  // still open or won changes nothing). The purchase is the checkout session that made the
+  // charge; subscription payments have none and are left to their subscription's events.
+  async function refundEvent(
+    eventId: string,
+    providerType: string,
+    chargeId: string,
+    reason: "refund" | "chargeback",
+  ): Promise<BillingEvent> {
+    const ignored: BillingEvent = { id: eventId, type: "ignored", providerType };
+    const charge = await stripe.charges.retrieve(chargeId);
+    if (reason === "refund" && !charge.refunded) return ignored;
+    const paymentIntent = charge.payment_intent;
+    if (!paymentIntent) return ignored;
+    const sessions = await stripe.checkout.sessions.list({
+      payment_intent: typeof paymentIntent === "string" ? paymentIntent : paymentIntent.id,
+      limit: 1,
+    });
+    const session = sessions.data[0];
+    const { organizationId, product, units } = session?.metadata ?? {};
+    const count = Number(units);
+    if (
+      !session ||
+      session.mode !== "payment" ||
+      !organizationId ||
+      !product ||
+      !Number.isInteger(count) ||
+      count < 1
+    ) {
+      return ignored;
+    }
+    return {
+      id: eventId,
+      type: "purchase.refunded",
+      purchaseId: session.id,
+      organizationId,
+      product,
+      units: count,
+      reason,
+    };
+  }
+
   return {
     id: "stripe",
 
@@ -241,6 +284,18 @@ export function createStripeProvider({
             typeof subscription === "string" ? subscription : subscription.id,
           );
           return { id: event.id, type: "payment.failed", organizationId: snapshot.organizationId };
+        }
+
+        case "charge.refunded":
+          return refundEvent(event.id, event.type, event.data.object.id, "refund");
+
+        case "charge.dispute.closed": {
+          const dispute = await stripe.disputes.retrieve(event.data.object.id);
+          if (dispute.status !== "lost") {
+            return { id: event.id, type: "ignored", providerType: event.type };
+          }
+          const charge = typeof dispute.charge === "string" ? dispute.charge : dispute.charge.id;
+          return refundEvent(event.id, event.type, charge, "chargeback");
         }
 
         default:

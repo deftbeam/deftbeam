@@ -26,13 +26,14 @@ Each **organization** has one subscription. Owners and admins manage it in Setti
 - **Events can arrive out of order**, so for subscription events each provider reads the
   subscription's current state from its API instead of trusting the event's copy.
 
-| Situation             | What happens                                                                                              |
-| --------------------- | --------------------------------------------------------------------------------------------------------- |
-| Payment fails         | Status becomes past due, owners and admins get an email, the plan stays active while the provider retries |
-| Retries fail          | The provider cancels the subscription; the organization drops to Free                                     |
-| Canceled              | The plan stays until the end of the paid period, then drops to Free                                       |
-| Downgrade below usage | Existing data stays; new items are refused until usage is under the limit                                 |
-| Delete organization   | Refused while the subscription renews; cancel it first                                                    |
+| Situation             | What happens                                                                                                  |
+| --------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Payment fails         | Status becomes past due, owners and admins get an email, the plan stays active while the provider retries     |
+| Retries fail          | The provider cancels the subscription; the organization drops to Free                                         |
+| Canceled              | The plan stays until the end of the paid period, then drops to Free                                           |
+| Downgrade below usage | Existing data stays; new items are refused until usage is under the limit                                     |
+| Delete organization   | Refused while the subscription renews; cancel it first                                                        |
+| Purchase refunded     | A one-time purchase refunded in full, or a lost chargeback, is marked refunded and what it gave is taken back |
 
 ## Trials and per-member pricing
 
@@ -132,8 +133,8 @@ Features that sell something of their own add their prices to `catalogExtensions
 3. **Add the webhook endpoint** `<NEXT_PUBLIC_APP_URL>/api/billing/webhook` with these events:
    `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
    `customer.subscription.created`, `customer.subscription.updated`,
-   `customer.subscription.deleted`, `invoice.payment_failed` (`STRIPE_WEBHOOK_EVENTS` in
-   `src/lib/billing/stripe-events.ts`).
+   `customer.subscription.deleted`, `invoice.payment_failed`, `charge.refunded`,
+   `charge.dispute.closed` (`STRIPE_WEBHOOK_EVENTS` in `src/lib/billing/stripe-events.ts`).
 4. **Set the environment:**
 
    ```bash
@@ -211,8 +212,15 @@ the same transaction as the event. Stripe's session is read back from its API, a
 one counts; payments that settle later arrive as `checkout.session.async_payment_succeeded`, so
 subscribe the webhook to that event too.
 
+**Refunds and chargebacks take a purchase back.** A refund in full (`charge.refunded`) or a lost
+dispute (`charge.dispute.closed`) is read back from Stripe and recorded on the purchase's row
+(`refundedAt`, `refundReason`), once, even if it arrives before the purchase itself. Partial
+refunds are goodwill gestures and change nothing, and so does a dispute that's still open or that
+you won. Refunds of subscription payments aren't handled here: the subscription's own events say
+what the organization has.
+
 What a purchase's units mean is up to the feature that sells it, which reads `billing_purchase`
-for its organization. The local provider's test checkout supports purchases, so the flow works
+for its organization and counts only rows without `refundedAt`. The local provider's test checkout supports purchases, so the flow works
 without an account. Kitewell itself sells nothing this way; the table stays empty until you add a
 product.
 

@@ -15,6 +15,18 @@ export interface BillingStoreTx {
     product: string;
     units: number;
   }): Promise<void>;
+  /**
+   * Marks a purchase refunded or charged back, recording it first if its completion hasn't
+   * arrived yet, so a late `purchase.completed` can't give it back. A repeat does nothing new.
+   */
+  refundPurchase(refund: {
+    purchaseId: string;
+    provider: string;
+    organizationId: string;
+    product: string;
+    units: number;
+    reason: "refund" | "chargeback";
+  }): Promise<void>;
 }
 
 export interface BillingStore {
@@ -73,6 +85,16 @@ export async function processBillingEvent(
           organizationId,
           product: event.product,
           units: event.units,
+        });
+        return { status: "processed" };
+      case "purchase.refunded":
+        await tx.refundPurchase({
+          purchaseId: event.purchaseId,
+          provider,
+          organizationId,
+          product: event.product,
+          units: event.units,
+          reason: event.reason,
         });
         return { status: "processed" };
     }

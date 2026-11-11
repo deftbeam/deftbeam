@@ -198,6 +198,84 @@ describe("Stripe webhooks", () => {
     ).toMatchObject({ type: "purchase.completed", purchaseId: "cs_1" });
   });
 
+  /** Stubs the charge, its checkout sessions and (optionally) a dispute, as Stripe returns them. */
+  function refundSetup({
+    charge = {},
+    sessions = [paymentSession()],
+    dispute,
+  }: {
+    charge?: Partial<Stripe.Charge>;
+    sessions?: Stripe.Checkout.Session[];
+    dispute?: Partial<Stripe.Dispute>;
+  } = {}) {
+    const context = setup();
+    const { stripe } = context;
+    vi.spyOn(stripe.charges, "retrieve").mockResolvedValue({
+      id: "ch_1",
+      object: "charge",
+      refunded: true,
+      payment_intent: "pi_1",
+      ...charge,
+    } as unknown as Stripe.Response<Stripe.Charge>);
+    const list = vi.spyOn(stripe.checkout.sessions, "list").mockResolvedValue({
+      data: sessions,
+    } as unknown as Stripe.Response<Stripe.ApiList<Stripe.Checkout.Session>>);
+    vi.spyOn(stripe.disputes, "retrieve").mockResolvedValue({
+      id: "dp_1",
+      object: "dispute",
+      status: "lost",
+      charge: "ch_1",
+      ...dispute,
+    } as unknown as Stripe.Response<Stripe.Dispute>);
+    return { ...context, list };
+  }
+
+  const refunded = {
+    id: "evt_1",
+    type: "purchase.refunded",
+    purchaseId: "cs_1",
+    organizationId: "org_1",
+    product: "credits",
+    units: 10000,
+  };
+
+  it("takes back a one-time purchase refunded in full, found through its payment", async () => {
+    const { deliver, list } = refundSetup();
+    // The event's copy says not refunded; the charge read back says it is.
+    const event = await deliver("charge.refunded", { id: "ch_1", refunded: false });
+    expect(list).toHaveBeenCalledWith({ payment_intent: "pi_1", limit: 1 });
+    expect(event).toEqual({ ...refunded, reason: "refund" });
+  });
+
+  it("ignores partial refunds and refunds of subscription payments", async () => {
+    expect(
+      await refundSetup({ charge: { refunded: false } }).deliver("charge.refunded", { id: "ch_1" }),
+    ).toMatchObject({ type: "ignored" });
+    // A subscription's payment has no one-time checkout session.
+    expect(
+      await refundSetup({ sessions: [] }).deliver("charge.refunded", { id: "ch_1" }),
+    ).toMatchObject({ type: "ignored" });
+    expect(
+      await refundSetup({
+        sessions: [paymentSession({ mode: "subscription" })],
+      }).deliver("charge.refunded", { id: "ch_1" }),
+    ).toMatchObject({ type: "ignored" });
+  });
+
+  it("takes back a purchase whose dispute was lost, and nothing for one won", async () => {
+    // Disputing doesn't refund the charge, so only the dispute's outcome matters.
+    expect(
+      await refundSetup({ charge: { refunded: false } }).deliver("charge.dispute.closed", {
+        id: "dp_1",
+      }),
+    ).toEqual({ ...refunded, reason: "chargeback" });
+    expect(
+      await refundSetup({ dispute: { status: "won" } }).deliver("charge.dispute.closed", {
+        id: "dp_1",
+      }),
+    ).toMatchObject({ type: "ignored" });
+  });
+
   it("ignores a payment session without the app's metadata", async () => {
     const { deliver, stripe } = setup();
     vi.spyOn(stripe.checkout.sessions, "retrieve").mockResolvedValue(

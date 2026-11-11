@@ -10,7 +10,10 @@ function memoryStore(organizations: string[], options: { failSaves?: number } = 
   const state = {
     events: new Map<string, { type: string; provider: string }>(),
     accounts: new Map<string, Account>(),
-    purchases: new Map<string, { organizationId: string; product: string; units: number }>(),
+    purchases: new Map<
+      string,
+      { organizationId: string; product: string; units: number; refunded?: "refund" | "chargeback" }
+    >(),
   };
   let failuresLeft = options.failSaves ?? 0;
 
@@ -45,6 +48,14 @@ function memoryStore(organizations: string[], options: { failSaves?: number } = 
           if (!draft.purchases.has(purchaseId)) {
             draft.purchases.set(purchaseId, { organizationId, product, units });
           }
+        },
+        async refundPurchase({ purchaseId, organizationId, product, units, reason }) {
+          const existing = draft.purchases.get(purchaseId);
+          if (existing?.refunded) return;
+          draft.purchases.set(purchaseId, {
+            ...(existing ?? { organizationId, product, units }),
+            refunded: reason,
+          });
         },
       };
       const result = await work(tx);
@@ -182,5 +193,46 @@ describe("processBillingEvent", () => {
     expect(state.purchases.size).toBe(1);
     await processBillingEvent(purchase("evt_3", "cs_2"), "stripe", store);
     expect(state.purchases.size).toBe(2);
+  });
+
+  const refund = (id: string, reason: "refund" | "chargeback" = "refund"): BillingEvent => ({
+    id,
+    type: "purchase.refunded",
+    purchaseId: "cs_1",
+    organizationId: "org_1",
+    product: "credits",
+    units: 10_000,
+    reason,
+  });
+
+  it("marks a refunded purchase, once", async () => {
+    const { store, state } = memoryStore(["org_1"]);
+    await processBillingEvent(purchase("evt_1"), "stripe", store);
+    expect(await processBillingEvent(refund("evt_2"), "stripe", store)).toEqual({
+      status: "processed",
+    });
+    expect(state.purchases.get("cs_1")).toMatchObject({ units: 10_000, refunded: "refund" });
+    expect(await processBillingEvent(refund("evt_2"), "stripe", store)).toEqual({
+      status: "duplicate",
+    });
+    // A chargeback after a refund doesn't change what was recorded first.
+    await processBillingEvent(refund("evt_3", "chargeback"), "stripe", store);
+    expect(state.purchases.get("cs_1")?.refunded).toBe("refund");
+  });
+
+  it("keeps a refund that arrives before its purchase", async () => {
+    const { store, state } = memoryStore(["org_1"]);
+    await processBillingEvent(refund("evt_2", "chargeback"), "stripe", store);
+    await processBillingEvent(purchase("evt_1"), "stripe", store);
+    expect(state.purchases.size).toBe(1);
+    expect(state.purchases.get("cs_1")).toMatchObject({ refunded: "chargeback" });
+  });
+
+  it("ignores a refund for an organization that no longer exists", async () => {
+    const { store, state } = memoryStore([]);
+    expect(await processBillingEvent(refund("evt_2"), "stripe", store)).toMatchObject({
+      status: "ignored",
+    });
+    expect(state.purchases.size).toBe(0);
   });
 });

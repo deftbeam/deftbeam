@@ -1,6 +1,6 @@
 import "server-only";
 
-import { eq } from "drizzle-orm";
+import { eq, isNull } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 import { billingAccount, billingEvent, billingPurchase, organization } from "@/lib/db/schema";
@@ -53,6 +53,20 @@ export const billingStore: BillingStore = {
             .insert(billingPurchase)
             .values({ id: purchaseId, provider, organizationId, product, units })
             .onConflictDoNothing();
+        },
+
+        async refundPurchase({ purchaseId, provider, organizationId, product, units, reason }) {
+          const refunded = { refundedAt: new Date(), refundReason: reason };
+          await trx
+            .insert(billingPurchase)
+            .values({ id: purchaseId, provider, organizationId, product, units, ...refunded })
+            // The first refund's date stays; a later chargeback of the same purchase doesn't
+            // move it.
+            .onConflictDoUpdate({
+              target: billingPurchase.id,
+              set: refunded,
+              setWhere: isNull(billingPurchase.refundedAt),
+            });
         },
 
         async saveCustomer(provider, organizationId, customerId) {

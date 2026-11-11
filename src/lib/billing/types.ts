@@ -38,6 +38,20 @@ export type BillingEvent = { id: string } & (
       product: string;
       units: number;
     }
+  | {
+      /**
+       * A one-time purchase was refunded in full or lost a chargeback, read back from the
+       * provider. What it gave is taken back. Partial refunds (goodwill) and disputes still open
+       * or won stay "ignored"; a refunded subscription payment shows in its subscription events.
+       */
+      type: "purchase.refunded";
+      purchaseId: string;
+      organizationId: string;
+      /** The purchase's product and units, so a refund that arrives before its purchase wins. */
+      product: string;
+      units: number;
+      reason: "refund" | "chargeback";
+    }
   | { type: "ignored"; providerType: string }
 );
 

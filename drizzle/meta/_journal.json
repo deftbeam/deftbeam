@@ -43,6 +43,13 @@
       "when": 1794415602634,
       "tag": "0005_solid_jamie_braddock",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794440738263,
+      "tag": "0006_minor_nuke",
+      "breakpoints": true
     }
   ]
 }

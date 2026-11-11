@@ -11,4 +11,6 @@ export const STRIPE_WEBHOOK_EVENTS = [
   "customer.subscription.updated",
   "customer.subscription.deleted",
   "invoice.payment_failed",
+  "charge.refunded",
+  "charge.dispute.closed",
 ] as const satisfies readonly Stripe.WebhookEndpointCreateParams.EnabledEvent[];

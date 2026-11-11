@@ -57,6 +57,13 @@ export const billingPurchase = pgTable(
     product: text().notNull(),
     units: integer().notNull(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    /**
+     * Set when the purchase was refunded in full or lost a chargeback: what it gave is taken
+     * back, so features count only rows where this is null.
+     */
+    refundedAt: timestamp({ withTimezone: true }),
+    /** "refund" or "chargeback". */
+    refundReason: text(),
   },
   (table) => [index("billing_purchase_organization_idx").on(table.organizationId, table.product)],
 );
