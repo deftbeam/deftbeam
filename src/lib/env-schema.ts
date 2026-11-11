@@ -156,7 +156,9 @@ export const envSchema = z
           ctx.addIssue({
             code: "custom",
             path: [key],
-            message: "is required when BILLING_PROVIDER=stripe",
+            message: key.startsWith("STRIPE_PRICE_")
+              ? "is required when BILLING_PROVIDER=stripe; `pnpm billing:setup` creates the prices and prints their IDs"
+              : "is required when BILLING_PROVIDER=stripe",
           });
         }
       }

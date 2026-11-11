@@ -8,6 +8,14 @@ one into your customized copy.
 
 ### Added
 
+- **`pnpm billing:setup`:** creates the payment provider's products and prices from `plans.ts`
+  (Stripe: a product per plan, a monthly and a yearly price each, found again by lookup key so a
+  second run creates nothing), prints the `STRIPE_PRICE_*` variables, and with `--write` adds
+  them to `.env` without changing any that has a value. `--webhook <url>` creates the webhook
+  endpoint with the events the app handles and prints its signing secret. It says which prices
+  differ from `plans.ts`, and `--replace <key>` makes a new one. Live keys only with `--live`,
+  after confirming. Features add their own prices through `catalogExtensions`
+  (`src/lib/billing/catalog.ts`). See `docs/billing.md`, "Setting up the prices".
 - **Security headers:** every response sends `Strict-Transport-Security` (production builds),
   `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` and `X-Frame-Options`, and
   every page a Content Security Policy built when the server starts: scripts, connections and
@@ -70,6 +78,11 @@ one into your customized copy.
 
 ### Upgrade notes
 
+- **Billing setup:** nothing to change. Prices you created by hand keep working; the command
+  doesn't know them (they have no lookup key), so it creates its own unless you give your prices
+  the lookup keys it uses (`kitewell_pro_monthly`, ..., from `site.name`) in the Dashboard first.
+  The Stripe webhook should also send `checkout.session.async_payment_succeeded` if you sell
+  one-time purchases (it was in `docs/billing.md`, "One-time purchases", but not in the list).
 - **Security headers:** anything your own code loads from another site (a script, an embed, an
   upload straight to storage) needs an entry in `cspSources` (`src/lib/security/csp-sources.ts`),
   or the browser blocks it; check the browser console on those pages after updating.

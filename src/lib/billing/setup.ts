@@ -1,0 +1,41 @@
+// What `pnpm billing:setup` (scripts/billing-setup.mts) gets back from each provider's setup
+// (stripe-setup.ts, ...). Plain TypeScript with relative imports, for the script.
+
+import type { CatalogPrice } from "./catalog";
+
+export type SetupOptions = {
+  /** Catalog keys whose provider price differs from plans.ts and should be replaced. */
+  replace: string[];
+  /** Where to send webhooks; set up only when given. */
+  webhookUrl?: string;
+};
+
+export type SetupResult = {
+  /** Each price's variable, its ID and what happened to it. */
+  prices: {
+    price: CatalogPrice;
+    variable: string;
+    id: string;
+    status: "found" | "created" | "replaced";
+  }[];
+  /** Prices found with another amount or interval than plans.ts; left as they are. */
+  differences: { price: CatalogPrice; variable: string; id: string; provider: string }[];
+  webhook?:
+    | { status: "created"; url: string; variable: string; secret: string }
+    | { status: "exists"; url: string; variable: string; id: string };
+};
+
+/** A provider's setup, listed in setup-providers.ts. */
+export type ProviderSetup = {
+  /** The prefix of its variables: STRIPE gives STRIPE_PRICE_PRO_MONTHLY. */
+  prefix: string;
+  /** Live keys (real money): the script asks before going on, and only with --live. */
+  isLive(env: Record<string, string | undefined>): boolean;
+  /** Why it can't run with these variables (a missing key), or null. */
+  missing(env: Record<string, string | undefined>): string | null;
+  run(
+    env: Record<string, string | undefined>,
+    catalog: CatalogPrice[],
+    options: SetupOptions,
+  ): Promise<SetupResult>;
+};

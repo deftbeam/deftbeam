@@ -168,7 +168,8 @@ Each vendor is imported in exactly one folder (`lib/auth`, `lib/billing`, `lib/e
 3. **Replace the legal templates** (`marketing.legal` in the messages files, pages in
    `src/app/[locale]/(marketing)/terms` and `privacy`) with documents written for your business,
    then remove the `placeholder` prop.
-4. **Set your prices** (see below) and connect Stripe ([docs/billing.md](docs/billing.md)).
+4. **Set your prices** (see below) and connect Stripe ([docs/billing.md](docs/billing.md)):
+   `pnpm billing:setup --write` creates the prices in your Stripe account.
 
 ### Build your first feature
 

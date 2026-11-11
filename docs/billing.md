@@ -82,6 +82,47 @@ organizations simply start on Free.
 
 ## Connecting Stripe
 
+### Setting up the prices
+
+One command creates the products and prices from `plans.ts` in your Stripe account:
+
+1. Put the **test mode** secret key (Dashboard > Developers > API keys) in `.env` as
+   `STRIPE_SECRET_KEY`, and set `BILLING_PROVIDER=stripe`.
+2. Run:
+
+   ```bash
+   pnpm billing:setup --write
+   ```
+
+   It creates a product per plan (Pro, Business) and a monthly and a yearly price for each, with
+   the amounts in `plans.ts`, and adds `STRIPE_PRICE_*` to `.env`. Without `--write` it prints the
+   variables instead. It never changes a variable that already has a value.
+
+3. Once the app has its public address, add the webhook endpoint the same way:
+
+   ```bash
+   pnpm billing:setup --webhook https://app.yourdomain.com/api/billing/webhook
+   ```
+
+   It subscribes the endpoint to the events the app handles and prints the signing secret for
+   `STRIPE_WEBHOOK_SECRET` (Stripe shows it only when the endpoint is created). Locally, use
+   `stripe listen` instead (below).
+
+4. Configure the Customer Portal (step 2 below).
+
+Running it again is safe: each price is found by its lookup key (`kitewell_pro_monthly`, from
+`site.name` in `src/config/site.ts`), nothing is created twice. When you change an amount in
+`plans.ts`, it says which Stripe price differs. A Stripe price can't be changed, so
+`--replace kitewell_pro_monthly` creates a new one and moves the lookup key to it; put its ID in
+`STRIPE_PRICE_PRO_MONTHLY`. Existing subscribers stay on the old price until you move them in the
+Dashboard. Live keys work only with `--live`, after the command lists what it will create and
+you confirm.
+
+Features that sell something of their own add their prices to `catalogExtensions` in
+`src/lib/billing/catalog.ts`, and the command sets them up too.
+
+### By hand
+
 1. **Create the prices.** In the Stripe Dashboard (test mode), create two products, Pro and
    Business, each with a monthly and a yearly recurring price. Match the amounts in
    `plans.ts`, or change `plans.ts` to match.
@@ -89,8 +130,10 @@ organizations simply start on Free.
    payment methods, viewing invoices, canceling at the end of the period, and switching plans
    between your four prices.
 3. **Add the webhook endpoint** `<NEXT_PUBLIC_APP_URL>/api/billing/webhook` with these events:
-   `checkout.session.completed`, `customer.subscription.created`,
-   `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.payment_failed`.
+   `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
+   `customer.subscription.created`, `customer.subscription.updated`,
+   `customer.subscription.deleted`, `invoice.payment_failed` (`STRIPE_WEBHOOK_EVENTS` in
+   `src/lib/billing/stripe-events.ts`).
 4. **Set the environment:**
 
    ```bash
@@ -129,7 +172,8 @@ it with `can(plan, "reports", used)` wherever usage grows.
 4. `.env.example`: document the new variables.
 5. `src/i18n/messages/<locale>/core.json`: its name and description under `plans.enterprise`,
    for every language.
-6. Stripe: create the prices and allow them in the Customer Portal.
+6. Stripe: run `pnpm billing:setup --write` to create its prices, and allow them in the
+   Customer Portal.
 
 TypeScript flags any place that still needs the new plan.
 
