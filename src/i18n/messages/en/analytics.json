@@ -1,0 +1,11 @@
+{
+  "analytics": {
+    "title": "Usage analytics",
+    "description": "{product} counts which pages and features are used, to learn what to improve. Your name, email address and content are never sent.",
+    "include": "Include my usage",
+    "includeHint": "Untick to stop sending anything about how you use {product}. Browsers set to Do Not Track or Global Privacy Control are never counted.",
+    "save": "Save",
+    "saved": "Saved. This applies from your next click.",
+    "failed": "Couldn't save your choice. Try again in a moment."
+  }
+}

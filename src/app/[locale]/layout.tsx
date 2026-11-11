@@ -4,9 +4,11 @@ import { getTranslations } from "next-intl/server";
 import { Geist, Geist_Mono } from "next/font/google";
 import { notFound } from "next/navigation";
 import { locale as rootLocale } from "next/root-params";
+import { Suspense } from "react";
 
 import { ThemeProvider } from "@/components/theme-provider";
 import { site } from "@/config/site";
+import { everyPage } from "@/features/extensions";
 import { LANGUAGE_TAGS, routing } from "@/i18n/routing";
 import { env } from "@/lib/env";
 
@@ -70,6 +72,11 @@ export default async function RootLayout({ children }: LayoutProps<"/[locale]">)
       <body className="flex min-h-full flex-col">
         <NextIntlClientProvider>
           <ThemeProvider>{children}</ThemeProvider>
+          <Suspense>
+            {everyPage.map((Component, index) => (
+              <Component key={index} />
+            ))}
+          </Suspense>
         </NextIntlClientProvider>
       </body>
     </html>

@@ -203,6 +203,7 @@ export const auth = betterAuth({
         // Password sign-ups get their welcome email after verifying (above). OAuth and magic
         // link sign-ups arrive already verified, so they get it on creation.
         after: async (user) => {
+          for (const extension of authExtensions) extension.userCreated?.(user);
           if (user.emailVerified) await queueWelcomeEmail(user);
         },
       },
@@ -279,6 +280,11 @@ export const auth = betterAuth({
       membershipLimit: async (_user, organization) =>
         (await getEntitlements(organization.id)).plan.limits.members,
       organizationHooks: {
+        afterCreateOrganization: async ({ organization, user }) => {
+          for (const extension of authExtensions) {
+            extension.organizationCreated?.(organization, user);
+          }
+        },
         beforeCreateInvitation: async ({ invitation, inviter }) => {
           const [{ plan }, seats] = await Promise.all([
             getEntitlements(invitation.organizationId),

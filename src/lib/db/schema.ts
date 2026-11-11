@@ -15,6 +15,9 @@ export * from "./billing-schema";
 // In-app notifications and each person's notification preferences.
 export * from "./notification-schema";
 
+// Who turned product analytics off (docs/analytics.md).
+export * from "./analytics-schema";
+
 // Your product's tables, starting with the example "project".
 export * from "./app-schema";
 

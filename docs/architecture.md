@@ -18,6 +18,7 @@ src/
 │  ├─ api/billing/webhook/route.ts   the only writer of subscription state
 │  ├─ api/jobs/run/route.ts          processes due jobs when JOBS_RUNNER=cron (404 otherwise)
 │  ├─ api/errors/route.ts            errors the browser's error pages report (lib/monitoring)
+│  ├─ api/analytics/route.ts         page views, sent on to the analytics service (lib/analytics)
 │  └─ global-error.tsx    when the root layout fails ([locale]/error.tsx for pages)
 ├─ components/ui/         shadcn/ui primitives only, no business logic
 ├─ components/            composed components shared across features
@@ -68,10 +69,13 @@ src/
 │                         Content Security Policy (csp.ts, set in proxy.ts; csp-sources.ts)
 ├─ lib/monitoring/        error reporting (ERROR_REPORTING): report.ts (what's sent, secrets
 │                         removed), sentry.ts (Sentry's protocol over fetch, no SDK), client.ts
+├─ lib/analytics/        product analytics (ANALYTICS_PROVIDER): privacy.ts (what may be sent,
+│                         anonymous visitors), posthog.ts (capture API over fetch, no SDK),
+│                         server.ts (the events sent, the opt-out)
 ├─ lib/content/           what the blog and changelog share: listing and checking MDX entries,
 │                         drafts, links in the reader's language (mdx.tsx), RSS feeds (feed.ts)
 ├─ lib/events/            recordEvent(): what happened in an organization, handed to the
-│                         listeners in listeners.ts (none by default; an activity log, webhooks)
+│                         listeners in listeners.ts (analytics; an activity log, webhooks)
 ├─ lib/notifications/     notify() (in-app notification + email per person's choice), types.ts
 │                         (every type), unsubscribe.ts (signed one-click unsubscribe tokens)
 ├─ lib/forms.ts           validate(schema, formData) -> data or one message per field

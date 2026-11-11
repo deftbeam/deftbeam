@@ -142,7 +142,7 @@ for the area you're changing. In short:
 - `src/features/<name>/`: product logic (`actions.ts`, `queries.ts`, `components/`);
   `features/projects` is the reference feature that `pnpm new:feature` copies.
 - `src/lib/<area>/`: one folder per vendor or concern (auth, billing, db, email, jobs, events,
-  notifications, monitoring, security, content), each the only importer of its library.
+  notifications, monitoring, analytics, security, content), each the only importer of its library.
 - `src/components/ui/`: shadcn/ui primitives only; `src/components/`: shared composed components.
 - `src/i18n/`: languages, routing and `messages/<locale>/<area>.json` (all interface text).
 - `src/config/site.ts`: product name, company, support email; `src/lib/env-schema.ts`: every

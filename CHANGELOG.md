@@ -8,6 +8,17 @@ one into your customized copy.
 
 ### Added
 
+- **Product analytics:** with `ANALYTICS_PROVIDER=posthog` (and `POSTHOG_KEY`, `POSTHOG_HOST`),
+  page views and a few product events (`signed_up`, `organization_created`,
+  `invitation_accepted`, `project_created`, `subscription_changed`) go to PostHog, with each
+  organization as a group so activation and retention can be read per organization. Off by
+  default (`none`); `console` logs what would be sent. Built to need no consent banner: no
+  cookies, no third-party script (page views go through the app's own `/api/analytics`), no
+  names, email addresses, IP addresses or query strings, signed-out visitors counted by a daily
+  anonymous ID, and nothing at all from people who untick "Include my usage" on `/account` or
+  whose browser sends Do Not Track or Global Privacy Control. Sent after the response, so it never
+  slows or fails a request. New extension points: `everyPage` in `src/features/extensions.ts`, and
+  `userCreated` and `organizationCreated` for auth modules. See `docs/analytics.md`.
 - **Skills for coding agents:** step-by-step procedures in `.agents/skills/` (with pointers in
   `.claude/skills/`) for the common ways to extend the kit: `new-feature` (from
   `pnpm new:feature` to the gates passing), `add-plan-or-limit`, `add-language` (and any
@@ -122,6 +133,11 @@ one into your customized copy.
 
 ### Upgrade notes
 
+- **Product analytics:** run `pnpm db:migrate` (a new table, `analytics_opt_out`); nothing is
+  collected until you set `ANALYTICS_PROVIDER`. A new message area, `analytics`: a language you
+  added needs `analytics.json` too. `src/app/[locale]/layout.tsx` renders the new `everyPage` list
+  and `src/lib/auth/server.ts` calls the new auth hooks; merge them by hand if you edited them. If
+  you turn it on, say so on your privacy page.
 - **Agent skills:** take `.agents/skills/` and `.claude/skills/` as they are. The skills point
   at the kit's files; where you've renamed or removed one, `pnpm test` names the skill to adjust.
   `scripts/new-feature.mts` and `scripts/feature-names.mts` changed; take them unless you edited

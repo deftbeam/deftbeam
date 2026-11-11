@@ -1,5 +1,7 @@
 import "server-only";
 
+import { analyticsAuthExtension } from "@/lib/analytics/server";
+
 import type { AuthExtension } from "./extension";
 
 // The auth modules ./server.ts adds to the sign-in setup. A module's browser-side plugins go in
@@ -12,4 +14,4 @@ import type { AuthExtension } from "./extension";
 export const authExtensionPlugins = [] as const;
 
 /** Their part in the settings Better Auth takes only once (see ./extension.ts), in order. */
-export const authExtensions: AuthExtension[] = [];
+export const authExtensions: AuthExtension[] = [analyticsAuthExtension];

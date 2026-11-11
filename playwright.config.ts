@@ -13,6 +13,8 @@ const appEnv = {
   EMAIL_TRANSPORT: "outbox",
   // Error reports go to .outbox/errors/, where e2e/monitoring.spec.ts reads them.
   ERROR_REPORTING: "outbox",
+  // Analytics events go to .outbox/analytics/, where e2e/analytics.spec.ts reads them.
+  ANALYTICS_PROVIDER: "outbox",
   // A .env set up to try the public demo would turn this server into one (no sign-up
   // form); the demo has its own tests (playwright.demo.config.ts).
   DEMO_MODE: "false",

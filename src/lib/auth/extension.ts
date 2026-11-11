@@ -37,6 +37,10 @@ export type AuthExtension = {
   afterEmailVerification?: (user: UserRecord, request?: Request) => Promise<boolean>;
   /** An organization gained or lost a member; work queued with `after()` runs once it's saved. */
   membersChanged?: (organizationId: string) => void;
+  /** Someone signed up (their account was created by any sign-in method). */
+  userCreated?: (user: UserRecord) => void;
+  /** Someone created an organization; they're its owner. */
+  organizationCreated?: (organization: { id: string }, user: UserRecord) => void;
   beforeDeleteUser?: (user: UserRecord) => Promise<void>;
   afterDeleteUser?: (user: UserRecord) => Promise<void>;
   beforeDeleteOrganization?: (organization: { id: string }) => Promise<void>;

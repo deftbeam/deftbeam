@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { analyticsEnv } from "./analytics/env";
 import { parseSalesPrices } from "./billing/price-ids";
 import { smtpService } from "./email/smtp";
 import { isLocalUrl, type EnvModule } from "./env-module";
@@ -16,7 +17,7 @@ const STRIPE_KEYS = [
 
 // Modules with variables of their own (their files say what each is for). Their variables are
 // added to the schema below, so each module is listed twice: here, and spread into the object.
-const ENV_MODULES: EnvModule[] = [monitoringEnv];
+const ENV_MODULES: EnvModule[] = [monitoringEnv, analyticsEnv];
 
 const PAYMENT_PROVIDERS = [
   "stripe",
@@ -122,6 +123,7 @@ export const envSchema = z
       .optional(),
 
     ...monitoringEnv.shape,
+    ...analyticsEnv.shape,
   })
   .superRefine((env, ctx) => {
     if (env.JOBS_RUNNER === "cron" && !env.CRON_SECRET) {

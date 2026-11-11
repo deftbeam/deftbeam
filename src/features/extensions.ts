@@ -2,6 +2,8 @@ import "server-only";
 
 import type { ComponentType } from "react";
 
+import { AnalyticsPageViews } from "@/features/analytics/components/analytics-page-views";
+import { AnalyticsPreference } from "@/features/analytics/components/analytics-preference";
 import type { UserMenuLink } from "@/features/auth/components/user-menu";
 import { blogLink, blogSitemap } from "@/features/blog/site";
 import { changelogLink, changelogSitemap } from "@/features/changelog/site";
@@ -30,6 +32,13 @@ export const billingNotices: ComponentType[] = [DemoBillingNotice];
 /** Panels on the dashboard, after the welcome line. */
 export const dashboardPanels: ComponentType[] = [DemoTryList];
 
+/**
+ * On every page, public and signed in, at the end of the body inside Suspense: for things that
+ * show nothing, like counting page views. Nothing here may read the session at the top level, or
+ * marketing pages stop being prerendered.
+ */
+export const everyPage: ComponentType[] = [AnalyticsPageViews];
+
 /** A feature's record, like a project: its type and ID. */
 export type RecordRef = { type: string; id: string };
 
@@ -43,7 +52,7 @@ export const userMenuLinks: ((user: User) => Promise<UserMenuLink | null>)[] = [
 export const accountProfileFields: ComponentType[] = [];
 
 /** Sections of /account after the password, before account deletion. */
-export const accountSections: ComponentType[] = [];
+export const accountSections: ComponentType[] = [AnalyticsPreference];
 
 /**
  * More pages under Settings > Organization, after Billing: each gives its link (with the label
