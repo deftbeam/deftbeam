@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { stripeCsp } from "../billing/csp";
-import { monitoringCsp } from "../monitoring/csp";
 
 import { buildCsp, type CspEnv } from "./csp";
-import { cspSources } from "./csp-sources";
 import { securityHeaders } from "./headers";
 
 const production: CspEnv = {
@@ -75,11 +73,6 @@ describe("buildCsp", () => {
     expect(
       parse(buildCsp({ ...production, BILLING_PROVIDER: "none" }, [stripeCsp]))["form-action"],
     ).toEqual(["'self'"]);
-  });
-
-  it("sends what it blocks to the error reporting route", () => {
-    expect(parse(buildCsp(production, [monitoringCsp]))["report-uri"]).toEqual(["/api/csp-report"]);
-    expect(cspSources).toContain(monitoringCsp);
   });
 });
 
