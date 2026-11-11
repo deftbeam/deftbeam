@@ -47,7 +47,7 @@ three, including outside Next.js, which decides most of the rules below.
    `next/server`) when the write must stand on its own, as `notify()` calls do. Scheduled work is
    `daily: true` instead, which means the same in every runner.
 7. **Errors:** throw what you can't handle. The runner reports each failed attempt and the last
-   one (`docs/monitoring.md`); log with `createLogger()`, not `console`.
+   one (see error reporting's docs page); log with `createLogger()`, not `console`.
 
 ## Tests
 

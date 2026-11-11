@@ -51,7 +51,7 @@ Follow "Adding a language" in `docs/i18n.md`:
      and Turnstile (`src/features/auth/components/captcha.tsx`). Check each one's list of
      supported languages; an unsupported one falls back or fails.
 5. Content outside messages: the blog and changelog are written per language
-   (`docs/blog.md`, `docs/changelog.md`). A new language starts with no posts, but its `/blog`
+   (each has its own page in `docs/`). A new language starts with no posts, but its `/blog`
    and `/changelog` are still in the sitemap; write at least one entry or say so in your report.
 6. Fonts: the layout loads Geist for Latin script only, so other scripts use the system font,
    chosen by the HTML `lang`. Get `LANGUAGE_TAGS` right (`ja`, `ko`, `zh-CN`).
