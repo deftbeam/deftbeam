@@ -20,9 +20,9 @@ something doesn't work, `pnpm dev:doctor` checks the setup and explains each fix
 
 ## How the code is written
 
-The rules for code in this repository live in [CLAUDE.md](CLAUDE.md) (domain model, architecture,
-tenant boundary, billing, languages, extension points and conventions) and in the pages in
-[docs/](docs/). Please read the parts that cover the area you're changing, and
+The rules for code in this repository live in [AGENTS.md](AGENTS.md) (domain model, tenant
+boundary, billing, languages, extension points and conventions; AI coding agents read it too), the
+map of the code in [docs/architecture.md](docs/architecture.md), and the pages in [docs/](docs/). Please read the parts that cover the area you're changing, and
 [docs/pitfalls.md](docs/pitfalls.md) for traps already hit, before you start.
 
 ## Quality gates

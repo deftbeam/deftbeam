@@ -41,8 +41,10 @@ yarn-error.log*
 # editors
 /.idea/
 
-# local, machine-specific notes for Claude Code
+# local, machine-specific notes and settings for coding agents (AGENTS.md, CLAUDE.md)
 CLAUDE.local.md
+AGENTS.override.md
+.claude/settings.local.json
 
 # vercel
 .vercel

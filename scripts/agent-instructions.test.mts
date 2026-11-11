@@ -1,0 +1,57 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+// The instructions coding agents read (AGENTS.md, CLAUDE.md, CLAUDE.md's "Claude Code"): one set
+// of rules for every agent, in a form each of them actually loads.
+
+const root = path.resolve(import.meta.dirname, "..");
+const read = (file: string) => readFileSync(path.join(root, file), "utf8");
+
+/** A SKILL.md's `name` and `description`, from its frontmatter. */
+function frontmatter(file: string) {
+  const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(read(file));
+  const field = (key: string) =>
+    new RegExp(`^${key}:\\s*(.+)$`, "m").exec(match?.[1] ?? "")?.[1]?.trim();
+  return { name: field("name"), description: field("description") };
+}
+
+describe("agent instructions", () => {
+  it("keep AGENTS.md within what Codex reads (32 KiB by default)", () => {
+    const bytes = Buffer.byteLength(read("AGENTS.md"));
+    // Past this, Codex silently stops reading: move reference material to docs/ instead.
+    expect(bytes).toBeLessThanOrEqual(32 * 1024);
+  });
+
+  it("keep the Next.js block that `next dev` maintains in AGENTS.md", () => {
+    const agents = read("AGENTS.md");
+    expect(agents).toContain("<!-- BEGIN:nextjs-agent-rules -->");
+    expect(agents).toContain("<!-- END:nextjs-agent-rules -->");
+  });
+
+  it("give Claude Code the same rules: CLAUDE.md imports AGENTS.md", () => {
+    expect(read("CLAUDE.md")).toMatch(/^@AGENTS\.md$/m);
+  });
+
+  it("list every shared skill for Claude Code too, with the same name and description", () => {
+    const skills = readdirSync(path.join(root, ".agents/skills"));
+    expect(skills.length).toBeGreaterThan(0);
+    for (const skill of skills) {
+      const shared = frontmatter(`.agents/skills/${skill}/SKILL.md`);
+      expect(shared.name, `.agents/skills/${skill}`).toBe(skill);
+      expect(shared.description?.length ?? 0).toBeGreaterThan(20);
+      const pointer = `.claude/skills/${skill}/SKILL.md`;
+      expect(existsSync(path.join(root, pointer)), pointer).toBe(true);
+      expect(frontmatter(pointer)).toEqual(shared);
+      expect(read(pointer)).toContain(`.agents/skills/${skill}/SKILL.md`);
+    }
+  });
+
+  it("point only at files that exist", () => {
+    const linked = [...read("AGENTS.md").matchAll(/\]\(([^)#]+)\)/g)].map((match) => match[1]!);
+    for (const target of linked.filter((href) => !href.startsWith("http"))) {
+      expect(existsSync(path.join(root, target)), target).toBe(true);
+    }
+  });
+});

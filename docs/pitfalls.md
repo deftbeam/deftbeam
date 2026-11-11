@@ -2,7 +2,7 @@
 
 Traps this codebase has already fallen into, each with how it shows up, why, and what to do. Read
 the section for the area you're changing before you start; when you fix a bug that took more than
-one attempt to understand, add it here. `CLAUDE.md` carries the one-line version of each rule.
+one attempt to understand, add it here. `AGENTS.md` carries the one-line version of each rule.
 
 ## Next.js 16
 

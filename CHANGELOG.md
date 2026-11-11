@@ -8,6 +8,14 @@ one into your customized copy.
 
 ### Added
 
+- **Instructions for every coding agent:** the project's rules moved from `CLAUDE.md` to
+  `AGENTS.md`, which Codex and other agents read, and `CLAUDE.md` imports it (`@AGENTS.md`) and
+  adds only Claude Code's own notes. `AGENTS.md` stays under Codex's 32 KiB limit: the folder map
+  moved to `docs/architecture.md`, the dependency criteria to `docs/dependencies.md`, and the user
+  journeys table became a list. The visual QA skill moved to `.agents/skills/visual-qa/`, where
+  Codex finds skills, with a pointer in `.claude/skills/` for Claude Code and a "Tools" table for
+  either agent. `scripts/agent-instructions.test.mts` checks the size, the import and that each
+  skill has both entries.
 - **Changelog:** `/changelog` in every language tells your customers what changed: entries are
   MDX files in `src/content/changelog/<language>/<date>-<words>.mdx` (a title, an optional tag of
   new, improved or fixed, and `draft`), shown in full on one page, newest first, each with its
@@ -94,6 +102,11 @@ one into your customized copy.
 
 ### Upgrade notes
 
+- **Agent instructions:** rules you added to `CLAUDE.md` belong in `AGENTS.md` now (keep it under
+  32 KiB; `pnpm test` checks). Take the kit's `CLAUDE.md`, `AGENTS.md`, `docs/architecture.md` and
+  `docs/dependencies.md`, then move your additions over; folder notes go in
+  `docs/architecture.md`. A skill of your own in `.claude/skills/` moves to `.agents/skills/` with a
+  pointer left behind, as `visual-qa` shows.
 - **Changelog:** `SLUG`, `showsDrafts` and `newestFirst` moved from `src/features/blog/post.ts`
   to `src/lib/content/entries.ts`, and the blog's file reading and RSS writing to
   `src/lib/content/`; if you changed those in your copy, carry the change over. If you added

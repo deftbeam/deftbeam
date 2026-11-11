@@ -1,5 +1,5 @@
-// The same checks on every page: run with the browser's javascript_tool by passing this whole file
-// as `text`, after the page has finished loading. It reports facts; SKILL.md says what is a bug.
+// The same checks on every page: run this whole file in the page once it has loaded (SKILL.md,
+// "Tools"; it is one expression). It reports facts; SKILL.md says what is a bug.
 // Only what a visitor can see counts: Next.js keeps visited pages and streamed placeholders in the
 // DOM, hidden, and those must not produce findings.
 (async () => {

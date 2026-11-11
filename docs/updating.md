@@ -39,8 +39,8 @@ your edits by hand on each update.
 - `src/features/shell/components/app-sidebar.tsx`: your navigation
 - `package.json` and `pnpm-lock.yaml`: merge `package.json`, then let `pnpm install` rewrite the
   lockfile; never merge the lockfile by hand
-- `CLAUDE.md`: your rules and the kit's; `README.md`: if you've rewritten it, skip the kit's
-  changes
+- `AGENTS.md` (the rules every coding agent reads; `CLAUDE.md` imports it): your rules and the
+  kit's; `README.md`: if you've rewritten it, skip the kit's changes
 
 **Yours: updates leave these alone**, or the changelog calls out the change.
 

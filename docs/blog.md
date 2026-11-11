@@ -66,7 +66,7 @@ functions in `src/features/blog/posts.ts`). Publishing a post is a deploy.
 - Styles: the `.prose` variables in `src/app/globals.css`.
 - Markdown extensions: remark and rehype plugins go in `createMDX()` in `next.config.ts`, named
   as strings so Turbopack can load them (Next.js's MDX guide). Check a plugin against the
-  dependency rules in `CLAUDE.md` first.
+  dependency rules in `docs/dependencies.md` first.
 
 ## Removing the blog
 
