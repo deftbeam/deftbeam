@@ -9,6 +9,8 @@ const baseURL = `http://localhost:${port}`;
 export default defineConfig({
   testDir: "./e2e-demo",
   fullyParallel: true,
+  // Fewer workers than Playwright's default locally, as in playwright.config.ts.
+  workers: process.env.CI ? undefined : "25%",
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? "github" : "list",

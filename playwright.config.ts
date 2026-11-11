@@ -8,6 +8,11 @@ const baseURL = `http://localhost:${port}`;
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
+  // A test keeps more than one core busy (its browser, plus the app server and Postgres working
+  // for it), so Playwright's default of half the logical cores overloads the machine: on 16
+  // logical cores, 8 workers took longer than 4 and timed out a different long test each run
+  // (docs/pitfalls.md, "End-to-end tests"). CI keeps the default: its runners have 4.
+  workers: process.env.CI ? undefined : "25%",
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? "github" : "list",

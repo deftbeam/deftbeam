@@ -143,9 +143,15 @@ Playwright config sets `DEMO_MODE` for its server in `webServer.env`, which wins
 new config does the same.
 
 **The browsers and the server share one machine's CPU.**
-Symptom: random tests time out on a busy machine, more with tracing on. Do: assertions wait 10
-seconds (`playwright.config.ts`); don't treat trace-mode failures under full parallel load as app
-bugs before checking whether the server itself is slow (`/api/health` timings).
+Symptom: in a full run, a different long test times out each time (often in `acceptAsNewUser`,
+clicking "Sign up" and waiting 10 seconds for the page), and every one passes alone. More with
+tracing on. Cause: each test keeps more than one core busy (its browser, plus the server and
+Postgres working for it), so Playwright's default of half the logical cores overloads the
+machine. Measured on 16 logical cores: 8 workers took 5.0-5.4 minutes with 2-3 timeouts per run,
+while the server still answered a prerendered page in 350 ms (1 s at the 99th percentile); 4
+workers took 4.5 minutes, with nothing failing and no test over 30 seconds. Do: the configs run
+a quarter of the logical cores locally (`workers` in `playwright.config.ts`); raising
+`UV_THREADPOOL_SIZE` or the timeouts doesn't help. Assertions still wait 10 seconds.
 
 **Long journeys outgrow the 30-second test timeout under parallel load.**
 Symptom: in a full run the same few long tests (sign up, subscribe, then the feature) fail with
