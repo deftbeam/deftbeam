@@ -7,6 +7,11 @@ import { latestEmailLink, uniqueEmail } from "./support/outbox";
 // Bot protection with Cloudflare Turnstile (CAPTCHA_PROVIDER, docs/auth.md), on servers using
 // Cloudflare's test keys (e2e/support/captcha.ts).
 
+// The browser loads Turnstile from Cloudflare and the server checks each token with it, so a
+// network hiccup on the way fails these tests (seen once: "socket disconnected before secure TLS
+// connection was established"). Only they depend on another site; they get retries of their own.
+test.describe.configure({ retries: 2 });
+
 /** The tokens the page sent with its requests to the auth endpoints, in order. */
 function tokensSent(page: Page) {
   const tokens: (string | null)[] = [];
