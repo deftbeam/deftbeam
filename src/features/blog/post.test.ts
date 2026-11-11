@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { newestFirst, parsePostDetails, readingMinutes, showsDrafts, SLUG } from "./post";
+import { parsePostDetails, readingMinutes } from "./post";
 
 const valid = {
   title: "Hello",
@@ -25,14 +25,6 @@ describe("parsePostDetails", () => {
   });
 });
 
-describe("showsDrafts", () => {
-  it("shows drafts in development and tests, never in production", () => {
-    expect(showsDrafts("development")).toBe(true);
-    expect(showsDrafts("test")).toBe(true);
-    expect(showsDrafts("production")).toBe(false);
-  });
-});
-
 describe("readingMinutes", () => {
   it("counts words, without the post's details", () => {
     const details = `export const post = {\n  title: "${"word ".repeat(500)}",\n};\n`;
@@ -42,25 +34,5 @@ describe("readingMinutes", () => {
 
   it("counts Chinese by characters", () => {
     expect(readingMinutes("中".repeat(1200))).toBe(3);
-  });
-});
-
-describe("newestFirst", () => {
-  it("sorts by date, then by address for the same day", () => {
-    const posts = [
-      { slug: "b", date: "2026-01-02" },
-      { slug: "c", date: "2026-03-01" },
-      { slug: "a", date: "2026-01-02" },
-    ];
-    expect(newestFirst(posts).map((post) => post.slug)).toEqual(["c", "a", "b"]);
-  });
-});
-
-describe("SLUG", () => {
-  it("allows lowercase words joined by hyphens", () => {
-    expect(SLUG.test("multi-tenant-billing-2")).toBe(true);
-    for (const bad of ["Hello", "two  words", "-start", "end-", "a_b", "über"]) {
-      expect(SLUG.test(bad)).toBe(false);
-    }
   });
 });

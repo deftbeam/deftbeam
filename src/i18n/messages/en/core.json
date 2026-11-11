@@ -308,6 +308,7 @@
   },
   "shell": {
     "mainNavigation": "Main navigation",
+    "helpNavigation": "Help",
     "nav": {
       "dashboard": "Dashboard",
       "projects": "Projects",

@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 
 import { site } from "@/config/site";
-import { marketingLinks } from "@/features/extensions";
+import { footerLinks, marketingLinks } from "@/features/extensions";
 import { Link } from "@/i18n/navigation";
 
 const LINKS = [
@@ -13,7 +13,7 @@ const LINKS = [
 export async function SiteFooter() {
   const [t, added] = await Promise.all([
     getTranslations("marketing.footer"),
-    Promise.all(marketingLinks.map((link) => link())),
+    Promise.all([...marketingLinks, ...footerLinks].map((link) => link())),
   ]);
   return (
     <footer className="border-t">

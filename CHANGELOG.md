@@ -8,6 +8,15 @@ one into your customized copy.
 
 ### Added
 
+- **Changelog:** `/changelog` in every language tells your customers what changed: entries are
+  MDX files in `src/content/changelog/<language>/<date>-<words>.mdx` (a title, an optional tag of
+  new, improved or fixed, and `draft`), shown in full on one page, newest first, each with its
+  own anchor. It has an RSS feed per language and a sitemap entry, and it's linked from the
+  footer and from "What's new" at the bottom of the app's sidebar. The blog and the changelog
+  now share their reader in `src/lib/content/` (listing and checking entries, drafts, links in
+  the reader's language, RSS). New extension points: `footerLinks` in
+  `src/features/extensions.ts` and `sidebarFooterItems` in
+  `src/features/shell/sidebar-extensions.ts`. See `docs/changelog.md`.
 - **Bot protection:** with `CAPTCHA_PROVIDER=turnstile` (and `TURNSTILE_SITE_KEY`,
   `TURNSTILE_SECRET_KEY`), the sign-up, sign-in, magic link and forgot-password forms carry a
   Cloudflare Turnstile token, which the server checks through Better Auth's captcha plugin before
@@ -85,6 +94,12 @@ one into your customized copy.
 
 ### Upgrade notes
 
+- **Changelog:** `SLUG`, `showsDrafts` and `newestFirst` moved from `src/features/blog/post.ts`
+  to `src/lib/content/entries.ts`, and the blog's file reading and RSS writing to
+  `src/lib/content/`; if you changed those in your copy, carry the change over. If you added
+  links to the footer through `marketingLinks`, they stay in the header too; `footerLinks` is for
+  the footer alone. Delete the example entries in `src/content/changelog/` (or the whole
+  changelog, `docs/changelog.md`) when you update.
 - **Billing setup:** nothing to change. Prices you created by hand keep working; the command
   doesn't know them (they have no lookup key), so it creates its own unless you give your prices
   the lookup keys it uses (`kitewell_pro_monthly`, ..., from `site.name`) in the Dashboard first.

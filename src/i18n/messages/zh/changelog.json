@@ -1,0 +1,17 @@
+{
+  "changelog": {
+    "nav": "更新日志",
+    "whatsNew": "新功能",
+    "title": "更新日志",
+    "description": "新功能、改进和修复，最新的在前。",
+    "feed": "通过 RSS 订阅",
+    "empty": "还没有内容。",
+    "entriesLabel": "更新",
+    "draft": "草稿",
+    "tags": {
+      "new": "新增",
+      "improved": "改进",
+      "fixed": "修复"
+    }
+  }
+}

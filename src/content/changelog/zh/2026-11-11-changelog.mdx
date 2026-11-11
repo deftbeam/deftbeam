@@ -1,0 +1,10 @@
+export const entry = {
+  title: "用更新日志告诉大家有什么新变化",
+  tag: "new",
+};
+
+这个页面列出产品的每一项变化，最新的在前，每一项都完整显示。已登录的客户可以从应用侧边栏的**新功能**进入，任何人都可以通过
+[RSS 订阅](/changelog/feed)关注。
+
+每一项是 `src/content/changelog/<语言>/` 下的一个 Markdown 文件，以日期和几个英文单词命名，例如
+`2026-11-11-dark-mode.mdx`。请参阅 `docs/changelog.md`，然后删除这些示例（英文文件夹里还有一个草稿）。

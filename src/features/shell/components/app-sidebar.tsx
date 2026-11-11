@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarHeader,
@@ -18,6 +19,8 @@ import {
 } from "@/components/ui/sidebar";
 import { site } from "@/config/site";
 import { Link, usePathname } from "@/i18n/navigation";
+
+import { sidebarFooterItems } from "../sidebar-extensions";
 
 // The app's main navigation. Add your product's pages here, with their label under
 // "shell.nav" in the messages files; src/signed-in-routes.test.ts checks that every page under
@@ -51,6 +54,15 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
+      {sidebarFooterItems.length > 0 && (
+        <SidebarFooter>
+          <SidebarMenu aria-label={t("helpNavigation")}>
+            {sidebarFooterItems.map((Item, index) => (
+              <Item key={index} />
+            ))}
+          </SidebarMenu>
+        </SidebarFooter>
+      )}
       <SidebarRail aria-label={t("toggleSidebar")} title={t("toggleSidebar")} />
     </Sidebar>
   );

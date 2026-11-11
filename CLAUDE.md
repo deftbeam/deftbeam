@@ -130,13 +130,17 @@ src/
 ├─ features/<name>/       product logic: actions.ts, queries.ts, components/
 │                         (features/projects is the reference feature; `pnpm new:feature`
 │                         copies it)
-├─ features/shell/        the sidebar and settings navigation
+├─ features/shell/        the sidebar and settings navigation; sidebar-extensions.ts (items at the
+│                         sidebar's bottom, such as "What's new")
 ├─ features/demo/         the public demo (DEMO_MODE, docs/demo.md): sandboxes, sample data,
 │                         tour, inbox (/inbox); renders nothing unless it's on
 ├─ features/extensions.ts what features add to pages they don't own (UI slots, record hooks)
 ├─ features/marketing/    site header and footer, FAQ, legal page layout
 ├─ features/blog/         the blog: posts read from src/content/blog/<locale>/*.mdx (docs/blog.md)
+├─ features/changelog/    the changelog: entries read from src/content/changelog/<locale>/
+│                         <date>-<words>.mdx, all on /changelog (docs/changelog.md)
 ├─ content/blog/          blog posts, one MDX file per post and language
+├─ content/changelog/     changelog entries, one MDX file per change and language
 ├─ config/site.ts         product name, company, support email (the tagline is in messages)
 ├─ i18n/                  locales.ts (languages), routing.ts, navigation.ts (Link, useRouter,
 │                         getPathname), request.ts, locale.ts (user and request language),
@@ -170,6 +174,8 @@ src/
 │                         Content Security Policy (csp.ts, set in proxy.ts; csp-sources.ts)
 ├─ lib/monitoring/        error reporting (ERROR_REPORTING): report.ts (what's sent, secrets
 │                         removed), sentry.ts (Sentry's protocol over fetch, no SDK), client.ts
+├─ lib/content/           what the blog and changelog share: listing and checking MDX entries,
+│                         drafts, links in the reader's language (mdx.tsx), RSS feeds (feed.ts)
 ├─ lib/events/            recordEvent(): what happened in an organization, handed to the
 │                         listeners in listeners.ts (none by default; an activity log, webhooks)
 ├─ lib/notifications/     notify() (in-app notification + email per person's choice), types.ts
@@ -201,6 +207,7 @@ Pages in `app/` stay thin and call into `features/`.
 - Shared code offers registry lists, empty in a fresh copy, where a project's own features plug
   in: `lib/auth/extensions.ts` (auth plugins and callbacks) and `client-extensions.ts`,
   `features/extensions.ts` (UI slots on shared pages, record hooks),
+  `features/shell/sidebar-extensions.ts` (items at the bottom of the app's sidebar),
   `features/auth/sign-in-extensions.ts`, `features/projects/form-extensions.ts` (tools in the
   project form), `lib/billing/extensions.ts` and `PROVIDERS` in
   `lib/billing/provider.ts`, env modules in `lib/env-schema.ts` (see `lib/env-module.ts`),

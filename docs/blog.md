@@ -60,9 +60,9 @@ functions in `src/features/blog/posts.ts`). Publishing a post is a deploy.
 
 ## Changing how posts render
 
-- Elements: `src/mdx-components.tsx` (every MDX file) and the `components` in
-  `src/features/blog/components/post-content.tsx` (posts only, such as links keeping the
-  language prefix).
+- Elements: `src/mdx-components.tsx` (every MDX file) and `entryComponents()` in
+  `src/lib/content/mdx.tsx` (posts and changelog entries, such as links keeping the language
+  prefix).
 - Styles: the `.prose` variables in `src/app/globals.css`.
 - Markdown extensions: remark and rehype plugins go in `createMDX()` in `next.config.ts`, named
   as strings so Turbopack can load them (Next.js's MDX guide). Check a plugin against the
@@ -73,6 +73,7 @@ functions in `src/features/blog/posts.ts`). Publishing a post is a deploy.
 Delete `src/content/blog`, `src/features/blog`, `src/app/[locale]/(marketing)/blog`,
 `src/i18n/messages/*/blog.json`, `e2e/blog.spec.ts` and this page; take `blog` out of
 `MESSAGE_AREAS` and `AppMessages` in `src/i18n/messages.ts` and `blogLink` and `blogSitemap` out
-of `src/features/extensions.ts`. The MDX setup (`next.config.ts`, `src/mdx-components.tsx`) can
-stay for other pages, or go with the `@next/mdx`, `@mdx-js/*`, `@types/mdx` and
+of `src/features/extensions.ts`. Keep `src/lib/content/` and the MDX setup (`next.config.ts`,
+`src/mdx-components.tsx`): the changelog ([changelog.md](changelog.md)) uses them too. Without
+the changelog as well, they can go with the `@next/mdx`, `@mdx-js/*`, `@types/mdx` and
 `@tailwindcss/typography` packages.

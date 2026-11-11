@@ -307,6 +307,7 @@
     "member": "成员"
   },
   "shell": {
+    "helpNavigation": "帮助",
     "mainNavigation": "主导航",
     "nav": {
       "dashboard": "控制台",

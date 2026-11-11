@@ -4,6 +4,7 @@ import type { ComponentType } from "react";
 
 import type { UserMenuLink } from "@/features/auth/components/user-menu";
 import { blogLink, blogSitemap } from "@/features/blog/site";
+import { changelogLink, changelogSitemap } from "@/features/changelog/site";
 import { DemoBanner } from "@/features/demo/components/demo-banner";
 import { DemoBillingNotice } from "@/features/demo/components/demo-billing-notice";
 import { DemoTryList } from "@/features/demo/components/demo-try-list";
@@ -70,8 +71,11 @@ export const demoSeeders: ((sandbox: DemoSandbox) => Promise<void>)[] = [];
 /** Links in the marketing site's header and footer, after Pricing (the label translated). */
 export const marketingLinks: (() => Promise<{ href: string; label: string }>)[] = [blogLink];
 
+/** Links in the marketing site's footer only, after the ones above. */
+export const footerLinks: (() => Promise<{ href: string; label: string }>)[] = [changelogLink];
+
 /** A public page for sitemap.xml, in the languages it exists in. */
 export type SitemapPage = { path: string; locales: readonly Locale[]; lastModified?: string };
 
 /** Public pages beyond the fixed ones in src/app/sitemap.ts, such as blog posts. */
-export const sitemapPages: (() => Promise<SitemapPage[]>)[] = [blogSitemap];
+export const sitemapPages: (() => Promise<SitemapPage[]>)[] = [blogSitemap, changelogSitemap];

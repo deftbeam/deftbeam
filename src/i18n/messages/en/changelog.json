@@ -1,0 +1,17 @@
+{
+  "changelog": {
+    "nav": "Changelog",
+    "whatsNew": "What's new",
+    "title": "Changelog",
+    "description": "New features, improvements and fixes, newest first.",
+    "feed": "Subscribe with RSS",
+    "empty": "Nothing here yet.",
+    "entriesLabel": "Changes",
+    "draft": "Draft",
+    "tags": {
+      "new": "New",
+      "improved": "Improved",
+      "fixed": "Fixed"
+    }
+  }
+}
