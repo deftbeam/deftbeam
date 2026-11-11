@@ -37,6 +37,8 @@ one is a nonce per request, which makes every page render on each request: no pr
 CDN caching, slower pages. The policy still stops what an injected script usually needs: loading
 code from another site and sending data to one.
 
+Production pages don't allow `eval` either. Zod would otherwise try it once per page (to compile
+validators) and set off a report each time, so `src/instrumentation-client.ts` turns that off.
 In development the policy also allows `eval` (React's debugging) and the dev server's reload
 socket.
 
