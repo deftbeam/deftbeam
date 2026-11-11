@@ -8,6 +8,14 @@ one into your customized copy.
 
 ### Added
 
+- **Skills for coding agents:** step-by-step procedures in `.agents/skills/` (with pointers in
+  `.claude/skills/`) for the common ways to extend the kit: `new-feature` (from
+  `pnpm new:feature` to the gates passing), `add-plan-or-limit`, `add-language` (and any
+  user-visible text), `add-job` and `add-billing-provider`. Each one points into the docs page
+  that describes the recipe and ends with the checks that prove it worked. Each was tried by an
+  agent on a real task (a notes feature, an Enterprise plan, Japanese, a notice job) and
+  corrected where it misled. `scripts/agent-instructions.test.mts` now also fails when a skill
+  names a file or `pnpm` script that doesn't exist.
 - **Instructions for every coding agent:** the project's rules moved from `CLAUDE.md` to
   `AGENTS.md`, which Codex and other agents read, and `CLAUDE.md` imports it (`@AGENTS.md`) and
   adds only Claude Code's own notes. `AGENTS.md` stays under Codex's 32 KiB limit: the folder map
@@ -96,6 +104,17 @@ one into your customized copy.
 
 ### Fixed
 
+- `pnpm new:feature` now produces code that type-checks and finds every message: it adds the
+  feature's `.created` and `.deleted` events (and its record as an event target) to
+  `src/lib/events/types.ts`, renames message keys as well as texts (`allProjects` became
+  `allReports` in the code but not in the messages), and copies the validation messages about
+  projects (`projectNameTooLong`). Its "Next" steps now say to settle the columns before the
+  first `pnpm db:generate`, which avoids drizzle-kit's rename prompt and a second migration.
+- `docs/billing.md` said a provider translates its webhooks into four event types; there are
+  five, including `ignored` for the ones the app doesn't handle. `docs/i18n.md` now lists
+  `app/global-error.tsx` among the steps for a new language.
+- Lint, format and type checks no longer scan `.claude/worktrees/`, where Claude Code keeps the
+  copies of the repository its agents work in (also in `.gitignore`).
 - `pnpm dev` and `pnpm start` no longer print "ExperimentalWarning: CommonJS module ...
   routing.ts is loading ES Module ... next-intl" at startup. The languages moved to
   `src/i18n/locales.ts`, plain values that `next.config.ts` reads without loading next-intl.
@@ -103,6 +122,10 @@ one into your customized copy.
 
 ### Upgrade notes
 
+- **Agent skills:** take `.agents/skills/` and `.claude/skills/` as they are. The skills point
+  at the kit's files; where you've renamed or removed one, `pnpm test` names the skill to adjust.
+  `scripts/new-feature.mts` and `scripts/feature-names.mts` changed; take them unless you edited
+  them.
 - **Agent instructions:** rules you added to `CLAUDE.md` belong in `AGENTS.md` now (keep it under
   32 KiB; `pnpm test` checks). Take the kit's `CLAUDE.md`, `AGENTS.md`, `docs/architecture.md` and
   `docs/dependencies.md`, then move your additions over; folder notes go in

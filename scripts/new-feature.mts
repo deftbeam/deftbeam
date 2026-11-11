@@ -8,6 +8,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 
 import {
+  addEventTypes,
   addFeatureMessages,
   addPlanLimit,
   featureNames,
@@ -140,6 +141,11 @@ for (const locale of readdirSync("src/i18n/messages")) {
   );
 }
 edit(
+  "src/lib/events/types.ts",
+  (text) => addEventTypes(text, names),
+  `Add "${singular}.created" and "${singular}.deleted" to EVENT_TYPES, and "${singular}" to the target types, in src/lib/events/types.ts.`,
+);
+edit(
   "src/lib/billing/plans.ts",
   (text) => addPlanLimit(text, names),
   `Add a "${plural}" limit to Limits and to every plan in src/lib/billing/plans.ts.`,
@@ -160,13 +166,15 @@ if (manual.length > 0) {
 }
 console.log(`
 Next:
-  1. Create the table: pnpm db:generate, then pnpm db:migrate
-  2. Translate: the "${plural}" messages in src/i18n/messages/<language>/core.json (other than
-     en) are copies of the Projects text in that language, still about projects
-  3. Make it yours: the columns in ${SCHEMA} and src/features/${plural}/schemas.ts, the
-     pages in src/app/[locale]/(app)/${plural}/, the sidebar icon, and the "${plural}" limit in
-     src/lib/billing/plans.ts (to show it on the pricing cards, add a line to \`highlights\` in
+  1. Make it yours: the columns in ${SCHEMA} and src/features/${plural}/schemas.ts, the
+     form in src/features/${plural}/components/, the pages in src/app/[locale]/(app)/${plural}/,
+     who may delete, the sidebar icon, and the "${plural}" limit in src/lib/billing/plans.ts (to
+     show it on the pricing cards, add a line to \`highlights\` in
      src/features/billing/components/pricing-plans.tsx)
+  2. Create the table once the columns are final: pnpm db:generate, then pnpm db:migrate
+  3. Translate: the "${plural}" messages in src/i18n/messages/<language>/core.json (other than
+     en) are copies of the Projects text in that language, still about projects
   4. Check it: pnpm check, then pnpm test:e2e (e2e/${plural}.spec.ts includes the
      "another organization's record is not found" test)
+  An AI coding agent can follow .agents/skills/new-feature/SKILL.md for all of this.
 `);

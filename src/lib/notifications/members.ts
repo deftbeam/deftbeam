@@ -19,7 +19,7 @@ const log = createLogger("notifications");
 
 // The work behind notify() (./server.ts), with the database, settings and email sending passed
 // in, so background jobs can notify too (they can't import server-only modules): a job passes its
-// own `db` and `env` and queues the emails, as src/lib/billing/trial-reminder-job.ts does.
+// own `db` and `env` and queues the emails (docs/notifications.md, "From a background job").
 
 export type NotifyOptions = {
   type: NotificationType;

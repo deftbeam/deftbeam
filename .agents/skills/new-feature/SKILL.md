@@ -1,0 +1,108 @@
+---
+name: new-feature
+description: Add an organization-owned product feature (a table, its pages, actions, limit and tests) the way this kit builds them, starting from `pnpm new:feature` and the Projects example, and finish with the gates passing. Use when asked to add a feature, a new kind of record, a CRUD page or a section of the app that belongs to an organization.
+---
+
+# Add a feature
+
+Every product feature here is the Projects example under another name: a table owned by an
+organization, queries and actions that check the session themselves, pages under `(app)`, a plan
+limit, text in every language and an end-to-end test that another organization's records stay
+hidden. The generator does most of it; this skill is the part it can't do and the checks that
+prove it's right.
+
+## 0. Before you start
+
+- Read `AGENTS.md` ("Organizations (tenants)", "Interface conventions", "Languages") and the top of
+  `src/features/projects/actions.ts`. They are the rules this feature must keep.
+- Pick the name: one lowercase plural word (`reports`); irregular plurals pass `--singular`
+  (`pnpm new:feature people --singular person`). Ask if the requirement doesn't say what the
+  records are, who may change them, or whether plans limit them.
+- `src/features/projects` must still exist: it's the template.
+
+## 1. Generate
+
+```bash
+pnpm new:feature reports
+```
+
+It copies the table, queries, actions, pages, components and e2e test, adds the route to
+`SIGNED_IN_ROUTES` in `src/lib/routes.ts` and the sidebar, its `.created` and `.deleted` events
+to `src/lib/events/types.ts`, a limit named after it to `src/lib/billing/plans.ts`, and the
+messages to every language. Read what it printed: anything under "couldn't be done
+automatically" is yours to do by hand. Below, `<name>` is the feature's name (`reports`).
+
+The copy type-checks as it is (`pnpm typecheck`), which is a good first check. `pnpm check`,
+`pnpm typecheck` and `pnpm db:generate` need a `.env` (`pnpm dev:setup` writes one).
+
+## 2. Make it the real feature
+
+The copy still has the Projects fields (`name`, `description`) and rules. Change them all before
+running anything against the database:
+
+1. **Columns** in `src/lib/db/app-schema.ts`. Keep `organizationId` (it cascades on delete).
+   Then generate the migration **once**, with the final columns: `pnpm db:generate`, then
+   `pnpm db:migrate` (Postgres must be up: `pnpm db:up`). Generating before and after a column
+   change makes drizzle-kit ask whether a column was renamed, which needs a terminal, and leaves
+   two migrations for one new table.
+2. **Validation** in `src/features/<name>/schemas.ts`. Error messages are keys in the
+   `validation` messages, never text. Reuse a key only when its text fits (some name a number,
+   such as "at most 500 characters"); give every text field a maximum length, and ask when the
+   requirement doesn't say.
+3. **Actions** in `src/features/<name>/actions.ts`. Each one keeps the four steps: **who**
+   (`requireOrg()`), **what** (Zod), **allowed** (`hasRole()` and `can()`; `requireOrgRole()`
+   redirects, so it's for pages, not for actions that return an error), **write** (filtered by
+   `organization.id` from `requireOrg()`, never an ID from the browser). The copied delete rule
+   is "its creator or an admin": change it to what the requirement says, in the action **and**
+   in the page's `canDelete`. A limit check and its insert share the transaction that locks the
+   organization row. After the write, `recordEvent()`.
+4. **Queries** in `src/features/<name>/queries.ts`: every one filters by the organization ID.
+   A record from another organization is not found (404), never forbidden.
+5. **Components** in `src/features/<name>/components/`: the create form's fields and the delete
+   button's text. Delete the copied `form-extensions.ts` unless the feature's form needs tools
+   (it's the Projects form's extension point), and its import.
+6. **Pages** in `src/app/[locale]/(app)/<name>/`: the exported page renders
+   `<Suspense fallback={<PageSkeleton />}>` around the async part that reads the session and data.
+   The list comes first; the form opens in a `Dialog` from the page's one primary button; an empty
+   list says so and points to the next step; destructive actions go through `ConfirmAction`.
+   Pick the feature's own icon for the empty state and the sidebar entry
+   (`src/features/shell/components/app-sidebar.tsx`); both start as the Projects icon.
+7. **Text** in `src/i18n/messages/<locale>/core.json` for every language. The copies in languages
+   other than English still talk about projects: translate them. Read the copied texts for ones
+   that no longer fit (a "name" message on a field called title). Keys never contain dots.
+8. **The limit** in `src/lib/billing/plans.ts`: set it per plan (the copy starts from the
+   Projects values). To show it on the pricing cards, add a line to `highlights` in
+   `src/features/billing/components/pricing-plans.tsx`. Settings > Billing and the dashboard show
+   only the kit's own limits; add the new one there only if the requirement asks.
+
+Anything the page loads from another origin needs that origin in
+`src/lib/security/csp-sources.ts`.
+
+## 3. Tests
+
+- Keep the copied test in `e2e/<name>.spec.ts` that another organization's record is not found
+  by direct URL, and extend the others to the real fields and rules: a member who may not delete
+  sees no delete button. The copied limit test counts to the Projects limits; with a higher
+  limit, create the records in the database first rather than through the form, so the test
+  stays within 60 seconds.
+- Add unit tests beside the code for any logic beyond plain reads and writes.
+- E2E locators find elements by role and name: every control needs an accessible name.
+
+## 4. Done when
+
+- `pnpm check` passes (typecheck, lint, format, unit tests).
+- `pnpm test:e2e e2e/<name>.spec.ts` passes, including the "not found" test. Don't run it while
+  `pnpm dev` uses the same database.
+- The pages were looked at signed in as a member and as an admin, at phone width and in each
+  language (`visual-qa` has the full pass). Members see no admin-only controls. If you can't
+  run the app, say so: passing tests don't show the page reads well.
+- Report what you ran and its output, and what you didn't run.
+
+## Mistakes to avoid
+
+- A page without its own `<Suspense>` logs "uncached data" on every visit (`docs/pitfalls.md`).
+- A query or action that uses an organization ID sent from the browser: filter by
+  `organization.id` from `requireOrg()` only.
+- Input ids built from the field name break a page with two forms: use `useId()`.
+- After a change, a prefetched `<Link>` back to the list can show stale data: leave with a full
+  load (`<a>`), as the pitfalls say.

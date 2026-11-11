@@ -419,8 +419,11 @@ section for the area you're changing before you start.
   work".
 - Machine-specific notes (local paths, tool quirks of one computer) go in `CLAUDE.local.md`,
   which is gitignored. When it exists, read it before running commands.
-- Skills are step-by-step procedures in `.agents/skills/<name>/SKILL.md` (a visual QA pass, ...):
-  when a task matches one's description, follow it.
+- Skills are step-by-step procedures in `.agents/skills/<name>/SKILL.md`: when a task matches
+  one's description, follow it. `new-feature` (an organization-owned feature), `add-plan-or-limit`,
+  `add-language` (and any user-visible text), `add-job`, `add-billing-provider`, and `visual-qa`
+  (a browser pass over every page). A new skill names only files and `pnpm` scripts that exist;
+  `scripts/agent-instructions.test.mts` checks it.
 - Commits, tags and pull requests are made as the repository's own git user (its configured
   `user.name` and `user.email`), with no AI attribution: no `Co-Authored-By` trailer naming an AI
   assistant and no "Generated with" line, in messages or descriptions.

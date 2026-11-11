@@ -227,8 +227,8 @@ without billing anything. Whoever calls it records what was charged, so it isn't
 
 Everything provider-specific is in `src/lib/billing/stripe.ts`, behind the `BillingProvider`
 interface in `types.ts`. To add another provider, implement that interface (including
-`updateQuantity`, for per-member plans), translating its webhooks into the four `BillingEvent`
-types and reading the subscription's current state, with its quantity and trial end, from its
+`updateQuantity`, for per-member plans), translating its webhooks into the five `BillingEvent` types (`ignored` for any it doesn't
+handle) and reading the subscription's current state, with its quantity and trial end, from its
 API. Add its variables in an env module (see `src/lib/env-module.ts`), listed in `ENV_MODULES`
 in `src/lib/env-schema.ts` with its name in `billingProviders`, and its factory to `PROVIDERS`
 in `provider.ts`. `stripe.test.ts` shows the tests to write: signatures, out-of-order events and

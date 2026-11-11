@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Coding agents' isolated copies of the repository (git worktrees), each linted on its own.
+    ".claude/worktrees/**",
   ]),
 ]);
 

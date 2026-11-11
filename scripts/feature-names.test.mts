@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import {
+  addEventTypes,
   addFeatureMessages,
   addPlanLimit,
   featureNames,
@@ -86,6 +87,19 @@ describe("against the real template files", () => {
     ).toContain("limits: { projects: 3, testwidgets: 3, reports: 3 }");
   });
 
+  it("adds the feature's event types and target", () => {
+    const widgets = { plural: "testwidgets", singular: "testwidget" };
+    const source = readFileSync("src/lib/events/types.ts", "utf8");
+    const result = addEventTypes(source, widgets) ?? "";
+    expect(result).toContain(
+      '"project.deleted",\n  "testwidget.created",\n  "testwidget.deleted",',
+    );
+    expect(result).toContain('| "project" | "testwidget" |');
+    expect(
+      addEventTypes('export const EVENT_TYPES = ["member.invited"];', widgets),
+    ).toBeUndefined();
+  });
+
   it("copies the project table", () => {
     const names = { plural: "testwidgets", singular: "testwidget" };
     const table = renamedTable(readFileSync("src/lib/db/app-schema.ts", "utf8"), names);
@@ -106,6 +120,19 @@ describe("addFeatureMessages", () => {
     expect(result.testwidgets.usage).toBe("{used} of {limit} testwidgets on the {plan} plan");
     expect(result.shell.nav.testwidgets).toBe("Testwidgets");
     expect(result.projects.nameLabel).toBe("Project name");
+  });
+
+  it("renames keys too, so the copied code finds every message it asks for", () => {
+    const en = readFileSync("src/i18n/messages/en/core.json", "utf8");
+    const result = JSON.parse(addFeatureMessages(en, names) ?? "{}");
+    expect(result.testwidgets.allTestwidgets).toBe("All testwidgets");
+    expect(Object.keys(result.testwidgets).some((key) => /project/i.test(key))).toBe(false);
+    // The copied schemas.ts asks for a validation message under the new name.
+    expect(result.validation.testwidgetNameTooLong).toBe("Use at most 80 characters");
+    const copied = renameFeature(readFileSync("src/features/projects/schemas.ts", "utf8"), names);
+    for (const [, key] of copied.matchAll(/"(\w*testwidget\w*)"/gi)) {
+      expect(Object.keys(result.validation), key).toContain(key);
+    }
   });
 
   it("returns undefined without a Projects namespace", () => {

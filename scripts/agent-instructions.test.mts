@@ -48,6 +48,31 @@ describe("agent instructions", () => {
     }
   });
 
+  it("name only files and pnpm scripts that exist in each skill", () => {
+    const scripts = Object.keys(
+      (JSON.parse(read("package.json")) as { scripts: Record<string, string> }).scripts,
+    );
+    for (const skill of readdirSync(path.join(root, ".agents/skills"))) {
+      const file = `.agents/skills/${skill}/SKILL.md`;
+      const code = [...read(file).matchAll(/`([^`\n]+)`/g)].map((match) => match[1]!);
+      // A repository path, with no placeholder (`<name>`) or pattern in it; a line number or
+      // trailing slash is dropped.
+      const paths = code
+        .filter((text) => /^(src|docs|e2e|scripts|drizzle|\.agents|\.claude)\//.test(text))
+        .filter((text) => !/[<*{ ]/.test(text))
+        .map((text) => text.replace(/:\d+$/, "").replace(/\/$/, ""));
+      for (const target of paths) {
+        expect(existsSync(path.join(root, target)), `${file} names ${target}`).toBe(true);
+      }
+      // `pnpm <script>` at the start of a code span or block; built-in commands are skipped.
+      const commands = [...read(file).matchAll(/(?:^|`)pnpm ([a-z][\w:-]*)/gm)].map((m) => m[1]!);
+      const builtIn = new Set(["install", "add", "exec", "dlx", "audit", "licenses"]);
+      for (const command of commands.filter((name) => !builtIn.has(name))) {
+        expect(scripts, `${file} runs pnpm ${command}`).toContain(command);
+      }
+    }
+  });
+
   it("point only at files that exist", () => {
     const linked = [...read("AGENTS.md").matchAll(/\]\(([^)#]+)\)/g)].map((match) => match[1]!);
     for (const target of linked.filter((href) => !href.startsWith("http"))) {

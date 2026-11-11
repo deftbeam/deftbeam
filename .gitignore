@@ -45,6 +45,8 @@ yarn-error.log*
 CLAUDE.local.md
 AGENTS.override.md
 .claude/settings.local.json
+# copies of the repository that coding agents make to work in isolation (git worktrees)
+.claude/worktrees/
 
 # vercel
 .vercel

@@ -89,6 +89,21 @@ export function addPlanLimit(text: string, names: FeatureNames): string | undefi
   return plans > 0 ? result : undefined;
 }
 
+/**
+ * Adds the feature's `<singular>.created` and `.deleted` events, and its record as an event
+ * target, to src/lib/events/types.ts: the copied actions record both. Undefined when the file
+ * no longer has the Projects lines to copy.
+ */
+export function addEventTypes(text: string, names: FeatureNames): string | undefined {
+  const typed = insertAfterLine(
+    text,
+    /^\s*"project\.deleted",$/,
+    `"${names.singular}.created",\n"${names.singular}.deleted",`,
+  );
+  if (!typed || !/\| "project" \|/.test(typed)) return undefined;
+  return typed.replace(/\| "project" \|/, `| "project" | "${names.singular}" |`);
+}
+
 /** The `project` table definition in app-schema.ts, renamed, or undefined if it's gone. */
 export function renamedTable(schema: string, names: FeatureNames): string | undefined {
   const table = schema.match(/export const project = pgTable\([\s\S]*?\n\);\n/)?.[0];
@@ -99,7 +114,9 @@ type Messages = { [key: string]: string | Messages };
 
 /**
  * Adds the feature's messages to one messages file: a renamed copy of the "projects" namespace,
- * and its sidebar label. Undefined when the file has no "projects" namespace to copy.
+ * the validation messages about projects, and its sidebar label. Keys are renamed as well as
+ * texts, because the copied code asks for them by their renamed names (`allProjects` becomes
+ * `allReports`). Undefined when the file has no "projects" namespace to copy.
  */
 export function addFeatureMessages(json: string, names: FeatureNames): string | undefined {
   const messages = JSON.parse(json) as Messages;
@@ -108,11 +125,19 @@ export function addFeatureMessages(json: string, names: FeatureNames): string | 
   const rename = (node: Messages): Messages =>
     Object.fromEntries(
       Object.entries(node).map(([key, value]) => [
-        key,
+        renameFeature(key, names),
         typeof value === "string" ? renameFeature(value, names) : rename(value),
       ]),
     );
   messages[names.plural] = rename(template);
+  const validation = messages.validation;
+  if (typeof validation === "object") {
+    for (const [key, value] of Object.entries(validation)) {
+      if (/project/i.test(key) && typeof value === "string") {
+        validation[renameFeature(key, names)] = renameFeature(value, names);
+      }
+    }
+  }
   const shell = messages.shell;
   if (typeof shell === "object" && typeof shell.nav === "object") {
     const label = shell.nav.projects;
