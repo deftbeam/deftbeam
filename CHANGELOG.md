@@ -8,6 +8,13 @@ one into your customized copy.
 
 ### Added
 
+- **Security headers:** every response sends `Strict-Transport-Security` (production builds),
+  `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` and `X-Frame-Options`, and
+  every page a Content Security Policy built when the server starts: scripts, connections and
+  frames from your own site only, no plugins, no framing, forms posting to your site only, and
+  HTTPS everywhere behind HTTPS. Inline scripts stay allowed, so pages stay prerendered. Features
+  add the origins they need through `cspSources` (`src/lib/security/csp-sources.ts`), and what
+  the policy blocks is reported through error reporting. See `docs/security.md`.
 - **Error reporting:** unexpected errors from server requests (pages, route handlers, Server
   Actions, the proxy), background jobs (each failed attempt as a warning, the last as an error)
   and the browser's error pages go to the service `ERROR_REPORTING` names: `console` (the
@@ -63,6 +70,11 @@ one into your customized copy.
 
 ### Upgrade notes
 
+- **Security headers:** anything your own code loads from another site (a script, an embed, an
+  upload straight to storage) needs an entry in `cspSources` (`src/lib/security/csp-sources.ts`),
+  or the browser blocks it; check the browser console on those pages after updating.
+  `Strict-Transport-Security` includes subdomains: make sure every subdomain serves HTTPS.
+  `src/proxy.ts` and `next.config.ts` changed; merge them by hand if you edited them.
 - **Error reporting:** nothing to install. New variables `ERROR_REPORTING` (default `console`, so
   nothing changes until you set it), `SENTRY_DSN`, `ERROR_REPORTING_PII` and `APP_RELEASE`
   (`.env.example`). A new message area, `errors` (`src/i18n/messages/<locale>/errors.json`): a

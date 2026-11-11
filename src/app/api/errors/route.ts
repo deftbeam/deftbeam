@@ -4,15 +4,14 @@ import { getSession } from "@/lib/auth/session";
 import { env } from "@/lib/env";
 import { reportError } from "@/lib/errors";
 import { clientIp } from "@/lib/events/server";
+import { createReportLimiter } from "@/lib/monitoring/rate-limit";
 
 // Errors the browser's error pages catch (lib/monitoring/client.ts), reported with the visitor's
 // user and organization. Public, so it's guarded: same origin only, small bodies, and a few
-// reports a minute per address. The limit is per server process, enough to stop a page in a
-// loop or a script filling the error service.
+// reports a minute per address.
 
 const MAX_BODY = 16_000;
-const PER_MINUTE = 10;
-const recent = new Map<string, number[]>();
+const allowed = createReportLimiter();
 
 const browserError = z.object({
   name: z.string().max(200),
@@ -20,15 +19,6 @@ const browserError = z.object({
   stack: z.string().max(8_000).optional(),
   path: z.string().max(2_000).startsWith("/"),
 });
-
-function allowed(key: string, now = Date.now()) {
-  const times = (recent.get(key) ?? []).filter((time) => now - time < 60_000);
-  if (times.length >= PER_MINUTE) return false;
-  recent.set(key, [...times, now]);
-  // Forget quiet addresses so the map can't grow without end.
-  if (recent.size > 10_000) recent.clear();
-  return true;
-}
 
 export async function POST(request: Request) {
   if (request.headers.get("origin") !== new URL(env.NEXT_PUBLIC_APP_URL).origin) {

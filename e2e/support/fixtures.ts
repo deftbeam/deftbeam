@@ -19,7 +19,14 @@ export const test = base.extend({
   // (The callback is usually called `use`; renamed so the React hooks lint rule leaves it alone.)
   context: async ({ context }, provide) => {
     await context.setExtraHTTPHeaders({ "x-forwarded-for": randomIp() });
+    // Anything the Content Security Policy blocks fails the test: a feature that loads from
+    // another origin needs its entry in src/lib/security/csp-sources.ts.
+    const blocked: string[] = [];
+    context.on("console", (message) => {
+      if (/Content Security Policy/.test(message.text())) blocked.push(message.text());
+    });
     await provide(context);
+    expect(blocked, "blocked by the Content Security Policy").toEqual([]);
   },
 });
 

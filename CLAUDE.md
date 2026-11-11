@@ -166,6 +166,8 @@ src/
 ├─ lib/errors.ts          reportError(): unexpected errors from requests (instrumentation.ts),
 │                         jobs and the error pages, handed to error-listeners.ts and
 │                         browser-error-listeners.ts
+├─ lib/security/         security headers (headers.ts, set in next.config.ts) and the pages'
+│                         Content Security Policy (csp.ts, set in proxy.ts; csp-sources.ts)
 ├─ lib/monitoring/        error reporting (ERROR_REPORTING): report.ts (what's sent, secrets
 │                         removed), sentry.ts (Sentry's protocol over fetch, no SDK), client.ts
 ├─ lib/events/            recordEvent(): what happened in an organization, handed to the
@@ -205,7 +207,7 @@ Pages in `app/` stay thin and call into `features/`.
   message areas in `i18n/messages.ts`, `lib/jobs/registry.ts`,
   `lib/jobs/sandbox-cleanup.ts` (the demo's cleanup of data outside the database),
   `lib/error-listeners.ts` and `lib/browser-error-listeners.ts` (what hears about unexpected
-  errors),
+  errors), `lib/security/csp-sources.ts` (origins pages may load from),
   `lib/db/schema.ts` and `lib/routes.ts`.
 - A feature adds lines to those lists; it doesn't import itself into shared pages, layouts or
   `lib/auth/server.ts`. Slot components read what they need themselves and render nothing when
@@ -307,6 +309,9 @@ What "easy to use" means here, so every feature looks and behaves the same:
   error on every page that shows it.
 - Every control has an accessible name (label, `aria-label`): the e2e tests find elements by role
   and name, so a missing one fails them. Check pages at phone width too.
+- Anything a page loads from another site (a script, a frame, a fetch, an upload to storage)
+  needs its origin in `lib/security/csp-sources.ts`; the Content Security Policy blocks the rest,
+  and the e2e tests fail on what it blocks (`docs/security.md`).
 - Keep `"use client"` components small and at the leaves. A heavy browser-only library (a
   payment script, a QR code renderer) is imported only by the component that needs it, never
   from a shared layout or provider, so other pages don't download it.

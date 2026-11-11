@@ -229,6 +229,7 @@ domain, OAuth apps).
 - [Email](docs/email.md)
 - [Background jobs](docs/jobs.md)
 - [Notifications](docs/notifications.md)
+- [Security headers](docs/security.md): the Content Security Policy, and allowing another origin
 - [Error reporting and logs](docs/monitoring.md): Sentry or any compatible service, structured
   logs
 - [Languages](docs/i18n.md)

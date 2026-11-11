@@ -4,6 +4,7 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 import { DEFAULT_LOCALE, LOCALES } from "./src/i18n/locales";
 import { parseEnv } from "./src/lib/env-schema";
+import { securityHeaders } from "./src/lib/security/headers";
 
 // Fail `next dev` and `next build` at startup when the environment is invalid.
 // SKIP_ENV_VALIDATION=1 is for image builds whose variables arrive only at runtime.
@@ -17,6 +18,13 @@ const nextConfig: NextConfig = {
   output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   cacheComponents: true,
   partialPrefetching: true,
+  // On every response; the Content Security Policy is set on pages by src/proxy.ts.
+  headers: async () => [
+    {
+      source: "/:path*",
+      headers: securityHeaders({ production: process.env.NODE_ENV === "production" }),
+    },
+  ],
   // /settings has no page of its own: its first section opens instead, before anything renders.
   redirects: async () =>
     LOCALES.map((locale) => {
