@@ -151,6 +151,25 @@ describe("parseEnv", () => {
     );
   });
 
+  it("requires both Turnstile keys for bot protection, and leaves it off by default", () => {
+    expect(parseEnv(valid)).toMatchObject({ CAPTCHA_PROVIDER: "none" });
+    expect(() => parseEnv({ ...valid, CAPTCHA_PROVIDER: "turnstile" })).toThrow(
+      /TURNSTILE_SITE_KEY[\s\S]*TURNSTILE_SECRET_KEY/,
+    );
+    expect(() =>
+      parseEnv({ ...valid, CAPTCHA_PROVIDER: "turnstile", TURNSTILE_SITE_KEY: "site" }),
+    ).toThrow(/TURNSTILE_SECRET_KEY/);
+    expect(() => parseEnv({ ...valid, CAPTCHA_PROVIDER: "hcaptcha" })).toThrow(/CAPTCHA_PROVIDER/);
+    expect(
+      parseEnv({
+        ...valid,
+        CAPTCHA_PROVIDER: "turnstile",
+        TURNSTILE_SITE_KEY: "site",
+        TURNSTILE_SECRET_KEY: "secret",
+      }),
+    ).toMatchObject({ CAPTCHA_PROVIDER: "turnstile" });
+  });
+
   it("requires a Resend key when sending through Resend", () => {
     expect(() => parseEnv({ ...valid, EMAIL_TRANSPORT: "resend" })).toThrow(/RESEND_API_KEY/);
     expect(

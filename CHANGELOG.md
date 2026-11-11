@@ -8,6 +8,13 @@ one into your customized copy.
 
 ### Added
 
+- **Bot protection:** with `CAPTCHA_PROVIDER=turnstile` (and `TURNSTILE_SITE_KEY`,
+  `TURNSTILE_SECRET_KEY`), the sign-up, sign-in, magic link and forgot-password forms carry a
+  Cloudflare Turnstile token, which the server checks through Better Auth's captcha plugin before
+  the request goes through. The widget shows only when Turnstile wants someone to tick it, in
+  the page's language and theme. Off by default; `pnpm dev:doctor --production` recommends it.
+  The e2e tests start two more servers, with Cloudflare's test keys, and need to reach
+  `challenges.cloudflare.com`. See `docs/auth.md`, "Bot protection".
 - **`pnpm billing:setup`:** creates the payment provider's products and prices from `plans.ts`
   (Stripe: a product per plan, a monthly and a yearly price each, found again by lookup key so a
   second run creates nothing), prints the `STRIPE_PRICE_*` variables, and with `--write` adds

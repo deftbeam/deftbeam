@@ -9,6 +9,7 @@ import { FieldGroup, FieldSeparator } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { getPathname, Link, useRouter } from "@/i18n/navigation";
 import { safeCallbackUrl, withCallbackUrl } from "@/lib/auth/callback-url";
+import type { CaptchaWidget } from "@/lib/auth/captcha";
 import { authClient } from "@/lib/auth/client";
 import type { SocialButton } from "@/lib/auth/providers";
 
@@ -17,13 +18,20 @@ import { validate, type FieldErrors } from "@/lib/forms";
 import { useAuthErrorText } from "../error-text";
 import { magicLinkSchema, signInSchema } from "../schemas";
 import { signInExtensions } from "../sign-in-extensions";
+import { useCaptcha } from "./captcha";
 import { FormMessage } from "./form-message";
 import { SocialButtons } from "./social-buttons";
 import { TextField } from "./text-field";
 
 type Mode = "password" | "magic-link";
 
-export function SignInForm({ providers }: { providers: SocialButton[] }) {
+export function SignInForm({
+  providers,
+  captcha: captchaWidget,
+}: {
+  providers: SocialButton[];
+  captcha: CaptchaWidget | null;
+}) {
   const t = useTranslations("auth");
   const errorText = useAuthErrorText();
   const router = useRouter();
@@ -33,6 +41,7 @@ export function SignInForm({ providers }: { providers: SocialButton[] }) {
   // Links in emails land in the language the user signed in with, whatever browser opens them.
   const localizedCallbackUrl = getPathname({ href: callbackUrl, locale });
   const passwordWasReset = searchParams.get("reset") === "success";
+  const captcha = useCaptcha(captchaWidget);
 
   const [mode, setMode] = useState<Mode>("password");
   const [pending, setPending] = useState(false);
@@ -48,7 +57,9 @@ export function SignInForm({ providers }: { providers: SocialButton[] }) {
     const { data: result, error } = await authClient.signIn.email({
       ...data,
       callbackURL: localizedCallbackUrl,
+      fetchOptions: await captcha.fetchOptions(),
     });
+    captcha.done();
     const nextStep = signInExtensions
       .map((extension) => extension.nextStep?.(result, callbackUrl))
       .find(Boolean);
@@ -75,7 +86,9 @@ export function SignInForm({ providers }: { providers: SocialButton[] }) {
     const { error } = await authClient.signIn.magicLink({
       email: data.email,
       callbackURL: localizedCallbackUrl,
+      fetchOptions: await captcha.fetchOptions(),
     });
+    captcha.done();
     setMessage(
       error
         ? { tone: "error", text: errorText(error, t("signIn.linkFailed")) }
@@ -170,6 +183,7 @@ export function SignInForm({ providers }: { providers: SocialButton[] }) {
             {mode === "password" ? t("signIn.useMagicLink") : t("signIn.usePassword")}
           </Button>
         </FieldGroup>
+        {captcha.element}
       </form>
 
       <p className="text-center text-sm text-muted-foreground">

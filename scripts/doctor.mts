@@ -239,6 +239,23 @@ function isLocalHost(hostname: string) {
   return ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
 }
 
+function checkBotProtection(env: Env) {
+  if (env.CAPTCHA_PROVIDER === "none") {
+    warn(
+      "Bot protection is off (CAPTCHA_PROVIDER=none)",
+      "Rate limits stop one address, not fake sign-ups and password guesses from many. Turnstile\n" +
+        "is free and rarely asks anything of people (docs/auth.md, Bot protection).",
+    );
+  } else if (/^[123]x0{20}/.test(env.TURNSTILE_SITE_KEY ?? "")) {
+    warn(
+      "TURNSTILE_SITE_KEY is one of Cloudflare's test keys",
+      "Test keys check nothing. Use the keys of a widget for your domain (docs/auth.md).",
+    );
+  } else {
+    ok("Bot protection", "Cloudflare Turnstile on sign-up, sign-in and password resets");
+  }
+}
+
 /** `--production [file]`: the variables of a deployment, checked without touching this machine. */
 function checkProduction(file: string) {
   console.log(`Checking ${file} for production...\n`);
@@ -289,6 +306,8 @@ function checkProduction(file: string) {
     checkEmail(env);
   }
   checkSignIn(env);
+  // The public demo has no sign-up or sign-in forms to protect.
+  if (!env.DEMO_MODE) checkBotProtection(env);
   checkBilling(env);
   if (env.BILLING_PROVIDER === "none") {
     warn(

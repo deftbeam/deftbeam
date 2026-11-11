@@ -17,6 +17,8 @@ Kitewell uses [Better Auth](https://www.better-auth.com). All of its configurati
 | Password change    | In `/account`; signs out the account's other devices                     |
 | Account deletion   | In `/account`; refused while you're the only owner of an organization    |
 | Rate limiting      | Better Auth's built-in limiter, on in production builds                  |
+| Bot protection     | Cloudflare Turnstile on the sign-up, sign-in and password reset forms,   |
+|                    | when `CAPTCHA_PROVIDER=turnstile` (see "Bot protection" below)           |
 
 ## Reading the session
 
@@ -75,6 +77,69 @@ then follows the same rule: shown only when both variables are set.
   `scripts/auth-schema.config.mts`, then run `pnpm auth:generate`, `pnpm db:generate` and
   `pnpm db:migrate`. The schema generator can't load `server.ts` itself (it imports
   server-only modules), which is why that second file exists.
+
+## Bot protection
+
+Rate limits stop one address sending too many requests. They don't stop fake sign-ups, or
+password guesses (credential stuffing), spread over many addresses. Bot protection makes each of
+those requests carry a token from a check the browser must pass first.
+
+It's off by default (`CAPTCHA_PROVIDER=none`), so local development and a fresh deploy need no
+other account; `pnpm dev:doctor --production` recommends turning it on.
+
+### Turning it on
+
+1. In Cloudflare's dashboard, open **Turnstile**, add a widget for your domain (Managed mode)
+   and copy its site key and secret key. Turnstile is free, with no request limit, and asks
+   most people nothing.
+2. Set the variables and restart the server:
+
+   ```bash
+   CAPTCHA_PROVIDER=turnstile
+   TURNSTILE_SITE_KEY=0x...
+   TURNSTILE_SECRET_KEY=0x...
+   ```
+
+The sign-up, sign-in (password and magic link) and forgot-password forms then load Turnstile.
+It runs in the background and shows its widget only when it wants someone to tick it, in the
+page's language and theme. The server checks every token with Cloudflare before Better Auth's
+captcha plugin lets the request through (`src/lib/auth/captcha.ts`), on these endpoints:
+
+| Endpoint                  | Form                      |
+| ------------------------- | ------------------------- |
+| `/sign-up/email`          | Sign up                   |
+| `/sign-in/email`          | Sign in with a password   |
+| `/sign-in/magic-link`     | "Email me a sign-in link" |
+| `/request-password-reset` | Forgot password           |
+
+A request without a token, or with one Cloudflare refuses, gets a translated error asking the
+person to try again (`authErrors` messages). The rest of Better Auth's endpoints need a
+session, a signed link or a sign-in provider already, so they have no check. The public demo has
+none either: it has no sign-up or sign-in forms.
+
+Turnstile's script and frame come from `https://challenges.cloudflare.com`, which the Content
+Security Policy allows only while it's on (`src/lib/auth/csp.ts`).
+
+To try it locally, Cloudflare publishes
+[test keys](https://developers.cloudflare.com/turnstile/troubleshooting/testing/) that work on
+`localhost` with no account: site key `1x00000000000000000000AA` (a visible widget) or
+`1x00000000000000000000BB` (invisible), with secret `1x0000000000000000000000000000000AA` (always
+passes) or `2x0000000000000000000000000000000AA` (always fails). The e2e tests use them
+(`e2e/captcha.spec.ts`), on two extra servers the Playwright config starts. They check nothing,
+so the doctor warns when production uses one.
+
+### Adding another provider
+
+Better Auth's captcha plugin also supports hCaptcha, Google reCAPTCHA and CaptchaFox. To add one:
+
+1. Add its name to `CAPTCHA_PROVIDER` in `src/lib/env-schema.ts`, with its key variables and
+   the check that requires them, and to `.env.example`.
+2. In `src/lib/auth/captcha.ts`, pass its provider name and secret to `captcha()` and its site
+   key to the widget.
+3. Load its script and render its widget in `useCaptcha()`
+   (`src/features/auth/components/captcha.tsx`), keeping the same `fetchOptions()` and `done()`:
+   the token goes in the `x-captcha-response` header, a fresh one per request.
+4. Add its script and frame origins to `src/lib/auth/csp.ts`.
 
 ## Rate limiting behind a proxy
 

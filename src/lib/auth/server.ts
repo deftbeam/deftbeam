@@ -28,6 +28,7 @@ import { clientIp, recordEvent } from "@/lib/events/server";
 import { createLogger } from "@/lib/logger";
 import { notify, type NotifyOptions } from "@/lib/notifications/server";
 
+import { captchaPlugins } from "./captcha";
 import { appUrl, queueEmail, translatedError } from "./extension";
 import { authExtensionPlugins, authExtensions } from "./extensions";
 import { organizationEvent } from "./organization-events";
@@ -350,6 +351,8 @@ export const auth = betterAuth({
       },
     }),
     ...authExtensionPlugins,
+    // Bot protection, when CAPTCHA_PROVIDER is set (./captcha.ts).
+    ...captchaPlugins(env),
     // Must stay last: lets auth calls made from Server Actions set cookies.
     nextCookies(),
   ],

@@ -1,9 +1,31 @@
 import { defineConfig, devices } from "@playwright/test";
 
+import { CAPTCHA_SERVERS, captchaServerEnv, captchaUrl } from "./e2e/support/captcha";
 import { testModules } from "./e2e/support/modules";
 
 const port = Number(process.env.PORT ?? 3000);
 const baseURL = `http://localhost:${port}`;
+
+const appEnv = {
+  // Email links and Better Auth's origin check must point at the test server's port.
+  NEXT_PUBLIC_APP_URL: baseURL,
+  // The tests read verification and reset links from .outbox/.
+  EMAIL_TRANSPORT: "outbox",
+  // Error reports go to .outbox/errors/, where e2e/monitoring.spec.ts reads them.
+  ERROR_REPORTING: "outbox",
+  // A .env set up to try the public demo would turn this server into one (no sign-up
+  // form); the demo has its own tests (playwright.demo.config.ts).
+  DEMO_MODE: "false",
+  // Bot protection off, as in local development; e2e/captcha.spec.ts has servers with it on.
+  CAPTCHA_PROVIDER: "none",
+  // Sign-in providers with placeholder credentials, enough to check where their buttons
+  // lead.
+  GOOGLE_CLIENT_ID: "e2e-google",
+  GOOGLE_CLIENT_SECRET: "e2e",
+  GITHUB_CLIENT_ID: "e2e-github",
+  GITHUB_CLIENT_SECRET: "e2e",
+  ...Object.assign({}, ...testModules.map((module) => module.appEnv)),
+};
 
 export default defineConfig({
   testDir: "./e2e",
@@ -40,24 +62,16 @@ export default defineConfig({
       url: baseURL,
       reuseExistingServer: !process.env.CI,
       timeout: 180_000,
-      env: {
-        // Email links and Better Auth's origin check must point at the test server's port.
-        NEXT_PUBLIC_APP_URL: baseURL,
-        // The tests read verification and reset links from .outbox/.
-        EMAIL_TRANSPORT: "outbox",
-        // Error reports go to .outbox/errors/, where e2e/monitoring.spec.ts reads them.
-        ERROR_REPORTING: "outbox",
-        // A .env set up to try the public demo would turn this server into one (no sign-up
-        // form); the demo has its own tests (playwright.demo.config.ts).
-        DEMO_MODE: "false",
-        // Sign-in providers with placeholder credentials, enough to check where their buttons
-        // lead.
-        GOOGLE_CLIENT_ID: "e2e-google",
-        GOOGLE_CLIENT_SECRET: "e2e",
-        GITHUB_CLIENT_ID: "e2e-github",
-        GITHUB_CLIENT_SECRET: "e2e",
-        ...Object.assign({}, ...testModules.map((module) => module.appEnv)),
-      },
+      env: appEnv,
     },
+    // The bot check's servers (e2e/support/captcha.ts). Playwright starts servers one after
+    // another, so these run the build the server above has just made.
+    ...(Object.keys(CAPTCHA_SERVERS) as (keyof typeof CAPTCHA_SERVERS)[]).map((server) => ({
+      command: `pnpm start --port ${CAPTCHA_SERVERS[server].port}`,
+      url: captchaUrl(server),
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+      env: { ...appEnv, ...captchaServerEnv(server) },
+    })),
   ],
 });

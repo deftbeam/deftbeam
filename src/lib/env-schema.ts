@@ -57,6 +57,11 @@ export const envSchema = z
     GOOGLE_CLIENT_SECRET: z.string().optional(),
     GITHUB_CLIENT_ID: z.string().optional(),
     GITHUB_CLIENT_SECRET: z.string().optional(),
+    // Bot protection on sign-up, sign-in, magic links and password resets (docs/auth.md): `none`
+    // or `turnstile` (Cloudflare Turnstile, with the site key and secret of a widget).
+    CAPTCHA_PROVIDER: z.enum(["none", "turnstile"]).default("none"),
+    TURNSTILE_SITE_KEY: z.string().optional(),
+    TURNSTILE_SECRET_KEY: z.string().optional(),
 
     // Email
     EMAIL_TRANSPORT: z.enum(["outbox", "smtp", "resend"]).default("outbox"),
@@ -174,6 +179,18 @@ export const envSchema = z
           path: [id ? `${provider}_CLIENT_SECRET` : `${provider}_CLIENT_ID`],
           message: `set both ${provider}_CLIENT_ID and ${provider}_CLIENT_SECRET, or neither`,
         });
+      }
+    }
+    if (env.CAPTCHA_PROVIDER === "turnstile") {
+      for (const key of ["TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY"] as const) {
+        if (!env[key]) {
+          ctx.addIssue({
+            code: "custom",
+            path: [key],
+            message:
+              "is required when CAPTCHA_PROVIDER=turnstile; copy it from the widget in Cloudflare's dashboard",
+          });
+        }
       }
     }
     if (env.EMAIL_TRANSPORT === "resend" && !env.RESEND_API_KEY) {

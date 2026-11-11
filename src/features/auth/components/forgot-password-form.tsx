@@ -7,18 +7,21 @@ import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { getPathname, Link } from "@/i18n/navigation";
+import type { CaptchaWidget } from "@/lib/auth/captcha";
 import { authClient } from "@/lib/auth/client";
 import { validate, type FieldErrors } from "@/lib/forms";
 
 import { useAuthErrorText } from "../error-text";
 import { forgotPasswordSchema } from "../schemas";
+import { useCaptcha } from "./captcha";
 import { FormMessage } from "./form-message";
 import { TextField } from "./text-field";
 
-export function ForgotPasswordForm() {
+export function ForgotPasswordForm({ captcha: captchaWidget }: { captcha: CaptchaWidget | null }) {
   const t = useTranslations("auth");
   const errorText = useAuthErrorText();
   const locale = useLocale();
+  const captcha = useCaptcha(captchaWidget);
   const [pending, setPending] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState<string | null>(null);
@@ -38,7 +41,9 @@ export function ForgotPasswordForm() {
         email: data.email,
         // The emailed link opens the reset page in the language the request was made in.
         redirectTo: getPathname({ href: "/reset-password", locale }),
+        fetchOptions: await captcha.fetchOptions(),
       });
+      captcha.done();
       if (result.error) setError(errorText(result.error, t("forgotPassword.failed")));
       else setSentTo(data.email);
     } finally {
@@ -77,6 +82,7 @@ export function ForgotPasswordForm() {
             {t("forgotPassword.submit")}
           </Button>
         </FieldGroup>
+        {captcha.element}
       </form>
       <p className="text-center text-sm text-muted-foreground">
         {t("forgotPassword.remembered")}{" "}

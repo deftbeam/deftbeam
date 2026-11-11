@@ -9,6 +9,7 @@ import { FieldDescription, FieldGroup, FieldSeparator } from "@/components/ui/fi
 import { Spinner } from "@/components/ui/spinner";
 import { getPathname, Link } from "@/i18n/navigation";
 import { DEFAULT_SIGNED_IN_PATH, safeCallbackUrl, withCallbackUrl } from "@/lib/auth/callback-url";
+import type { CaptchaWidget } from "@/lib/auth/captcha";
 import { authClient } from "@/lib/auth/client";
 import type { SocialButton } from "@/lib/auth/providers";
 
@@ -16,11 +17,18 @@ import { validate, type FieldErrors } from "@/lib/forms";
 
 import { useAuthErrorText } from "../error-text";
 import { MIN_PASSWORD_LENGTH, signUpSchema } from "../schemas";
+import { useCaptcha } from "./captcha";
 import { FormMessage } from "./form-message";
 import { SocialButtons } from "./social-buttons";
 import { TextField } from "./text-field";
 
-export function SignUpForm({ providers }: { providers: SocialButton[] }) {
+export function SignUpForm({
+  providers,
+  captcha: captchaWidget,
+}: {
+  providers: SocialButton[];
+  captcha: CaptchaWidget | null;
+}) {
   const t = useTranslations("auth");
   const errorText = useAuthErrorText();
   const locale = useLocale();
@@ -35,6 +43,7 @@ export function SignUpForm({ providers }: { providers: SocialButton[] }) {
     href: callbackUrl === DEFAULT_SIGNED_IN_PATH ? "/organizations/new" : callbackUrl,
     locale,
   });
+  const captcha = useCaptcha(captchaWidget);
   const [pending, setPending] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState<string | null>(null);
@@ -56,7 +65,9 @@ export function SignUpForm({ providers }: { providers: SocialButton[] }) {
         // Saved on the account: emails use it.
         locale,
         callbackURL: confirmationUrl,
+        fetchOptions: await captcha.fetchOptions(),
       });
+      captcha.done();
       if (result.error) setError(errorText(result.error, t("signUp.failed")));
       else setSentTo(data.email);
     } finally {
@@ -131,6 +142,7 @@ export function SignUpForm({ providers }: { providers: SocialButton[] }) {
             {t("signUp.submit")}
           </Button>
         </FieldGroup>
+        {captcha.element}
       </form>
 
       <p className="text-center text-sm text-muted-foreground">

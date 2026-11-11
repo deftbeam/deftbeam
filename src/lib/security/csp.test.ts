@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { captchaCsp } from "../auth/csp";
 import { stripeCsp } from "../billing/csp";
 
 import { buildCsp, type CspEnv } from "./csp";
@@ -62,6 +63,15 @@ describe("buildCsp", () => {
     );
     expect(policy["connect-src"]).toEqual(["'self'", "https://files.example.com"]);
     expect(policy["frame-src"]).toEqual(["'self'", "https://pay.example"]);
+  });
+
+  it("loads Turnstile's script and frame only when bot protection uses it", () => {
+    const on = parse(buildCsp({ ...production, CAPTCHA_PROVIDER: "turnstile" }, [captchaCsp]));
+    expect(on["script-src"]).toContain("https://challenges.cloudflare.com");
+    expect(on["frame-src"]).toContain("https://challenges.cloudflare.com");
+    expect(buildCsp({ ...production, CAPTCHA_PROVIDER: "none" }, [captchaCsp])).not.toContain(
+      "challenges.cloudflare.com",
+    );
   });
 
   it("lets forms reach Stripe only when Stripe is the payment provider", () => {

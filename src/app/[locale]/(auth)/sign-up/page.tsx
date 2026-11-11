@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { AuthCard } from "@/features/auth/components/auth-card";
 import { SignUpForm } from "@/features/auth/components/sign-up-form";
 import { DemoAuthCard } from "@/features/demo/components/demo-auth-card";
+import { formCaptcha } from "@/lib/auth/captcha-widget";
 import { socialButtons } from "@/lib/auth/providers";
 import { sendSignedInVisitorOn } from "@/lib/auth/session";
 import { env } from "@/lib/env";
@@ -19,8 +20,8 @@ export default async function SignUpPage({ searchParams }: PageProps<"/[locale]/
   const t = await getTranslations("auth.signUp");
   return (
     <AuthCard title={t("title")} description={t("description")}>
-      {/* The form reads ?callbackUrl and the server's sign-in providers, both only known at
-          request time. */}
+      {/* The form reads ?callbackUrl, the server's sign-in providers and its bot check, all only
+          known at request time. */}
       <Suspense>
         <Form searchParams={searchParams} />
       </Suspense>
@@ -34,5 +35,6 @@ async function Form({
   searchParams: PageProps<"/[locale]/sign-up">["searchParams"];
 }) {
   await sendSignedInVisitorOn((await searchParams).callbackUrl);
-  return <SignUpForm providers={await socialButtons()} />;
+  const [providers, captcha] = await Promise.all([socialButtons(), formCaptcha()]);
+  return <SignUpForm providers={providers} captcha={captcha} />;
 }

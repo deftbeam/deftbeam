@@ -147,7 +147,7 @@ src/
 │                         server.ts (config), extension.ts + extensions.ts (auth modules),
 │                         client.ts + client-extensions.ts, session.ts (getSession/requireUser),
 │                         organization.ts (requireOrg), roles.ts (owner/admin/member helpers),
-│                         providers.ts (sign-in providers from env)
+│                         providers.ts (sign-in providers from env), captcha.ts (bot protection)
 ├─ lib/billing/           the only place that imports Stripe: plans.ts (limits, display
 │                         prices), entitlements.ts (can), types.ts (provider interface),
 │                         stripe.ts, local.ts, price-ids.ts, process-event.ts (idempotent),
@@ -223,6 +223,9 @@ Pages in `app/` stay thin and call into `features/`.
 - Changing the auth schema (a Better Auth plugin or user field) is three steps: mirror the change
   in `scripts/auth-schema.config.mts`, run `pnpm auth:generate`, then `pnpm db:generate` and
   `pnpm db:migrate`. The CLI can't load `server.ts` itself because of its `server-only` imports.
+- Bot protection (`CAPTCHA_PROVIDER`) checks the endpoints in `CAPTCHA_ENDPOINTS`
+  (`lib/auth/captcha.ts`) on the server. A form that calls one gets its token from `useCaptcha()`
+  (`features/auth/components/captcha.tsx`), a fresh one per request, or the server refuses it.
 - Auth emails are sent through `after()` so response timing never reveals whether an account
   exists. Locally they land in `.outbox/` (`EMAIL_TRANSPORT=outbox`); the e2e tests read links
   there.
