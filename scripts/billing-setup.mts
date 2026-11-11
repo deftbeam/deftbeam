@@ -107,6 +107,9 @@ const variables: Record<string, string> = Object.fromEntries(
 if (result.webhook?.status === "created") {
   variables[result.webhook.variable] = result.webhook.secret;
   console.log(`\nWebhook endpoint created for ${result.webhook.url}.`);
+} else if (result.webhook?.secret) {
+  variables[result.webhook.variable] = result.webhook.secret;
+  console.log(`\nA webhook endpoint for ${result.webhook.url} exists already; using its secret.`);
 } else if (result.webhook?.status === "exists") {
   console.log(
     `\nA webhook endpoint for ${result.webhook.url} exists already (${result.webhook.id}). Its signing` +

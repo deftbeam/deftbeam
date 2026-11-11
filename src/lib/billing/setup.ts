@@ -22,7 +22,8 @@ export type SetupResult = {
   differences: { price: CatalogPrice; variable: string; id: string; provider: string }[];
   webhook?:
     | { status: "created"; url: string; variable: string; secret: string }
-    | { status: "exists"; url: string; variable: string; id: string };
+    /** Found already; `secret` when the provider shows it again (Paddle does, Stripe doesn't). */
+    | { status: "exists"; url: string; variable: string; id: string; secret?: string };
 };
 
 /** A provider's setup, listed in setup-providers.ts. */
