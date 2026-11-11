@@ -423,6 +423,8 @@ section for the area you're changing before you start.
   rebuilds the root in the browser, where React warns about it. See `theme-provider.tsx`.
 - After a change, leave for a page showing that data with a full load (`<a>`), not a prefetched
   `<Link>`.
+- Nothing appears only after hydration above something clickable: it moves the page under the
+  person's tap. The server renders what most browsers will show.
 - Job and instrumentation code never imports `@/i18n/navigation` (use `localizedPath()`) or
   `server-only` modules.
 - Message keys never contain dots: next-intl treats them as nesting.

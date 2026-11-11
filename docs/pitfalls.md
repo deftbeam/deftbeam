@@ -143,15 +143,25 @@ Playwright config sets `DEMO_MODE` for its server in `webServer.env`, which wins
 new config does the same.
 
 **The browsers and the server share one machine's CPU.**
-Symptom: in a full run, a different long test times out each time (often in `acceptAsNewUser`,
-clicking "Sign up" and waiting 10 seconds for the page), and every one passes alone. More with
-tracing on. Cause: each test keeps more than one core busy (its browser, plus the server and
+Symptom: in a full run, a different long test times out each time, and every one passes alone.
+More with tracing on. Cause: each test keeps more than one core busy (its browser, plus the server and
 Postgres working for it), so Playwright's default of half the logical cores overloads the
 machine. Measured on 16 logical cores: 8 workers took 5.0-5.4 minutes with 2-3 timeouts per run,
 while the server still answered a prerendered page in 350 ms (1 s at the 99th percentile); 4
 workers took 4.5 minutes, with nothing failing and no test over 30 seconds. Do: the configs run
 a quarter of the logical cores locally (`workers` in `playwright.config.ts`); raising
 `UV_THREADPOOL_SIZE` or the timeouts doesn't help. Assertions still wait 10 seconds.
+
+**A click right after a page loads does nothing, now and then.**
+Symptom: a test clicks a link on a page it just opened (`acceptAsNewUser` clicking "Sign up"),
+and the URL doesn't change for 10 seconds; it passes on a rerun, more often fails under load.
+Cause: something on the page appeared only after hydration, above the link, and pushed it down
+between Playwright measuring the link and clicking it; the click landed beside it. Pro's passkey
+button did this (`useSupportsPasskeys` was false on the server): with the CPU at a quarter
+speed, 15-18 of 25 early clicks were lost. Real people on slow phones tap beside it the same
+way. Do: render on the server what most browsers will show (a `useSyncExternalStore` server
+snapshot that matches the common case), or reserve the space. To find it: log the click's
+`event.target` and the link's position in a capture-phase listener, as the test of a lost click.
 
 **Long journeys outgrow the 30-second test timeout under parallel load.**
 Symptom: in a full run the same few long tests (sign up, subscribe, then the feature) fail with
