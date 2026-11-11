@@ -1,9 +1,16 @@
 import type { PgBoss } from "pg-boss";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { JobContext } from "./define";
 
 const ran: string[] = [];
+const reported = vi.hoisted(() => [] as { message: string; context: unknown }[]);
+
+vi.mock("@/lib/errors", () => ({
+  reportError: async (error: Error, context: unknown) => {
+    reported.push({ message: error.message, context });
+  },
+}));
 
 vi.mock("./registry", () => ({
   jobs: [
@@ -92,6 +99,9 @@ describe("runDueJobs", () => {
 });
 
 describe("runJob", () => {
+  beforeEach(() => {
+    reported.length = 0;
+  });
   afterEach(() => vi.restoreAllMocks());
 
   const breaks = {
@@ -103,22 +113,40 @@ describe("runJob", () => {
     },
   };
 
-  it("warns about a failure that will be retried, and rethrows it", async () => {
+  it("warns about a failure that will be retried, reports it, and rethrows it", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     await expect(
       runJob(breaks as never, { id: "j1", data: { id: "c" }, retryCount: 0 }, context),
     ).rejects.toThrow("boom");
-    expect(warn).toHaveBeenCalledWith("[jobs] breaks job j1 (item c) failed, will retry: boom");
+    expect(warn).toHaveBeenCalledWith(
+      "[jobs] job failed, will retry (job=breaks, id=j1, about=item c, attempt=1)",
+      expect.objectContaining({ message: "boom" }),
+    );
+    expect(reported).toEqual([
+      {
+        message: "boom",
+        context: {
+          source: "job",
+          level: "warning",
+          job: { name: "breaks", id: "j1", attempt: 1, final: false },
+        },
+      },
+    ]);
   });
 
-  it("logs an error once the last attempt fails", async () => {
+  it("logs and reports an error once the last attempt fails", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     await expect(
       runJob(breaks as never, { id: "j1", data: { id: "c" }, retryCount: 1 }, context),
     ).rejects.toThrow("boom");
     expect(error).toHaveBeenCalledWith(
-      "[jobs] breaks job j1 (item c) failed after 2 attempts: boom",
+      "[jobs] job failed, no retries left (job=breaks, id=j1, about=item c, attempt=2)",
+      expect.objectContaining({ message: "boom" }),
     );
+    expect(reported[0]!.context).toMatchObject({
+      level: "error",
+      job: { attempt: 2, final: true },
+    });
   });
 });
 

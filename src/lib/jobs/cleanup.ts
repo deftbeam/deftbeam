@@ -12,9 +12,12 @@ import {
 } from "@/lib/db/schema";
 
 import type { Env } from "@/lib/env-schema";
+import { createLogger } from "@/lib/logger";
 
 import { defineJob, type JobDatabase } from "./define";
 import { sandboxCleanups, type SandboxCleanup } from "./sandbox-cleanup";
+
+const log = createLogger("jobs");
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -88,6 +91,6 @@ export const cleanupJob = defineJob<null>({
   run: async (_data, { env, db }) => {
     const removed = await removeExpiredRecords(db);
     const sandboxes = await removeExpiredSandboxes({ env, db });
-    console.info(`[jobs] cleanup removed ${JSON.stringify({ ...removed, sandboxes })}`);
+    log.info("cleanup done", { removed: { ...removed, sandboxes } });
   },
 });

@@ -8,7 +8,10 @@ import { notificationPreference } from "@/lib/db/schema";
 import { env } from "@/lib/env";
 import { turnOffEmail } from "@/lib/notifications/server";
 import { NOTIFICATION_TYPE_IDS, NOTIFICATION_TYPES } from "@/lib/notifications/types";
+import { createLogger } from "@/lib/logger";
 import { readUnsubscribeToken } from "@/lib/notifications/unsubscribe";
+
+const log = createLogger("notifications");
 
 export type PreferencesState = { status: "idle" | "saved" | "error" };
 
@@ -44,7 +47,7 @@ export async function savePreferences(
       }
     });
   } catch (error) {
-    console.error("[notifications] saving preferences failed", error);
+    log.error("saving preferences failed", { error });
     return { status: "error" };
   }
   refresh();
@@ -62,7 +65,7 @@ export async function unsubscribeWithToken(token: string): Promise<"done" | "inv
     await turnOffEmail(target.userId, target.type);
     return "done";
   } catch (error) {
-    console.error("[notifications] unsubscribe failed", error);
+    log.error("unsubscribe failed", { error });
     return "failed";
   }
 }

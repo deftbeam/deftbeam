@@ -1,0 +1,8 @@
+{
+  "errorPage": {
+    "title": "Something went wrong",
+    "body": "This page ran into a problem. Try again, and if it keeps happening, contact support.",
+    "retry": "Try again",
+    "reference": "Reference: {digest}"
+  }
+}

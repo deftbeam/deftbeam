@@ -40,6 +40,8 @@ export default defineConfig({
         NEXT_PUBLIC_APP_URL: baseURL,
         // The tests read verification and reset links from .outbox/.
         EMAIL_TRANSPORT: "outbox",
+        // Error reports go to .outbox/errors/, where e2e/monitoring.spec.ts reads them.
+        ERROR_REPORTING: "outbox",
         // A .env set up to try the public demo would turn this server into one (no sign-up
         // form); the demo has its own tests (playwright.demo.config.ts).
         DEMO_MODE: "false",

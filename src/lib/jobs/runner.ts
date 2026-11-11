@@ -4,9 +4,13 @@ import postgres from "postgres";
 
 import * as schema from "@/lib/db/schema";
 import type { Env } from "@/lib/env-schema";
+import { reportError } from "@/lib/errors";
+import { createLogger } from "@/lib/logger";
 
 import type { EnqueueOptions, JobContext, JobDefinition } from "./define";
 import { jobs } from "./registry";
+
+const log = createLogger("jobs");
 
 // The only module that talks to pg-boss directly (with server.ts for queueing). Moving to a hosted
 // queue means reimplementing the exports here and `enqueue()`, not touching the jobs themselves.
@@ -33,7 +37,7 @@ export function createBoss(env: Pick<Env, "DATABASE_URL">, role: Role) {
     // Registered processes are what `pnpm dev:doctor` looks for.
     registerInstance: processes,
   });
-  boss.on("error", (error) => console.error("[jobs]", error));
+  boss.on("error", (error) => log.error("the job queue reported an error", { error }));
   return boss;
 }
 
@@ -77,7 +81,10 @@ export function createJobContext(
   };
 }
 
-/** Runs one attempt of a job, logging retries and the final failure. */
+/**
+ * Runs one attempt of a job, logging and reporting retries (as warnings) and the final failure
+ * (lib/errors.ts).
+ */
 export async function runJob(
   job: JobDefinition<never>,
   attempt: Pick<Job<unknown>, "id" | "data" | "retryCount">,
@@ -86,14 +93,25 @@ export async function runJob(
   try {
     await job.run(attempt.data as never, context);
   } catch (error) {
-    const what = `${job.name} job ${attempt.id}${job.describe ? ` (${job.describe(attempt.data as never)})` : ""}`;
-    const reason = error instanceof Error ? error.message : String(error);
-    const retryLimit = job.options.retryLimit ?? 0;
-    if (attempt.retryCount >= retryLimit) {
-      console.error(`[jobs] ${what} failed after ${attempt.retryCount + 1} attempts: ${reason}`);
-    } else {
-      console.warn(`[jobs] ${what} failed, will retry: ${reason}`);
-    }
+    const final = attempt.retryCount >= (job.options.retryLimit ?? 0);
+    const fields = {
+      job: job.name,
+      id: attempt.id,
+      about: job.describe?.(attempt.data as never),
+      attempt: attempt.retryCount + 1,
+      error,
+    };
+    if (final) log.error("job failed, no retries left", fields);
+    else log.warn("job failed, will retry", fields);
+    await reportError(
+      error,
+      {
+        source: "job",
+        level: final ? "error" : "warning",
+        job: { name: job.name, id: attempt.id, attempt: attempt.retryCount + 1, final },
+      },
+      context.env,
+    );
     throw error;
   }
 }

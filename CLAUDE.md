@@ -122,7 +122,9 @@ src/
 │  │  └─ billing/local/   test checkout + portal for BILLING_PROVIDER=local (404 otherwise)
 │  ├─ opengraph-image.tsx, icon.svg, sitemap.ts, robots.ts   search and share metadata
 │  ├─ api/billing/webhook/route.ts   the only writer of subscription state
-│  └─ api/jobs/run/route.ts          processes due jobs when JOBS_RUNNER=cron (404 otherwise)
+│  ├─ api/jobs/run/route.ts          processes due jobs when JOBS_RUNNER=cron (404 otherwise)
+│  ├─ api/errors/route.ts            errors the browser's error pages report (lib/monitoring)
+│  └─ global-error.tsx    when the root layout fails ([locale]/error.tsx for pages)
 ├─ components/ui/         shadcn/ui primitives only, no business logic
 ├─ components/            composed components shared across features
 ├─ features/<name>/       product logic: actions.ts, queries.ts, components/
@@ -160,6 +162,12 @@ src/
 ├─ lib/jobs/              the only place that imports pg-boss: define.ts (defineJob), registry.ts
 │                         (every job), email.ts (email retries), cleanup.ts (daily cleanup),
 │                         runner.ts (processing), server.ts (enqueue for app code)
+├─ lib/logger.ts          createLogger(): JSON lines in production, readable text in development
+├─ lib/errors.ts          reportError(): unexpected errors from requests (instrumentation.ts),
+│                         jobs and the error pages, handed to error-listeners.ts and
+│                         browser-error-listeners.ts
+├─ lib/monitoring/        error reporting (ERROR_REPORTING): report.ts (what's sent, secrets
+│                         removed), sentry.ts (Sentry's protocol over fetch, no SDK), client.ts
 ├─ lib/events/            recordEvent(): what happened in an organization, handed to the
 │                         listeners in listeners.ts (none by default; an activity log, webhooks)
 ├─ lib/notifications/     notify() (in-app notification + email per person's choice), types.ts
@@ -196,6 +204,8 @@ Pages in `app/` stay thin and call into `features/`.
   `lib/billing/provider.ts`, env modules in `lib/env-schema.ts` (see `lib/env-module.ts`),
   message areas in `i18n/messages.ts`, `lib/jobs/registry.ts`,
   `lib/jobs/sandbox-cleanup.ts` (the demo's cleanup of data outside the database),
+  `lib/error-listeners.ts` and `lib/browser-error-listeners.ts` (what hears about unexpected
+  errors),
   `lib/db/schema.ts` and `lib/routes.ts`.
 - A feature adds lines to those lists; it doesn't import itself into shared pages, layouts or
   `lib/auth/server.ts`. Slot components read what they need themselves and render nothing when
@@ -421,6 +431,9 @@ section for the area you're changing before you start.
 ## Code conventions
 
 - Comments explain _why_, not _what_. No dead code and no TODOs in committed code.
+- Server code logs with `createLogger()` (`lib/logger.ts`), not `console`, so production logs
+  stay one JSON object per line. An error the code can't handle is thrown, not only logged:
+  requests and jobs report it (`docs/monitoring.md`).
 - No `any` without a comment justifying it. No secrets in the repo; every variable goes in
   `src/lib/env-schema.ts` and `.env.example`, documented inline.
 - Tailwind: use tokens (`bg-primary`), never raw palette colors (`bg-blue-600`). Variants via

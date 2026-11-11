@@ -11,8 +11,11 @@ import type { Locale } from "@/i18n/routing";
 import { getTranslator } from "@/i18n/translator";
 import { sendEmail, type EmailMessage } from "@/lib/email/send";
 import { env } from "@/lib/env";
+import { createLogger } from "@/lib/logger";
 
 import type { SocialProvider } from "./providers";
+
+const log = createLogger("email");
 
 // What an auth module can add to the sign-in setup in ./server.ts without editing it. Modules are
 // listed in ./extensions.ts. Most of a module is ordinary Better Auth plugins (endpoint hooks,
@@ -53,7 +56,7 @@ export function queueEmail(
   after(async () => {
     if (skipIf && (await skipIf())) return;
     await sendEmail(message).catch((error) => {
-      console.error(`[email] failed to send "${message.subject}" to ${message.to}`, error);
+      log.error("sending failed", { subject: message.subject, to: message.to, error });
     });
   });
 }

@@ -5,6 +5,7 @@ import nextEnv from "@next/env";
 
 import { parseEnv, type Env } from "../src/lib/env-schema";
 import { startRunner } from "../src/lib/jobs/runner";
+import { createLogger } from "../src/lib/logger";
 
 nextEnv.loadEnvConfig(process.cwd());
 let env: Env;
@@ -23,12 +24,13 @@ if (env.JOBS_RUNNER === "app") {
   );
 }
 
+const log = createLogger("jobs");
 const runner = await startRunner(env, "worker");
-console.info("[jobs] worker started; stop it with Ctrl+C");
+log.info("worker started; stop it with Ctrl+C");
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.once(signal, async () => {
-    console.info("[jobs] stopping after the jobs in progress...");
+    log.info("stopping after the jobs in progress");
     await runner.stop();
     process.exit(0);
   });

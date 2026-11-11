@@ -10,9 +10,12 @@ import type { EmailMessage } from "@/lib/email/deliver";
 import { NotificationEmail } from "@/lib/email/templates/notification-emails";
 import type { Env } from "@/lib/env-schema";
 import type { JobDatabase } from "@/lib/jobs/define";
+import { createLogger } from "@/lib/logger";
 
 import { channelsFor, NOTIFICATION_TYPES, type NotificationType } from "./types";
 import { createUnsubscribeToken } from "./unsubscribe";
+
+const log = createLogger("notifications");
 
 // The work behind notify() (./server.ts), with the database, settings and email sending passed
 // in, so background jobs can notify too (they can't import server-only modules): a job passes its
@@ -139,7 +142,7 @@ export async function notifyMembers(
               : undefined,
           });
         } catch (error) {
-          console.error(`[notifications] ${type} email to ${person.email} failed`, error);
+          log.error("email failed", { type, to: person.email, error });
         }
       }),
   );

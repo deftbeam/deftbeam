@@ -1,7 +1,10 @@
 import { deliverRenderedEmail } from "@/lib/email/deliver";
 import type { RenderedEmail } from "@/lib/email/outbox";
+import { createLogger } from "@/lib/logger";
 
 import { defineJob } from "./define";
+
+const log = createLogger("email");
 
 /**
  * Retries an email whose first send failed. One more try as soon as a job runner picks it up,
@@ -33,8 +36,7 @@ export async function sendNowOrRetryLater(
   try {
     await deliver(email);
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    console.warn(`[email] sending "${email.subject}" to ${email.to} failed, will retry: ${reason}`);
+    log.warn("sending failed, will retry", { subject: email.subject, to: email.to, error });
     await retryLater(email);
   }
 }

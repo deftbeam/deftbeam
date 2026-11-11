@@ -3,9 +3,12 @@ import { render } from "react-email";
 import { Resend } from "resend";
 
 import type { Env } from "@/lib/env-schema";
+import { createLogger } from "@/lib/logger";
 
 import { writeToOutbox, type RenderedEmail } from "./outbox";
 import { smtpOptions, type SmtpEnv } from "./smtp";
+
+const log = createLogger("email");
 
 export type EmailMessage = {
   to: string;
@@ -57,7 +60,7 @@ export async function deliverRenderedEmail(env: EmailEnv, email: RenderedEmail):
   // send invitations to real people. sendEmail() keeps sandboxes' emails for their inbox instead;
   // this catches what reaches a transport another way (a queued job, `pnpm email:test`).
   if (env.DEMO_MODE) {
-    console.info(`[email] demo: not sending "${subject}" to ${to}`);
+    log.info("demo: not sending", { subject, to });
     return;
   }
 
@@ -88,9 +91,7 @@ export async function deliverRenderedEmail(env: EmailEnv, email: RenderedEmail):
 
   if (env.NODE_ENV === "production" && !warnedAboutOutbox) {
     warnedAboutOutbox = true;
-    console.warn(
-      "[email] EMAIL_TRANSPORT=outbox in production: emails are written to disk, not delivered.",
-    );
+    log.warn("EMAIL_TRANSPORT=outbox in production: emails are written to disk, not delivered");
   }
   await writeToOutbox(email);
 }

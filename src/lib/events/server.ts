@@ -2,8 +2,12 @@ import "server-only";
 
 import { headers } from "next/headers";
 
+import { createLogger } from "@/lib/logger";
+
 import { eventListeners } from "./listeners";
 import type { AppEvent } from "./types";
+
+const log = createLogger("events");
 
 /** The client's address from the request headers: the first X-Forwarded-For entry. */
 export function clientIp(requestHeaders: Headers): string | null {
@@ -39,7 +43,7 @@ export async function recordEvent(
     try {
       await listener(recorded);
     } catch (error) {
-      console.error(`[events] a listener failed on ${event.type}`, error);
+      log.error("a listener failed", { type: event.type, error });
     }
   }
 }

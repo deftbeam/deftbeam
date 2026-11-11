@@ -1,6 +1,9 @@
 import { env } from "@/lib/env";
 import { turnOffEmail } from "@/lib/notifications/server";
+import { createLogger } from "@/lib/logger";
 import { readUnsubscribeToken } from "@/lib/notifications/unsubscribe";
+
+const log = createLogger("notifications");
 
 // The List-Unsubscribe address in notification emails. Mail providers POST to it when someone
 // presses their own "Unsubscribe" button (RFC 8058 one-click), without cookies: the signed token
@@ -18,7 +21,7 @@ export async function POST(request: Request) {
     await turnOffEmail(target.userId, target.type);
   } catch (error) {
     // The account was deleted since the email was sent: nothing left to unsubscribe.
-    console.warn("[notifications] unsubscribe failed", error);
+    log.warn("unsubscribe failed", { error });
   }
   return new Response("Unsubscribed");
 }

@@ -8,6 +8,18 @@ one into your customized copy.
 
 ### Added
 
+- **Error reporting:** unexpected errors from server requests (pages, route handlers, Server
+  Actions, the proxy), background jobs (each failed attempt as a warning, the last as an error)
+  and the browser's error pages go to the service `ERROR_REPORTING` names: `console` (the
+  default, the server's log only), `sentry` (`SENTRY_DSN`; any service that accepts Sentry's
+  protocol, with no SDK added) or `outbox` (files, for tests). Reports carry the user and
+  organization IDs, the route or job and the release; never passwords, tokens, headers or
+  bodies, and email addresses only with `ERROR_REPORTING_PII=true`. Pages that fail now show a
+  translated error page with "Try again" (`app/[locale]/error.tsx`, `app/global-error.tsx`).
+  Your own listeners plug in through `errorListeners` (`src/lib/error-listeners.ts`) and
+  `browserErrorListeners`. See `docs/monitoring.md`.
+- **Structured logs:** server code logs through `createLogger()` (`src/lib/logger.ts`): one JSON
+  object per line in production, searchable by field, and readable lines in development.
 - **Blog:** `/blog` in every language, with posts as MDX files in `src/content/blog/<language>/`
   (title, description, date, author, an optional share image and `draft`, checked at build
   time). Translations link to each other, drafts show only in `pnpm dev`, and every page is
@@ -51,6 +63,12 @@ one into your customized copy.
 
 ### Upgrade notes
 
+- **Error reporting:** nothing to install. New variables `ERROR_REPORTING` (default `console`, so
+  nothing changes until you set it), `SENTRY_DSN`, `ERROR_REPORTING_PII` and `APP_RELEASE`
+  (`.env.example`). A new message area, `errors` (`src/i18n/messages/<locale>/errors.json`): a
+  language you added needs that file too, and an entry in `app/global-error.tsx`. The server's
+  log lines are worded differently (and are JSON in production), so anything that matched their
+  old text, such as an alert on "failed after", needs the new wording.
 - **Blog:** run `pnpm install` (adds `@next/mdx`, `@mdx-js/loader`, `@mdx-js/react`,
   `@types/mdx` and `@tailwindcss/typography`). `next.config.ts` wraps the config with
   `createMDX()`, `src/mdx-components.tsx` is new, and `globals.css` loads the typography plugin.

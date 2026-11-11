@@ -1,4 +1,10 @@
+import type { Instrumentation } from "next";
+
 import { parseEnv, type Env } from "./lib/env-schema";
+import { reportError } from "./lib/errors";
+import { createLogger } from "./lib/logger";
+
+const log = createLogger("jobs");
 
 // Refuse to start with an invalid environment. next.config.ts already checks it for `next dev`
 // and `next build`, but a production server (`next start`, the Docker image) doesn't run
@@ -27,6 +33,30 @@ if (
   // Not awaited: the site should still come up when the database is briefly unreachable.
   startRunner(env, "app").catch((error) => {
     globalForJobs.jobsRunnerStarted = false;
-    console.error("[jobs] couldn't start processing jobs in the app server", error);
+    log.error("couldn't start processing jobs in the app server", { error });
   });
+}
+
+/** See onRequestError in ./instrumentation.ts. */
+export async function reportRequestError(
+  ...[error, request, context]: Parameters<Instrumentation.onRequestError>
+) {
+  const digest =
+    typeof error === "object" && error !== null && "digest" in error
+      ? String(error.digest)
+      : undefined;
+  await reportError(
+    error,
+    {
+      source: "request",
+      request: {
+        method: request.method,
+        path: request.path,
+        route: context.routePath,
+        routeType: context.routeType,
+      },
+      digest,
+    },
+    env ?? (process.env as unknown as Env),
+  );
 }

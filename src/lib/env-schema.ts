@@ -3,6 +3,7 @@ import { z } from "zod";
 import { parseSalesPrices } from "./billing/price-ids";
 import { smtpService } from "./email/smtp";
 import { isLocalUrl, type EnvModule } from "./env-module";
+import { monitoringEnv } from "./monitoring/env";
 
 const STRIPE_KEYS = [
   "STRIPE_SECRET_KEY",
@@ -15,7 +16,7 @@ const STRIPE_KEYS = [
 
 // Modules with variables of their own (their files say what each is for). Their variables are
 // added to the schema below, so each module is listed twice: here, and spread into the object.
-const ENV_MODULES: EnvModule[] = [];
+const ENV_MODULES: EnvModule[] = [monitoringEnv];
 
 const PAYMENT_PROVIDERS = [
   "stripe",
@@ -114,6 +115,8 @@ export const envSchema = z
     DATABASE_URL_UNPOOLED: z
       .url({ protocol: /^postgres(ql)?$/, error: "must be a postgres:// connection URL" })
       .optional(),
+
+    ...monitoringEnv.shape,
   })
   .superRefine((env, ctx) => {
     if (env.JOBS_RUNNER === "cron" && !env.CRON_SECRET) {

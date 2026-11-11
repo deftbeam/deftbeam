@@ -1,5 +1,7 @@
 import type { Env } from "../../src/lib/env-schema";
 
+import { monitoringDoctor } from "./monitoring.mjs";
+
 /** How a module's checks report what they find (the doctor's own ok, warn and fail). */
 export type Report = {
   ok: (label: string, detail?: string) => void;
@@ -19,4 +21,4 @@ export type DoctorModule = {
   production?: (env: Env, report: Report) => void;
 };
 
-export const doctorModules: DoctorModule[] = [];
+export const doctorModules: DoctorModule[] = [monitoringDoctor];

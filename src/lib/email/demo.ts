@@ -4,8 +4,11 @@ import { and, desc, eq, sql } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 import { demoEmail, demoSandbox, invitation, user } from "@/lib/db/schema";
+import { createLogger } from "@/lib/logger";
 
 import type { RenderedEmail } from "./outbox";
+
+const log = createLogger("email");
 
 // The public demo's inbox (DEMO_MODE, src/features/demo): instead of sending, an email is kept for
 // the sandbox it belongs to, which shows it at /inbox. That's an email to one of its accounts, or
@@ -36,7 +39,7 @@ async function sandboxFor(address: string) {
 export async function keepDemoEmail(email: RenderedEmail): Promise<void> {
   const sandbox = await sandboxFor(email.to.toLowerCase());
   if (!sandbox) {
-    console.info(`[email] demo: not sending "${email.subject}" to ${email.to}`);
+    log.info("demo: not sending", { subject: email.subject, to: email.to });
     return;
   }
   await db.insert(demoEmail).values({

@@ -25,12 +25,15 @@ import {
 import { InvitationEmail } from "@/lib/email/templates/organization-emails";
 import { env } from "@/lib/env";
 import { clientIp, recordEvent } from "@/lib/events/server";
+import { createLogger } from "@/lib/logger";
 import { notify, type NotifyOptions } from "@/lib/notifications/server";
 
 import { appUrl, queueEmail, translatedError } from "./extension";
 import { authExtensionPlugins, authExtensions } from "./extensions";
 import { organizationEvent } from "./organization-events";
 import { builtInSocialProviders } from "./providers";
+
+const log = createLogger("notifications");
 
 // Auth modules (./extensions.ts) add plugins and take part in the callbacks below.
 type Extension = (typeof authExtensions)[number];
@@ -53,9 +56,7 @@ function membersChanged(organizationId: string) {
 // After the response, like emails, so notifying never slows down or fails the request.
 function notifyLater(options: NotifyOptions) {
   after(() =>
-    notify(options).catch((error) =>
-      console.error(`[notifications] ${options.type} failed`, error),
-    ),
+    notify(options).catch((error) => log.error("notifying failed", { type: options.type, error })),
   );
 }
 
