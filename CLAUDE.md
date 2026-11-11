@@ -10,8 +10,10 @@ there, not here. This file adds only what's particular to Claude Code.
 - **Skills:** each skill in `.agents/skills/` has a pointer at `.claude/skills/<name>/SKILL.md`
   with the same name and description, so Claude Code lists it while its steps stay in one place.
   A new skill gets both; `scripts/agent-instructions.test.mts` checks that they match.
-- **Settings:** personal permissions for this project go in `.claude/settings.local.json`, which is
-  gitignored.
+- **Settings:** `.claude/settings.json` lets the project's checks (`pnpm check` and its parts, in
+  Bash or PowerShell) and read-only git commands run without asking, and refuses edits to `.env`,
+  `.env.local` and `.env.production`. Personal additions go in `.claude/settings.local.json`,
+  which is gitignored.
 - **The desktop app's preview:** `.claude/launch.json` starts `pnpm dev` for the browser pane.
 - **Machine notes:** `CLAUDE.local.md` (gitignored) is loaded on its own; other agents are told to
   read it.

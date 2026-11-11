@@ -15,7 +15,8 @@ one into your customized copy.
   journeys table became a list. The visual QA skill moved to `.agents/skills/visual-qa/`, where
   Codex finds skills, with a pointer in `.claude/skills/` for Claude Code and a "Tools" table for
   either agent. `scripts/agent-instructions.test.mts` checks the size, the import and that each
-  skill has both entries.
+  skill has both entries. `.claude/settings.json` lets Claude Code run the checks and read-only
+  git without asking, and refuses edits to `.env` files.
 - **Changelog:** `/changelog` in every language tells your customers what changed: entries are
   MDX files in `src/content/changelog/<language>/<date>-<words>.mdx` (a title, an optional tag of
   new, improved or fixed, and `draft`), shown in full on one page, newest first, each with its

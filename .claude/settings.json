@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pnpm check)",
+      "Bash(pnpm typecheck)",
+      "Bash(pnpm lint)",
+      "Bash(pnpm format:check)",
+      "Bash(pnpm test)",
+      "Bash(pnpm exec vitest run *)",
+      "Bash(pnpm exec tsc --noEmit)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "PowerShell(pnpm check)",
+      "PowerShell(pnpm typecheck)",
+      "PowerShell(pnpm lint)",
+      "PowerShell(pnpm format:check)",
+      "PowerShell(pnpm test)",
+      "PowerShell(pnpm exec vitest run *)",
+      "PowerShell(pnpm exec tsc --noEmit)"
+    ],
+    "deny": ["Edit(**/.env)", "Edit(**/.env.local)", "Edit(**/.env.production)"]
+  }
+}
