@@ -3,18 +3,7 @@
 // ./tables.test.ts fails for a table without one, so a new table can't leave data out of the
 // exports, or put it in, without someone deciding. Plain TypeScript, for that test.
 
-export type TableExport = { table: string } & (
-  | {
-      /** The exports that include its rows (only the person's, or only the organization's). */
-      in: "account"[];
-    }
-  | {
-      /** Why no export includes it. */
-      notExported: string;
-    }
-);
-
-const ORGANIZATION_DATA = "organization data, not a person's: not in the account export";
+import { ORGANIZATION_DATA, type TableExport } from "./types";
 
 /** The kit's own tables. Features and modules add theirs to `tableExports` below. */
 const kitTables: TableExport[] = [

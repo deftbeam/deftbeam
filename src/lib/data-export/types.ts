@@ -19,3 +19,18 @@ export type AccountExporter = {
   name: string;
   rows: (userId: string) => Promise<ExportRow[]>;
 };
+
+/** Where one table's data goes in the data exports (listed in ./tables.ts). */
+export type TableExport = { table: string } & (
+  | {
+      /** The exports that include its rows (only the person's, or only the organization's). */
+      in: "account"[];
+    }
+  | {
+      /** Why no export includes it. */
+      notExported: string;
+    }
+);
+
+/** Why a table of an organization's data isn't in a person's export. */
+export const ORGANIZATION_DATA = "organization data, not a person's: not in the account export";
