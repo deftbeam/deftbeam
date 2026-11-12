@@ -1,7 +1,8 @@
 import "server-only";
 
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 
+import { ownSessionConditions } from "@/lib/auth/extensions";
 import type { AccountExporter } from "@/lib/data-export/types";
 import { db } from "@/lib/db";
 import { account, member, organization, session, user } from "@/lib/db/schema";
@@ -44,7 +45,8 @@ export const accountExports: AccountExporter[] = [
             expiresAt: session.expiresAt,
           })
           .from(session)
-          .where(eq(session.userId, userId))
+          // Only the person's own: a module can mark sessions that are someone else's.
+          .where(and(eq(session.userId, userId), ...ownSessionConditions))
           .orderBy(asc(session.createdAt)),
       );
     },

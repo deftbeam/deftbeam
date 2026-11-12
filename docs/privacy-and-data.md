@@ -41,7 +41,9 @@ One JSON file, `<product>-account-<date>.json`:
   writer (`src/lib/data-export/write.ts`) also drops any field named like a secret
   (`SECRET_FIELDS`), however deep.
 - **Only the person's own rows:** every section reads by the user ID from the session, never from
-  the request. Organizations' data (their records, members, billing) isn't in it.
+  the request. Organizations' data (their records, members, billing) isn't in it. A session that
+  belongs to someone else, such as a support person signed in as them, is left out: a module that
+  creates such sessions adds a condition to `ownSessionConditions` in `src/lib/auth/extensions.ts`.
 - **A few an hour per person**, so a loop can't load the database. The file streams section by
   section, and a failure partway ends the download with an error rather than a cut-off file.
 

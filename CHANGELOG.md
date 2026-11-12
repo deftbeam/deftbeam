@@ -14,8 +14,9 @@ one into your customized copy.
   section names its fields, and the writer drops any field named like a secret. Streamed, a few
   an hour per person. Features add their sections to `accountExporters` in
   `src/features/extensions.ts`, and every table now has a line in `src/lib/data-export/tables.ts`
-  saying which exports include it or why none does, checked by a test. See
-  `docs/privacy-and-data.md`.
+  saying which exports include it or why none does, checked by a test. Sessions that belong to
+  someone else (a support person signed in as them, say) are left out through
+  `ownSessionConditions` in `src/lib/auth/extensions.ts`. See `docs/privacy-and-data.md`.
 - **Export organization data:** Settings > Organization gives an organization's owners
   everything it holds as one JSON file: the organization, members (name, email, role, joined),
   pending invitations, the subscription, one-time purchases with refunds, and projects. Owners
