@@ -3,6 +3,7 @@
 // ./tables.test.ts fails for a table without one, so a new table can't leave data out of the
 // exports, or put it in, without someone deciding. Plain TypeScript, for that test.
 
+import { analyticsTables } from "../analytics/export-tables";
 import { ORGANIZATION_DATA, type TableExport } from "./types";
 
 /** The kit's own tables. Features and modules add theirs to `tableExports` below. */
@@ -25,10 +26,9 @@ const kitTables: TableExport[] = [
   { table: "trial_reminder", notExported: "which trial reminder emails were sent" },
   { table: "notification", in: ["account"] },
   { table: "notification_preference", in: ["account"] },
-  { table: "analytics_opt_out", in: ["account"] },
   { table: "project", notExported: ORGANIZATION_DATA },
   { table: "demo_sandbox", notExported: "the public demo's sandboxes, deleted after a day" },
   { table: "demo_email", notExported: "the public demo's inbox, deleted with its sandbox" },
 ];
 
-export const tableExports: TableExport[] = [...kitTables];
+export const tableExports: TableExport[] = [...kitTables, ...analyticsTables];
