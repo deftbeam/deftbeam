@@ -201,6 +201,9 @@ for the area you're changing. In short:
 - A record from another organization is **not found** (404), never "forbidden": the response
   must not reveal that it exists. Every new feature gets an e2e test for this, like the one in
   `e2e/projects.spec.ts`.
+- Every table has a line in `lib/data-export/tables.ts`: which data exports include it, or why
+  none does; its test fails otherwise. A person's data goes in `accountExporters`, fields named
+  one by one, never secrets (`docs/privacy-and-data.md`).
 - Organization permissions are enforced by Better Auth's organization plugin on its endpoints,
   and by `requireOrgRole()` / `hasRole()` in our own actions. `lib/auth/roles.ts` also decides
   what the UI shows; hiding a button is never the security check.

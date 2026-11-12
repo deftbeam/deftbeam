@@ -587,7 +587,7 @@
     "password": "Password",
     "noPassword": "You sign in with a magic link or a sign-in provider, so there's no password to change.",
     "delete": "Delete account",
-    "deleteHint": "If you're the only owner of an organization, make someone else an owner or delete the organization first.",
+    "deleteHint": "Download your data first if you want a copy. If you're the only owner of an organization, make someone else an owner or delete the organization first.",
     "emailHelp": "Your sign-in address.",
     "saveProfile": "Save profile",
     "profileSaved": "Profile saved.",
@@ -600,7 +600,10 @@
     "deleteDescription": "This permanently deletes your account and removes you from every organization. It can't be undone.",
     "deleteConfirm": "Delete my account",
     "deletePhrase": "delete my account",
-    "deleteFailed": "Couldn't delete your account."
+    "deleteFailed": "Couldn't delete your account.",
+    "data": "Your data",
+    "dataDescription": "Download everything {product} holds about you: your profile, sign-in methods, sessions, memberships, notifications and choices, as one JSON file. Passwords and sign-in tokens are never included.",
+    "downloadData": "Download my data"
   },
   "emails": {
     "pasteLink": "Or paste this link into your browser:",

@@ -2,8 +2,10 @@ import "server-only";
 
 import type { ComponentType } from "react";
 
+import { accountExports } from "@/features/account/export";
 import { AnalyticsPageViews } from "@/features/analytics/components/analytics-page-views";
 import { AnalyticsPreference } from "@/features/analytics/components/analytics-preference";
+import { analyticsExport } from "@/features/analytics/export";
 import type { UserMenuLink } from "@/features/auth/components/user-menu";
 import { blogLink, blogSitemap } from "@/features/blog/site";
 import { changelogLink, changelogSitemap } from "@/features/changelog/site";
@@ -11,8 +13,10 @@ import { DemoBanner } from "@/features/demo/components/demo-banner";
 import { DemoBillingNotice } from "@/features/demo/components/demo-billing-notice";
 import { DemoTryList } from "@/features/demo/components/demo-try-list";
 import type { DemoSandbox } from "@/features/demo/types";
+import { notificationExports } from "@/features/notifications/export";
 import type { Locale } from "@/i18n/routing";
 import type { User } from "@/lib/auth/server";
+import type { AccountExporter } from "@/lib/data-export/types";
 
 // What features add to pages and actions they don't own. Each list is shown or run in order, and
 // adding a feature means adding lines here, not editing the pages. Components here read what they
@@ -50,6 +54,17 @@ export const userMenuLinks: ((user: User) => Promise<UserMenuLink | null>)[] = [
 
 /** Fields at the top of the profile section of /account. */
 export const accountProfileFields: ComponentType[] = [];
+
+/**
+ * Sections of a person's data export ("Download my data" on /account), in order. Each reads
+ * only that user's rows and names its fields one by one (docs/privacy-and-data.md); a feature's
+ * table also gets its line in src/lib/data-export/tables.ts.
+ */
+export const accountExporters: AccountExporter[] = [
+  ...accountExports,
+  ...notificationExports,
+  analyticsExport,
+];
 
 /** Sections of /account after the password, before account deletion. */
 export const accountSections: ComponentType[] = [AnalyticsPreference];

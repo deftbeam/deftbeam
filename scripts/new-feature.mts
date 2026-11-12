@@ -9,6 +9,7 @@ import { parseArgs } from "node:util";
 
 import {
   addEventTypes,
+  addTableExport,
   addFeatureMessages,
   addPlanLimit,
   featureNames,
@@ -140,6 +141,11 @@ for (const locale of readdirSync("src/i18n/messages")) {
     `Add a "${plural}" namespace and shell.nav.${plural} to ${file.replaceAll("\\", "/")}.`,
   );
 }
+edit(
+  "src/lib/data-export/tables.ts",
+  (text) => addTableExport(text, names),
+  `Decide the "${singular}" table for the data exports in src/lib/data-export/tables.ts, like "project".`,
+);
 edit(
   "src/lib/events/types.ts",
   (text) => addEventTypes(text, names),

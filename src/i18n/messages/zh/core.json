@@ -587,7 +587,7 @@
     "password": "密码",
     "noPassword": "你通过魔法链接或第三方登录方式登录，因此没有可更改的密码。",
     "delete": "删除账户",
-    "deleteHint": "如果你是某个组织唯一的所有者，请先将其他成员设为所有者或删除该组织。",
+    "deleteHint": "如需保留副本，请先下载你的数据。如果你是某个组织唯一的所有者，请先将其他人设为所有者，或删除该组织。",
     "emailHelp": "你的登录邮箱。",
     "saveProfile": "保存个人资料",
     "profileSaved": "个人资料已保存。",
@@ -600,7 +600,10 @@
     "deleteDescription": "这将永久删除你的账户，并将你从所有组织中移除，且无法撤销。",
     "deleteConfirm": "删除我的账户",
     "deletePhrase": "删除我的账户",
-    "deleteFailed": "无法删除你的账户。"
+    "deleteFailed": "无法删除你的账户。",
+    "data": "你的数据",
+    "dataDescription": "下载 {product} 保存的关于你的全部信息：个人资料、登录方式、会话、所属组织、通知和偏好设置，打包为一个 JSON 文件。密码和登录令牌从不包含在内。",
+    "downloadData": "下载我的数据"
   },
   "emails": {
     "pasteLink": "或将此链接粘贴到浏览器中：",

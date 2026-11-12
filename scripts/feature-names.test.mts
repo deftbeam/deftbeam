@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   addEventTypes,
+  addTableExport,
   addFeatureMessages,
   addPlanLimit,
   featureNames,
@@ -98,6 +99,16 @@ describe("against the real template files", () => {
     expect(
       addEventTypes('export const EVENT_TYPES = ["member.invited"];', widgets),
     ).toBeUndefined();
+  });
+
+  it("decides the feature's table for the data exports like the project table", () => {
+    const widgets = { plural: "testwidgets", singular: "testwidget" };
+    const source = readFileSync("src/lib/data-export/tables.ts", "utf8");
+    const result = addTableExport(source, widgets) ?? "";
+    expect(result).toContain(
+      '  { table: "project", notExported: ORGANIZATION_DATA },\n  { table: "testwidget", notExported: ORGANIZATION_DATA },',
+    );
+    expect(addTableExport("const kitTables = [];", widgets)).toBeUndefined();
   });
 
   it("copies the project table", () => {

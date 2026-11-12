@@ -57,7 +57,10 @@ running anything against the database:
    in the page's `canDelete`. A limit check and its insert share the transaction that locks the
    organization row. After the write, `recordEvent()`.
 4. **Queries** in `src/features/<name>/queries.ts`: every one filters by the organization ID.
-   A record from another organization is not found (404), never forbidden.
+   A record from another organization is not found (404), never forbidden. The generator decided
+   the table for the data exports like the Projects table (`src/lib/data-export/tables.ts`); if
+   the feature also stores data about a person, add an account exporter as
+   `docs/privacy-and-data.md` says, "Adding a feature's data".
 5. **Components** in `src/features/<name>/components/`: the create form's fields and the delete
    button's text. Delete the copied `form-extensions.ts` unless the feature's form needs tools
    (it's the Projects form's extension point), and its import.

@@ -8,6 +8,14 @@ one into your customized copy.
 
 ### Added
 
+- **Download my data:** Account > Your data gives a person everything the product holds about
+  them as one JSON file: profile, sign-in methods (names only), sessions, memberships,
+  notifications and their preferences, and the analytics choice. Never passwords or tokens: each
+  section names its fields, and the writer drops any field named like a secret. Streamed, a few
+  an hour per person. Features add their sections to `accountExporters` in
+  `src/features/extensions.ts`, and every table now has a line in `src/lib/data-export/tables.ts`
+  saying which exports include it or why none does, checked by a test. See
+  `docs/privacy-and-data.md`.
 - **Taxes with Stripe:** `STRIPE_TAX=true` turns on Stripe Tax at checkout, for plans and one-time
   purchases: tax calculated from the customer's billing address (then required), a field for a
   business tax ID that appears on invoices, and an existing customer's address and name updated
@@ -145,6 +153,10 @@ one into your customized copy.
 
 ### Upgrade notes
 
+- **Data export:** every table you added needs a line in `src/lib/data-export/tables.ts`, or
+  `pnpm test` fails and names it: `in: ["account"]` with an exporter if it holds data about a
+  person, otherwise `notExported` and why. `src/app/[locale]/(setup)/account/page.tsx` has a new
+  "Your data" section; merge it by hand if you edited the page.
 - **Refunds:** run `pnpm db:migrate` (two columns on `billing_purchase`), and add
   `charge.refunded` and `charge.dispute.closed` to your Stripe webhook endpoint (or run
   `pnpm billing:setup --webhook <url>` again). A feature of yours that reads `billing_purchase`

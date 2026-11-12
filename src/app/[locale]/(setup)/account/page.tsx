@@ -1,10 +1,12 @@
-import { ArrowLeftIcon } from "lucide-react";
+import { ArrowLeftIcon, DownloadIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { PageSkeleton } from "@/components/page-skeleton";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { site } from "@/config/site";
 import { ChangePasswordForm } from "@/features/account/components/change-password-form";
 import { DeleteAccountButton } from "@/features/account/components/delete-account-button";
 import { ProfileForm } from "@/features/account/components/profile-form";
@@ -43,6 +45,7 @@ async function Account() {
     { id: "profile", label: t("profile") },
     { id: "password", label: t("password") },
     { id: "notifications", label: tn("title") },
+    { id: "data", label: t("data") },
     { id: "delete", label: t("delete") },
   ];
 
@@ -110,6 +113,19 @@ async function Account() {
       {accountSections.map((Section, index) => (
         <Section key={index} />
       ))}
+
+      <Card id="data" className="scroll-mt-6">
+        <CardHeader>
+          <CardTitle>{t("data")}</CardTitle>
+          <CardDescription>{t("dataDescription", { product: site.name })}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {/* A file download, so a plain link: the browser saves what the route streams. */}
+          <a href="/api/account/export" download className={buttonVariants({ variant: "outline" })}>
+            <DownloadIcon /> {t("downloadData")}
+          </a>
+        </CardContent>
+      </Card>
 
       <Card id="delete" className="scroll-mt-6 border-destructive/40">
         <CardHeader>

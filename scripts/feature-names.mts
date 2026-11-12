@@ -104,6 +104,16 @@ export function addEventTypes(text: string, names: FeatureNames): string | undef
   return typed.replace(/\| "project" \|/, `| "project" | "${names.singular}" |`);
 }
 
+/**
+ * Decides the feature's table for the data exports in src/lib/data-export/tables.ts, the same
+ * way as the Projects table, whose line it copies. Undefined when that line is gone.
+ */
+export function addTableExport(text: string, names: FeatureNames): string | undefined {
+  const line = text.split("\n").find((candidate) => /^\s*\{ table: "project",/.test(candidate));
+  if (!line) return undefined;
+  return insertAfterLine(text, /^\s*\{ table: "project",/, renameFeature(line.trim(), names));
+}
+
 /** The `project` table definition in app-schema.ts, renamed, or undefined if it's gone. */
 export function renamedTable(schema: string, names: FeatureNames): string | undefined {
   const table = schema.match(/export const project = pgTable\([\s\S]*?\n\);\n/)?.[0];
