@@ -7,6 +7,7 @@ import { AnalyticsPageViews } from "@/features/analytics/components/analytics-pa
 import { AnalyticsPreference } from "@/features/analytics/components/analytics-preference";
 import { analyticsExport } from "@/features/analytics/export";
 import type { UserMenuLink } from "@/features/auth/components/user-menu";
+import { billingExports } from "@/features/billing/export";
 import { blogLink, blogSitemap } from "@/features/blog/site";
 import { changelogLink, changelogSitemap } from "@/features/changelog/site";
 import { DemoBanner } from "@/features/demo/components/demo-banner";
@@ -14,9 +15,11 @@ import { DemoBillingNotice } from "@/features/demo/components/demo-billing-notic
 import { DemoTryList } from "@/features/demo/components/demo-try-list";
 import type { DemoSandbox } from "@/features/demo/types";
 import { notificationExports } from "@/features/notifications/export";
+import { organizationExports } from "@/features/organizations/export";
+import { projectExport } from "@/features/projects/export";
 import type { Locale } from "@/i18n/routing";
 import type { User } from "@/lib/auth/server";
-import type { AccountExporter } from "@/lib/data-export/types";
+import type { AccountExporter, OrganizationExporter } from "@/lib/data-export/types";
 
 // What features add to pages and actions they don't own. Each list is shown or run in order, and
 // adding a feature means adding lines here, not editing the pages. Components here read what they
@@ -64,6 +67,17 @@ export const accountExporters: AccountExporter[] = [
   ...accountExports,
   ...notificationExports,
   analyticsExport,
+];
+
+/**
+ * Sections of an organization's export (Settings > Organization, owners only), in order. Each
+ * reads only that organization's rows and names its fields one by one; `pnpm new:feature` adds a
+ * new feature's line after the projects one.
+ */
+export const organizationExporters: OrganizationExporter[] = [
+  ...organizationExports,
+  ...billingExports,
+  projectExport,
 ];
 
 /** Sections of /account after the password, before account deletion. */

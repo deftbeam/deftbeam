@@ -1,9 +1,14 @@
 # Privacy and data export
 
-People can download everything the product holds about them, as one file, from **Account >
-Your data > Download my data**. It answers the GDPR's rights of access and portability
-(articles 15 and 20) and similar laws without anyone writing an export by hand, and it's the
-place to send someone who asks "what do you have on me?".
+Two downloads, each one JSON file:
+
+- **A person's**, from **Account > Your data > Download my data**: everything the product holds
+  about them. It answers the GDPR's rights of access and portability (articles 15 and 20) and
+  similar laws without anyone writing an export by hand, and it's the place to send someone who
+  asks "what do you have on me?".
+- **An organization's**, from **Settings > Organization > Export organization data**, for its
+  owners: everything the organization holds, to keep, audit or move. It's the answer to "can we
+  get all our data out if we leave?" in a customer's security review.
 
 ## What's in a person's export
 
@@ -37,34 +42,69 @@ One JSON file, `<product>-account-<date>.json`:
   (`SECRET_FIELDS`), however deep.
 - **Only the person's own rows:** every section reads by the user ID from the session, never from
   the request. Organizations' data (their records, members, billing) isn't in it.
-- **A few an hour per person**, so a loop can't load the database. The file streams as it's read,
-  and a failure partway ends the download with an error rather than a cut-off file.
+- **A few an hour per person**, so a loop can't load the database. The file streams section by
+  section, and a failure partway ends the download with an error rather than a cut-off file.
 
 Product analytics events are kept by the analytics service, not the app; the export says whether
 the person allows them, and the service's own tools answer requests for the events.
 
+## What's in an organization's export
+
+`<product>-organization-<name>-<date>.json`, in the same format with `"kind": "organization"`:
+
+| Section        | What's in it                                                                        |
+| -------------- | ----------------------------------------------------------------------------------- |
+| `organization` | Name, slug, logo, created                                                           |
+| `members`      | Each member's name, email, role and join date                                       |
+| `invitations`  | Pending invitations: email, role, sent, expires                                     |
+| `subscription` | The plan, its status, interval, quantity, period end, scheduled cancellation, trial |
+| `purchases`    | One-time purchases: product, units, when, and refunds or lost chargebacks           |
+| `projects`     | Each project's fields and its creator's email                                       |
+
+- **Owners only**, the same as deleting the organization: the file holds every member's email
+  and every record. Anyone else gets 404, as if there were nothing there, and sees no button.
+  The organization is the session's active one, never one named in the request.
+- **The other owners are told**, in the app and by email, with an `essential` notification
+  (`organizationExported`) that can't be turned off: a full export is how data leaves with
+  someone who's about to go. It's also recorded as the `organization.exported` event.
+- **Never included:** members' sessions, notifications and their other organizations;
+  invitations' IDs (they're the links that accept them); the payment provider's IDs for the
+  customer, subscription and purchases. Invoices and payment history are in the provider's
+  portal, which Settings > Billing links to.
+- **A few an hour per organization.**
+
 ## Every table is decided
 
 `src/lib/data-export/tables.ts` has one line for every table in `src/lib/db/schema.ts`: which
-exports include it, or why none does. `src/lib/data-export/tables.test.ts` fails for a table
-without a line, so adding a table means deciding whether its data belongs to a person. `pnpm
-new:feature` adds the line for a generated feature's table, decided like the Projects table.
+exports include it (`"account"`, `"organization"`, or both), or why none does.
+`src/lib/data-export/tables.test.ts` fails for a table without a line, so adding a table means
+deciding where its data goes. `pnpm new:feature` adds the line for a generated feature's table,
+decided like the Projects table.
 
 ## Adding a feature's data
 
-If a feature stores data about a person (not only about an organization):
+An organization's records go in its export. `pnpm new:feature` does all of this for a generated
+feature, copied from the Projects one (`src/features/projects/export.ts` and `export-rows.ts`);
+when you change the table's columns, decide in `export-rows.ts` which ones go in the file.
 
-1. Write its exporter, an `AccountExporter` (`src/lib/data-export/types.ts`): a section name and a
-   `rows(userId)` that selects that user's rows and names each field it exports. Keep the field
-   choice in a plain function with a unit test, as `src/features/account/export-rows.ts` does.
-2. List it in `accountExporters` in `src/features/extensions.ts`.
-3. Mark its table `in: ["account"]` in `src/lib/data-export/tables.ts`.
+1. Write its exporter, an `OrganizationExporter` (`src/lib/data-export/types.ts`): a section name
+   and a `rows(organizationId)` that selects that organization's rows and names each field it
+   exports. Keep the field choice in a plain function with a unit test.
+2. List it in `organizationExporters` in `src/features/extensions.ts`.
+3. Mark its table `in: ["organization"]` in `src/lib/data-export/tables.ts`.
 
-Leave out anything secret, anything about other people beyond what the person was shown, and
-internal IDs nobody outside the app can use.
+Data about a person (not only about an organization) goes in theirs the same way: an
+`AccountExporter` with `rows(userId)`, listed in `accountExporters`, its table `in: ["account"]`
+(see `src/features/account/export-rows.ts`).
+
+Leave out anything secret, anything about other people beyond what the reader was shown, and
+internal IDs nobody outside the app can use (refer to people by email instead). Each section is
+read into memory whole before it's written; a table that can hold millions of rows per
+organization is better split into sections by period.
 
 ## Your privacy page
 
 The privacy page (`src/app/[locale]/(marketing)/privacy`) is a placeholder until you write yours.
-Say there that people can download their data from their account settings, and what you do with
-requests the export doesn't answer (correcting or deleting data, the analytics service's events).
+Say there that people can download their data from their account settings, that an
+organization's owners can download its data, members' emails included, and what you do with
+requests the exports don't answer (correcting or deleting data, the analytics service's events).

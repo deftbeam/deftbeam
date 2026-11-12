@@ -29,6 +29,13 @@ export const NOTIFICATION_TYPES = {
     defaults: { inApp: true, email: true },
     href: "/settings/billing",
   },
+  // A full export is how data leaves with someone who's about to go, so the other owners always
+  // hear of it.
+  organizationExported: {
+    essential: true,
+    defaults: { inApp: true, email: true },
+    href: "/settings/organization",
+  },
 } satisfies Record<string, NotificationTypeDefinition>;
 
 export type NotificationType = keyof typeof NOTIFICATION_TYPES;

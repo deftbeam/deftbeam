@@ -20,17 +20,28 @@ export type AccountExporter = {
   rows: (userId: string) => Promise<ExportRow[]>;
 };
 
+/**
+ * A feature's part of an organization's export (listed in `organizationExporters` in
+ * src/features/extensions.ts): its rows for that organization only, with the fields chosen one
+ * by one.
+ */
+export type OrganizationExporter = {
+  /** The section's key in the file, in camelCase (`members`, `projects`). */
+  name: string;
+  rows: (organizationId: string) => Promise<ExportRow[]>;
+};
+
+/** The two exports: a person's (/account) and an organization's (Settings > Organization). */
+export type ExportKind = "account" | "organization";
+
 /** Where one table's data goes in the data exports (listed in ./tables.ts). */
 export type TableExport = { table: string } & (
   | {
       /** The exports that include its rows (only the person's, or only the organization's). */
-      in: "account"[];
+      in: ExportKind[];
     }
   | {
       /** Why no export includes it. */
       notExported: string;
     }
 );
-
-/** Why a table of an organization's data isn't in a person's export. */
-export const ORGANIZATION_DATA = "organization data, not a person's: not in the account export";

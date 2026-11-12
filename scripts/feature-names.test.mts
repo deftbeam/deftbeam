@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   addEventTypes,
+  addOrganizationExporter,
   addTableExport,
   addFeatureMessages,
   addPlanLimit,
@@ -106,9 +107,23 @@ describe("against the real template files", () => {
     const source = readFileSync("src/lib/data-export/tables.ts", "utf8");
     const result = addTableExport(source, widgets) ?? "";
     expect(result).toContain(
-      '  { table: "project", notExported: ORGANIZATION_DATA },\n  { table: "testwidget", notExported: ORGANIZATION_DATA },',
+      '  { table: "project", in: ["organization"] },\n  { table: "testwidget", in: ["organization"] },',
     );
     expect(addTableExport("const kitTables = [];", widgets)).toBeUndefined();
+  });
+
+  it("adds the feature's section to the organization's export after the projects one", () => {
+    const widgets = { plural: "testwidgets", singular: "testwidget" };
+    const source = readFileSync("src/features/extensions.ts", "utf8");
+    const result = addOrganizationExporter(source, widgets) ?? "";
+    expect(result).toContain(
+      'import { projectExport } from "@/features/projects/export";\nimport { testwidgetExport } from "@/features/testwidgets/export";',
+    );
+    // Features generated before it may follow; the new one goes right after Projects.
+    expect(result).toContain("  projectExport,\n  testwidgetExport,\n");
+    expect(
+      addOrganizationExporter("export const organizationExporters = [];", widgets),
+    ).toBeUndefined();
   });
 
   it("copies the project table", () => {

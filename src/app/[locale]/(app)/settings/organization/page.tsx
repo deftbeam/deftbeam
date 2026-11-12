@@ -1,8 +1,10 @@
+import { DownloadIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { PageSkeleton } from "@/components/page-skeleton";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   DeleteOrganizationButton,
@@ -55,6 +57,27 @@ async function OrganizationSettings() {
           )}
         </CardContent>
       </Card>
+
+      {isOwner && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("data")}</CardTitle>
+            <CardDescription>
+              {t("dataDescription", { organization: organization.name })}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {/* A plain download link: the file streams from the route, not through the page. */}
+            <a
+              href="/api/organizations/export"
+              download
+              className={buttonVariants({ variant: "outline" })}
+            >
+              <DownloadIcon /> {t("downloadData")}
+            </a>
+          </CardContent>
+        </Card>
+      )}
 
       <Card className="border-destructive/40">
         <CardHeader>

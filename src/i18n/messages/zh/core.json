@@ -346,6 +346,11 @@
         "label": "付款失败",
         "title": "{organization} 的一笔付款失败",
         "body": "{organization} 最近一次付款未成功。请更新付款信息以保留当前套餐。"
+      },
+      "organizationExported": {
+        "label": "所有者导出组织数据",
+        "title": "{name} 导出了 {organization} 的数据",
+        "body": "{name} 下载了 {organization} 保存的全部数据，包括每位成员的电子邮件地址。如果这出乎你的意料，请向对方确认。"
       }
     },
     "preferences": {
@@ -465,7 +470,10 @@
       "renamed": "组织已重命名。",
       "renameFailed": "无法重命名组织。",
       "dangerZone": "危险操作",
-      "ownerDanger": "离开前需要有另一位所有者。删除会为所有人移除该组织。",
+      "ownerDanger": "离开前需要有另一位所有者。删除会为所有人移除该组织；如需保留副本，请先导出其数据。",
+      "data": "组织数据",
+      "dataDescription": "下载 {organization} 保存的全部数据：成员、待处理的邀请、套餐与购买记录以及所有记录，打包为一个 JSON 文件。你导出时，其他所有者会收到通知。",
+      "downloadData": "导出组织数据",
       "memberDanger": "离开此组织。之后需要新的邀请才能重新加入。",
       "leave": "离开组织",
       "leaveTitle": "离开 {name}？",

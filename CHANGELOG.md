@@ -16,6 +16,14 @@ one into your customized copy.
   `src/features/extensions.ts`, and every table now has a line in `src/lib/data-export/tables.ts`
   saying which exports include it or why none does, checked by a test. See
   `docs/privacy-and-data.md`.
+- **Export organization data:** Settings > Organization gives an organization's owners
+  everything it holds as one JSON file: the organization, members (name, email, role, joined),
+  pending invitations, the subscription, one-time purchases with refunds, and projects. Owners
+  only (404 for anyone else), a few an hour per organization, and the other owners are told with
+  a new essential notification, `organizationExported`; also recorded as the
+  `organization.exported` event. Never the payment provider's IDs or members' own data. Features
+  add their sections to `organizationExporters`, and `pnpm new:feature` adds a generated
+  feature's, from the new `src/features/projects/export.ts`.
 - **Taxes with Stripe:** `STRIPE_TAX=true` turns on Stripe Tax at checkout, for plans and one-time
   purchases: tax calculated from the customer's billing address (then required), a field for a
   business tax ID that appears on invoices, and an existing customer's address and name updated
@@ -154,9 +162,12 @@ one into your customized copy.
 ### Upgrade notes
 
 - **Data export:** every table you added needs a line in `src/lib/data-export/tables.ts`, or
-  `pnpm test` fails and names it: `in: ["account"]` with an exporter if it holds data about a
+  `pnpm test` fails and names it: `in: ["organization"]` with an exporter in
+  `organizationExporters` for an organization's records (copy `src/features/projects/export.ts`
+  and `export-rows.ts`), `in: ["account"]` with one in `accountExporters` for data about a
   person, otherwise `notExported` and why. `src/app/[locale]/(setup)/account/page.tsx` has a new
-  "Your data" section; merge it by hand if you edited the page.
+  "Your data" section and `src/app/[locale]/(app)/settings/organization/page.tsx` an
+  "Organization data" one; merge them by hand if you edited the pages.
 - **Refunds:** run `pnpm db:migrate` (two columns on `billing_purchase`), and add
   `charge.refunded` and `charge.dispute.closed` to your Stripe webhook endpoint (or run
   `pnpm billing:setup --webhook <url>` again). A feature of yours that reads `billing_purchase`

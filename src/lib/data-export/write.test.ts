@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ExportSection } from "./types";
-import { cleanRows, exportStream } from "./write";
+import { cleanRows, exportResponse, exportStream, fileSlug, sectionsFor } from "./write";
 
 async function* sections(list: ExportSection[]) {
   for (const section of list) yield section;
@@ -13,7 +13,7 @@ async function read(stream: ReadableStream<Uint8Array>) {
 
 const header = {
   format: "kitewell-export",
-  kind: "account",
+  kind: "account" as const,
   exportedAt: new Date("2026-11-11T08:00:00Z"),
 };
 
@@ -67,5 +67,40 @@ describe("cleanRows", () => {
         },
       ]),
     ).toEqual([{ providerId: "credential", nested: { kept: "yes", list: [{ value: 1 }] } }]);
+  });
+});
+
+describe("exportResponse", () => {
+  it("names the file after the product, the kind and the organization, and isn't cached", async () => {
+    const response = exportResponse(
+      "Kite Well",
+      "organization",
+      sectionsFor([{ name: "members", rows: async (id) => [{ organization: id }] }], "org-1"),
+      "Acme Inc.",
+    );
+    expect(response.headers.get("content-disposition")).toMatch(
+      /^attachment; filename="kite-well-organization-acme-inc-\d{4}-\d{2}-\d{2}\.json"$/,
+    );
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    const file = JSON.parse(await response.text());
+    expect(file).toMatchObject({
+      format: "kite-well-export",
+      kind: "organization",
+      sections: { members: [{ organization: "org-1" }] },
+    });
+  });
+
+  it("leaves the name out of a person's file", () => {
+    const response = exportResponse("Kitewell", "account", sectionsFor([], "user-1"));
+    expect(response.headers.get("content-disposition")).toMatch(
+      /filename="kitewell-account-\d{4}-\d{2}-\d{2}\.json"/,
+    );
+  });
+});
+
+describe("fileSlug", () => {
+  it("keeps letters and digits, joined by single dashes", () => {
+    expect(fileSlug("  Acme, Inc. (EU) 2 ")).toBe("acme-inc-eu-2");
+    expect(fileSlug("北京")).toBe("");
   });
 });

@@ -114,6 +114,22 @@ export function addTableExport(text: string, names: FeatureNames): string | unde
   return insertAfterLine(text, /^\s*\{ table: "project",/, renameFeature(line.trim(), names));
 }
 
+const PROJECT_EXPORT_IMPORT = 'import { projectExport } from "@/features/projects/export";';
+
+/**
+ * Adds the feature's section to `organizationExporters` in src/features/extensions.ts, after the
+ * Projects one, with its import: the copied src/features/<name>/export.ts. Undefined when the
+ * Projects line or its import is gone.
+ */
+export function addOrganizationExporter(text: string, names: FeatureNames): string | undefined {
+  const imported = insertAfterLine(
+    text,
+    /^import \{ projectExport \} from "@\/features\/projects\/export";$/,
+    renameFeature(PROJECT_EXPORT_IMPORT, names),
+  );
+  return imported && insertAfterLine(imported, /^\s*projectExport,$/, `${names.singular}Export,`);
+}
+
 /** The `project` table definition in app-schema.ts, renamed, or undefined if it's gone. */
 export function renamedTable(schema: string, names: FeatureNames): string | undefined {
   const table = schema.match(/export const project = pgTable\([\s\S]*?\n\);\n/)?.[0];

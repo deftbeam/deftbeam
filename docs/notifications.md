@@ -11,11 +11,12 @@ production, and nothing to configure.
 
 ## What's included
 
-| Type                 | Sent to           | In the app | Email | Can be turned off |
-| -------------------- | ----------------- | ---------- | ----- | ----------------- |
-| `invitationAccepted` | Owners and admins | On         | On    | Yes               |
-| `memberRemoved`      | Owners and admins | On         | Off   | Yes               |
-| `paymentFailed`      | Owners and admins | On         | On    | No (essential)    |
+| Type                   | Sent to           | In the app | Email | Can be turned off |
+| ---------------------- | ----------------- | ---------- | ----- | ----------------- |
+| `invitationAccepted`   | Owners and admins | On         | On    | Yes               |
+| `memberRemoved`        | Owners and admins | On         | Off   | Yes               |
+| `paymentFailed`        | Owners and admins | On         | On    | No (essential)    |
+| `organizationExported` | The other owners  | On         | On    | No (essential)    |
 
 "On" and "Off" are the defaults until someone changes them. The person who caused a notification
 isn't told about it (accepting an invitation doesn't notify you), and only current members of the

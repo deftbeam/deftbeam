@@ -1,8 +1,7 @@
 import { site } from "@/config/site";
 import { accountExporters } from "@/features/extensions";
 import { getSession } from "@/lib/auth/session";
-import type { ExportSection } from "@/lib/data-export/types";
-import { exportStream } from "@/lib/data-export/write";
+import { exportResponse, sectionsFor } from "@/lib/data-export/write";
 import { createLogger } from "@/lib/logger";
 import { createReportLimiter } from "@/lib/rate-limit";
 
@@ -20,23 +19,6 @@ export async function GET() {
   const userId = session.user.id;
   if (!allowed(userId)) return new Response("Too many exports, try again later", { status: 429 });
 
-  async function* sections(): AsyncGenerator<ExportSection> {
-    for (const exporter of accountExporters) {
-      yield { name: exporter.name, rows: await exporter.rows(userId) };
-    }
-  }
-
-  const exportedAt = new Date();
-  const product = site.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
   log.info("account export", { userId });
-  return new Response(
-    exportStream({ format: `${product}-export`, kind: "account", exportedAt }, sections()),
-    {
-      headers: {
-        "content-type": "application/json; charset=utf-8",
-        "content-disposition": `attachment; filename="${product}-account-${exportedAt.toISOString().slice(0, 10)}.json"`,
-        "cache-control": "no-store",
-      },
-    },
-  );
+  return exportResponse(site.name, "account", sectionsFor(accountExporters, userId));
 }

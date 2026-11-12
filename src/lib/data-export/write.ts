@@ -1,4 +1,4 @@
-import type { ExportRow, ExportSection, ExportValue } from "./types";
+import type { ExportKind, ExportRow, ExportSection, ExportValue } from "./types";
 
 // Writes an export as one JSON file, section by section, so a large export streams instead of
 // being built in memory. Plain TypeScript: unit-tested on its own.
@@ -43,8 +43,7 @@ export function cleanRows(rows: ExportRow[]): ExportRow[] {
 export type ExportHeader = {
   /** What this file is, as `<product>-export`; the product's name from src/config/site.ts. */
   format: string;
-  /** `account` or `organization`. */
-  kind: string;
+  kind: ExportKind;
   exportedAt: Date;
 };
 
@@ -81,4 +80,52 @@ export function exportStream(header: ExportHeader, sections: AsyncIterable<Expor
       }
     },
   });
+}
+
+/** Lowercase letters, digits and dashes, for the file's name: "Acme Inc." becomes "acme-inc". */
+export function fileSlug(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+/** Each exporter's section in turn, read only when the file reaches it. */
+export async function* sectionsFor(
+  exporters: { name: string; rows: (id: string) => Promise<ExportRow[]> }[],
+  id: string,
+): AsyncGenerator<ExportSection> {
+  for (const exporter of exporters) yield { name: exporter.name, rows: await exporter.rows(id) };
+}
+
+/**
+ * The download: `<product>-<kind>[-<name>]-<date>.json`, streamed, never cached. `name` tells
+ * one organization's file from another's.
+ */
+export function exportResponse(
+  product: string,
+  kind: ExportKind,
+  sections: AsyncIterable<ExportSection>,
+  name?: string,
+): Response {
+  const exportedAt = new Date();
+  const productSlug = fileSlug(product);
+  const fileName = [
+    productSlug,
+    kind,
+    name && fileSlug(name),
+    exportedAt.toISOString().slice(0, 10),
+  ]
+    .filter(Boolean)
+    .join("-");
+  return new Response(
+    exportStream({ format: `${productSlug}-export`, kind, exportedAt }, sections),
+    {
+      headers: {
+        "content-type": "application/json; charset=utf-8",
+        "content-disposition": `attachment; filename="${fileName}.json"`,
+        "cache-control": "no-store",
+      },
+    },
+  );
 }

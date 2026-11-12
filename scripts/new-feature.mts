@@ -9,6 +9,7 @@ import { parseArgs } from "node:util";
 
 import {
   addEventTypes,
+  addOrganizationExporter,
   addTableExport,
   addFeatureMessages,
   addPlanLimit,
@@ -145,6 +146,11 @@ edit(
   "src/lib/data-export/tables.ts",
   (text) => addTableExport(text, names),
   `Decide the "${singular}" table for the data exports in src/lib/data-export/tables.ts, like "project".`,
+);
+edit(
+  "src/features/extensions.ts",
+  (text) => addOrganizationExporter(text, names),
+  `Add ${singular}Export from src/features/${plural}/export.ts to organizationExporters in src/features/extensions.ts.`,
 );
 edit(
   "src/lib/events/types.ts",
