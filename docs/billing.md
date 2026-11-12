@@ -122,6 +122,31 @@ you confirm.
 Features that sell something of their own add their prices to `catalogExtensions` in
 `src/lib/billing/catalog.ts`, and the command sets them up too.
 
+### Taxes with Stripe
+
+With Stripe you're the seller, so sales tax and VAT are yours to charge. `STRIPE_TAX=true` turns
+on Stripe Tax at checkout, for plans and one-time purchases alike:
+
+- tax is calculated from the customer's billing address, which checkout then requires;
+- business customers can enter a tax ID (a VAT number), which appears on their invoices;
+- an existing customer's address and name are updated from what they enter, so the tax and the
+  invoice match.
+
+Before turning it on:
+
+1. In the Dashboard, set up Stripe Tax (Settings > Tax): your business address, the places where
+   you're registered to collect tax, and the default tax behavior (whether prices include tax).
+   The prices `pnpm billing:setup` creates follow that default.
+2. In the Customer Portal settings, allow customers to update their tax ID and billing address.
+3. In test mode, buy a plan and a one-time product with an address in a place where you're
+   registered, and check the tax on the invoice. Then check the next invoice after a renewal and
+   one with usage charges (`chargeOnNextInvoice()`): Stripe's docs don't say plainly that
+   subscriptions and invoice items added later keep automatic tax, so confirm it in your account.
+
+Turning it on applies to new checkouts only: Stripe doesn't change existing subscriptions.
+Leave it off (the default) if you don't collect tax yet, or if you sell through Paddle, which is
+the merchant of record and handles tax itself.
+
 ### By hand
 
 1. **Create the prices.** In the Stripe Dashboard (test mode), create two products, Pro and

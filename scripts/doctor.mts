@@ -218,7 +218,7 @@ function checkBilling(env: Env) {
   const billing: Record<string, (env: Env) => string> = {
     local: () => "local test provider",
     none: () => "off: everyone is on the Free plan (BILLING_PROVIDER=none)",
-    stripe: () => "Stripe",
+    stripe: (env) => (env.STRIPE_TAX ? "Stripe, with Stripe Tax" : "Stripe"),
     ...Object.assign({}, ...doctorModules.map((entry) => entry.billingProviders)),
   };
   ok("Billing", billing[env.BILLING_PROVIDER]?.(env) ?? env.BILLING_PROVIDER);

@@ -102,6 +102,10 @@ export const envSchema = z
     STRIPE_PRICE_BUSINESS_MONTHLY: z.string().optional(),
     STRIPE_PRICE_BUSINESS_YEARLY: z.string().optional(),
     STRIPE_SALES_PRICES: salesPrices,
+    // Stripe Tax at checkout: tax calculated from the customer's billing address, which is then
+    // required, and a field for a business tax ID (VAT number) on their invoices. Turn on Stripe
+    // Tax in the Dashboard first (docs/billing.md, "Taxes with Stripe").
+    STRIPE_TAX: z.stringbool({ error: "must be true or false" }).default(false),
 
     // Public demo (docs/demo.md): each visitor gets a private sandbox with sample data, deleted
     // after a day. Off unless set; a product built from the kit never needs it.

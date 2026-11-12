@@ -60,13 +60,29 @@ export function createStripeProvider({
   webhookSecret,
   prices,
   salesPrices = {},
+  tax = false,
 }: {
   stripe: Stripe;
   webhookSecret: string;
   prices: PriceIds;
   /** Prices of plans sold by your sales team (STRIPE_SALES_PRICES). */
   salesPrices?: SalesPrices;
+  /** Stripe Tax and tax ID collection at checkout (STRIPE_TAX). */
+  tax?: boolean;
 }): BillingProvider {
+  // With Stripe Tax, checkout needs the customer's billing address to calculate tax, and offers
+  // a field for a business tax ID, which then appears on every invoice. An existing customer's
+  // address and name are updated from what they enter, so the tax and the invoice match.
+  function taxOptions(existingCustomer: boolean): Partial<Stripe.Checkout.SessionCreateParams> {
+    if (!tax) return {};
+    return {
+      automatic_tax: { enabled: true },
+      billing_address_collection: "required",
+      tax_id_collection: { enabled: true },
+      ...(existingCustomer ? { customer_update: { address: "auto", name: "auto" } } : {}),
+    };
+  }
+
   // Subscription events are not guaranteed to arrive in order, so instead of trusting the
   // event's copy, always read the subscription's CURRENT state. Processing an old event late
   // then still writes the latest state.
@@ -165,6 +181,7 @@ export function createStripeProvider({
           ...(input.trialDays > 0 ? { trial_period_days: input.trialDays } : {}),
         },
         allow_promotion_codes: true,
+        ...taxOptions(Boolean(input.customerId)),
         // Stripe Checkout speaks every language the app ships with (en, zh); check its list of
         // locales when adding one.
         locale: input.locale as Stripe.Checkout.SessionCreateParams.Locale,
@@ -193,6 +210,7 @@ export function createStripeProvider({
           product: input.product.id,
           units: String(input.product.units),
         },
+        ...taxOptions(Boolean(input.customerId)),
         locale: input.locale as Stripe.Checkout.SessionCreateParams.Locale,
         success_url: input.successUrl,
         cancel_url: input.cancelUrl,

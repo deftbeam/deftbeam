@@ -473,6 +473,83 @@ describe("Stripe trials and quantities", () => {
     );
   });
 
+  describe("with Stripe Tax (STRIPE_TAX)", () => {
+    const checkout = {
+      organizationId: "org_1",
+      email: "owner@example.com",
+      locale: "en",
+      successUrl: "https://app.example.com/settings/billing?checkout=success",
+      cancelUrl: "https://app.example.com/settings/billing",
+    };
+    const credits = { id: "credits", units: 10_000, priceCents: 500, priceIds: { stripe: "pc" } };
+
+    function taxSetup(tax: boolean) {
+      const stripe = new Stripe("sk_test_offline");
+      const create = vi
+        .spyOn(stripe.checkout.sessions, "create")
+        .mockResolvedValue({ url: "https://checkout.stripe.test/s" } as never);
+      const provider = createStripeProvider({ stripe, webhookSecret, prices, tax });
+      return { provider, create };
+    }
+
+    it("calculates tax from a required billing address and asks for a tax ID", async () => {
+      const { provider, create } = taxSetup(true);
+      const expected = {
+        automatic_tax: { enabled: true },
+        billing_address_collection: "required",
+        tax_id_collection: { enabled: true },
+      };
+      await provider.createCheckout({
+        ...checkout,
+        customerId: null,
+        plan: "pro",
+        interval: "yearly",
+        quantity: 1,
+        trialDays: 0,
+      });
+      expect(create).toHaveBeenLastCalledWith(expect.objectContaining(expected));
+      expect(create.mock.lastCall?.[0]).not.toHaveProperty("customer_update");
+
+      await provider.createPurchaseCheckout!({ ...checkout, customerId: null, product: credits });
+      expect(create).toHaveBeenLastCalledWith(
+        expect.objectContaining({ ...expected, mode: "payment" }),
+      );
+    });
+
+    it("updates an existing customer's address and name from what they enter", async () => {
+      const { provider, create } = taxSetup(true);
+      await provider.createPurchaseCheckout!({
+        ...checkout,
+        customerId: "cus_1",
+        product: credits,
+      });
+      expect(create).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          customer: "cus_1",
+          customer_update: { address: "auto", name: "auto" },
+        }),
+      );
+    });
+
+    it("leaves checkout as it was while off", async () => {
+      const { provider, create } = taxSetup(false);
+      await provider.createPurchaseCheckout!({
+        ...checkout,
+        customerId: "cus_1",
+        product: credits,
+      });
+      const params = create.mock.lastCall?.[0];
+      for (const key of [
+        "automatic_tax",
+        "billing_address_collection",
+        "tax_id_collection",
+        "customer_update",
+      ]) {
+        expect(params).not.toHaveProperty(key);
+      }
+    });
+  });
+
   it("updates the quantity of the subscription's item, prorated", async () => {
     const { provider, stripe } = setup(subscription({ items: items(2) }));
     const update = vi.spyOn(stripe.subscriptions, "update").mockResolvedValue({} as never);

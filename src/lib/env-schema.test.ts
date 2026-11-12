@@ -21,6 +21,12 @@ describe("parseEnv", () => {
     });
   });
 
+  it("leaves Stripe Tax off unless it's turned on", () => {
+    expect(parseEnv(valid).STRIPE_TAX).toBe(false);
+    expect(parseEnv({ ...valid, STRIPE_TAX: "true" }).STRIPE_TAX).toBe(true);
+    expect(() => parseEnv({ ...valid, STRIPE_TAX: "maybe" })).toThrow(/STRIPE_TAX/);
+  });
+
   it("requires a cron secret when the cron route processes jobs", () => {
     expect(() => parseEnv({ ...valid, JOBS_RUNNER: "cron" })).toThrow(/CRON_SECRET/);
     expect(() => parseEnv({ ...valid, JOBS_RUNNER: "cron", CRON_SECRET: "short" })).toThrow(

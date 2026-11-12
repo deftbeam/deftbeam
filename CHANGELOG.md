@@ -8,6 +8,11 @@ one into your customized copy.
 
 ### Added
 
+- **Taxes with Stripe:** `STRIPE_TAX=true` turns on Stripe Tax at checkout, for plans and one-time
+  purchases: tax calculated from the customer's billing address (then required), a field for a
+  business tax ID that appears on invoices, and an existing customer's address and name updated
+  from what they enter. Off by default; set up Stripe Tax in the Dashboard first.
+  `pnpm dev:doctor` says when it's on. See `docs/billing.md`, "Taxes with Stripe".
 - **Product analytics:** with `ANALYTICS_PROVIDER=posthog` (and `POSTHOG_KEY`, `POSTHOG_HOST`),
   page views and a few product events (`signed_up`, `organization_created`,
   `invitation_accepted`, `project_created`, `subscription_changed`) go to PostHog, with each
