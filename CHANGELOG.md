@@ -147,6 +147,10 @@ one into your customized copy.
 
 ### Changed
 
+- **Unit tests run in Node, about five times faster:** `vitest.config.mts` no longer gives every
+  test a browser-like document (jsdom), which took over 90% of their time; none of the kit's tests
+  needs one. A test that renders components opts in with `// @vitest-environment jsdom` on its
+  first line.
 - **Admins no longer manage billing:** they see Settings > Billing and get the payment emails
   (`billing: view`), but buying, changing and canceling the plan is for owners and billing
   managers (`billing: manage`). An owner gives an admin both with "Can manage billing" in
