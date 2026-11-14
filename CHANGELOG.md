@@ -135,6 +135,17 @@ one into your customized copy.
   until it's set. Production builds on Vercel apply the migrations first (`vercel.json`), through
   `DATABASE_URL_UNPOOLED` when it's set; preview builds skip them.
 
+### Changed
+
+- **Roles are permissions:** what owners, admins and members may do is defined once, as
+  permissions, in `src/lib/auth/permissions.ts`, and every check reads a permission instead of a
+  role's name: `requirePermission({ billing: ["manage"] })` in actions,
+  `hasPermission(member.role, ...)` in pages, `to: { permission }` in notifications. Better
+  Auth's organization plugin enforces the same definition, so the rules live in one place and a
+  new role is one edit. Nobody can do more or less than before;
+  `src/lib/auth/permissions.test.ts` holds the whole table. See `docs/organizations.md`,
+  "Permissions".
+
 ### Fixed
 
 - **Refunds and chargebacks of one-time purchases** were ignored, so a refunded purchase kept
@@ -162,6 +173,14 @@ one into your customized copy.
 
 ### Upgrade notes
 
+- **Permissions:** your features keep working: `requireOrgRole()` and `to: { minimumRole }`
+  still exist, deprecated. Move them to permissions when convenient, usually
+  `requirePermission({ records: ["manage-any"] })` where you had `requireOrgRole("admin")` for
+  records, or the statement that matches what the check guards. If you changed what a role may do
+  in Better Auth's organization plugin, make the same change to its row in
+  `src/lib/auth/permissions.ts` (the plugin now takes its roles from there) and in the table in
+  `permissions.test.ts`. If you edited `src/lib/auth/roles.ts`, the settings pages or the
+  dashboard, merge them by hand: their checks moved to `hasPermission()`.
 - **Data export:** every table you added needs a line in `src/lib/data-export/tables.ts`, or
   `pnpm test` fails and names it: `in: ["organization"]` with an exporter in
   `organizationExporters` for an organization's records (copy `src/features/projects/export.ts`

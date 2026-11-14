@@ -2,7 +2,7 @@ import "server-only";
 
 import { and, asc, eq } from "drizzle-orm";
 
-import { hasRole } from "@/lib/auth/roles";
+import { hasPermission } from "@/lib/auth/permissions";
 import type { OrganizationExporter } from "@/lib/data-export/types";
 import { db } from "@/lib/db";
 import { invitation, member, organization, user } from "@/lib/db/schema";
@@ -74,5 +74,7 @@ export async function organizationOwnedBy(organizationId: string, userId: string
     .innerJoin(organization, eq(member.organizationId, organization.id))
     .where(and(eq(member.organizationId, organizationId), eq(member.userId, userId)))
     .limit(1);
-  return row && hasRole(row.role, "owner") ? { id: row.id, name: row.name } : null;
+  return row && hasPermission(row.role, { data: ["export"] })
+    ? { id: row.id, name: row.name }
+    : null;
 }

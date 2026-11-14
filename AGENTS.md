@@ -205,9 +205,10 @@ for the area you're changing. In short:
   none does; its test fails otherwise. An organization's records go in `organizationExporters`
   and a person's data in `accountExporters`, fields named one by one, never secrets
   (`docs/privacy-and-data.md`).
-- Organization permissions are enforced by Better Auth's organization plugin on its endpoints,
-  and by `requireOrgRole()` / `hasRole()` in our own actions. `lib/auth/roles.ts` also decides
-  what the UI shows; hiding a button is never the security check.
+- Code checks **permissions**, never role names: `requirePermission({ billing: ["manage"] })` in
+  actions, `hasPermission(member.role, ...)` in pages. Each role's permissions are defined once,
+  in `lib/auth/permissions.ts`, which Better Auth's organization plugin also enforces; its test
+  holds the whole table. Hiding a button is never the security check.
 - A session can point at an organization the user has since left or been removed from.
   `requireOrg()` redirects to `/organizations/new` in that case; keep that path working.
 
@@ -223,8 +224,8 @@ for the area you're changing. In short:
 - If a plan gets a trial, it starts once per organization (`trialDaysFor()`), and trial state
   comes from the webhook like every other status. A per-member plan's quantity is set at
   checkout; nothing here changes it when members change, and it's never set from a request.
-- The billing customer is the **organization**, and only owners and admins may start checkout or
-  open the portal (`requireOrgRole("admin")` in `features/billing/actions.ts`).
+- The billing customer is the **organization**, and only members with `billing: manage` may
+  start checkout or open the portal (`requirePermission()` in `features/billing/actions.ts`).
 - Webhook events can arrive out of order, so every provider re-reads the subscription's current
   state from its API instead of trusting the event's copy. Keep it that way.
 - Webhook processing lives in `process-event.ts` behind a small store interface; the unit tests

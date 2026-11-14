@@ -8,7 +8,7 @@ import { z } from "zod";
 import { recordDeleted } from "@/features/extensions";
 import { validate, type FieldErrors } from "@/lib/forms";
 import { requireOrg } from "@/lib/auth/organization";
-import { hasRole } from "@/lib/auth/roles";
+import { hasPermission } from "@/lib/auth/permissions";
 import { can, formatLimit } from "@/lib/billing/entitlements";
 import { getEntitlements } from "@/lib/billing/server";
 import { db } from "@/lib/db";
@@ -20,7 +20,7 @@ import { createProjectSchema } from "./schemas";
 // The pattern every mutation in this app follows. Copy it for your own features:
 //   1. Who:     requireOrg() — the session and active organization, never IDs from the form.
 //   2. What:    validate the input with Zod.
-//   3. Allowed: check the role and the plan's entitlement.
+//   3. Allowed: check the permission and the plan's entitlement.
 //   4. Write:   scope the query to organization.id.
 // Then record what happened with recordEvent() (src/lib/events), for features such as an
 // activity log.
@@ -103,7 +103,10 @@ export async function deleteProject(projectId: string): Promise<string | null> {
   const id = z.string().min(1).parse(projectId);
 
   const conditions = [eq(project.id, id), eq(project.organizationId, organization.id)];
-  if (!hasRole(member.role, "admin")) conditions.push(eq(project.createdById, user.id));
+  // Anyone's project, or only your own (src/lib/auth/permissions.ts, `records`).
+  if (!hasPermission(member.role, { records: ["manage-any"] })) {
+    conditions.push(eq(project.createdById, user.id));
+  }
 
   const deleted = await db
     .delete(project)

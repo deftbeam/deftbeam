@@ -13,7 +13,7 @@ import {
 import { organizationSettingsFields } from "@/features/extensions";
 import { RenameOrganizationForm } from "@/features/organizations/components/rename-organization-form";
 import { requireOrg } from "@/lib/auth/organization";
-import { hasRole } from "@/lib/auth/roles";
+import { hasPermission } from "@/lib/auth/permissions";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("organizations.settings");
@@ -32,8 +32,9 @@ export default function OrganizationSettingsPage() {
 
 async function OrganizationSettings() {
   const { organization, member } = await requireOrg();
-  const isAdmin = hasRole(member.role, "admin");
-  const isOwner = hasRole(member.role, "owner");
+  const canRename = hasPermission(member.role, { organization: ["update"] });
+  const canExport = hasPermission(member.role, { data: ["export"] });
+  const canDelete = hasPermission(member.role, { organization: ["delete"] });
   const t = await getTranslations("organizations.settings");
 
   return (
@@ -41,13 +42,13 @@ async function OrganizationSettings() {
       <Card>
         <CardHeader>
           <CardTitle>{t("general")}</CardTitle>
-          {!isAdmin && <CardDescription>{t("adminsOnly")}</CardDescription>}
+          {!canRename && <CardDescription>{t("adminsOnly")}</CardDescription>}
         </CardHeader>
         <CardContent className="grid gap-6">
           {organizationSettingsFields.map((Field, index) => (
             <Field key={index} />
           ))}
-          {isAdmin ? (
+          {canRename ? (
             <RenameOrganizationForm name={organization.name} />
           ) : (
             <p className="text-sm">
@@ -58,7 +59,7 @@ async function OrganizationSettings() {
         </CardContent>
       </Card>
 
-      {isOwner && (
+      {canExport && (
         <Card>
           <CardHeader>
             <CardTitle>{t("data")}</CardTitle>
@@ -82,11 +83,11 @@ async function OrganizationSettings() {
       <Card className="border-destructive/40">
         <CardHeader>
           <CardTitle>{t("dangerZone")}</CardTitle>
-          <CardDescription>{t(isOwner ? "ownerDanger" : "memberDanger")}</CardDescription>
+          <CardDescription>{t(canDelete ? "ownerDanger" : "memberDanger")}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-3">
           <LeaveOrganizationButton organizationId={organization.id} name={organization.name} />
-          {isOwner && (
+          {canDelete && (
             <DeleteOrganizationButton organizationId={organization.id} name={organization.name} />
           )}
         </CardContent>

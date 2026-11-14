@@ -10,7 +10,8 @@ import { dashboardPanels } from "@/features/extensions";
 import { listProjects } from "@/features/projects/queries";
 import { Link } from "@/i18n/navigation";
 import { requireOrg } from "@/lib/auth/organization";
-import { hasRole, topRole } from "@/lib/auth/roles";
+import { hasPermission } from "@/lib/auth/permissions";
+import { topRole } from "@/lib/auth/roles";
 import { formatLimit, hasAccess } from "@/lib/billing/entitlements";
 import { countSeats, getEntitlements } from "@/lib/billing/server";
 import { env } from "@/lib/env";
@@ -46,18 +47,19 @@ async function Dashboard() {
     getFormatter(),
   ]);
   const unlimited = tAll("common.unlimited");
-  const isAdmin = hasRole(member.role, "admin");
+  const canInvite = hasPermission(member.role, { invitation: ["create"] });
+  const canBuy = hasPermission(member.role, { billing: ["manage"] });
 
   // First steps for a new organization, read from its data, so the card needs nothing stored and
-  // leaves once everything is done. Inviting and buying are for owners and admins only.
+  // leaves once everything is done. Inviting and buying need their permissions.
   const setupSteps = [
     { label: t("setupProject"), href: "/projects", done: projects.length > 0, show: true },
-    { label: t("setupInvite"), href: "/settings/members", done: seats > 1, show: isAdmin },
+    { label: t("setupInvite"), href: "/settings/members", done: seats > 1, show: canInvite },
     {
       label: t("setupPlan"),
       href: "/settings/billing",
       done: hasAccess(account?.status),
-      show: isAdmin,
+      show: canBuy,
     },
   ].filter((step) => step.show);
   // A demo's sandbox has its own guided tour among the dashboard panels instead.

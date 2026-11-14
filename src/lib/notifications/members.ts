@@ -4,6 +4,7 @@ import { localeOf } from "@/i18n/locale";
 import { localizedPath } from "@/i18n/paths";
 import type { Locale } from "@/i18n/routing";
 import { getTranslator, type Translator } from "@/i18n/translator";
+import { hasPermission, type PermissionRequest } from "@/lib/auth/permissions";
 import { hasRole, type Role } from "@/lib/auth/roles";
 import { member, notification, notificationPreference, organization, user } from "@/lib/db/schema";
 import type { EmailMessage } from "@/lib/email/deliver";
@@ -24,8 +25,16 @@ const log = createLogger("notifications");
 export type NotifyOptions = {
   type: NotificationType;
   organizationId: string;
-  /** Who to tell: members with at least this role, and members with these user IDs. */
-  to: { minimumRole?: Role; userIds?: string[] };
+  /**
+   * Who to tell: members with these permissions (`{ billing: ["view"] }`, see
+   * src/lib/auth/permissions.ts), and members with these user IDs.
+   */
+  to: {
+    permission?: PermissionRequest;
+    userIds?: string[];
+    /** @deprecated Use `permission`. Kept so projects built on an earlier version still compile. */
+    minimumRole?: Role;
+  };
   /** Leaves out one person, usually whoever caused it. */
   except?: string;
   /** Values for the type's messages. `organization` (its name) is always included. */
@@ -79,7 +88,8 @@ export async function notifyMembers(
     .filter(
       (recipient) =>
         recipient.id !== except &&
-        ((to.minimumRole && hasRole(recipient.role, to.minimumRole)) ||
+        ((to.permission && hasPermission(recipient.role, to.permission)) ||
+          (to.minimumRole && hasRole(recipient.role, to.minimumRole)) ||
           to.userIds?.includes(recipient.id)),
     )
     .map((recipient) => {

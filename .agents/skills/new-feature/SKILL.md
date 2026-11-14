@@ -50,8 +50,10 @@ running anything against the database:
    such as "at most 500 characters"); give every text field a maximum length, and ask when the
    requirement doesn't say.
 3. **Actions** in `src/features/<name>/actions.ts`. Each one keeps the four steps: **who**
-   (`requireOrg()`), **what** (Zod), **allowed** (`hasRole()` and `can()`; `requireOrgRole()`
-   redirects, so it's for pages, not for actions that return an error), **write** (filtered by
+   (`requireOrg()`), **what** (Zod), **allowed** (`hasPermission()` from
+   `src/lib/auth/permissions.ts`, usually its `records` statement, and `can()`;
+   `requirePermission()` redirects, so it's for pages, not for actions that return an error),
+   **write** (filtered by
    `organization.id` from `requireOrg()`, never an ID from the browser). The copied delete rule
    is "its creator or an admin": change it to what the requirement says, in the action **and**
    in the page's `canDelete`. A limit check and its insert share the transaction that locks the

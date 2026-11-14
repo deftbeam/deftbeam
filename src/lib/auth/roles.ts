@@ -1,9 +1,7 @@
-// Organization roles, highest first. Their permissions come from Better Auth's organization
-// plugin, which enforces them on every organization endpoint:
-//   owner  - everything, including deleting the organization
-//   admin  - rename the organization, invite, change roles, remove members
-//   member - read-only access to the organization's settings
-// The helpers here only decide what the UI shows; the server is the real check.
+import { hasPermission } from "./permissions";
+
+// Organization roles, highest first, for ordering and showing them. What each role may do is
+// defined once, as permissions, in ./permissions.ts; check those, never a role's name.
 export const ROLES = ["owner", "admin", "member"] as const;
 export type Role = (typeof ROLES)[number];
 
@@ -21,16 +19,17 @@ export function hasRole(role: string, minimum: Role): boolean {
 
 /** Roles that a member with `actorRole` may give to others. Only owners can create owners. */
 export function assignableRoles(actorRole: string): Role[] {
-  if (hasRole(actorRole, "owner")) return ["owner", "admin", "member"];
-  if (hasRole(actorRole, "admin")) return ["admin", "member"];
+  if (hasPermission(actorRole, { owners: ["manage"] })) return ["owner", "admin", "member"];
+  if (hasPermission(actorRole, { member: ["update"] })) return ["admin", "member"];
   return [];
 }
 
 /** Whether `actorRole` may change or remove a member who has `targetRole`. */
 export function canManageMember(actorRole: string, targetRole: string): boolean {
-  if (!hasRole(actorRole, "admin")) return false;
-  // Admins can't demote or remove owners; only another owner can.
-  return hasRole(actorRole, "owner") || !hasRole(targetRole, "owner");
+  if (!hasPermission(actorRole, { member: ["update"] })) return false;
+  // An owner is changed or removed only by someone who manages owners.
+  const targetIsOwner = hasPermission(targetRole, { owners: ["manage"] });
+  return !targetIsOwner || hasPermission(actorRole, { owners: ["manage"] });
 }
 
 /** The highest role in a member's role string; show it with the "roles" messages. */

@@ -42,7 +42,7 @@ export async function GET(request: Request) {
     await notify({
       type: "organizationExported",
       organizationId: organization.id,
-      to: { minimumRole: "owner" },
+      to: { permission: { data: ["export"] } },
       except: userId,
       data: { name: session.user.name },
     });

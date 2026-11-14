@@ -68,7 +68,7 @@ Essential types have neither the link nor the headers.
      notify({
        type: "projectCreated",
        organizationId: organization.id, // from requireOrg(), never from the browser
-       to: { minimumRole: "admin" }, // and/or userIds: [...]
+       to: { permission: { member: ["update"] } }, // and/or userIds: [...]
        except: user.id, // don't tell whoever did it
        data: { name: project.name },
      }),

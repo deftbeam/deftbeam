@@ -11,7 +11,7 @@ import { DeleteProjectButton } from "@/features/projects/components/delete-proje
 import { getProject } from "@/features/projects/queries";
 import { Link } from "@/i18n/navigation";
 import { requireOrg } from "@/lib/auth/organization";
-import { hasRole } from "@/lib/auth/roles";
+import { hasPermission } from "@/lib/auth/permissions";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("projects");
@@ -34,7 +34,8 @@ async function Project({ params }: PageProps<"/[locale]/projects/[id]">) {
   const project = await getProject(organization.id, id);
   if (!project) notFound();
 
-  const canDelete = hasRole(member.role, "admin") || project.createdById === user.id;
+  const canDelete =
+    hasPermission(member.role, { records: ["manage-any"] }) || project.createdById === user.id;
   const [t, format] = await Promise.all([getTranslations("projects"), getFormatter()]);
 
   return (

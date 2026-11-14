@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 
+import { hasPermission, type PermissionRequest } from "./permissions";
 import { hasRole, type Role } from "./roles";
 import { auth } from "./server";
 import { getSession } from "./session";
@@ -49,7 +50,22 @@ export async function requireOrg() {
   return { user: session.user, organization, member };
 }
 
-/** Like `requireOrg`, but sends members below `minimum` back to the dashboard. */
+/**
+ * Like `requireOrg`, but sends members without these permissions (./permissions.ts) back to the
+ * dashboard: `await requirePermission({ billing: ["manage"] })`.
+ */
+export async function requirePermission(request: PermissionRequest) {
+  const context = await requireOrg();
+  if (!hasPermission(context.member.role, request)) redirect("/dashboard");
+  return context;
+}
+
+/**
+ * Like `requireOrg`, but sends members below `minimum` back to the dashboard.
+ *
+ * @deprecated Check a permission with `requirePermission()` instead. Kept so projects built on
+ * an earlier version keep compiling after an update; nothing in the kit calls it.
+ */
 export async function requireOrgRole(minimum: Role) {
   const context = await requireOrg();
   if (!hasRole(context.member.role, minimum)) redirect("/dashboard");

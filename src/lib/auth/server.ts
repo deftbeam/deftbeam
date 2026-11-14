@@ -32,6 +32,7 @@ import { captchaPlugins } from "./captcha";
 import { appUrl, queueEmail, translatedError } from "./extension";
 import { authExtensionPlugins, authExtensions } from "./extensions";
 import { organizationEvent } from "./organization-events";
+import { organizationAccess } from "./permissions";
 import { builtInSocialProviders } from "./providers";
 
 const log = createLogger("notifications");
@@ -271,6 +272,8 @@ export const auth = betterAuth({
       },
     }),
     organization({
+      // The roles and what each may do, shared with the app's own checks (./permissions.ts).
+      ...organizationAccess,
       // Only verified addresses can accept, so an invitation can't be claimed by someone who
       // merely signed up with the invited address.
       requireEmailVerificationOnInvitation: true,
@@ -305,7 +308,7 @@ export const auth = betterAuth({
           notifyLater({
             type: "invitationAccepted",
             organizationId: organization.id,
-            to: { minimumRole: "admin" },
+            to: { permission: { member: ["update"] } },
             except: user.id,
             data: { name: user.name },
           });
@@ -316,7 +319,7 @@ export const auth = betterAuth({
           notifyLater({
             type: "memberRemoved",
             organizationId: organization.id,
-            to: { minimumRole: "admin" },
+            to: { permission: { member: ["update"] } },
             data: { name: user.name },
           });
         },

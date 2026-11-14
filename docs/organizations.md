@@ -12,10 +12,35 @@ organization plugin, configured in `src/lib/auth/server.ts`.
 | Admin  | Rename the organization, invite people, change roles, remove members, manage billing. Can't change or remove owners |
 | Member | Use the product; view the organization's settings                                                                   |
 
-Better Auth enforces these on its own endpoints (invite, remove, change role, ...). Kitewell's
-own actions check roles with `requireOrgRole("admin")` or `hasRole()` from
-`src/lib/auth/roles.ts`. The helpers in `roles.ts` also decide what the UI shows, but hiding a
-button is never the security check; the server action must check too.
+### Permissions
+
+Each role is a set of permissions, defined once in `src/lib/auth/permissions.ts`. Code checks a
+permission, never a role's name, so changing what a role may do, or adding a role, is one edit
+there:
+
+| Permission                                     | Owner | Admin | Member |
+| ---------------------------------------------- | :---: | :---: | :----: |
+| `organization: delete`; `owners: manage`       |   ✓   |       |        |
+| `data: export` (the whole organization)        |   ✓   |       |        |
+| `organization: update`                         |   ✓   |   ✓   |        |
+| `member: create, update, delete`; `invitation` |   ✓   |   ✓   |        |
+| `billing: view, manage`                        |   ✓   |   ✓   |        |
+| `records: create, update-own`                  |   ✓   |   ✓   |   ✓    |
+| `records: manage-any` (anyone's records)       |   ✓   |   ✓   |        |
+
+- **Actions and routes** check with `requirePermission({ billing: ["manage"] })` from
+  `src/lib/auth/organization.ts` (it redirects), or `hasPermission(member.role, ...)` when they
+  return an error instead.
+- **Pages** use `hasPermission()` to show or hide controls; hiding a button is never the
+  security check, the action checks too.
+- **Better Auth** enforces the same definition on its own endpoints (invite, remove, change role,
+  ...): it's passed to its organization plugin.
+- **A feature's records** use the `records` statement, as Projects does; a feature with needs of
+  its own adds a statement. `src/lib/auth/permissions.test.ts` holds the whole table, so a change
+  to a role's rights shows up there.
+
+`requireOrgRole()` and `to: { minimumRole }` in notifications still work, for projects built on
+an earlier version, but nothing in the kit uses them anymore.
 
 An organization can have several owners. The last owner can't leave; they make someone else an
 owner first, or delete the organization.

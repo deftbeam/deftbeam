@@ -4,7 +4,7 @@ import { getLocale } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { requireOrgRole } from "@/lib/auth/organization";
+import { requirePermission } from "@/lib/auth/organization";
 import { hasAccess, trialDaysFor } from "@/lib/billing/entitlements";
 import { billableQuantity, INTERVALS, PAID_PLAN_IDS, PLANS } from "@/lib/billing/plans";
 import {
@@ -23,9 +23,9 @@ const checkoutSchema = z.object({
   interval: z.enum(INTERVALS),
 });
 
-/** Sends an owner or admin to the provider's checkout for a paid plan. */
+/** Sends someone who manages billing to the provider's checkout for a paid plan. */
 export async function startCheckout(formData: FormData) {
-  const { user, organization } = await requireOrgRole("admin");
+  const { user, organization } = await requirePermission({ billing: ["manage"] });
   // The billing page explains why there's nothing to buy (BILLING_PROVIDER=none).
   if (!billingEnabled()) redirect(BILLING_PAGE);
   const { plan, interval } = checkoutSchema.parse(Object.fromEntries(formData));
@@ -79,7 +79,7 @@ export async function startCheckout(formData: FormData) {
 
 /** Opens the provider's customer portal: change plan, cancel, payment methods, invoices. */
 export async function openBillingPortal() {
-  const { organization } = await requireOrgRole("admin");
+  const { organization } = await requirePermission({ billing: ["manage"] });
   const account = await getBillingAccount(organization.id);
   if (!billingEnabled() || !account?.customerId) redirect("/settings/billing");
 

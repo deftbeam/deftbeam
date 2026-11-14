@@ -8,7 +8,7 @@ export async function notifyPaymentFailed(organizationId: string) {
   await notify({
     type: "paymentFailed",
     organizationId,
-    to: { minimumRole: "admin" },
+    to: { permission: { billing: ["view"] } },
     email: ({ t, locale, url, data }) => ({
       subject: t("emails.paymentFailed.subject", { organization: data.organization }),
       react: PaymentFailedEmail({ organizationName: data.organization, url, t, locale }),

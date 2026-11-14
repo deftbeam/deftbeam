@@ -11,7 +11,8 @@ import { InviteMemberDialog } from "@/features/organizations/components/invite-m
 import { MemberActions } from "@/features/organizations/components/member-actions";
 import { openInvitations } from "@/features/organizations/invitations";
 import { requireOrg } from "@/lib/auth/organization";
-import { assignableRoles, canManageMember, hasRole, topRole } from "@/lib/auth/roles";
+import { hasPermission } from "@/lib/auth/permissions";
+import { assignableRoles, canManageMember, topRole } from "@/lib/auth/roles";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("organizations.members");
@@ -31,7 +32,7 @@ export default function MembersPage() {
 async function Members() {
   const { user, organization, member: me } = await requireOrg();
   const roles = assignableRoles(me.role);
-  const canInvite = hasRole(me.role, "admin");
+  const canInvite = hasPermission(me.role, { invitation: ["create"] });
   const invitations = openInvitations(organization.invitations);
   const [t, tRoles, format] = await Promise.all([
     getTranslations("organizations.members"),
