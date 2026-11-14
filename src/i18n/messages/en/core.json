@@ -304,7 +304,9 @@
   "roles": {
     "owner": "Owner",
     "admin": "Admin",
-    "member": "Member"
+    "billing": "Billing manager",
+    "member": "Member",
+    "viewer": "Viewer"
   },
   "shell": {
     "mainNavigation": "Main navigation",
@@ -417,6 +419,7 @@
     "usage": "{used} of {limit} projects on the {plan} plan",
     "new": "New project",
     "atLimit": "You've reached the {plan} plan's limit. A bigger plan gives you more.",
+    "viewOnly": "Your role can view projects but not create them.",
     "empty": "No projects yet",
     "emptyHint": "Use New project to create your first one.",
     "listLabel": "Projects",
@@ -426,6 +429,7 @@
     "descriptionLabel": "Description (optional)",
     "create": "Create project",
     "limitReached": "The {plan} plan allows {limit} projects. Upgrade in Settings > Billing for more.",
+    "createNotAllowed": "Your role can view projects but not create them. Ask an owner or admin for another role.",
     "detailTitle": "Project",
     "allProjects": "All projects",
     "createdBy": "Created by {name} on {date}",
@@ -451,7 +455,7 @@
       "metaTitle": "Accept invitation",
       "join": "Join {organization}",
       "title": "Invitation",
-      "invitedYou": "{inviter} invited you to join as {role, select, owner {an owner} admin {an admin} other {a member}}.",
+      "invitedYou": "{inviter} invited you to join as {role, select, owner {an owner} admin {an admin} billing {a billing manager} viewer {a viewer} other {a member}}.",
       "wrongRecipient": "This invitation was sent to a different email address. You're signed in as <strong>{email}</strong>; sign out and sign in with the invited address.",
       "invalid": "This invitation is invalid, has expired, or was already used. Ask for a new one.",
       "toDashboard": "Go to dashboard",
@@ -501,11 +505,14 @@
       "email": "Email",
       "emailPlaceholder": "teammate@example.com",
       "role": "Role",
+      "viewerHint": "Viewers see everything and change nothing. They don't take a seat on your plan.",
       "sendInvite": "Send invite",
       "inviteSent": "Invitation sent to {email}.",
       "inviteFailed": "Couldn't send the invitation.",
       "roleFor": "Role for {name}",
       "roleFailed": "Couldn't change the role.",
+      "canManageBilling": "Can manage billing",
+      "canManageBillingFor": "Can manage billing: {name}",
       "remove": "Remove",
       "removeTitle": "Remove {name}?",
       "removeDescription": "They lose access to this organization immediately. You can invite them again later.",
@@ -535,7 +542,7 @@
     "projectsLimit": "up to {limit}",
     "paymentFailed": "Your last payment failed. Update your payment details to keep your plan.",
     "manage": "Manage billing",
-    "adminsOnly": "Only owners and admins can change the plan.",
+    "billingManagersOnly": "Only owners and billing managers can change the plan.",
     "notSetUp": "Paid plans aren't available yet; everyone is on the Free plan for now.",
     "notSetUpAdmin": "Payments aren't set up on this deployment yet. To sell plans, connect Stripe: set BILLING_PROVIDER and its keys as the billing guide (docs/billing.md) describes, then redeploy.",
     "status": {
@@ -659,7 +666,7 @@
       "subject": "{inviter} invited you to {organization}",
       "preview": "Join {organization} on {product}",
       "heading": "Join {organization}",
-      "body": "{inviter} invited you to join {organization} as {role, select, owner {an owner} admin {an admin} other {a member}}. The invitation expires in seven days.",
+      "body": "{inviter} invited you to join {organization} as {role, select, owner {an owner} admin {an admin} billing {a billing manager} viewer {a viewer} other {a member}}. The invitation expires in seven days.",
       "action": "Accept invitation",
       "footnote": "If you weren't expecting this invitation, you can ignore this email."
     },
@@ -675,6 +682,7 @@
   "authServer": {
     "memberLimit": "The {plan} plan allows {limit} members, including pending invitations. Upgrade to invite more.",
     "onlyOwner": "You're the only owner of {organization}. Make someone else an owner, or delete the organization, before deleting your account.",
-    "cancelSubscriptionFirst": "Cancel the subscription in Settings > Billing before deleting this organization."
+    "cancelSubscriptionFirst": "Cancel the subscription in Settings > Billing before deleting this organization.",
+    "roleNotAllowed": "You can't give this role, or change this person's: it has rights you don't have. Ask an owner."
   }
 }

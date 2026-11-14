@@ -6,7 +6,7 @@ can build.
 
 - **Auth**: email and password with verification and password reset, magic links, and sign-in
   with Google or GitHub (Better Auth)
-- **Organizations**: owners, admins and members, email invitations, organization switcher
+- **Organizations**: owners, admins, billing managers, members and viewers, email invitations, organization switcher
 - **Billing**: Free, Pro and Business plans, monthly and yearly, through Stripe (Checkout and
   Customer Portal) or a built-in local test provider; plan limits enforced on the server, signed
   and idempotent webhooks

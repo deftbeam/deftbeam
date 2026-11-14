@@ -1,8 +1,9 @@
 import "server-only";
 
-import { count, eq, and, gt } from "drizzle-orm";
+import { count, eq, and, gt, isNull, ne, or } from "drizzle-orm";
 import { cache } from "react";
 
+import { FREE_ROLE } from "@/lib/auth/roles";
 import { db } from "@/lib/db";
 import { billingAccount, invitation, member } from "@/lib/db/schema";
 import { env } from "@/lib/env";
@@ -59,19 +60,25 @@ export async function getEntitlements(organizationId: string) {
   return { plan, account, grant };
 }
 
-/** Members of the organization: what per-member plans bill for (invitations aren't billed). */
+// Viewers are free: they count toward no member limit and no per-member price
+// (`takesSeat()` in src/lib/auth/roles.ts). The UI only ever gives "viewer" on its own.
+
+/**
+ * Members who take a seat: what per-member plans bill for (invitations and viewers aren't
+ * billed).
+ */
 export async function countMembers(organizationId: string): Promise<number> {
   const [row] = await db
     .select({ value: count() })
     .from(member)
-    .where(eq(member.organizationId, organizationId));
+    .where(and(eq(member.organizationId, organizationId), ne(member.role, FREE_ROLE)));
   return row?.value ?? 0;
 }
 
-/** Seats in use: current members plus invitations that can still be accepted. */
+/** Seats in use: members plus invitations that can still be accepted, viewers left out. */
 export async function countSeats(organizationId: string): Promise<number> {
-  const [[members], [invitations]] = await Promise.all([
-    db.select({ value: count() }).from(member).where(eq(member.organizationId, organizationId)),
+  const [members, [invitations]] = await Promise.all([
+    countMembers(organizationId),
     db
       .select({ value: count() })
       .from(invitation)
@@ -80,8 +87,10 @@ export async function countSeats(organizationId: string): Promise<number> {
           eq(invitation.organizationId, organizationId),
           eq(invitation.status, "pending"),
           gt(invitation.expiresAt, new Date()),
+          // An invitation without a role becomes a member.
+          or(isNull(invitation.role), ne(invitation.role, FREE_ROLE)),
         ),
       ),
   ]);
-  return (members?.value ?? 0) + (invitations?.value ?? 0);
+  return members + (invitations?.value ?? 0);
 }

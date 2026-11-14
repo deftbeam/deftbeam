@@ -138,7 +138,7 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
             </form>
           )}
           {canBuy && !canManage && (
-            <p className="text-sm text-muted-foreground">{t("adminsOnly")}</p>
+            <p className="text-sm text-muted-foreground">{t("billingManagersOnly")}</p>
           )}
           {!canBuy && canManage && (
             <p className="text-sm text-muted-foreground">{t("notSetUpAdmin")}</p>

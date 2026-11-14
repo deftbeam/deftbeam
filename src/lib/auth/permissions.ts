@@ -40,14 +40,25 @@ export const roles = {
     owners: ["manage"],
     data: ["export"],
   }),
+  // Runs the team day to day; sees the plan, but the owner (or a billing manager) pays. An
+  // admin who should also pay holds both roles ("admin,billing").
   admin: ac.newRole({
     ...adminAc.statements,
-    billing: ["view", "manage"],
+    billing: ["view"],
     records: ["create", "update-own", "manage-any"],
+  }),
+  /** Billing manager: the plan and payments, nothing else. Counts as a seat. */
+  billing: ac.newRole({
+    ...memberAc.statements,
+    billing: ["view", "manage"],
   }),
   member: ac.newRole({
     ...memberAc.statements,
     records: ["create", "update-own"],
+  }),
+  /** Sees what the organization's pages show and changes nothing. Not a seat (./roles.ts). */
+  viewer: ac.newRole({
+    ...memberAc.statements,
   }),
 };
 
@@ -68,5 +79,22 @@ export function hasPermission(role: string, request: PermissionRequest): boolean
   return role.split(",").some((name) => {
     const found = roles[name.trim() as keyof typeof roles];
     return found ? found.authorize(request).success : false;
+  });
+}
+
+/**
+ * Whether someone with `actorRole` holds every permission of `role`: what giving a role, or
+ * changing or removing someone who has it, requires. Nobody hands out more than they have, so an
+ * admin can't make a billing manager or an owner. Unknown roles are never covered.
+ */
+export function coversRole(actorRole: string, role: string): boolean {
+  return role.split(",").every((name) => {
+    const found = roles[name.trim() as keyof typeof roles];
+    if (!found) return false;
+    return Object.entries(found.statements).every(
+      ([statement, actions]) =>
+        (actions as string[]).length === 0 ||
+        hasPermission(actorRole, { [statement]: actions } as PermissionRequest),
+    );
   });
 }

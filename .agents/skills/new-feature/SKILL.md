@@ -51,7 +51,8 @@ running anything against the database:
    requirement doesn't say.
 3. **Actions** in `src/features/<name>/actions.ts`. Each one keeps the four steps: **who**
    (`requireOrg()`), **what** (Zod), **allowed** (`hasPermission()` from
-   `src/lib/auth/permissions.ts`, usually its `records` statement, and `can()`;
+   `src/lib/auth/permissions.ts`, usually its `records` statement: `create` to add one, which
+   viewers lack, and `update-own` or `manage-any` to change one; and `can()`;
    `requirePermission()` redirects, so it's for pages, not for actions that return an error),
    **write** (filtered by
    `organization.id` from `requireOrg()`, never an ID from the browser). The copied delete rule

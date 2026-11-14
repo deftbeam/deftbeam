@@ -12,7 +12,7 @@ import { MemberActions } from "@/features/organizations/components/member-action
 import { openInvitations } from "@/features/organizations/invitations";
 import { requireOrg } from "@/lib/auth/organization";
 import { hasPermission } from "@/lib/auth/permissions";
-import { assignableRoles, canManageMember, topRole } from "@/lib/auth/roles";
+import { assignableRoles, canManageMember, holdsRole, topRole } from "@/lib/auth/roles";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("organizations.members");
@@ -73,13 +73,20 @@ async function Members() {
                   </div>
                   {!isMe && canManageMember(me.role, member.role) ? (
                     <MemberActions
+                      // Starts over when the saved role changes, as its checkbox keeps state.
+                      key={member.role}
                       memberId={member.id}
                       memberName={member.user.name}
                       role={member.role}
                       roles={roles}
                     />
                   ) : (
-                    <Badge variant="secondary">{tRoles(topRole(member.role))}</Badge>
+                    <div className="flex flex-wrap justify-end gap-1">
+                      <Badge variant="secondary">{tRoles(topRole(member.role))}</Badge>
+                      {topRole(member.role) !== "billing" && holdsRole(member.role, "billing") && (
+                        <Badge variant="secondary">{tRoles("billing")}</Badge>
+                      )}
+                    </div>
                   )}
                 </li>
               );

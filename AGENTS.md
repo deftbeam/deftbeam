@@ -24,9 +24,9 @@ The business concepts every feature is built from, and where each one lives:
 - **Organization** (tenant): the unit of data, billing and permissions. Every product record has
   an `organizationId`. A user can belong to several and works in one at a time: the session's
   active organization, returned by `requireOrg()`.
-- **Member**: a user in an organization, with a role: owner > admin > member
-  (`lib/auth/roles.ts`). Invitations become members when accepted; pending ones count toward the
-  member limit.
+- **Member**: a user in an organization, with a role: owner, admin, billing manager, member or
+  viewer, each a set of permissions (`lib/auth/permissions.ts`). Invitations become members when
+  accepted; pending ones count toward the member limit, except viewers, who take no seat.
 - **Plan and subscription**: one subscription per organization, mirrored in `billing_account` by
   the webhook only. Its status gives the effective plan, whose `Limits` (members, projects,
   storageMb) are checked with `can()` (`lib/billing/plans.ts`). The plan model also supports
@@ -47,15 +47,16 @@ decided for each of these visitors, not only for the one the feature was written
 - **Signed out**: a visitor, or someone whose session ended.
 - **Signed in, no organization**: just signed up, or left their last one (`/organizations/new`).
 - **Member** of the active organization.
-- **Admin or owner** of it: changes settings, invites and buys; members see the same pages
-  without those controls (`lib/auth/roles.ts`).
+- **Admin or owner** of it: changes settings and invites; owners and billing managers buy;
+  members and viewers see the same pages without those controls, and viewers create nothing
+  (`lib/auth/permissions.ts`).
 
 Where each way in leads:
 
 - **"Get started" (home page, header):** signed out → `/sign-up`; signed in → `/dashboard` (the
   header shows "Dashboard").
 - **Pricing card of a paid plan:** signed out → `/sign-up`; signed in → `/settings/billing` (owners
-  and admins buy there).
+  and billing managers buy there).
 - **Pricing card of the free plan:** signed out → `/sign-up`; signed in → `/dashboard`.
 - **`/sign-in`, `/sign-up` (typed or bookmarked):** signed out → the form; signed in →
   `callbackUrl`, else `/dashboard`.
@@ -205,7 +206,8 @@ for the area you're changing. In short:
   none does; its test fails otherwise. An organization's records go in `organizationExporters`
   and a person's data in `accountExporters`, fields named one by one, never secrets
   (`docs/privacy-and-data.md`).
-- Code checks **permissions**, never role names: `requirePermission({ billing: ["manage"] })` in
+- Code checks **permissions**, never role names (records are created only with
+  `records: create`, which viewers lack): `requirePermission({ billing: ["manage"] })` in
   actions, `hasPermission(member.role, ...)` in pages. Each role's permissions are defined once,
   in `lib/auth/permissions.ts`, which Better Auth's organization plugin also enforces; its test
   holds the whole table. Hiding a button is never the security check.

@@ -8,6 +8,16 @@ one into your customized copy.
 
 ### Added
 
+- **Billing managers and viewers:** two more organization roles. A billing manager buys,
+  changes and cancels the plan and does nothing else; a viewer sees what the organization's
+  pages show, creates nothing (`records: create`, checked by Projects' action and hidden on its
+  page) and **takes no seat**: viewers count toward no member limit and no per-member price, so
+  they can be invited past the plan's limit, and making one a member checks the limit first.
+  Owners give every role; nobody gives a role, or changes or removes someone, holding rights they
+  don't have (`coversRole()`, enforced on Better Auth's endpoints by
+  `src/lib/auth/member-rules.ts`), so admins can't make billing managers. See
+  `docs/organizations.md`, "Roles".
+
 - **Download my data:** Account > Your data gives a person everything the product holds about
   them as one JSON file: profile, sign-in methods (names only), sessions, memberships,
   notifications and their preferences, and the analytics choice. Never passwords or tokens: each
@@ -137,6 +147,10 @@ one into your customized copy.
 
 ### Changed
 
+- **Admins no longer manage billing:** they see Settings > Billing and get the payment emails
+  (`billing: view`), but buying, changing and canceling the plan is for owners and billing
+  managers (`billing: manage`). An owner gives an admin both with "Can manage billing" in
+  Settings > Members.
 - **Roles are permissions:** what owners, admins and members may do is defined once, as
   permissions, in `src/lib/auth/permissions.ts`, and every check reads a permission instead of a
   role's name: `requirePermission({ billing: ["manage"] })` in actions,
@@ -173,6 +187,16 @@ one into your customized copy.
 
 ### Upgrade notes
 
+- **Admins and billing:** after updating, admins can't buy, change or cancel the plan. In each
+  organization where an admin should, an owner ticks "Can manage billing" next to them in
+  Settings > Members. Nothing in the database changes.
+- **Roles:** `ROLES` in `src/lib/auth/roles.ts` now holds five roles, and the auth client is
+  given the roles (`organizationClient(organizationAccess)` in `src/lib/auth/client.ts`). Your
+  features' actions that create records should check `records: ["create"]`, as
+  `createProject()` does, or viewers can create them; a feature generated before this version
+  doesn't. Better Auth's `membershipLimit` is now unlimited and the plan's member limit is
+  checked in the organization hooks instead (viewers take no seat): keep that if you changed
+  either. If you translated the "roles" messages, add `billing` and `viewer`.
 - **Permissions:** your features keep working: `requireOrgRole()` and `to: { minimumRole }`
   still exist, deprecated. Move them to permissions when convenient, usually
   `requirePermission({ records: ["manage-any"] })` where you had `requireOrgRole("admin")` for

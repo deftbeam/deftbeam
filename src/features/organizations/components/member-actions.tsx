@@ -2,16 +2,18 @@
 
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { ConfirmAction } from "@/components/confirm-action";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useAuthErrorText } from "@/features/auth/error-text";
 import { authClient } from "@/lib/auth/client";
-import type { Role } from "@/lib/auth/roles";
+import { holdsRole, topRole, type Role } from "@/lib/auth/roles";
 
 // Role picker and remove button for one member row. Rendered only for members the current
-// user may manage; Better Auth re-checks every change on the server.
+// user may manage; the server re-checks every change (Better Auth, and ./member-rules.ts).
+// An admin can also manage billing ("admin,billing"): a checkbox, offered by those who may give
+// the billing role, keeps the picker to one role per person.
 export function MemberActions({
   memberId,
   memberName,
@@ -29,14 +31,27 @@ export function MemberActions({
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const billingId = useId();
+  const current = topRole(role);
+  // Shown ticked as soon as it's clicked; put back if the change fails.
+  const [managesBilling, setManagesBilling] = useState(
+    current === "admin" && holdsRole(role, "billing"),
+  );
 
-  async function changeRole(next: Role) {
+  async function changeRole(next: Role, billing = managesBilling) {
+    const before = managesBilling;
+    setManagesBilling(next === "admin" && billing);
     setPending(true);
     setError(null);
-    const result = await authClient.organization.updateMemberRole({ memberId, role: next });
+    const result = await authClient.organization.updateMemberRole({
+      memberId,
+      role: next === "admin" && billing ? ["admin", "billing"] : next,
+    });
     setPending(false);
-    if (result.error) setError(errorText(result.error, t("roleFailed")));
-    else router.refresh();
+    if (result.error) {
+      setManagesBilling(before);
+      setError(errorText(result.error, t("roleFailed")));
+    } else router.refresh();
   }
 
   async function remove() {
@@ -52,7 +67,7 @@ export function MemberActions({
         <NativeSelect
           size="sm"
           aria-label={t("roleFor", { name: memberName })}
-          value={role}
+          value={current}
           disabled={pending}
           onChange={(event) => changeRole(event.target.value as Role)}
         >
@@ -71,6 +86,20 @@ export function MemberActions({
           onConfirm={remove}
         />
       </div>
+      {current === "admin" && roles.includes("billing") && (
+        <div className="flex items-center gap-2 text-xs">
+          <input
+            id={billingId}
+            type="checkbox"
+            checked={managesBilling}
+            disabled={pending}
+            onChange={(event) => changeRole("admin", event.target.checked)}
+            className="size-4 accent-primary"
+            aria-label={t("canManageBillingFor", { name: memberName })}
+          />
+          <label htmlFor={billingId}>{t("canManageBilling")}</label>
+        </div>
+      )}
       {error && <p className="text-xs text-destructive">{error}</p>}
     </div>
   );

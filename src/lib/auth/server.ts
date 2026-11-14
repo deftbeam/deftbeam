@@ -31,8 +31,10 @@ import { notify, type NotifyOptions } from "@/lib/notifications/server";
 import { captchaPlugins } from "./captcha";
 import { appUrl, queueEmail, translatedError } from "./extension";
 import { authExtensionPlugins, authExtensions } from "./extensions";
+import { checkMemberRequest, checkSeatToJoin, memberLimitError } from "./member-rules";
 import { organizationEvent } from "./organization-events";
 import { organizationAccess } from "./permissions";
+import { takesSeat, topRole } from "./roles";
 import { builtInSocialProviders } from "./providers";
 
 const log = createLogger("notifications");
@@ -233,6 +235,8 @@ export const auth = betterAuth({
   },
 
   hooks: {
+    // Who may give, change or take away which role, beyond Better Auth's own checks.
+    before: createAuthMiddleware(async (ctx) => checkMemberRequest(ctx)),
     // Leaving runs none of the organization plugin's member hooks below. After-hooks also run
     // when the endpoint failed (`returned` is then the error), so check.
     after: createAuthMiddleware(async (ctx) => {
@@ -278,10 +282,10 @@ export const auth = betterAuth({
       // merely signed up with the invited address.
       requireEmailVerificationOnInvitation: true,
       invitationExpiresIn: 7 * 24 * 60 * 60,
-      // The plan's member limit. Better Auth checks this when an invitation is accepted;
-      // `beforeCreateInvitation` below also checks it when one is sent.
-      membershipLimit: async (_user, organization) =>
-        (await getEntitlements(organization.id)).plan.limits.members,
+      // Better Auth's own limit counts every member, viewers too, who take no seat; the plan's
+      // member limit is checked by the hooks below instead (./member-rules.ts), when an
+      // invitation is sent or accepted and when a member is added.
+      membershipLimit: async () => Number.POSITIVE_INFINITY,
       organizationHooks: {
         afterCreateOrganization: async ({ organization, user }) => {
           for (const extension of authExtensions) {
@@ -289,20 +293,17 @@ export const auth = betterAuth({
           }
         },
         beforeCreateInvitation: async ({ invitation, inviter }) => {
+          // Viewers take no seat, so they can be invited past the limit.
+          if (!takesSeat(invitation.role)) return;
           const [{ plan }, seats] = await Promise.all([
             getEntitlements(invitation.organizationId),
             countSeats(invitation.organizationId),
           ]);
-          if (!can(plan, "members", seats)) {
-            const t = await getTranslator(localeOf(inviter));
-            throw new APIError("FORBIDDEN", {
-              message: t("authServer.memberLimit", {
-                plan: t(`plans.${plan.id}.name`),
-                limit: plan.limits.members,
-              }),
-            });
-          }
+          if (!can(plan, "members", seats)) throw await memberLimitError(inviter, plan);
         },
+        beforeAcceptInvitation: ({ invitation }) =>
+          checkSeatToJoin(invitation.organizationId, invitation.role),
+        beforeAddMember: ({ member }) => checkSeatToJoin(member.organizationId, member.role),
         afterAcceptInvitation: async ({ organization, user }) => {
           membersChanged(organization.id);
           notifyLater({
@@ -314,6 +315,8 @@ export const auth = betterAuth({
           });
         },
         afterAddMember: async ({ organization }) => membersChanged(organization.id),
+        // A viewer given another role starts taking a seat, and the reverse frees one.
+        afterUpdateMemberRole: async ({ organization }) => membersChanged(organization.id),
         afterRemoveMember: async ({ organization, user }) => {
           membersChanged(organization.id);
           notifyLater({
@@ -351,7 +354,7 @@ export const auth = betterAuth({
           react: InvitationEmail({
             inviterName: inviter.user.name,
             organizationName: organization.name,
-            role,
+            role: topRole(role),
             url: `${env.NEXT_PUBLIC_APP_URL}/accept-invitation/${id}`,
             t,
             locale,

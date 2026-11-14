@@ -11,7 +11,11 @@ export async function openInvite(page: Page) {
 }
 
 /** Sends an invitation from Settings > Members. */
-export async function invite(page: Page, email: string, role: "Member" | "Admin" = "Member") {
+export async function invite(
+  page: Page,
+  email: string,
+  role: "Member" | "Admin" | "Billing manager" | "Viewer" = "Member",
+) {
   const dialog = await openInvite(page);
   await dialog.getByLabel("Email").fill(email);
   await dialog.getByLabel("Role", { exact: true }).selectOption({ label: role });

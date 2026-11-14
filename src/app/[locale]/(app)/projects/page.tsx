@@ -9,6 +9,7 @@ import { NewProjectDialog } from "@/features/projects/components/new-project-dia
 import { listProjects } from "@/features/projects/queries";
 import { Link } from "@/i18n/navigation";
 import { requireOrg } from "@/lib/auth/organization";
+import { hasPermission } from "@/lib/auth/permissions";
 import { can, formatLimit } from "@/lib/billing/entitlements";
 import { getEntitlements } from "@/lib/billing/server";
 
@@ -28,11 +29,13 @@ export default function ProjectsPage() {
 }
 
 async function Projects() {
-  const { organization } = await requireOrg();
+  const { organization, member } = await requireOrg();
   const [projects, { plan }] = await Promise.all([
     listProjects(organization.id),
     getEntitlements(organization.id),
   ]);
+  // A viewer sees the projects but creates none; the action checks this too.
+  const mayCreate = hasPermission(member.role, { records: ["create"] });
   const canCreate = can(plan, "projects", projects.length);
   const [t, tAll, format] = await Promise.all([
     getTranslations("projects"),
@@ -53,13 +56,17 @@ async function Projects() {
               plan: planName,
             })}
           </p>
-          {!canCreate && (
-            <p className="text-sm text-muted-foreground">{t("atLimit", { plan: planName })}</p>
+          {!mayCreate ? (
+            <p className="text-sm text-muted-foreground">{t("viewOnly")}</p>
+          ) : (
+            !canCreate && (
+              <p className="text-sm text-muted-foreground">{t("atLimit", { plan: planName })}</p>
+            )
           )}
         </div>
         {/* At the limit the way forward is a bigger plan, not a form the server will refuse. The
             action still checks the limit itself: two open dialogs can race past this page. */}
-        {canCreate ? (
+        {!mayCreate ? null : canCreate ? (
           <NewProjectDialog />
         ) : (
           <Link href="/settings/billing" className={buttonVariants({ variant: "outline" })}>
@@ -72,7 +79,7 @@ async function Projects() {
         <div className="grid justify-items-center gap-2 rounded-lg border border-dashed p-10 text-center">
           <FolderKanbanIcon className="size-8 text-muted-foreground" />
           <p className="font-medium">{t("empty")}</p>
-          <p className="text-sm text-muted-foreground">{t("emptyHint")}</p>
+          {mayCreate && <p className="text-sm text-muted-foreground">{t("emptyHint")}</p>}
         </div>
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2" aria-label={t("listLabel")}>

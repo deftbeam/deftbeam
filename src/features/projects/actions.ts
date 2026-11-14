@@ -40,7 +40,7 @@ export async function createProject(
   _previous: CreateProjectState,
   formData: FormData,
 ): Promise<CreateProjectState> {
-  const { user, organization } = await requireOrg();
+  const { user, organization, member } = await requireOrg();
   const values = {
     name: String(formData.get("name") ?? ""),
     description: String(formData.get("description") ?? ""),
@@ -48,6 +48,14 @@ export async function createProject(
 
   const { data, errors } = validate(createProjectSchema, formData);
   if (errors) return { status: "error", fieldErrors: errors, values };
+  // Viewers see projects but create none (src/lib/auth/permissions.ts, `records`).
+  if (!hasPermission(member.role, { records: ["create"] })) {
+    return {
+      status: "error",
+      message: (await getTranslations("projects"))("createNotAllowed"),
+      values,
+    };
+  }
 
   const { plan } = await getEntitlements(organization.id);
   const created = await db.transaction(async (tx) => {
@@ -103,8 +111,12 @@ export async function deleteProject(projectId: string): Promise<string | null> {
   const id = z.string().min(1).parse(projectId);
 
   const conditions = [eq(project.id, id), eq(project.organizationId, organization.id)];
-  // Anyone's project, or only your own (src/lib/auth/permissions.ts, `records`).
+  // Anyone's project, or only your own (src/lib/auth/permissions.ts, `records`); a viewer,
+  // even one who created projects before, deletes none.
   if (!hasPermission(member.role, { records: ["manage-any"] })) {
+    if (!hasPermission(member.role, { records: ["update-own"] })) {
+      return (await getTranslations("projects"))("notFoundOrNotAllowed");
+    }
     conditions.push(eq(project.createdById, user.id));
   }
 

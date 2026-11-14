@@ -1,38 +1,57 @@
-import { hasPermission } from "./permissions";
+import { coversRole, hasPermission } from "./permissions";
 
-// Organization roles, highest first, for ordering and showing them. What each role may do is
-// defined once, as permissions, in ./permissions.ts; check those, never a role's name.
-export const ROLES = ["owner", "admin", "member"] as const;
+// Organization roles, for ordering and showing them. What each role may do is defined once, as
+// permissions, in ./permissions.ts; check those, never a role's name.
+export const ROLES = ["owner", "admin", "billing", "member", "viewer"] as const;
 export type Role = (typeof ROLES)[number];
 
-const RANK: Record<Role, number> = { owner: 3, admin: 2, member: 1 };
+/** The role that doesn't take a seat: viewers count toward no member limit or price. */
+export const FREE_ROLE = "viewer" satisfies Role;
 
-function rank(role: string): number {
-  // Better Auth stores multiple roles as a comma-separated string ("admin,member").
-  return Math.max(0, ...role.split(",").map((r) => RANK[r.trim() as Role] ?? 0));
+const RANK: Record<Role, number> = { owner: 5, admin: 4, billing: 3, member: 2, viewer: 1 };
+
+function names(role: string): string[] {
+  // Better Auth stores multiple roles as a comma-separated string ("admin,billing").
+  return role.split(",").map((name) => name.trim());
 }
 
-/** True when `role` is at least `minimum`, e.g. hasRole("owner", "admin") === true. */
+function rank(role: string): number {
+  return Math.max(0, ...names(role).map((name) => RANK[name as Role] ?? 0));
+}
+
+/**
+ * True when `role` is at least `minimum` in the order of ROLES, e.g. hasRole("owner", "admin").
+ * For ordering only: access is decided by permissions (./permissions.ts).
+ */
 export function hasRole(role: string, minimum: Role): boolean {
   return rank(role) >= RANK[minimum];
 }
 
-/** Roles that a member with `actorRole` may give to others. Only owners can create owners. */
+/** The roles a member with `actorRole` may give to others: those whose rights they hold. */
 export function assignableRoles(actorRole: string): Role[] {
-  if (hasPermission(actorRole, { owners: ["manage"] })) return ["owner", "admin", "member"];
-  if (hasPermission(actorRole, { member: ["update"] })) return ["admin", "member"];
-  return [];
+  if (!hasPermission(actorRole, { member: ["update"] })) return [];
+  return ROLES.filter((role) => coversRole(actorRole, role));
 }
 
-/** Whether `actorRole` may change or remove a member who has `targetRole`. */
+/**
+ * Whether `actorRole` may change or remove a member who has `targetRole`: only someone holding
+ * every right the member has, so admins can't touch owners or billing managers.
+ */
 export function canManageMember(actorRole: string, targetRole: string): boolean {
-  if (!hasPermission(actorRole, { member: ["update"] })) return false;
-  // An owner is changed or removed only by someone who manages owners.
-  const targetIsOwner = hasPermission(targetRole, { owners: ["manage"] });
-  return !targetIsOwner || hasPermission(actorRole, { owners: ["manage"] });
+  return hasPermission(actorRole, { member: ["update"] }) && coversRole(actorRole, targetRole);
 }
 
 /** The highest role in a member's role string; show it with the "roles" messages. */
 export function topRole(role: string): Role {
-  return ROLES.find((r) => hasRole(role, r)) ?? "member";
+  return ROLES.find((r) => names(role).includes(r)) ?? "member";
+}
+
+/** Whether a member holds `role` among their roles, e.g. an admin who is also a billing manager. */
+export function holdsRole(role: string, name: Role): boolean {
+  return names(role).includes(name);
+}
+
+/** Whether a member or invitation with this role takes a seat (everyone but viewers does). */
+export function takesSeat(role: string): boolean {
+  return !names(role).every((name) => name === FREE_ROLE);
 }

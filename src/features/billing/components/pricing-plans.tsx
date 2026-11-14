@@ -52,7 +52,7 @@ export function PricingPlans(
         currentPlan: PlanId;
         /** The paid plan's billing interval; the other interval of that plan can be switched to. */
         currentInterval: Interval | null;
-        /** Owners and admins can buy. */ canManage: boolean;
+        /** Those with `billing: manage` (owners, billing managers) can buy. */ canManage: boolean;
         /** The organization never subscribed, so a checkout starts the plan's free trial. */
         trialEligible: boolean;
       },

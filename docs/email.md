@@ -184,7 +184,7 @@ IP without a login, set `SMTP_AUTH=none`.
 | Your sign-in link   | Magic link sign-in                                                         | `auth-emails.tsx`         |
 | Welcome             | Email confirmed, or account created via a sign-in provider or a magic link | `auth-emails.tsx`         |
 | Invitation          | An admin invites someone                                                   | `organization-emails.tsx` |
-| Payment failed      | A subscription payment fails (to owners and admins)                        | `billing-emails.tsx`      |
+| Payment failed      | A subscription payment fails (to those who see billing)                    | `billing-emails.tsx`      |
 | Notifications       | Someone joins or is removed, for people who want them by email             | `notification-emails.tsx` |
 
 Notification emails follow each person's choices and carry one-click unsubscribe headers; see

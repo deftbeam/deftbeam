@@ -75,6 +75,7 @@ export function InviteMemberForm({ roles }: { roles: Role[] }) {
           </NativeSelect>
         </Field>
       </div>
+      <p className="text-sm text-muted-foreground">{t("viewerHint")}</p>
       <Button type="submit" disabled={pending} className="sm:justify-self-end">
         {pending && <Spinner />}
         {t("sendInvite")}

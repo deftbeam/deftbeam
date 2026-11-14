@@ -51,9 +51,14 @@ async function Dashboard() {
   const canBuy = hasPermission(member.role, { billing: ["manage"] });
 
   // First steps for a new organization, read from its data, so the card needs nothing stored and
-  // leaves once everything is done. Inviting and buying need their permissions.
+  // leaves once everything is done. Each step needs its permission.
   const setupSteps = [
-    { label: t("setupProject"), href: "/projects", done: projects.length > 0, show: true },
+    {
+      label: t("setupProject"),
+      href: "/projects",
+      done: projects.length > 0,
+      show: hasPermission(member.role, { records: ["create"] }),
+    },
     { label: t("setupInvite"), href: "/settings/members", done: seats > 1, show: canInvite },
     {
       label: t("setupPlan"),

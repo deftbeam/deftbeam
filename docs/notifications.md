@@ -15,7 +15,7 @@ production, and nothing to configure.
 | ---------------------- | ----------------- | ---------- | ----- | ----------------- |
 | `invitationAccepted`   | Owners and admins | On         | On    | Yes               |
 | `memberRemoved`        | Owners and admins | On         | Off   | Yes               |
-| `paymentFailed`        | Owners and admins | On         | On    | No (essential)    |
+| `paymentFailed`        | `billing: view`   | On         | On    | No (essential)    |
 | `organizationExported` | The other owners  | On         | On    | No (essential)    |
 
 "On" and "Off" are the defaults until someone changes them. The person who caused a notification

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { assignableRoles, canManageMember, hasRole, topRole } from "./roles";
+import { assignableRoles, canManageMember, hasRole, holdsRole, takesSeat, topRole } from "./roles";
 
 describe("hasRole", () => {
   it("ranks owner above admin above member", () => {
@@ -22,10 +22,16 @@ describe("hasRole", () => {
 });
 
 describe("assignableRoles", () => {
-  it("lets only owners create owners", () => {
-    expect(assignableRoles("owner")).toEqual(["owner", "admin", "member"]);
-    expect(assignableRoles("admin")).toEqual(["admin", "member"]);
+  it("lets only owners create owners and billing managers", () => {
+    expect(assignableRoles("owner")).toEqual(["owner", "admin", "billing", "member", "viewer"]);
+    expect(assignableRoles("admin")).toEqual(["admin", "member", "viewer"]);
+    expect(assignableRoles("admin,billing")).toEqual(["admin", "billing", "member", "viewer"]);
+  });
+
+  it("gives nothing to give to those who can't manage members", () => {
+    expect(assignableRoles("billing")).toEqual([]);
     expect(assignableRoles("member")).toEqual([]);
+    expect(assignableRoles("viewer")).toEqual([]);
   });
 });
 
@@ -36,9 +42,17 @@ describe("canManageMember", () => {
     expect(canManageMember("admin", "owner")).toBe(false);
   });
 
+  it("keeps billing managers, alone or with admin, to those who can manage billing", () => {
+    expect(canManageMember("admin", "billing")).toBe(false);
+    expect(canManageMember("admin", "admin,billing")).toBe(false);
+    expect(canManageMember("owner", "admin,billing")).toBe(true);
+    expect(canManageMember("admin", "viewer")).toBe(true);
+  });
+
   it("lets owners manage everyone and members manage no one", () => {
     expect(canManageMember("owner", "owner")).toBe(true);
     expect(canManageMember("member", "member")).toBe(false);
+    expect(canManageMember("billing", "viewer")).toBe(false);
   });
 });
 
@@ -47,5 +61,23 @@ describe("topRole", () => {
     expect(topRole("owner")).toBe("owner");
     expect(topRole("member,admin")).toBe("admin");
     expect(topRole("unknown")).toBe("member");
+    expect(topRole("billing,admin")).toBe("admin");
+  });
+});
+
+describe("holdsRole", () => {
+  it("finds a role among several", () => {
+    expect(holdsRole("admin,billing", "billing")).toBe(true);
+    expect(holdsRole("admin", "billing")).toBe(false);
+  });
+});
+
+describe("takesSeat", () => {
+  it("counts everyone but viewers", () => {
+    expect(takesSeat("viewer")).toBe(false);
+    expect(takesSeat("owner")).toBe(true);
+    expect(takesSeat("billing")).toBe(true);
+    expect(takesSeat("member")).toBe(true);
+    expect(takesSeat("viewer,member")).toBe(true);
   });
 });

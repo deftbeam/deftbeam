@@ -1,6 +1,8 @@
 # Billing
 
-Each **organization** has one subscription. Owners and admins manage it in Settings > Billing.
+Each **organization** has one subscription. Owners and billing managers manage it in Settings >
+Billing; admins see it. An admin who should pay too gets "Can manage billing" in Settings >
+Members.
 
 ## How it works
 
@@ -26,14 +28,14 @@ Each **organization** has one subscription. Owners and admins manage it in Setti
 - **Events can arrive out of order**, so for subscription events each provider reads the
   subscription's current state from its API instead of trusting the event's copy.
 
-| Situation             | What happens                                                                                                  |
-| --------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Payment fails         | Status becomes past due, owners and admins get an email, the plan stays active while the provider retries     |
-| Retries fail          | The provider cancels the subscription; the organization drops to Free                                         |
-| Canceled              | The plan stays until the end of the paid period, then drops to Free                                           |
-| Downgrade below usage | Existing data stays; new items are refused until usage is under the limit                                     |
-| Delete organization   | Refused while the subscription renews; cancel it first                                                        |
-| Purchase refunded     | A one-time purchase refunded in full, or a lost chargeback, is marked refunded and what it gave is taken back |
+| Situation             | What happens                                                                                                       |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Payment fails         | Status becomes past due, everyone who sees billing gets an email, the plan stays active while the provider retries |
+| Retries fail          | The provider cancels the subscription; the organization drops to Free                                              |
+| Canceled              | The plan stays until the end of the paid period, then drops to Free                                                |
+| Downgrade below usage | Existing data stays; new items are refused until usage is under the limit                                          |
+| Delete organization   | Refused while the subscription renews; cancel it first                                                             |
+| Purchase refunded     | A one-time purchase refunded in full, or a lost chargeback, is marked refunded and what it gave is taken back      |
 
 ## Trials and per-member pricing
 
@@ -53,7 +55,12 @@ card**, add `payment_method_collection: "if_required"` to the checkout session i
 and `trial_settings: { end_behavior: { missing_payment_method: "cancel" } }` to its
 `subscription_data`, so trials without a card end instead of failing to charge.
 
-**Per-member pricing.** A plan with `pricing: "perMember"` is billed for each member: its price
+**Seats.** The plan's member limit counts members and pending invitations, except viewers:
+`countSeats()` and `countMembers()` in `src/lib/billing/server.ts` leave them out, so a
+viewer can be invited past the limit. Giving a viewer another role checks the limit first.
+
+**Per-member pricing.** A plan with `pricing: "perMember"` is billed for each member (viewers
+are free): its price
 in `plans.ts` and at the provider is the price of one member, and checkout starts with the
 current member count (`billableQuantity()`). Settings > Billing shows the quantity as "Billed
 for". Keeping the quantity in step when members join or leave is not included: it would be a
@@ -74,7 +81,7 @@ deployed site can't end up taking "payments" through it.
 
 With `BILLING_PROVIDER=none` nothing can be bought: every organization stays on the Free plan and
 its limits apply as usual. Settings > Billing shows the plans without checkout buttons, tells
-owners and admins that payments aren't set up, and the checkout and portal actions refuse on the
+owners and billing managers that payments aren't set up, and the checkout and portal actions refuse on the
 server too (`src/lib/billing/none.ts`). The webhook endpoint answers every request with 400.
 
 It's for a deployment before payments are set up, such as a first deploy (see deployment.md,

@@ -1,0 +1,138 @@
+import type { Page } from "@playwright/test";
+
+import { currentPlan, planCard, subscribe, usage } from "./support/billing";
+import { expect, formError, newPerson, signUpWithOrganization, test } from "./support/fixtures";
+import { uniqueEmail } from "./support/outbox";
+import { acceptAsNewUser, invite, openInvite } from "./support/team";
+
+// The narrower roles (src/lib/auth/permissions.ts): billing managers pay and do nothing else,
+// viewers see and change nothing, and take no seat. Admins see the plan but don't buy, unless an
+// owner lets them.
+
+const BILLING_MANAGERS_ONLY = "Only owners and billing managers can change the plan.";
+
+async function newTeam(page: Page, prefix: string) {
+  const organization = `${prefix} ${Date.now()}`;
+  await signUpWithOrganization(
+    page,
+    { name: "Olive Owner", email: uniqueEmail("owner") },
+    organization,
+  );
+  return organization;
+}
+
+test("a billing manager buys the plan and manages nothing else", async ({ page, browser }) => {
+  const organization = await newTeam(page, "Billing Role Co");
+  const manager = { name: "Bill Manager", email: uniqueEmail("billing") };
+  await invite(page, manager.email, "Billing manager");
+
+  const managerPage = await newPerson(browser);
+  await acceptAsNewUser(managerPage, manager, organization);
+  await expect(managerPage.getByText("Your role: Billing manager")).toBeVisible();
+
+  // No team management, and no projects of their own.
+  await managerPage.goto("/settings/members");
+  await expect(managerPage.getByRole("button", { name: "Invite", exact: true })).toHaveCount(0);
+  await managerPage.goto("/projects");
+  await expect(managerPage.getByRole("button", { name: "New project" })).toHaveCount(0);
+
+  await subscribe(managerPage, "Pro");
+  await expect(currentPlan(managerPage)).toContainText("Pro");
+});
+
+test("admins see the plan without buying, until an owner lets them manage billing", async ({
+  page,
+  browser,
+}) => {
+  const organization = await newTeam(page, "Admin Billing Co");
+  const admin = { name: "Ada Admin", email: uniqueEmail("admin") };
+  await invite(page, admin.email, "Admin");
+  const adminPage = await newPerson(browser);
+  await acceptAsNewUser(adminPage, admin, organization);
+
+  await adminPage.goto("/settings/billing");
+  await expect(currentPlan(adminPage)).toContainText(BILLING_MANAGERS_ONLY);
+  await expect(planCard(adminPage, "Pro").getByRole("button")).toHaveCount(0);
+
+  // The admin can't make themselves, or anyone, a billing manager: not offered, and refused.
+  await adminPage.goto("/settings/members");
+  const dialog = await openInvite(adminPage);
+  await expect(
+    dialog.getByLabel("Role", { exact: true }).getByRole("option", { name: "Billing manager" }),
+  ).toHaveCount(0);
+  const status = await adminPage.evaluate(async () => {
+    const response = await fetch("/api/auth/organization/invite-member", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: "payer@example.com", role: "billing" }),
+    });
+    return response.status;
+  });
+  expect(status).toBe(403);
+
+  // The owner ticks "Can manage billing": the admin buys.
+  await page.goto("/settings/members");
+  const saved = page.waitForResponse(/\/api\/auth\/organization\/update-member-role/);
+  await page.getByLabel(`Can manage billing: ${admin.name}`).check();
+  expect((await saved).ok()).toBe(true);
+  await page.reload();
+  await expect(page.getByLabel(`Can manage billing: ${admin.name}`)).toBeChecked();
+  await expect(page.getByLabel(`Role for ${admin.name}`)).toHaveValue("admin");
+
+  await subscribe(adminPage, "Pro");
+});
+
+test("a viewer takes no seat, sees everything and changes nothing", async ({ page, browser }) => {
+  const organization = await newTeam(page, "Viewer Co");
+  // Free allows 3 seats: the owner and two pending invitations fill them, and a viewer still
+  // gets in (invite() checks it was sent).
+  await invite(page, uniqueEmail("seat2"));
+  await invite(page, uniqueEmail("seat3"));
+  const viewer = { name: "Vic Viewer", email: uniqueEmail("viewer") };
+  await invite(page, viewer.email, "Viewer");
+  await page.goto("/settings/billing");
+  await expect(usage(page)).toHaveText("3 of 3");
+
+  const viewerPage = await newPerson(browser);
+  await acceptAsNewUser(viewerPage, viewer, organization);
+  await expect(viewerPage.getByText("Your role: Viewer")).toBeVisible();
+
+  await viewerPage.goto("/projects");
+  await expect(
+    viewerPage.getByText("Your role can view projects but not create them."),
+  ).toBeVisible();
+  await expect(viewerPage.getByRole("button", { name: "New project" })).toHaveCount(0);
+  await viewerPage.goto("/settings/billing");
+  await expect(currentPlan(viewerPage)).toContainText(BILLING_MANAGERS_ONLY);
+
+  // Making the viewer a member would take a seat the plan doesn't have.
+  await page.goto("/settings/members");
+  await page.getByLabel(`Role for ${viewer.name}`).selectOption({ label: "Member" });
+  await expect(page.getByText("The Free plan allows 3 members")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel(`Role for ${viewer.name}`)).toHaveValue("viewer");
+});
+
+test("the server refuses a project from someone made a viewer", async ({ page, browser }) => {
+  const organization = await newTeam(page, "Demoted Co");
+  const person = { name: "Dee Moted", email: uniqueEmail("demoted") };
+  await invite(page, person.email);
+  const personPage = await newPerson(browser);
+  await acceptAsNewUser(personPage, person, organization);
+
+  // The form is open when the owner makes them a viewer.
+  await personPage.goto("/projects");
+  await personPage.getByRole("button", { name: "New project" }).click();
+  const form = personPage.getByRole("dialog");
+  await form.getByLabel("Project name").fill("Too late");
+
+  await page.goto("/settings/members");
+  const saved = page.waitForResponse(/\/api\/auth\/organization\/update-member-role/);
+  await page.getByLabel(`Role for ${person.name}`).selectOption({ label: "Viewer" });
+  expect((await saved).ok()).toBe(true);
+
+  await form.getByRole("button", { name: "Create project" }).click();
+  await expect(formError(personPage)).toContainText("Your role can view projects but not create");
+  await personPage.goto("/projects");
+  await expect(personPage.getByText("Too late")).toHaveCount(0);
+});

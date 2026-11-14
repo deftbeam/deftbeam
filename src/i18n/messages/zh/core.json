@@ -304,7 +304,9 @@
   "roles": {
     "owner": "所有者",
     "admin": "管理员",
-    "member": "成员"
+    "billing": "账单管理员",
+    "member": "成员",
+    "viewer": "查看者"
   },
   "shell": {
     "helpNavigation": "帮助",
@@ -417,6 +419,7 @@
     "usage": "{plan}套餐：已使用 {used} / {limit} 个项目",
     "new": "新建项目",
     "atLimit": "你已达到{plan}套餐的上限。升级套餐即可创建更多项目。",
+    "viewOnly": "你的角色可以查看项目，但不能创建项目。",
     "empty": "还没有项目",
     "emptyHint": "点击“新建项目”创建你的第一个项目。",
     "listLabel": "项目",
@@ -426,6 +429,7 @@
     "descriptionLabel": "描述（可选）",
     "create": "创建项目",
     "limitReached": "{plan}套餐最多可创建 {limit} 个项目。请在“设置 > 计费”中升级以创建更多。",
+    "createNotAllowed": "你的角色可以查看项目，但不能创建项目。请联系所有者或管理员更换角色。",
     "detailTitle": "项目",
     "allProjects": "全部项目",
     "createdBy": "由 {name} 创建于 {date}",
@@ -451,7 +455,7 @@
       "metaTitle": "接受邀请",
       "join": "加入 {organization}",
       "title": "邀请",
-      "invitedYou": "{inviter} 邀请你以{role, select, owner {所有者} admin {管理员} other {成员}}身份加入。",
+      "invitedYou": "{inviter} 邀请你以{role, select, owner {所有者} admin {管理员} billing {账单管理员} viewer {查看者} other {成员}}身份加入。",
       "wrongRecipient": "此邀请发送给了其他电子邮件地址。你当前以 <strong>{email}</strong> 登录；请退出后使用受邀地址登录。",
       "invalid": "此邀请无效、已过期或已被使用。请重新获取邀请。",
       "toDashboard": "前往控制台",
@@ -501,11 +505,14 @@
       "email": "电子邮件",
       "emailPlaceholder": "teammate@example.com",
       "role": "角色",
+      "viewerHint": "查看者可以查看全部内容，但不能做任何更改，也不占用套餐席位。",
       "sendInvite": "发送邀请",
       "inviteSent": "已向 {email} 发送邀请。",
       "inviteFailed": "无法发送邀请。",
       "roleFor": "{name} 的角色",
       "roleFailed": "无法更改角色。",
+      "canManageBilling": "可管理账单",
+      "canManageBillingFor": "可管理账单：{name}",
       "remove": "移除",
       "removeTitle": "移除 {name}？",
       "removeDescription": "对方将立即失去对此组织的访问权限。之后可以重新邀请。",
@@ -535,7 +542,7 @@
     "projectsLimit": "最多 {limit}",
     "paymentFailed": "你上次付款失败。请更新付款信息以保留当前套餐。",
     "manage": "管理计费",
-    "adminsOnly": "只有所有者和管理员可以更改套餐。",
+    "billingManagersOnly": "只有所有者和账单管理员可以更改套餐。",
     "notSetUp": "暂时还不能购买付费套餐，目前所有人都使用免费版。",
     "notSetUpAdmin": "此部署尚未设置付款。要销售套餐，请接入 Stripe：按计费指南（docs/billing.md）设置 BILLING_PROVIDER 及其密钥，然后重新部署。",
     "status": {
@@ -659,7 +666,7 @@
       "subject": "{inviter} 邀请你加入 {organization}",
       "preview": "加入 {product} 上的 {organization}",
       "heading": "加入 {organization}",
-      "body": "{inviter} 邀请你以{role, select, owner {所有者} admin {管理员} other {成员}}身份加入 {organization}。邀请将在七天后失效。",
+      "body": "{inviter} 邀请你以{role, select, owner {所有者} admin {管理员} billing {账单管理员} viewer {查看者} other {成员}}身份加入 {organization}。邀请将在七天后失效。",
       "action": "接受邀请",
       "footnote": "如果你没有预期收到此邀请，请忽略此邮件。"
     },
@@ -675,6 +682,7 @@
   "authServer": {
     "memberLimit": "{plan}套餐最多允许 {limit} 名成员（包括待接受的邀请）。请升级以邀请更多成员。",
     "onlyOwner": "你是 {organization} 唯一的所有者。删除账户前，请先将其他成员设为所有者或删除该组织。",
-    "cancelSubscriptionFirst": "删除此组织前，请先在“设置 > 计费”中取消订阅。"
+    "cancelSubscriptionFirst": "删除此组织前，请先在“设置 > 计费”中取消订阅。",
+    "roleNotAllowed": "你不能授予这个角色，也不能更改此人的角色：它拥有你没有的权限。请联系所有者。"
   }
 }

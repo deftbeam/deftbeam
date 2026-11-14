@@ -6,11 +6,27 @@ organization plugin, configured in `src/lib/auth/server.ts`.
 
 ## Roles
 
-| Role   | Can                                                                                                                 |
-| ------ | ------------------------------------------------------------------------------------------------------------------- |
-| Owner  | Everything, including deleting the organization and creating other owners                                           |
-| Admin  | Rename the organization, invite people, change roles, remove members, manage billing. Can't change or remove owners |
-| Member | Use the product; view the organization's settings                                                                   |
+| Role            | Can                                                                                                      |
+| --------------- | -------------------------------------------------------------------------------------------------------- |
+| Owner           | Everything, including deleting the organization, creating other owners and exporting all its data        |
+| Admin           | Run the team: rename the organization, invite people, change roles, remove members; see billing, not pay |
+| Billing manager | Buy, change and cancel the plan; nothing else                                                            |
+| Member          | Use the product: create records, change their own                                                        |
+| Viewer          | See what the organization's pages show; change nothing. **Takes no seat**                                |
+
+Everyone sees the organization's settings pages; the controls show for those allowed to use them.
+An admin can also be a billing manager: an owner ticks "Can manage billing" next to them in
+Settings > Members, which gives them both roles (`"admin,billing"`).
+
+**Who gives which role:** nobody gives a role, or changes or removes someone, whose rights they
+don't all have (`coversRole()`). So admins give admin, member and viewer, and can't touch owners
+or billing managers; owners give every role. Better Auth checks that the caller may manage
+members at all; `src/lib/auth/member-rules.ts` adds this rule on its endpoints, which the
+interface's `assignableRoles()` and `canManageMember()` follow.
+
+**Seats:** viewers count toward no member limit and no per-member price (`takesSeat()`), so
+they can be invited past the plan's limit. Making a viewer anything else checks the limit first,
+like an invitation (`docs/billing.md`, "Seats").
 
 ### Permissions
 
@@ -18,15 +34,16 @@ Each role is a set of permissions, defined once in `src/lib/auth/permissions.ts`
 permission, never a role's name, so changing what a role may do, or adding a role, is one edit
 there:
 
-| Permission                                     | Owner | Admin | Member |
-| ---------------------------------------------- | :---: | :---: | :----: |
-| `organization: delete`; `owners: manage`       |   ✓   |       |        |
-| `data: export` (the whole organization)        |   ✓   |       |        |
-| `organization: update`                         |   ✓   |   ✓   |        |
-| `member: create, update, delete`; `invitation` |   ✓   |   ✓   |        |
-| `billing: view, manage`                        |   ✓   |   ✓   |        |
-| `records: create, update-own`                  |   ✓   |   ✓   |   ✓    |
-| `records: manage-any` (anyone's records)       |   ✓   |   ✓   |        |
+| Permission                                     | Owner | Admin | Billing manager | Member | Viewer |
+| ---------------------------------------------- | :---: | :---: | :-------------: | :----: | :----: |
+| `organization: delete`; `owners: manage`       |   ✓   |       |                 |        |        |
+| `data: export` (the whole organization)        |   ✓   |       |                 |        |        |
+| `organization: update`                         |   ✓   |   ✓   |                 |        |        |
+| `member: create, update, delete`; `invitation` |   ✓   |   ✓   |                 |        |        |
+| `billing: manage`                              |   ✓   |       |        ✓        |        |        |
+| `billing: view`                                |   ✓   |   ✓   |        ✓        |        |        |
+| `records: create, update-own`                  |   ✓   |   ✓   |                 |   ✓    |        |
+| `records: manage-any` (anyone's records)       |   ✓   |   ✓   |                 |        |        |
 
 - **Actions and routes** check with `requirePermission({ billing: ["manage"] })` from
   `src/lib/auth/organization.ts` (it redirects), or `hasPermission(member.role, ...)` when they
@@ -51,7 +68,7 @@ Admins and owners invite people by email from Settings > Members. The invitation
 
 - expires after 7 days;
 - can only be accepted by a signed-in account with the invited email address, once confirmed;
-- counts toward the plan's member limit while pending (the limit is checked when sending and
+- counts toward the plan's member limit while pending, unless it's for a viewer (the limit is checked when sending and
   again when accepting).
 
 A new person can follow the email link, sign up, confirm their email and land back on the

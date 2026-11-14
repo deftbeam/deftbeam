@@ -35,7 +35,8 @@ async function Project({ params }: PageProps<"/[locale]/projects/[id]">) {
   if (!project) notFound();
 
   const canDelete =
-    hasPermission(member.role, { records: ["manage-any"] }) || project.createdById === user.id;
+    hasPermission(member.role, { records: ["manage-any"] }) ||
+    (project.createdById === user.id && hasPermission(member.role, { records: ["update-own"] }));
   const [t, format] = await Promise.all([getTranslations("projects"), getFormatter()]);
 
   return (
