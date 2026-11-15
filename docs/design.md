@@ -10,7 +10,7 @@ values. When the code and this page disagree, the code in `src/app/globals.css` 
 
 1. **Calm, content first.** Neutral surfaces, one accent color, little decoration. The person's
    data (their projects, members, plan) is the loudest thing on the page.
-2. **One accent, used for meaning.** Kite blue marks what you can act on or what's selected: the
+2. **One accent, used for meaning.** A calm blue marks what you can act on or what's selected: the
    primary button, links, focus rings, the current plan, check marks, feature icons. It is never
    used as decoration or as a large background.
 3. **The same thing looks the same everywhere.** A page header, a linked card, an empty list or a
@@ -26,26 +26,30 @@ values. When the code and this page disagree, the code in `src/app/globals.css` 
 
 Tokens are defined once in [`src/app/globals.css`](../src/app/globals.css) (`:root` for light,
 `.dark` for dark) in OKLCH, and exposed to Tailwind as `bg-*`, `text-*`, `border-*`, `ring-*`.
-Neutrals carry a faint cool tint (hue 262, chroma ≤ 0.02) so they sit with the accent.
+The palette is "soft slate": neutrals carry a faint cool tint (hue 262, chroma ≤ 0.02) so they sit
+with the blue accent. Nothing is pure black: text is a soft slate (`0.27`), and dark mode is slate
+(`0.23`) with lifted cards, so neither theme feels heavy.
 
 | Token                            | Light               | Dark                   | Use for                                                                 |
 | -------------------------------- | ------------------- | ---------------------- | ----------------------------------------------------------------------- |
-| `background` / `foreground`      | white / near-black  | `0.16` / `0.97`        | the page and its body text                                              |
-| `card`, `popover`                | white               | `0.20`, `0.22`         | raised surfaces: cards, menus, dialogs                                  |
-| `primary` / `primary-foreground` | `#245fd4` / white   | `#6a9cfb` / near-black | the one primary button per view, links, selected states, accent icons   |
-| `primary/10`                     | pale blue           | deep blue              | the chip behind an accent icon (`bg-primary/10 text-primary`)           |
-| `secondary`                      | `0.965`             | `0.27`                 | `secondary` buttons, neutral badges (role, status)                      |
-| `muted` / `muted-foreground`     | `0.967` / `#5d646f` | `0.25` / `0.72`        | quiet bands (`bg-muted/30`), hover rows; secondary text, hints, meta    |
-| `accent`                         | faint blue tint     | `0.28`                 | hover and highlighted items in menus (used by the shadcn/ui primitives) |
+| `background` / `foreground`      | white / `0.27`      | `0.23` / `0.94`        | the page and its body text                                              |
+| `card`, `popover`                | white               | `0.27`, `0.29`         | raised surfaces: cards, menus, dialogs                                  |
+| `primary` / `primary-foreground` | `#366bd3` / white   | `#81aaf7` / deep slate | the one primary button per view, links, selected states, accent icons   |
+| `primary/10`                     | pale blue           | dusky blue             | the chip behind an accent icon (`bg-primary/10 text-primary`)           |
+| `secondary`                      | `0.965`             | `0.31`                 | `secondary` buttons, neutral badges (role, status)                      |
+| `muted` / `muted-foreground`     | `0.967` / `#636974` | `0.30` / `0.76`        | quiet bands (`bg-muted/30`), hover rows; secondary text, hints, meta    |
+| `accent`                         | `0.955`, faint blue | `0.32`                 | hover and highlighted items in menus (used by the shadcn/ui primitives) |
 | `destructive`                    | red                 | lighter red            | delete buttons, errors, the `past_due` badge                            |
 | `border`, `input`                | `0.915`, `0.885`    | 10% and 15% white      | dividers and card edges; form-field edges                               |
 | `ring`                           | = primary           | = primary              | focus rings, at half strength: `ring-ring/50`                           |
-| `sidebar-*`                      | a step off white    | a step above the page  | the app sidebar only                                                    |
+| `sidebar-*`                      | `0.98`              | `0.25`, above the page | the app sidebar only                                                    |
 | `chart-1`…`chart-5`              | a blue ramp         | a blue ramp            | charts; `chart-1` is the main series                                    |
 
 Contrast: every text/background pair above meets WCAG AA (4.5:1). Measured: primary on white
-5.7:1, white on primary 5.5:1, `muted-foreground` on white 6.0:1 and on `muted` 5.5:1; dark
-primary on the dark page 7.2:1, dark `muted-foreground` on a dark card 7.3:1.
+5.0:1 and on `muted` 4.5:1 (the tightest pair: don't lighten the primary), white on primary
+4.8:1, `muted-foreground` on white 5.5:1 and on `muted` 5.0:1; dark primary on the dark page 7.3:1
+and on a card 6.5:1, dark `muted-foreground` on a card 7.0:1 and on `muted` 6.4:1, dark
+`destructive` on a card 5.2:1.
 
 Status has no green or amber tokens on purpose. A state is a `Badge`: `secondary` for neutral
 states (active, trialing, canceled, a role), `destructive` for a problem the person must fix
@@ -71,6 +75,8 @@ the page in dark mode.
 One family, Geist (`font-sans`, loaded in `src/app/[locale]/layout.tsx`), with Geist Mono for code.
 Headings use `font-heading` (the same family, kept separate so a brand can swap it). Weight does
 the work: `font-semibold` for headings, `font-medium` for labels and item names, regular for body.
+`font-semibold` is 550 here, not 600 (`--font-weight-semibold` in `globals.css`; Geist is a
+variable font), so headings stand out without looking heavy.
 
 | Role                             | Classes                                                                       | Where                              |
 | -------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------- |

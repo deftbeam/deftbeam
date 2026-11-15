@@ -72,7 +72,7 @@ export function ActionEmail({
 // globals.css (primary, muted-foreground, border); change them together (docs/design.md).
 const styles = {
   body: {
-    backgroundColor: "#f3f5f9",
+    backgroundColor: "#f5f7f9",
     fontFamily: "Helvetica, Arial, sans-serif",
     padding: "24px 0",
   },
@@ -87,7 +87,7 @@ const styles = {
   heading: { fontSize: 22, fontWeight: 600, margin: "0 0 16px" },
   text: { color: "#333333", fontSize: 15, lineHeight: "24px", margin: "0 0 24px" },
   button: {
-    backgroundColor: "#245fd4",
+    backgroundColor: "#366bd3",
     borderRadius: 6,
     color: "#ffffff",
     display: "inline-block",
@@ -96,7 +96,7 @@ const styles = {
     padding: "12px 20px",
     textDecoration: "none",
   },
-  link: { color: "#245fd4", wordBreak: "break-all" as const },
-  muted: { color: "#5d646f", fontSize: 13, lineHeight: "20px", margin: "24px 0 0" },
-  hr: { borderColor: "#e1e5ec", margin: "32px 0 0" },
+  link: { color: "#366bd3", wordBreak: "break-all" as const },
+  muted: { color: "#636974", fontSize: 13, lineHeight: "20px", margin: "24px 0 0" },
+  hr: { borderColor: "#e0e3e8", margin: "32px 0 0" },
 };
