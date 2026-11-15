@@ -36,6 +36,7 @@ export function ConfirmAction({
   onConfirm,
   fields,
   size = "default",
+  triggerVariant = "destructive",
 }: {
   triggerLabel: string;
   /** A fuller name for the trigger when its label alone is ambiguous in a list of rows. */
@@ -47,6 +48,8 @@ export function ConfirmAction({
   onConfirm: (formData: FormData) => Promise<string | null>;
   fields?: React.ReactNode;
   size?: "default" | "sm";
+  /** "outline" for an action that's hard to undo but harms no one else, such as leaving. */
+  triggerVariant?: "destructive" | "outline";
 }) {
   const t = useTranslations("confirm");
   const [open, setOpen] = useState(false);
@@ -76,7 +79,7 @@ export function ConfirmAction({
       }}
     >
       <AlertDialogTrigger
-        render={<Button variant="destructive" size={size} aria-label={triggerAriaLabel} />}
+        render={<Button variant={triggerVariant} size={size} aria-label={triggerAriaLabel} />}
       >
         {triggerLabel}
       </AlertDialogTrigger>

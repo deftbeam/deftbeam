@@ -33,6 +33,8 @@ export function LeaveOrganizationButton({
       description={t("leaveDescription")}
       confirmLabel={t("leaveConfirm")}
       onConfirm={leave}
+      // Leaving harms no one else, so it doesn't look like deleting.
+      triggerVariant="outline"
     />
   );
 }

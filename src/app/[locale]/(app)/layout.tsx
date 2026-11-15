@@ -63,8 +63,9 @@ export default function AppLayout({ children }: LayoutProps<"/[locale]">) {
             </Suspense>
           </div>
         </header>
-        {/* SidebarInset is already the page's <main> landmark. */}
-        <div className="flex-1 px-4 py-6 sm:px-6 lg:py-8">
+        {/* SidebarInset is already the page's <main> landmark. In light mode the page is a shade off
+            white so white cards stand apart from it; in dark mode cards are already lighter. */}
+        <div className="flex-1 bg-muted/50 px-4 py-6 sm:px-6 lg:py-8 dark:bg-transparent">
           <Suspense fallback={<PageSkeleton />}>
             <InOrganization>{children}</InOrganization>
           </Suspense>

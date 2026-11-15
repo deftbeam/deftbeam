@@ -119,7 +119,7 @@ layout already adds `px-4 py-6 sm:px-6 lg:py-8` around it.
 | ------------------------------------ | ----------------------------- | ----------------------------- |
 | Dashboard (a grid of cards)          | `max-w-5xl`                   | `/dashboard`                  |
 | A feature's list or record           | `max-w-4xl`                   | `/projects`, `/projects/[id]` |
-| Settings (forms in cards)            | `max-w-3xl` (from its layout) | `/settings/*`                 |
+| Settings (menu and sections)         | `max-w-5xl` (from its layout) | `/settings/*`                 |
 | A single form in a card              | `w-full max-w-sm`             | sign-in, new organization     |
 | Marketing: grids                     | `max-w-6xl px-4 sm:px-6`      | the home page's features      |
 | Marketing: hero                      | `max-w-4xl`                   | the home page's top           |
@@ -139,6 +139,9 @@ section may take the quiet band `bg-muted/30`.
   a card do nothing: to mark one, use `ring-2 ring-primary` (the current plan does).
 - **Elevation:** no shadows on page content. Menus, dialogs and sheets keep the shadows their
   shadcn/ui primitives give them; that's the only depth in the app.
+- **Page ground:** signed-in pages sit on `bg-muted/50` in light mode (set once in the `(app)`
+  layout), so white cards stand apart without shadows; in dark mode the page is `background` and
+  cards are already a step lighter. Public and sign-in pages stay on `background`.
 - **Dividers:** `divide-y` in lists, `Separator` between groups, `border-t` between marketing
   sections.
 
@@ -146,19 +149,20 @@ section may take the quiet band `bg-muted/30`.
 
 Reach for these first; they already have the states, the accessible names and the dark theme.
 
-| Need                            | Use                                                                                                                   |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| The main action of a view       | `Button` (default variant): exactly one per view                                                                      |
-| Other actions                   | `Button variant="outline"` (standalone), `"ghost"` (in toolbars, "View all"), `"secondary"` rarely                    |
-| A destructive action            | `ConfirmAction` (`src/components/confirm-action.tsx`) with a `destructive` button                                     |
-| A link that looks like a button | `<Link className={buttonVariants(...)}>`; `<a>` for a download                                                        |
-| A form opened from the page     | `Dialog` from the page's primary button (`NewProjectDialog`)                                                          |
-| A field and its error           | `TextField` + `useFieldErrorText()`; a form's result: `FormMessage`                                                   |
-| A status or role                | `Badge` (see "Color" for the variant)                                                                                 |
-| A notice on a page              | `Alert` (`destructive` for errors)                                                                                    |
-| Loading                         | `PageSkeleton` as the page's Suspense fallback; `Skeleton` for one control                                            |
-| Pending                         | the button disabled, with `Spinner` before its label                                                                  |
-| Icons                           | `lucide-react`: `size-4` inline (the button default), `size-5` in lists and feature tiles, `size-8` in an empty state |
+| Need                            | Use                                                                                                                                  |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| The main action of a view       | `Button` (default variant): exactly one per view                                                                                     |
+| Other actions                   | `Button variant="outline"` (standalone), `"ghost"` (in toolbars, "View all"), `"secondary"` rarely                                   |
+| A destructive action            | `ConfirmAction` (`src/components/confirm-action.tsx`) with a `destructive` button                                                    |
+| A link that looks like a button | `<Link className={buttonVariants(...)}>`; `<a>` for a download                                                                       |
+| A form opened from the page     | `Dialog` from the page's primary button (`NewProjectDialog`)                                                                         |
+| A field and its error           | `TextField` + `useFieldErrorText()`; a form's result: `FormMessage`                                                                  |
+| A status or role                | `Badge` (see "Color" for the variant)                                                                                                |
+| A notice on a page              | `Alert` (`destructive` for errors)                                                                                                   |
+| A topic on a settings page      | `SettingsSection` (`src/components/settings-section.tsx`); destructive actions in one `tone="danger"` section of `DangerAction` rows |
+| Loading                         | `PageSkeleton` as the page's Suspense fallback; `Skeleton` for one control                                                           |
+| Pending                         | the button disabled, with `Spinner` before its label                                                                                 |
+| Icons                           | `lucide-react`: `size-4` inline (the button default), `size-5` in lists and feature tiles, `size-8` in an empty state                |
 
 ### Patterns with exact classes
 
@@ -232,9 +236,30 @@ right (`outline`, destructive through `ConfirmAction`), then its content in `Car
 `grid gap-4 sm:grid-cols-3` of linked stat cards, then cards of recent items with a ghost
 "View all" in the card header.
 
-**Settings section** (`settings/*`): the settings layout gives the title and the tabs; the page is
-`grid gap-6` of `Card`s, one per topic, each with `CardTitle`, a `CardDescription` that says who
-may change it, and the form in `CardContent`. The destructive card (delete, leave) comes last.
+**Settings** (`settings/*`): the settings layout gives the title and the menu: a side menu with
+group headings (Organization, Developers, Security) from `lg`, a row of tabs below it. A page that
+another feature adds goes in `organizationSettingsLinks` with its `group`. The page is
+`grid gap-6` of `SettingsSection`s, one per topic: title and what it's for (or who may change it)
+on the left, controls on the right, stacked when the card is narrow. Fields are as wide as their
+content (`max-w-sm` for a name) with the button under them. The last section is
+`tone="danger"`: one `DangerAction` row per action, "Delete" in the `destructive` button and
+actions that harm no one else ("Leave") in `outline`. A page that is a list (members) or plan cards
+(billing) keeps `Card`s and lists: two columns are for settings, not tables.
+
+```tsx
+<div className="grid gap-6">
+  <SettingsSection title={t("general")} description={t("generalDescription")}>
+    <RenameOrganizationForm name={organization.name} />
+  </SettingsSection>
+  <SettingsSection title={t("dangerZone")} tone="danger">
+    <div className="divide-y">
+      <DangerAction title={t("delete")} description={t("deleteHint")}>
+        <DeleteOrganizationButton … />
+      </DangerAction>
+    </div>
+  </SettingsSection>
+</div>
+```
 
 **Single form** (sign-in, setup, local checkout): a `Card` `w-full max-w-sm`, centered by its
 layout, with the `h1` inside `CardTitle` and a one-line `CardDescription`.

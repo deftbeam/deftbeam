@@ -386,7 +386,12 @@
     "navLabel": "设置",
     "general": "常规",
     "members": "成员",
-    "billing": "计费"
+    "billing": "计费",
+    "groups": {
+      "organization": "组织",
+      "developers": "开发者",
+      "security": "安全"
+    }
   },
   "dashboard": {
     "title": "控制台",
@@ -468,17 +473,19 @@
     "settings": {
       "metaTitle": "组织设置",
       "general": "常规",
+      "generalDescription": "成员在组织菜单、邀请和邮件中看到的名称。",
       "adminsOnly": "只有管理员和所有者可以更改这些设置。",
       "name": "名称：",
       "save": "保存",
       "renamed": "组织已重命名。",
       "renameFailed": "无法重命名组织。",
       "dangerZone": "危险操作",
-      "ownerDanger": "离开前需要有另一位所有者。删除会为所有人移除该组织；如需保留副本，请先导出其数据。",
+      "leaveHint": "你将立即失去访问权限，之后需要新的邀请才能重新加入。",
+      "leaveHintOwner": "需要先有另一位所有者。之后需要新的邀请才能重新加入。",
+      "deleteHint": "为所有成员移除该组织及其中的全部内容。如需保留副本，请先导出其数据。",
       "data": "组织数据",
       "dataDescription": "下载 {organization} 保存的全部数据：成员、待处理的邀请、套餐与购买记录以及所有记录，打包为一个 JSON 文件。你导出时，其他所有者会收到通知。",
       "downloadData": "导出组织数据",
-      "memberDanger": "离开此组织。之后需要新的邀请才能重新加入。",
       "leave": "离开组织",
       "leaveTitle": "离开 {name}？",
       "leaveDescription": "你将立即失去访问权限。管理员可以重新邀请你。",

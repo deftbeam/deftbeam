@@ -386,7 +386,12 @@
     "navLabel": "Settings",
     "general": "General",
     "members": "Members",
-    "billing": "Billing"
+    "billing": "Billing",
+    "groups": {
+      "organization": "Organization",
+      "developers": "Developers",
+      "security": "Security"
+    }
   },
   "dashboard": {
     "title": "Dashboard",
@@ -468,17 +473,19 @@
     "settings": {
       "metaTitle": "Organization settings",
       "general": "General",
+      "generalDescription": "The name members see in the organization menu, in invitations and in emails.",
       "adminsOnly": "Only admins and owners can change these settings.",
       "name": "Name: ",
       "save": "Save",
       "renamed": "Organization renamed.",
       "renameFailed": "Couldn't rename the organization.",
       "dangerZone": "Danger zone",
-      "ownerDanger": "Leaving requires another owner. Deleting removes the organization for everyone; export its data first if you want a copy.",
+      "leaveHint": "You'll lose access right away and need a new invitation to come back.",
+      "leaveHintOwner": "Needs another owner first. You'll need a new invitation to come back.",
+      "deleteHint": "Removes the organization and everything in it, for every member. Export its data first if you want a copy.",
       "data": "Organization data",
       "dataDescription": "Download everything {organization} holds: its members, pending invitations, plan and purchases, and every record, as one JSON file. The other owners are told when you do.",
       "downloadData": "Export organization data",
-      "memberDanger": "Leave this organization. You'll need a new invitation to come back.",
       "leave": "Leave organization",
       "leaveTitle": "Leave {name}?",
       "leaveDescription": "You'll lose access right away. An admin can invite you back.",

@@ -17,6 +17,7 @@ import type { DemoSandbox } from "@/features/demo/types";
 import { notificationExports } from "@/features/notifications/export";
 import { organizationExports } from "@/features/organizations/export";
 import { projectExport } from "@/features/projects/export";
+import type { SettingsLink } from "@/features/shell/components/settings-nav";
 import type { Locale } from "@/i18n/routing";
 import type { User } from "@/lib/auth/server";
 import type { AccountExporter, OrganizationExporter } from "@/lib/data-export/types";
@@ -84,11 +85,11 @@ export const organizationExporters: OrganizationExporter[] = [
 export const accountSections: ComponentType[] = [AnalyticsPreference];
 
 /**
- * More pages under Settings > Organization, after Billing: each gives its link (with the label
- * already translated), or null when the current member shouldn't see it.
+ * More pages under Settings, after Billing: each gives its link (with the label already
+ * translated, and the side menu's `group`: "organization", the default, "developers" or
+ * "security"), or null when the current member shouldn't see it.
  */
-export const organizationSettingsLinks: (() => Promise<{ href: string; label: string } | null>)[] =
-  [];
+export const organizationSettingsLinks: (() => Promise<SettingsLink | null>)[] = [];
 
 /** Fields at the top of an organization's general settings. */
 export const organizationSettingsFields: ComponentType[] = [];

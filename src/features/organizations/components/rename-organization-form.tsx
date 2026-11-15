@@ -47,7 +47,8 @@ export function RenameOrganizationForm({ name }: { name: string }) {
   return (
     <form onSubmit={onSubmit} noValidate className="grid gap-4">
       {message && <FormMessage tone={message.tone}>{message.text}</FormMessage>}
-      <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
+      {/* A name is short: a field as wide as the card made it look like a paragraph to fill. */}
+      <div className="grid max-w-sm gap-4">
         <TextField
           name="name"
           label={t("nameLabel")}
@@ -55,7 +56,7 @@ export function RenameOrganizationForm({ name }: { name: string }) {
           error={fieldErrors.name}
           required
         />
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" disabled={pending} className="w-fit">
           {pending && <Spinner />}
           {t("settings.save")}
         </Button>

@@ -4,8 +4,8 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { PageSkeleton } from "@/components/page-skeleton";
+import { DangerAction, SettingsSection } from "@/components/settings-section";
 import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   DeleteOrganizationButton,
   LeaveOrganizationButton,
@@ -39,59 +39,56 @@ async function OrganizationSettings() {
 
   return (
     <div className="grid gap-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("general")}</CardTitle>
-          {!canRename && <CardDescription>{t("adminsOnly")}</CardDescription>}
-        </CardHeader>
-        <CardContent className="grid gap-6">
+      <SettingsSection
+        title={t("general")}
+        description={t(canRename ? "generalDescription" : "adminsOnly")}
+      >
+        <div className="grid gap-6">
           {organizationSettingsFields.map((Field, index) => (
             <Field key={index} />
           ))}
           {canRename ? (
             <RenameOrganizationForm name={organization.name} />
           ) : (
-            <p className="text-sm">
+            <p>
               <span className="text-muted-foreground">{t("name")}</span>
               {organization.name}
             </p>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </SettingsSection>
 
       {canExport && (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("data")}</CardTitle>
-            <CardDescription>
-              {t("dataDescription", { organization: organization.name })}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {/* A plain download link: the file streams from the route, not through the page. */}
-            <a
-              href="/api/organizations/export"
-              download
-              className={buttonVariants({ variant: "outline" })}
-            >
-              <DownloadIcon /> {t("downloadData")}
-            </a>
-          </CardContent>
-        </Card>
+        <SettingsSection
+          title={t("data")}
+          description={t("dataDescription", { organization: organization.name })}
+        >
+          {/* A plain download link: the file streams from the route, not through the page. */}
+          <a
+            href="/api/organizations/export"
+            download
+            className={buttonVariants({ variant: "outline" })}
+          >
+            <DownloadIcon /> {t("downloadData")}
+          </a>
+        </SettingsSection>
       )}
 
-      <Card className="border-destructive/40">
-        <CardHeader>
-          <CardTitle>{t("dangerZone")}</CardTitle>
-          <CardDescription>{t(canDelete ? "ownerDanger" : "memberDanger")}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-wrap gap-3">
-          <LeaveOrganizationButton organizationId={organization.id} name={organization.name} />
+      <SettingsSection title={t("dangerZone")} tone="danger">
+        <div className="divide-y">
+          <DangerAction
+            title={t("leave")}
+            description={t(canDelete ? "leaveHintOwner" : "leaveHint")}
+          >
+            <LeaveOrganizationButton organizationId={organization.id} name={organization.name} />
+          </DangerAction>
           {canDelete && (
-            <DeleteOrganizationButton organizationId={organization.id} name={organization.name} />
+            <DangerAction title={t("delete")} description={t("deleteHint")}>
+              <DeleteOrganizationButton organizationId={organization.id} name={organization.name} />
+            </DangerAction>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </SettingsSection>
     </div>
   );
 }
