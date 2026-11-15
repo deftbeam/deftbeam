@@ -1,7 +1,15 @@
 import { adminAc, memberAc, ownerAc } from "better-auth/plugins/organization/access";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
-import { coversRole, hasPermission, roles, statements } from "./permissions";
+import {
+  coversRole,
+  hasPermission,
+  organizationRole,
+  organizationRolesOf,
+  roles,
+  setOrganizationRoles,
+  statements,
+} from "./permissions";
 
 // The whole table of what each role may do. A change to a role's rights changes this test on
 // purpose, in the same commit, with its upgrade note.
@@ -95,5 +103,40 @@ describe("organization permissions", () => {
   it("allow nothing to an unknown role", () => {
     expect(hasPermission("superuser", { records: ["create"] })).toBe(false);
     expect(hasPermission("", { records: ["create"] })).toBe(false);
+  });
+});
+
+describe("an organization's own roles", () => {
+  const auditor = {
+    organizationId: "org-a",
+    name: "auditor-x1",
+    label: "Auditor",
+    permissions: { billing: ["view"] },
+  } satisfies Parameters<typeof setOrganizationRoles>[1][number];
+  afterEach(() => {
+    setOrganizationRoles("org-a", []);
+    setOrganizationRoles("org-b", []);
+  });
+
+  it("allow nothing until loaded, then exactly their permissions", () => {
+    expect(hasPermission("auditor-x1", { billing: ["view"] })).toBe(false);
+    setOrganizationRoles("org-a", [auditor]);
+    expect(hasPermission("auditor-x1", { billing: ["view"] })).toBe(true);
+    expect(hasPermission("auditor-x1", { billing: ["manage"] })).toBe(false);
+    expect(organizationRole("auditor-x1")?.label).toBe("Auditor");
+  });
+
+  it("are covered only by those holding all their permissions", () => {
+    setOrganizationRoles("org-a", [auditor]);
+    expect(coversRole("admin", "auditor-x1")).toBe(true);
+    expect(coversRole("member", "auditor-x1")).toBe(false);
+  });
+
+  it("are replaced per organization, leaving the others", () => {
+    setOrganizationRoles("org-a", [auditor]);
+    setOrganizationRoles("org-b", [{ ...auditor, organizationId: "org-b", name: "auditor-y2" }]);
+    setOrganizationRoles("org-a", []);
+    expect(organizationRolesOf("org-a")).toEqual([]);
+    expect(organizationRolesOf("org-b").map((role) => role.name)).toEqual(["auditor-y2"]);
   });
 });

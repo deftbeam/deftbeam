@@ -5,6 +5,9 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 
+import { db } from "@/lib/db";
+
+import { loadOrganizationRoles } from "./organization-roles";
 import { hasPermission, type PermissionRequest } from "./permissions";
 import { hasRole, type Role } from "./roles";
 import { auth } from "./server";
@@ -46,6 +49,8 @@ export async function requireOrg() {
   const member = organization?.members.find((m) => m.userId === session.user.id);
   // The active organization was deleted, or the user was removed from it.
   if (!organization || !member) redirect(NO_ORGANIZATION_PATH);
+  // Roles the organization defined for itself, so permission checks know them.
+  await loadOrganizationRoles(db, organization.id);
 
   return { user: session.user, organization, member };
 }

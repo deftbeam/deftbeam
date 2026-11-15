@@ -11,7 +11,7 @@ import { listProjects } from "@/features/projects/queries";
 import { Link } from "@/i18n/navigation";
 import { requireOrg } from "@/lib/auth/organization";
 import { hasPermission } from "@/lib/auth/permissions";
-import { topRole } from "@/lib/auth/roles";
+import { ownRoleLabel, topRole } from "@/lib/auth/roles";
 import { formatLimit, hasAccess } from "@/lib/billing/entitlements";
 import { countSeats, getEntitlements } from "@/lib/billing/server";
 import { env } from "@/lib/env";
@@ -74,7 +74,9 @@ async function Dashboard() {
     {
       label: t("plan"),
       value: tAll(`plans.${plan.id}.name`),
-      detail: t("yourRole", { role: tAll(`roles.${topRole(member.role)}`) }),
+      detail: t("yourRole", {
+        role: ownRoleLabel(member.role) ?? tAll(`roles.${topRole(member.role)}`),
+      }),
       href: "/settings/billing",
     },
     {

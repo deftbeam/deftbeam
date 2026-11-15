@@ -56,6 +56,14 @@ there:
   its own adds a statement. `src/lib/auth/permissions.test.ts` holds the whole table, so a change
   to a role's rights shows up there.
 
+**Roles an organization defines for itself** (custom roles) plug in without changing the checks:
+a feature lists a loader in `organizationRoleSources` (`src/lib/auth/organization-roles.ts`),
+which `requireOrg()`, the member rules and notifications call before checking, and turns on
+Better Auth's dynamic access control through an auth extension's `organization` options
+(`src/lib/auth/extension.ts`). `hasPermission()` and `coversRole()` then know those roles by
+name, the members page offers them and shows their labels, and an unknown role still allows
+nothing. Their names must be unique across organizations. A fresh copy has none.
+
 `requireOrgRole()` and `to: { minimumRole }` in notifications still work, for projects built on
 an earlier version, but nothing in the kit uses them anymore.
 

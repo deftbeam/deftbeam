@@ -1,6 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
-import { assignableRoles, canManageMember, hasRole, holdsRole, takesSeat, topRole } from "./roles";
+import { setOrganizationRoles } from "./permissions";
+import {
+  assignableRoles,
+  canManageMember,
+  hasRole,
+  holdsRole,
+  ownRoleLabel,
+  primaryRole,
+  takesSeat,
+  topRole,
+} from "./roles";
 
 describe("hasRole", () => {
   it("ranks owner above admin above member", () => {
@@ -79,5 +89,45 @@ describe("takesSeat", () => {
     expect(takesSeat("billing")).toBe(true);
     expect(takesSeat("member")).toBe(true);
     expect(takesSeat("viewer,member")).toBe(true);
+  });
+});
+
+describe("an organization's own roles", () => {
+  afterEach(() => setOrganizationRoles("org-a", []));
+
+  it("are offered after the presets, to those who hold their rights", () => {
+    setOrganizationRoles("org-a", [
+      {
+        organizationId: "org-a",
+        name: "payer-q1",
+        label: "Payer",
+        permissions: { billing: ["manage"] },
+      },
+    ]);
+    expect(assignableRoles("owner", "org-a")).toEqual([
+      "owner",
+      "admin",
+      "billing",
+      "member",
+      "viewer",
+      "payer-q1",
+    ]);
+    expect(assignableRoles("admin", "org-a")).not.toContain("payer-q1");
+    expect(assignableRoles("owner", "org-b")).not.toContain("payer-q1");
+  });
+
+  it("are what the picker and the badge show", () => {
+    setOrganizationRoles("org-a", [
+      {
+        organizationId: "org-a",
+        name: "payer-q1",
+        label: "Payer",
+        permissions: { billing: ["manage"] },
+      },
+    ]);
+    expect(primaryRole("payer-q1")).toBe("payer-q1");
+    expect(ownRoleLabel("payer-q1")).toBe("Payer");
+    expect(primaryRole("admin,billing")).toBe("admin");
+    expect(ownRoleLabel("admin")).toBeNull();
   });
 });

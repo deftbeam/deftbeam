@@ -8,7 +8,7 @@ import { ConfirmAction } from "@/components/confirm-action";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useAuthErrorText } from "@/features/auth/error-text";
 import { authClient } from "@/lib/auth/client";
-import { holdsRole, topRole, type Role } from "@/lib/auth/roles";
+import { holdsRole } from "@/lib/auth/roles";
 
 // Role picker and remove button for one member row. Rendered only for members the current
 // user may manage; the server re-checks every change (Better Auth, and ./member-rules.ts).
@@ -18,27 +18,28 @@ export function MemberActions({
   memberId,
   memberName,
   role,
+  current,
   roles,
 }: {
   memberId: string;
   memberName: string;
   role: string;
-  roles: Role[];
+  /** The role the picker shows (primaryRole()). */
+  current: string;
+  roles: { name: string; label: string }[];
 }) {
   const t = useTranslations("organizations.members");
-  const tRoles = useTranslations("roles");
   const errorText = useAuthErrorText();
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const billingId = useId();
-  const current = topRole(role);
   // Shown ticked as soon as it's clicked; put back if the change fails.
   const [managesBilling, setManagesBilling] = useState(
     current === "admin" && holdsRole(role, "billing"),
   );
 
-  async function changeRole(next: Role, billing = managesBilling) {
+  async function changeRole(next: string, billing = managesBilling) {
     const before = managesBilling;
     setManagesBilling(next === "admin" && billing);
     setPending(true);
@@ -69,11 +70,11 @@ export function MemberActions({
           aria-label={t("roleFor", { name: memberName })}
           value={current}
           disabled={pending}
-          onChange={(event) => changeRole(event.target.value as Role)}
+          onChange={(event) => changeRole(event.target.value)}
         >
           {roles.map((option) => (
-            <NativeSelectOption key={option} value={option}>
-              {tRoles(option)}
+            <NativeSelectOption key={option.name} value={option.name}>
+              {option.label}
             </NativeSelectOption>
           ))}
         </NativeSelect>
@@ -86,7 +87,7 @@ export function MemberActions({
           onConfirm={remove}
         />
       </div>
-      {current === "admin" && roles.includes("billing") && (
+      {current === "admin" && roles.some((option) => option.name === "billing") && (
         <div className="flex items-center gap-2 text-xs">
           <input
             id={billingId}

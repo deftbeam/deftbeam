@@ -1,4 +1,4 @@
-import { coversRole, hasPermission } from "./permissions";
+import { coversRole, hasPermission, organizationRole, organizationRolesOf } from "./permissions";
 
 // Organization roles, for ordering and showing them. What each role may do is defined once, as
 // permissions, in ./permissions.ts; check those, never a role's name.
@@ -27,10 +27,14 @@ export function hasRole(role: string, minimum: Role): boolean {
   return rank(role) >= RANK[minimum];
 }
 
-/** The roles a member with `actorRole` may give to others: those whose rights they hold. */
-export function assignableRoles(actorRole: string): Role[] {
+/**
+ * The roles a member with `actorRole` may give to others: those whose rights they hold, presets
+ * first, then the organization's own roles (when it has any, as loaded by requireOrg()).
+ */
+export function assignableRoles(actorRole: string, organizationId?: string): string[] {
   if (!hasPermission(actorRole, { member: ["update"] })) return [];
-  return ROLES.filter((role) => coversRole(actorRole, role));
+  const own = organizationId ? organizationRolesOf(organizationId).map((role) => role.name) : [];
+  return [...ROLES, ...own].filter((role) => coversRole(actorRole, role));
 }
 
 /**
@@ -44,6 +48,26 @@ export function canManageMember(actorRole: string, targetRole: string): boolean 
 /** The highest role in a member's role string; show it with the "roles" messages. */
 export function topRole(role: string): Role {
   return ROLES.find((r) => names(role).includes(r)) ?? "member";
+}
+
+/**
+ * The role a member's picker shows: the organization's own role they hold, if any, else their
+ * highest preset (an admin who also manages billing shows as admin).
+ */
+export function primaryRole(role: string): string {
+  return names(role).find((name) => organizationRole(name)) ?? topRole(role);
+}
+
+/**
+ * How to show a role string: the organization's own role's label when it holds one, else null and
+ * the caller shows `topRole()` with the "roles" messages.
+ */
+export function ownRoleLabel(role: string): string | null {
+  for (const name of names(role)) {
+    const own = organizationRole(name);
+    if (own) return own.label;
+  }
+  return null;
 }
 
 /** Whether a member holds `role` among their roles, e.g. an admin who is also a billing manager. */

@@ -12,7 +12,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import type { Role } from "@/lib/auth/roles";
 
 import { InviteMemberForm } from "./invite-member-form";
 
@@ -22,7 +21,7 @@ export function InviteMemberDialog({
   roles,
   organization,
 }: {
-  roles: Role[];
+  roles: { name: string; label: string }[];
   organization: string;
 }) {
   const t = useTranslations("organizations.members");

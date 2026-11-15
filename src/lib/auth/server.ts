@@ -29,7 +29,7 @@ import { createLogger } from "@/lib/logger";
 import { notify, type NotifyOptions } from "@/lib/notifications/server";
 
 import { captchaPlugins } from "./captcha";
-import { appUrl, queueEmail, translatedError } from "./extension";
+import { appUrl, queueEmail, translatedError, type AuthExtension } from "./extension";
 import { authExtensionPlugins, authExtensions } from "./extensions";
 import { checkMemberRequest, checkSeatToJoin, memberLimitError } from "./member-rules";
 import { organizationEvent } from "./organization-events";
@@ -38,6 +38,12 @@ import { takesSeat, topRole } from "./roles";
 import { builtInSocialProviders } from "./providers";
 
 const log = createLogger("notifications");
+
+// What modules add to the organization plugin's options (./extension.ts, `organization`).
+const organizationOptions: ReturnType<NonNullable<AuthExtension["organization"]>> = Object.assign(
+  {},
+  ...authExtensions.map((ext) => ext.organization?.() ?? {}),
+);
 
 // Auth modules (./extensions.ts) add plugins and take part in the callbacks below.
 type Extension = (typeof authExtensions)[number];
@@ -278,6 +284,7 @@ export const auth = betterAuth({
     organization({
       // The roles and what each may do, shared with the app's own checks (./permissions.ts).
       ...organizationAccess,
+      ...organizationOptions,
       // Only verified addresses can accept, so an invitation can't be claimed by someone who
       // merely signed up with the invited address.
       requireEmailVerificationOnInvitation: true,

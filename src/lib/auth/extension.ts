@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { User as BaseUser } from "better-auth";
+import type { OrganizationOptions } from "better-auth/plugins";
 import { APIError } from "better-auth/api";
 import { after } from "next/server";
 
@@ -25,6 +26,11 @@ const log = createLogger("email");
 type UserRecord = BaseUser & Record<string, unknown>;
 
 export type AuthExtension = {
+  /**
+   * Options for Better Auth's organization plugin beyond ./server.ts's, such as letting
+   * organizations define roles of their own (with ./organization-roles.ts).
+   */
+  organization?: () => Pick<OrganizationOptions, "dynamicAccessControl" | "schema">;
   /** More sign-in providers; see ./providers.ts. */
   socialProviders?: () => SocialProvider[];
   /** Origins allowed to post to the auth endpoints besides the app itself. */

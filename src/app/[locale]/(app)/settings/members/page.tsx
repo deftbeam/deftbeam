@@ -12,7 +12,14 @@ import { MemberActions } from "@/features/organizations/components/member-action
 import { openInvitations } from "@/features/organizations/invitations";
 import { requireOrg } from "@/lib/auth/organization";
 import { hasPermission } from "@/lib/auth/permissions";
-import { assignableRoles, canManageMember, holdsRole, topRole } from "@/lib/auth/roles";
+import {
+  assignableRoles,
+  canManageMember,
+  holdsRole,
+  ownRoleLabel,
+  primaryRole,
+  topRole,
+} from "@/lib/auth/roles";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("organizations.members");
@@ -31,7 +38,7 @@ export default function MembersPage() {
 
 async function Members() {
   const { user, organization, member: me } = await requireOrg();
-  const roles = assignableRoles(me.role);
+  const assignable = assignableRoles(me.role, organization.id);
   const canInvite = hasPermission(me.role, { invitation: ["create"] });
   const invitations = openInvitations(organization.invitations);
   const [t, tRoles, format] = await Promise.all([
@@ -39,6 +46,9 @@ async function Members() {
     getTranslations("roles"),
     getFormatter(),
   ]);
+  // A preset's name in this language, or the organization's own role's label.
+  const label = (role: string) => ownRoleLabel(role) ?? tRoles(topRole(role));
+  const roles = assignable.map((name) => ({ name, label: label(name) }));
 
   return (
     <div className="grid gap-6">
@@ -78,11 +88,12 @@ async function Members() {
                       memberId={member.id}
                       memberName={member.user.name}
                       role={member.role}
+                      current={primaryRole(member.role)}
                       roles={roles}
                     />
                   ) : (
                     <div className="flex flex-wrap justify-end gap-1">
-                      <Badge variant="secondary">{tRoles(topRole(member.role))}</Badge>
+                      <Badge variant="secondary">{label(member.role)}</Badge>
                       {topRole(member.role) !== "billing" && holdsRole(member.role, "billing") && (
                         <Badge variant="secondary">{tRoles("billing")}</Badge>
                       )}
@@ -108,7 +119,7 @@ async function Members() {
                     <p className="truncate text-sm font-medium">{invitation.email}</p>
                     <p className="text-sm text-muted-foreground">
                       {t("expires", {
-                        role: tRoles(topRole(invitation.role)),
+                        role: label(invitation.role),
                         date: format.dateTime(new Date(invitation.expiresAt), {
                           month: "short",
                           day: "numeric",

@@ -8,6 +8,11 @@ one into your customized copy.
 
 ### Added
 
+- **A place for roles organizations define themselves:** `organizationRoleSources` in
+  `src/lib/auth/organization-roles.ts` and an auth extension's `organization` options let a
+  feature add custom roles that `hasPermission()`, the members page and notifications know,
+  without changing them. Empty in a fresh copy (`docs/organizations.md`, "Permissions").
+
 - **Billing managers and viewers:** two more organization roles. A billing manager buys,
   changes and cancels the plan and does nothing else; a viewer sees what the organization's
   pages show, creates nothing (`records: create`, checked by Projects' action and hidden on its

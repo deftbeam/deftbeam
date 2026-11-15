@@ -11,6 +11,7 @@ import { db } from "@/lib/db";
 import { member, user } from "@/lib/db/schema";
 
 import { translatedError } from "./extension";
+import { loadOrganizationRoles } from "./organization-roles";
 import { coversRole } from "./permissions";
 import { canManageMember, takesSeat } from "./roles";
 
@@ -50,6 +51,7 @@ export async function checkMemberRequest(ctx: Context) {
     .from(member)
     .where(and(eq(member.organizationId, organizationId), eq(member.userId, session.user.id)));
   if (!actor) return;
+  await loadOrganizationRoles(db, organizationId);
   const refuse = () => translatedError("FORBIDDEN", session.user, "roleNotAllowed");
 
   if (path === "/organization/invite-member") {

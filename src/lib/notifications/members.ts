@@ -4,6 +4,7 @@ import { localeOf } from "@/i18n/locale";
 import { localizedPath } from "@/i18n/paths";
 import type { Locale } from "@/i18n/routing";
 import { getTranslator, type Translator } from "@/i18n/translator";
+import { loadOrganizationRoles } from "@/lib/auth/organization-roles";
 import { hasPermission, type PermissionRequest } from "@/lib/auth/permissions";
 import { hasRole, type Role } from "@/lib/auth/roles";
 import { member, notification, notificationPreference, organization, user } from "@/lib/db/schema";
@@ -83,6 +84,8 @@ export async function notifyMembers(
       and(eq(notificationPreference.userId, user.id), eq(notificationPreference.type, type)),
     )
     .where(eq(member.organizationId, organizationId));
+  // Members can hold roles the organization defined for itself.
+  await loadOrganizationRoles(db, organizationId);
 
   const people = members
     .filter(

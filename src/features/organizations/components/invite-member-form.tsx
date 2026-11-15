@@ -12,14 +12,13 @@ import { FormMessage } from "@/features/auth/components/form-message";
 import { useAuthErrorText } from "@/features/auth/error-text";
 import { TextField } from "@/features/auth/components/text-field";
 import { validate, type FieldErrors } from "@/lib/forms";
-import { authClient } from "@/lib/auth/client";
 import type { Role } from "@/lib/auth/roles";
+import { authClient } from "@/lib/auth/client";
 
 import { inviteMemberSchema } from "../schemas";
 
-export function InviteMemberForm({ roles }: { roles: Role[] }) {
+export function InviteMemberForm({ roles }: { roles: { name: string; label: string }[] }) {
   const t = useTranslations("organizations.members");
-  const tRoles = useTranslations("roles");
   const errorText = useAuthErrorText();
   const router = useRouter();
   const roleId = useId();
@@ -39,7 +38,9 @@ export function InviteMemberForm({ roles }: { roles: Role[] }) {
     setPending(true);
     const result = await authClient.organization.inviteMember({
       email: data.email,
-      role: data.role,
+      // The client's types know only the presets; an organization's own role is checked on the
+      // server like any other.
+      role: data.role as Role,
     });
     setPending(false);
     if (result.error) {
@@ -68,8 +69,8 @@ export function InviteMemberForm({ roles }: { roles: Role[] }) {
           <FieldLabel htmlFor={roleId}>{t("role")}</FieldLabel>
           <NativeSelect id={roleId} name="role" defaultValue="member">
             {roles.map((role) => (
-              <NativeSelectOption key={role} value={role}>
-                {tRoles(role)}
+              <NativeSelectOption key={role.name} value={role.name}>
+                {role.label}
               </NativeSelectOption>
             ))}
           </NativeSelect>

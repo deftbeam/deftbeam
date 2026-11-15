@@ -157,6 +157,7 @@ for the area you're changing. In short:
 
 - Shared code offers registry lists, empty in a fresh copy, where a project's own features plug
   in: `lib/auth/extensions.ts` (auth plugins and callbacks) and `client-extensions.ts`,
+  `lib/auth/organization-roles.ts` (roles organizations define for themselves),
   `features/extensions.ts` (UI slots on shared pages, record hooks),
   `features/shell/sidebar-extensions.ts` (items at the bottom of the app's sidebar),
   `features/auth/sign-in-extensions.ts`, `features/projects/form-extensions.ts` (tools in the

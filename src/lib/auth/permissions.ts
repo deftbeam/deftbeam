@@ -71,13 +71,63 @@ export type PermissionRequest = {
 };
 
 /**
+ * A role an organization defined for itself, as a feature loads it (./organization-roles.ts),
+ * such as custom roles. Its `name` is what members' role strings hold, unique across
+ * organizations; `label` is what people see.
+ */
+export type OrganizationRole = {
+  organizationId: string;
+  name: string;
+  label: string;
+  permissions: PermissionRequest;
+};
+
+// The organizations' own roles loaded so far, by name. Names are unique across organizations, so
+// one map serves every request; each request reloads its organization's before checking
+// (requireOrg(), and the other callers of loadOrganizationRoles()). Empty in Kitewell.
+const organizationRoles = new Map<
+  string,
+  { role: OrganizationRole; access: ReturnType<typeof ac.newRole> }
+>();
+
+/** Replaces what's known of this organization's own roles (see loadOrganizationRoles()). */
+export function setOrganizationRoles(organizationId: string, list: OrganizationRole[]) {
+  for (const [name, entry] of organizationRoles) {
+    if (entry.role.organizationId === organizationId) organizationRoles.delete(name);
+  }
+  for (const role of list) {
+    // Statements Better Auth's access control doesn't know are left out, never trusted.
+    const access = ac.newRole(role.permissions as Parameters<typeof ac.newRole>[0]);
+    organizationRoles.set(role.name, { role, access });
+  }
+}
+
+/** This organization's own roles, as last loaded. */
+export function organizationRolesOf(organizationId: string): OrganizationRole[] {
+  return [...organizationRoles.values()]
+    .map((entry) => entry.role)
+    .filter((role) => role.organizationId === organizationId);
+}
+
+/** One role of a role string: a preset, or an organization's own as loaded. */
+function findRole(name: string) {
+  const trimmed = name.trim();
+  return roles[trimmed as keyof typeof roles] ?? organizationRoles.get(trimmed)?.access;
+}
+
+/** An organization's own role by name, as loaded, or undefined (presets aren't). */
+export function organizationRole(name: string): OrganizationRole | undefined {
+  return organizationRoles.get(name.trim())?.role;
+}
+
+/**
  * Whether a member with this role string may do all of `request`. A member can hold several
  * roles ("admin,member"); one of them allowing it is enough, as in Better Auth. Unknown roles
  * allow nothing.
  */
 export function hasPermission(role: string, request: PermissionRequest): boolean {
   return role.split(",").some((name) => {
-    const found = roles[name.trim() as keyof typeof roles];
+    const found = findRole(name);
     return found ? found.authorize(request).success : false;
   });
 }
@@ -89,7 +139,7 @@ export function hasPermission(role: string, request: PermissionRequest): boolean
  */
 export function coversRole(actorRole: string, role: string): boolean {
   return role.split(",").every((name) => {
-    const found = roles[name.trim() as keyof typeof roles];
+    const found = findRole(name);
     if (!found) return false;
     return Object.entries(found.statements).every(
       ([statement, actions]) =>
