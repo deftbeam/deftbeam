@@ -271,15 +271,31 @@ Contributions are welcome: bug reports, fixes, documentation and focused improve
 [CONTRIBUTING.md](CONTRIBUTING.md) for how to set up, the checks a change must pass, and how
 contributions are licensed.
 
-## Kitewell Pro
+## Kitewell and Kitewell Pro
 
-Kitewell Pro is the commercial edition of Kitewell, built on the same code. It adds two-factor
-sign-in, passkeys, a list of signed-in devices and email change; sign-in with Microsoft, Apple
-and any OpenID Connect provider; an operator admin panel for finding users and organizations,
-banning users and signing in as them, with an operator log; Paddle billing (merchant of record,
-Alipay subscriptions, promo codes); free trials and per-member pricing; and file uploads
-(profile pictures, organization logos and attachments, stored in S3-compatible storage or
-locally, with a per-plan storage limit).
+Kitewell Pro is the commercial edition, built on the same code: moving to it keeps your code and
+data model. Both run locally with no external accounts.
+
+| Area                           | Kitewell (free, MIT)                                                                                                             | Kitewell Pro adds                                                                                                                                       |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sign-in                        | Email and password, magic links, Google and GitHub                                                                               | Two-factor, passkeys, a list of signed-in devices, email change; Microsoft, Apple and any OpenID Connect provider                                       |
+| Single sign-on                 | —                                                                                                                                | SAML per organization with verified domains, SCIM provisioning, and requiring two-factor or SSO                                                         |
+| Organizations and roles        | Invitations; owners, admins, billing managers, members and viewers, each a set of permissions                                    | Roles each organization defines for itself from those permissions, as a plan feature                                                                    |
+| Billing                        | Stripe Checkout and Customer Portal, or a built-in test provider; plan limits checked on the server; signed, idempotent webhooks | Paddle (merchant of record, Alipay, promo codes), free trials, seats that follow the member count, usage billing with credit packs and alerts           |
+| Admin panel                    | —                                                                                                                                | Staff in three tiers, with two-factor: find users and organizations, ban, sign in as a user with a reason, give plans by hand, revenue, an operator log |
+| Activity and integrations      | Every change recorded as an event, for you to build on                                                                           | An activity log with filters and CSV export, API keys with a REST API and its docs, signed outgoing webhooks with retries                               |
+| Files                          | —                                                                                                                                | Profile pictures, organization logos and attachments, in S3-compatible storage or on disk, with a per-plan storage limit                                |
+| AI                             | —                                                                                                                                | Drafting with AI in the example feature, with tokens metered per plan                                                                                   |
+| Email and notifications        | React Email over any SMTP server or Resend, with retries; in-app notifications with per-person preferences                       | Security notices and trial reminders                                                                                                                    |
+| Background jobs                | A queue in PostgreSQL (pg-boss), run by the app, a worker or a cron route                                                        | Seat sync, trial reminders, usage charges and webhook deliveries                                                                                        |
+| Marketing                      | Landing and pricing pages, an MDX blog with RSS, a changelog page, sitemap, share image                                          | —                                                                                                                                                       |
+| Analytics and errors           | Product analytics (PostHog) and error reporting (Sentry or compatible), both off until you turn them on                          | —                                                                                                                                                       |
+| Privacy                        | Downloads of a person's and an organization's data, account deletion                                                             | —                                                                                                                                                       |
+| Languages                      | English and Simplified Chinese, emails included                                                                                  | —                                                                                                                                                       |
+| Keeping only what you need     | —                                                                                                                                | `pnpm module:remove` takes an optional part out with everything it added                                                                                |
+| Instructions for coding agents | `AGENTS.md` and six skills (add a feature, a plan or limit, a language, a job, a billing provider; visual checks)                | Skills for its own parts, and for evaluating, testing and reviewing a change                                                                            |
+| Tests                          | Unit (Vitest) and end-to-end (Playwright), run in CI                                                                             | The same, for every part it adds                                                                                                                        |
+| License and updates            | MIT; open source                                                                                                                 | A commercial license, paid once; a private repository with 12 months of updates, renewable                                                              |
 
 ## License
 
