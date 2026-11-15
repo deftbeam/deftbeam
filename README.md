@@ -234,6 +234,8 @@ domain, OAuth apps).
 - [Error reporting and logs](docs/monitoring.md): Sentry or any compatible service, structured
   logs
 - [Languages](docs/i18n.md)
+- [Design system](docs/design.md): colors and the accent, type, spacing, page templates,
+  rebranding
 - [Deployment](docs/deployment.md)
 - [Blog](docs/blog.md): writing posts, translations, drafts
 - [Public demo](docs/demo.md): turn a deployment into a sandbox anyone can try

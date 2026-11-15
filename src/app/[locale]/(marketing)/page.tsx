@@ -72,7 +72,9 @@ export default async function LandingPage() {
           <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map((feature) => (
               <li key={feature.key} className="grid gap-2 rounded-xl border bg-background p-6">
-                <feature.icon className="size-5 text-muted-foreground" aria-hidden />
+                <span className="grid size-9 place-items-center rounded-lg bg-primary/10 text-primary">
+                  <feature.icon className="size-5" aria-hidden />
+                </span>
                 <h3 className="font-medium">{t(`features.${feature.key}.title`)}</h3>
                 <p className="text-sm text-muted-foreground">{t(`features.${feature.key}.body`)}</p>
               </li>

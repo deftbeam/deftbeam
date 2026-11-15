@@ -148,9 +148,9 @@ async function Dashboard() {
           <Link
             key={stat.label}
             href={stat.href}
-            className="rounded-xl transition-opacity hover:opacity-80"
+            className="group rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            <Card className="h-full">
+            <Card className="h-full transition-shadow group-hover:ring-primary/40">
               <CardHeader>
                 <CardDescription>{stat.label}</CardDescription>
                 <CardTitle className="text-2xl">{stat.value}</CardTitle>

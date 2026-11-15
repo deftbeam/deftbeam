@@ -22,7 +22,7 @@ export default async function OpengraphImage() {
         flexDirection: "column",
         justifyContent: "space-between",
         padding: 80,
-        background: "#0a0a0a",
+        background: "#0a0d13",
         color: "#fafafa",
       }}
     >
@@ -30,8 +30,8 @@ export default async function OpengraphImage() {
         style={{ display: "flex", alignItems: "center", gap: 20, fontSize: 40, fontWeight: 600 }}
       >
         <svg width="56" height="56" viewBox="0 0 32 32">
-          <rect width="32" height="32" rx="7" fill="#fafafa" />
-          <path d="M16 5 25 15 16 27 7 15Z" fill="#0a0a0a" />
+          <rect width="32" height="32" rx="7" fill="#245fd4" />
+          <path d="M16 5 25 15 16 27 7 15Z" fill="#fafafa" />
         </svg>
         {site.name}
       </div>

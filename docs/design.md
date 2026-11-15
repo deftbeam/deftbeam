@@ -1,0 +1,290 @@
+# Design system
+
+How every screen in this app looks and behaves: the tokens, the type and spacing scales, the
+components to reach for, and a template for each kind of page. Read it before building or
+restyling a screen; `AGENTS.md` → "Interface conventions" holds the rules, this page holds the
+values. When the code and this page disagree, the code in `src/app/globals.css` and
+`src/components/` is right and this page gets fixed in the same change.
+
+## Principles
+
+1. **Calm, content first.** Neutral surfaces, one accent color, little decoration. The person's
+   data (their projects, members, plan) is the loudest thing on the page.
+2. **One accent, used for meaning.** Kite blue marks what you can act on or what's selected: the
+   primary button, links, focus rings, the current plan, check marks, feature icons. It is never
+   used as decoration or as a large background.
+3. **The same thing looks the same everywhere.** A page header, a linked card, an empty list or a
+   status badge has exactly one look (the templates below). A new feature copies them; it doesn't
+   invent a near-copy.
+4. **Tokens only.** Colors come from the CSS variables (`bg-primary`, `text-muted-foreground`),
+   never from Tailwind's palette (`bg-blue-600`) or hex in components. Light and dark mode then
+   come for free.
+5. **Works at 375px, in Chinese, with a keyboard.** Every screen is checked at phone width, in both
+   languages and with focus rings visible before it's done.
+
+## Color
+
+Tokens are defined once in [`src/app/globals.css`](../src/app/globals.css) (`:root` for light,
+`.dark` for dark) in OKLCH, and exposed to Tailwind as `bg-*`, `text-*`, `border-*`, `ring-*`.
+Neutrals carry a faint cool tint (hue 262, chroma ≤ 0.02) so they sit with the accent.
+
+| Token                            | Light               | Dark                   | Use for                                                                 |
+| -------------------------------- | ------------------- | ---------------------- | ----------------------------------------------------------------------- |
+| `background` / `foreground`      | white / near-black  | `0.16` / `0.97`        | the page and its body text                                              |
+| `card`, `popover`                | white               | `0.20`, `0.22`         | raised surfaces: cards, menus, dialogs                                  |
+| `primary` / `primary-foreground` | `#245fd4` / white   | `#6a9cfb` / near-black | the one primary button per view, links, selected states, accent icons   |
+| `primary/10`                     | pale blue           | deep blue              | the chip behind an accent icon (`bg-primary/10 text-primary`)           |
+| `secondary`                      | `0.965`             | `0.27`                 | `secondary` buttons, neutral badges (role, status)                      |
+| `muted` / `muted-foreground`     | `0.967` / `#5d646f` | `0.25` / `0.72`        | quiet bands (`bg-muted/30`), hover rows; secondary text, hints, meta    |
+| `accent`                         | faint blue tint     | `0.28`                 | hover and highlighted items in menus (used by the shadcn/ui primitives) |
+| `destructive`                    | red                 | lighter red            | delete buttons, errors, the `past_due` badge                            |
+| `border`, `input`                | `0.915`, `0.885`    | 10% and 15% white      | dividers and card edges; form-field edges                               |
+| `ring`                           | = primary           | = primary              | focus rings, at half strength: `ring-ring/50`                           |
+| `sidebar-*`                      | a step off white    | a step above the page  | the app sidebar only                                                    |
+| `chart-1`…`chart-5`              | a blue ramp         | a blue ramp            | charts; `chart-1` is the main series                                    |
+
+Contrast: every text/background pair above meets WCAG AA (4.5:1). Measured: primary on white
+5.7:1, white on primary 5.5:1, `muted-foreground` on white 6.0:1 and on `muted` 5.5:1; dark
+primary on the dark page 7.2:1, dark `muted-foreground` on a dark card 7.3:1.
+
+Status has no green or amber tokens on purpose. A state is a `Badge`: `secondary` for neutral
+states (active, trialing, canceled, a role), `destructive` for a problem the person must fix
+(past due), `default` (primary) only for "this is the current one". Add a token such as `success`
+only when a second feature needs it (principle 1 in `AGENTS.md`), in both `:root` and `.dark`.
+
+### Rebranding the accent
+
+The accent is one hue. To change it, replace `262` and the primary's lightness/chroma in
+`globals.css` (both themes, `primary`, `ring`, `sidebar-primary`, `sidebar-ring`, the charts), then
+update the places that can't read CSS variables, with the light primary's hex:
+
+- [`src/app/icon.svg`](../src/app/icon.svg): the favicon's square;
+- [`src/app/opengraph-image.tsx`](../src/app/opengraph-image.tsx): the social preview's mark;
+- [`src/lib/email/templates/action-email.tsx`](../src/lib/email/templates/action-email.tsx): the
+  button and link color (and the muted text and border greys).
+
+Then check contrast again: the primary must stay at 4.5:1 against white in light mode and against
+the page in dark mode.
+
+## Typography
+
+One family, Geist (`font-sans`, loaded in `src/app/[locale]/layout.tsx`), with Geist Mono for code.
+Headings use `font-heading` (the same family, kept separate so a brand can swap it). Weight does
+the work: `font-semibold` for headings, `font-medium` for labels and item names, regular for body.
+
+| Role                             | Classes                                                                       | Where                              |
+| -------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------- |
+| Marketing hero title (`h1`)      | `font-heading text-4xl font-semibold tracking-tight text-balance sm:text-5xl` | home, demo                         |
+| Marketing page title (`h1`)      | `font-heading text-4xl font-semibold tracking-tight`                          | pricing, blog, changelog           |
+| Marketing section title (`h2`)   | `font-heading text-3xl font-semibold tracking-tight`                          | home sections                      |
+| Legal or long-form title (`h1`)  | `font-heading text-3xl font-semibold tracking-tight`                          | terms, privacy                     |
+| App page title (`h1`)            | `font-heading text-2xl font-semibold`                                         | every page under `(app)`           |
+| Card-form title (`h1` in a card) | `font-heading text-xl font-semibold` inside `CardTitle`                       | sign-in, setup, local checkout     |
+| Card title                       | `CardTitle` (no extra classes)                                                | settings sections, dashboard cards |
+| Lead paragraph                   | `text-lg text-pretty text-muted-foreground`                                   | under a marketing hero             |
+| Body (app)                       | `text-sm`                                                                     | everything in the app              |
+| Body (marketing)                 | the default `text-base`                                                       | public pages                       |
+| Secondary text                   | `text-sm text-muted-foreground`                                               | descriptions, usage, hints         |
+| Meta                             | `text-xs text-muted-foreground`                                               | dates, authors, counts             |
+| Big number                       | `text-2xl` on `CardTitle`, `text-3xl font-semibold` for prices                | dashboard stats, plan cards        |
+
+Rules: one `h1` per page; headings don't skip levels; long titles get `text-balance`, paragraphs
+`text-pretty`. Never set a fixed width or `truncate` on translated text without a `title` or a
+wrapping fallback: Chinese strings are shorter and English ones longer, and both must fit.
+
+## Spacing and layout
+
+Tailwind's 4px scale. Use these steps and no others for layout; component internals keep their
+own.
+
+| Gap               | Use                                              |
+| ----------------- | ------------------------------------------------ |
+| `gap-1`           | a title and its one-line description             |
+| `gap-2`           | an icon and its label; items in a tight list     |
+| `gap-3`           | buttons in a row, cards in a list                |
+| `gap-4`           | fields in a form, cards in a grid                |
+| `gap-6`           | the blocks of an app page (header, cards, lists) |
+| `gap-8`… `gap-10` | the blocks of a marketing section                |
+
+Page widths, by kind of page. Each page centers itself with `mx-auto` and a `max-w-*`; the app
+layout already adds `px-4 py-6 sm:px-6 lg:py-8` around it.
+
+| Kind of page                         | Width                         | Example                       |
+| ------------------------------------ | ----------------------------- | ----------------------------- |
+| Dashboard (a grid of cards)          | `max-w-5xl`                   | `/dashboard`                  |
+| A feature's list or record           | `max-w-4xl`                   | `/projects`, `/projects/[id]` |
+| Settings (forms in cards)            | `max-w-3xl` (from its layout) | `/settings/*`                 |
+| A single form in a card              | `w-full max-w-sm`             | sign-in, new organization     |
+| Marketing: grids                     | `max-w-6xl px-4 sm:px-6`      | the home page's features      |
+| Marketing: hero                      | `max-w-4xl`                   | the home page's top           |
+| Marketing: text, FAQ, call to action | `max-w-3xl`                   | pricing teaser, FAQ, legal    |
+
+A page-level grid's column is `grid-cols-[minmax(0,1fr)]` whenever it can hold something wide (a
+tab row, a table), or the whole page scrolls sideways on a phone (`docs/pitfalls.md`). Marketing
+sections are separated by `border-t` and padded `py-20` (the hero `py-20 sm:py-28`); every other
+section may take the quiet band `bg-muted/30`.
+
+## Surfaces, radius and elevation
+
+- **Radius:** `--radius` is 10px. Buttons and inputs use `rounded-lg`, cards and linked tiles
+  `rounded-xl`, small items in a list `rounded-md`, badges are pills. Nothing is square.
+- **Edges:** a `Card` draws its edge with `ring-1 ring-foreground/10`, not a border. Anything that
+  should look like a card but isn't one (a linked tile) copies that ring, so `border-*` classes on
+  a card do nothing: to mark one, use `ring-2 ring-primary` (the current plan does).
+- **Elevation:** no shadows on page content. Menus, dialogs and sheets keep the shadows their
+  shadcn/ui primitives give them; that's the only depth in the app.
+- **Dividers:** `divide-y` in lists, `Separator` between groups, `border-t` between marketing
+  sections.
+
+## Components
+
+Reach for these first; they already have the states, the accessible names and the dark theme.
+
+| Need                            | Use                                                                                                                   |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| The main action of a view       | `Button` (default variant): exactly one per view                                                                      |
+| Other actions                   | `Button variant="outline"` (standalone), `"ghost"` (in toolbars, "View all"), `"secondary"` rarely                    |
+| A destructive action            | `ConfirmAction` (`src/components/confirm-action.tsx`) with a `destructive` button                                     |
+| A link that looks like a button | `<Link className={buttonVariants(...)}>`; `<a>` for a download                                                        |
+| A form opened from the page     | `Dialog` from the page's primary button (`NewProjectDialog`)                                                          |
+| A field and its error           | `TextField` + `useFieldErrorText()`; a form's result: `FormMessage`                                                   |
+| A status or role                | `Badge` (see "Color" for the variant)                                                                                 |
+| A notice on a page              | `Alert` (`destructive` for errors)                                                                                    |
+| Loading                         | `PageSkeleton` as the page's Suspense fallback; `Skeleton` for one control                                            |
+| Pending                         | the button disabled, with `Spinner` before its label                                                                  |
+| Icons                           | `lucide-react`: `size-4` inline (the button default), `size-5` in lists and feature tiles, `size-8` in an empty state |
+
+### Patterns with exact classes
+
+**Linked card**, a tile that opens something (dashboard stats, the projects list). The whole tile
+is the link; hover tints the ring with the accent, keyboard focus shows the ring:
+
+```tsx
+// A Card inside a link
+<Link href={href} className="group rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+  <Card className="h-full transition-shadow group-hover:ring-primary/40">…</Card>
+</Link>
+
+// A plain tile in a list
+<Link
+  href={href}
+  className="block h-full rounded-xl bg-card p-4 ring-1 ring-foreground/10 transition-shadow outline-none hover:ring-primary/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+>
+  <p className="font-medium">{name}</p>
+  <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{description}</p>
+  <p className="mt-3 text-xs text-muted-foreground">{meta}</p>
+</Link>
+```
+
+**Linked row**, an item in a list inside a card (setup steps, demo lists):
+`flex items-center gap-3 rounded-md px-2 py-2 text-sm hover:bg-muted`, with a trailing
+`ArrowRightIcon` in `text-muted-foreground` when it leads somewhere.
+
+**Accent icon chip**, an icon that introduces a feature:
+
+```tsx
+<span className="grid size-9 place-items-center rounded-lg bg-primary/10 text-primary">
+  <Icon className="size-5" aria-hidden />
+</span>
+```
+
+**Empty state**, a list with nothing in it, saying so and pointing to the next step:
+
+```tsx
+<div className="grid justify-items-center gap-2 rounded-lg border border-dashed p-10 text-center">
+  <Icon className="size-8 text-muted-foreground" />
+  <p className="font-medium">{t("empty")}</p>
+  {mayCreate && <p className="text-sm text-muted-foreground">{t("emptyHint")}</p>}
+</div>
+```
+
+## Page templates
+
+Copy the closest one. Each app page also wraps its content in `<Suspense fallback={<PageSkeleton />}>`
+(`AGENTS.md` → "Auth and sessions").
+
+**App list page** (`src/app/[locale]/(app)/projects/page.tsx`): header row with the title, a usage
+line and the primary button; then the list or its empty state.
+
+```tsx
+<div className="mx-auto grid max-w-4xl gap-6">
+  <div className="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
+      <p className="text-sm text-muted-foreground">{t("usage", …)}</p>
+    </div>
+    {/* the primary button, or at the limit an outline link to the plans, or nothing for viewers */}
+  </div>
+  {/* the list (`grid gap-3 sm:grid-cols-2` of linked tiles) or the empty state */}
+</div>
+```
+
+**App record page** (`projects/[id]`): the same header with the record's name, its actions on the
+right (`outline`, destructive through `ConfirmAction`), then its content in `Card`s.
+
+**Dashboard**: the title and the organization's name, setup steps while any remain, a
+`grid gap-4 sm:grid-cols-3` of linked stat cards, then cards of recent items with a ghost
+"View all" in the card header.
+
+**Settings section** (`settings/*`): the settings layout gives the title and the tabs; the page is
+`grid gap-6` of `Card`s, one per topic, each with `CardTitle`, a `CardDescription` that says who
+may change it, and the form in `CardContent`. The destructive card (delete, leave) comes last.
+
+**Single form** (sign-in, setup, local checkout): a `Card` `w-full max-w-sm`, centered by its
+layout, with the `h1` inside `CardTitle` and a one-line `CardDescription`.
+
+**Marketing section**:
+
+```tsx
+<section aria-labelledby="id" className="border-t">
+  <div className="mx-auto grid max-w-6xl gap-10 px-4 py-20 sm:px-6">
+    <div className="grid gap-2 text-center">
+      <h2 id="id" className="font-heading text-3xl font-semibold tracking-tight">
+        …
+      </h2>
+      <p className="text-muted-foreground">…</p>
+    </div>
+    …
+  </div>
+</section>
+```
+
+Calls to action on public pages go through `StartLink` or `PricingPlans` (`AGENTS.md` →
+"Marketing and SEO"); prices always through `PricingPlans` or `formatPrice()`.
+
+## States
+
+Every interactive element has all of these, and the shared components already do:
+
+- **Hover:** a surface tint (`hover:bg-muted`) or, on tiles, the accent ring (`hover:ring-primary/40`).
+  Never opacity: it fades the text too.
+- **Focus:** `focus-visible:ring-3 focus-visible:ring-ring/50`, never removed without a
+  replacement.
+- **Disabled and pending:** `disabled:opacity-50` (built into `Button`); pending adds `Spinner`.
+- **Error:** the message under its field (`aria-invalid` turns the field red), one `FormMessage`
+  for the form.
+- **Empty, view-only, at a limit:** said in words on the page (the projects page shows all three);
+  a hidden button is never the only signal.
+- **Motion:** only `transition-colors` / `transition-shadow` and the primitives' own enter and exit
+  animations. Nothing moves the layout after load (`docs/pitfalls.md`).
+
+## Phone width, dark mode and languages
+
+- At 375px: header rows wrap (`flex flex-wrap … gap-3`), grids drop to one column, the app header
+  moves the language and theme controls into the account menu, nothing scrolls sideways.
+- Touch targets are at least 32px tall (`Button`'s default `h-8`); use `size="lg"` (36px) for the
+  main call to action on public pages.
+- Dark mode needs nothing per component when only tokens are used. Check both themes anyway:
+  `primary/10` chips, `bg-muted/30` bands and rings are the places where a mistake shows.
+- Every string is a message in every language (`docs/i18n.md`); check each new screen in `/zh` for
+  wrapping and alignment, not just in English.
+
+## Before a screen is done
+
+- [ ] It follows the closest page template and its width.
+- [ ] One primary button; other actions `outline` or `ghost`; destructive ones through
+      `ConfirmAction`.
+- [ ] Only tokens (`grep` the diff for `-(red|blue|green|gray|slate|zinc)-[0-9]` and `#`).
+- [ ] Hover, focus, pending, error and empty states all present.
+- [ ] Checked at 375px and desktop, light and dark, English and Chinese, signed out and signed in
+      where both can reach it (the `visual-qa` skill does the full pass).

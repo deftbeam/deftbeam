@@ -83,6 +83,14 @@ Cause: `src/i18n/navigation.ts` (and so `getPathname`) pulls in `next/root-param
 bundled into instrumentation. Do: in job code build paths with `localizedPath()` from
 `src/i18n/paths.ts`; never import `@/i18n/navigation` there.
 
+**A design-token change doesn't show in `pnpm dev`.**
+Symptom: after editing the variables in `src/app/globals.css`, pages keep the old colors, even
+after a reload and after saving the file again; the served stylesheet still holds the old values.
+Cause: Turbopack's persistent development cache under `.next/dev` kept the compiled CSS. Do: stop
+the dev server, delete `.next/dev`, start it again, and confirm with
+`getComputedStyle(document.documentElement).getPropertyValue("--primary")` before judging the
+change by eye.
+
 ## Languages (next-intl)
 
 **Dots in a message key mean nesting.**

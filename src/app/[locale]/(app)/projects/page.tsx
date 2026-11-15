@@ -87,7 +87,7 @@ async function Projects() {
             <li key={project.id}>
               <Link
                 href={`/projects/${project.id}`}
-                className="block h-full rounded-lg border p-4 transition-colors hover:bg-muted"
+                className="block h-full rounded-xl bg-card p-4 ring-1 ring-foreground/10 transition-shadow outline-none hover:ring-primary/40 focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 <p className="font-medium">{project.name}</p>
                 {project.description && (

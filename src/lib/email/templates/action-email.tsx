@@ -68,9 +68,11 @@ export function ActionEmail({
   );
 }
 
+// Email clients don't read CSS variables, so these are the hex values of the design tokens in
+// globals.css (primary, muted-foreground, border); change them together (docs/design.md).
 const styles = {
   body: {
-    backgroundColor: "#f6f6f6",
+    backgroundColor: "#f3f5f9",
     fontFamily: "Helvetica, Arial, sans-serif",
     padding: "24px 0",
   },
@@ -85,7 +87,7 @@ const styles = {
   heading: { fontSize: 22, fontWeight: 600, margin: "0 0 16px" },
   text: { color: "#333333", fontSize: 15, lineHeight: "24px", margin: "0 0 24px" },
   button: {
-    backgroundColor: "#171717",
+    backgroundColor: "#245fd4",
     borderRadius: 6,
     color: "#ffffff",
     display: "inline-block",
@@ -94,7 +96,7 @@ const styles = {
     padding: "12px 20px",
     textDecoration: "none",
   },
-  link: { color: "#171717", wordBreak: "break-all" as const },
-  muted: { color: "#737373", fontSize: 13, lineHeight: "20px", margin: "24px 0 0" },
-  hr: { borderColor: "#e5e5e5", margin: "32px 0 0" },
+  link: { color: "#245fd4", wordBreak: "break-all" as const },
+  muted: { color: "#5d646f", fontSize: 13, lineHeight: "20px", margin: "24px 0 0" },
+  hr: { borderColor: "#e1e5ec", margin: "32px 0 0" },
 };

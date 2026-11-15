@@ -142,7 +142,8 @@ export function PricingPlans(
               role="region"
               aria-label={t("regionLabel", { plan: name })}
               className={cn(
-                isCurrent && "border-primary",
+                // Card draws its edge with a ring, not a border, so the current plan is marked with one.
+                isCurrent && "ring-2 ring-primary",
                 plan.id === nextPlanId && "max-md:order-first",
               )}
             >
@@ -174,7 +175,7 @@ export function PricingPlans(
                 <ul className="grid gap-2 text-sm">
                   {highlights(plan).map((highlight) => (
                     <li key={highlight} className="flex items-center gap-2">
-                      <CheckIcon className="size-4 text-muted-foreground" aria-hidden />
+                      <CheckIcon className="size-4 text-primary" aria-hidden />
                       {highlight}
                     </li>
                   ))}

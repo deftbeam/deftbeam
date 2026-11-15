@@ -256,6 +256,11 @@ for the area you're changing. In short:
 
 What "easy to use" means here, so every feature looks and behaves the same:
 
+- The design system (color tokens and the one accent, type scale, spacing, page widths, surfaces,
+  states and a template for each kind of page) is [`docs/design.md`](docs/design.md). A new screen
+  copies the closest template there; colors that can't be CSS variables (favicon, social image,
+  emails) mirror the tokens' hex values listed there.
+
 - Before writing a control, look in `src/components/` and the reference feature for one that
   exists: `ConfirmAction` (destructive actions), `Dialog` (a form opened from a button),
   `TextField` + `useFieldErrorText()` (fields and their errors), `FormMessage` (a form's result),
@@ -382,6 +387,7 @@ section for the area you're changing before you start.
 - Job and instrumentation code never imports `@/i18n/navigation` (use `localizedPath()`) or
   `server-only` modules.
 - Message keys never contain dots: next-intl treats them as nesting.
+- A token change in `globals.css` that `pnpm dev` doesn't show: delete `.next/dev` and restart.
 - Local database URLs use `127.0.0.1`, not `localhost` (which can resolve to IPv6 only).
 - Jobs must be safe to repeat; bursty ones set `dedupeKey`. A queue's policy is fixed at creation.
 - E2E: filter locators by `visible: true` and by run-unique data, use `exact: true` for names
