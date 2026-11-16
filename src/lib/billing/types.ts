@@ -112,6 +112,31 @@ export type CheckoutInput = {
   cancelUrl: string;
 };
 
+/** An existing subscription moving to another paid plan or interval. */
+export type PlanChangeInput = {
+  subscriptionId: string;
+  plan: PaidPlanId;
+  interval: Interval;
+  /** Units of the new plan's price (billableQuantity in ./plans). */
+  quantity: number;
+};
+
+/**
+ * What a plan change costs, as the provider works it out before anything is charged. Amounts are
+ * in the currency's smallest unit (cents for USD), in the currency the customer pays in, which a
+ * provider such as Paddle can localize.
+ */
+export type PlanChangePreview = {
+  /** ISO 4217, e.g. "USD". */
+  currency: string;
+  /** Charged now: the prorated difference for the rest of the period. 0 when nothing is. */
+  chargedNow: number;
+  /** Credited now, toward later payments (a cheaper plan mid-period). 0 when nothing is. */
+  creditedNow: number;
+  /** The first regular payment on the new plan, and when; null when the provider can't say. */
+  next: { amount: number; date: Date } | null;
+};
+
 /** Everything the app needs from a payment provider. Only src/lib/billing implements it. */
 export interface BillingProvider {
   /** Its BILLING_PROVIDER value. */
@@ -129,16 +154,18 @@ export interface BillingProvider {
    */
   chargeOnNextInvoice?(charge: InvoiceCharge): Promise<void>;
   /**
-   * Moves an existing subscription to another plan or interval, for providers whose customer
-   * portal can't. Without it, plan changes happen in the portal. The webhook that
-   * follows updates the stored plan, as for every other change.
+   * Plan changes made in the app, for providers whose customer portal can't change plans.
+   * Without it, plan changes happen in the portal, which shows the price itself. With it,
+   * Settings > Billing shows `preview` first and calls `apply` only once the person confirms,
+   * so nobody is charged by a single click: the two come together or not at all. The webhook
+   * that follows `apply` updates the stored plan, as for every other change.
    */
-  changePlan?(input: {
-    subscriptionId: string;
-    plan: PaidPlanId;
-    interval: Interval;
-    quantity: number;
-  }): Promise<void>;
+  planChange?: {
+    /** What the change would charge or credit now, asked of the provider; changes nothing. */
+    preview(input: PlanChangeInput): Promise<PlanChangePreview>;
+    /** Moves the subscription to the plan and interval. Never bills a free trial. */
+    apply(input: PlanChangeInput): Promise<void>;
+  };
   /**
    * Sets how many units of its price a subscription pays for (per-member plans), prorated by the
    * provider. The webhook that follows stores the new quantity.

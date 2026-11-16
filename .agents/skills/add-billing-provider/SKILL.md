@@ -28,7 +28,8 @@ order. Only `src/lib/billing/` imports the provider's library.
 1. **The provider:** `src/lib/billing/<name>.ts` implementing `BillingProvider`
    (`src/lib/billing/types.ts`), with `stripe.ts` as the model:
    - `id` equal to its `BILLING_PROVIDER` value (it's stored on every record);
-   - checkout and the customer portal; `changePlan` if the provider's portal can't switch plans;
+   - checkout and the customer portal; `planChange` (`preview` and `apply`, never billing a free
+     trial) if the provider's portal can't switch plans;
      `updateQuantity` for per-member plans; `createPurchaseCheckout` and `chargeOnNextInvoice`
      only if one-time purchases or invoice charges are wanted;
    - `parseWebhook`: verify the signature and throw `WebhookSignatureError` when it fails (the

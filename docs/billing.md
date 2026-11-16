@@ -18,7 +18,11 @@ Members.
   the grant ends (`planInEffect()`), and Settings > Billing says until when. None are listed in
   a fresh copy.
 - **Checkout and plan changes** happen with the provider: its checkout to subscribe, and its
-  customer portal to change plans, cancel, update the payment method or download invoices.
+  customer portal to change plans, cancel, update the payment method or download invoices. A
+  provider whose portal can't change plans implements `planChange` instead: "Switch to …" then
+  opens `/settings/billing/change`, which shows what the provider says the change costs (charged
+  or credited now, and the next payment) and changes the plan only when the person confirms. A
+  free trial is never billed by a change.
 - **The webhook** (`src/app/api/billing/webhook/route.ts`) is the only thing that changes a
   subscription in the database. Returning from checkout doesn't grant access; the page waits for
   the webhook (usually a second or two) and refreshes itself.

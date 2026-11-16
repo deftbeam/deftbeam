@@ -42,10 +42,14 @@ export async function startCheckout(formData: FormData) {
   const quantity = billableQuantity(PLANS[plan], members);
 
   // Never open a second subscription. Plans change in place where the provider supports it, and
-  // in its customer portal otherwise.
+  // in its customer portal otherwise. In place, the change is shown with its price first (the
+  // confirmation page) and made only when that page sends it back confirmed.
   const provider = billingProvider();
-  if (account?.subscriptionId && hasAccess(account.status) && provider.changePlan) {
-    await provider.changePlan({
+  if (account?.subscriptionId && hasAccess(account.status) && provider.planChange) {
+    if (formData.get("confirmed") !== "yes") {
+      redirect(`${BILLING_PAGE}/change?${new URLSearchParams({ plan, interval })}`);
+    }
+    await provider.planChange.apply({
       subscriptionId: account.subscriptionId,
       plan,
       interval,

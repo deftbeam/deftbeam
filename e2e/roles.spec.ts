@@ -53,6 +53,9 @@ test("admins see the plan without buying, until an owner lets them manage billin
   await adminPage.goto("/settings/billing");
   await expect(currentPlan(adminPage)).toContainText(BILLING_MANAGERS_ONLY);
   await expect(planCard(adminPage, "Pro").getByRole("button")).toHaveCount(0);
+  // Nor the page that confirms a plan change: it's not there for them.
+  await adminPage.goto("/settings/billing/change?plan=business&interval=monthly");
+  await expect(adminPage.getByRole("heading", { name: "Page not found" })).toBeVisible();
 
   // The admin can't make themselves, or anyone, a billing manager: not offered, and refused.
   await adminPage.goto("/settings/members");

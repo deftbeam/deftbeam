@@ -598,7 +598,27 @@
     "planChanged": "You're now on the {plan} plan.",
     "trialEnds": "Free trial until {date} ({days, plural, one {# day} other {# days}} left). Then your plan continues and the first payment is taken.",
     "billedFor": "Billed for",
-    "billedMembers": "{count, plural, one {# member} other {# members}}"
+    "billedMembers": "{count, plural, one {# member} other {# members}}",
+    "change": {
+      "metaTitle": "Change plan",
+      "title": "Switch to {plan}",
+      "description": "Check what it costs, then confirm. Nothing changes until you do.",
+      "from": "Now",
+      "to": "After",
+      "planLine": "{plan}, billed {interval, select, monthly {monthly} other {yearly}}",
+      "members": "for {count, plural, one {# member} other {# members}}",
+      "now": "Due today",
+      "chargedNow": "{amount}, charged now to the payment method on file for the rest of this billing period",
+      "creditedNow": "{amount}, credited now and used toward your next payments",
+      "nothingNow": "Nothing is charged now",
+      "trialNow": "Nothing: your free trial continues, and the new plan's price applies when it ends",
+      "next": "Next payment",
+      "nextLine": "{amount} on {date}",
+      "providerNote": "The amounts come from the payment provider and include tax where it applies. You'll get a receipt by email.",
+      "confirmPay": "Confirm and pay {amount}",
+      "confirm": "Confirm the switch",
+      "keep": "Keep my current plan"
+    }
   },
   "account": {
     "title": "Account",

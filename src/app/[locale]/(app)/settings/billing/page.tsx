@@ -81,7 +81,7 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
         ) : (
           <CheckoutPending />
         ))}
-      {/* After a plan change made in the app (providers with `changePlan`); the webhook brings
+      {/* After a plan change made in the app (providers with `planChange`); the webhook brings
           the new plan. */}
       {typeof changed === "string" &&
         (changed === plan.id ? (

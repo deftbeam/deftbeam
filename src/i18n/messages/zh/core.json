@@ -598,7 +598,27 @@
     "planChanged": "你已切换到{plan}套餐。",
     "trialEnds": "免费试用至 {date}（还剩 {days} 天）。之后套餐将继续，并收取首次付款。",
     "billedFor": "计费成员",
-    "billedMembers": "{count} 名成员"
+    "billedMembers": "{count} 名成员",
+    "change": {
+      "metaTitle": "更换套餐",
+      "title": "切换到{plan}",
+      "description": "先确认费用，再点确认。确认之前不会有任何变化。",
+      "from": "当前",
+      "to": "更换后",
+      "planLine": "{plan}，{interval, select, monthly {按月付费} other {按年付费}}",
+      "members": "（{count} 位成员）",
+      "now": "今日应付",
+      "chargedNow": "{amount}，立即从已保存的付款方式扣除，用于本计费周期的剩余时间",
+      "creditedNow": "{amount}，立即计入余额，用于抵扣之后的付款",
+      "nothingNow": "现在无需付款",
+      "trialNow": "无：免费试用继续，试用结束后按新套餐计费",
+      "next": "下次付款",
+      "nextLine": "{date}，{amount}",
+      "providerNote": "金额由支付服务商计算，适用时已含税。收据会通过邮件发送给你。",
+      "confirmPay": "确认并支付 {amount}",
+      "confirm": "确认切换",
+      "keep": "保留当前套餐"
+    }
   },
   "account": {
     "title": "账户",

@@ -62,6 +62,19 @@ test("switching plans in the portal changes the limits", async ({ page }) => {
   await expect(page).toHaveURL(/\/billing\/local\/portal\?token=/);
 });
 
+test("with a provider whose portal changes plans, the change page leads back to billing", async ({
+  page,
+}) => {
+  // The local provider, like Stripe, changes plans in its portal: the confirmation page is only
+  // for providers that change plans in the app (Paddle), so here it sends people back.
+  await newOrganization(page);
+  await page.goto("/settings/billing");
+  await subscribe(page, "Pro");
+  await page.goto("/settings/billing/change?plan=business&interval=monthly");
+  await expect(page).toHaveURL(/\/settings\/billing$/);
+  await expect(currentPlan(page)).toContainText("Pro plan");
+});
+
 test("a failed payment emails the owner and keeps access while retrying", async ({ page }) => {
   const { name: organization, email } = await newOrganization(page);
   await subscribe(page);
