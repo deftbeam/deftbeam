@@ -152,6 +152,13 @@ one into your customized copy.
 
 ### Changed
 
+- **Plan changes made in the app are confirmed first:** a provider whose customer portal can't
+  change plans implements `planChange` (`preview` and `apply`, replacing `changePlan`), and
+  "Switch to …" opens `/settings/billing/change`, which shows what the provider says the change
+  costs now and at the next payment, and changes the plan only when the person confirms. Before,
+  one click on the plan card charged the difference. `apply` never bills a free trial. Stripe and
+  the local provider change plans in their portal, as before. If you wrote a provider with
+  `changePlan`, rename it to `planChange.apply` and add `planChange.preview` (`docs/billing.md`).
 - **Unit tests run in Node, about five times faster:** `vitest.config.mts` no longer gives every
   test a browser-like document (jsdom), which took over 90% of their time; none of the kit's tests
   needs one. A test that renders components opts in with `// @vitest-environment jsdom` on its
