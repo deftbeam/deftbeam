@@ -15,6 +15,8 @@ Kitewell uses [Better Auth](https://www.better-auth.com). All of its configurati
 | Sign-in providers  | Google and GitHub; each button appears only when both of its             |
 |                    | credentials are set                                                      |
 | Password change    | In `/account`; signs out the account's other devices                     |
+| Setting a password | In `/account`, for accounts made by a magic link or a sign-in provider,  |
+|                    | within a day of signing in (`setFirstPassword()` in `session.ts`)        |
 | Account deletion   | In `/account`; refused while you're the only owner of an organization    |
 | Rate limiting      | Better Auth's built-in limiter, on in production builds                  |
 | Bot protection     | Cloudflare Turnstile on the sign-up, sign-in and password reset forms,   |

@@ -1,3 +1,5 @@
+import type { Page } from "@playwright/test";
+
 import {
   createOrganization,
   expect,
@@ -121,4 +123,63 @@ test("magic link signs in a new user", async ({ page }) => {
   await expect(page).toHaveURL(/\/organizations\/new$/);
   await expect(page.getByRole("button", { name: "Account menu" })).toBeVisible();
   await expect.poll(() => hasEmail(email, /Welcome to Kitewell/)).toBe(true);
+});
+
+/** Signs in or up by email link, from the sign-in page. */
+async function signInWithLink(page: Page, email: string) {
+  await page.goto("/sign-in");
+  await page.getByRole("button", { name: "Email me a sign-in link instead" }).click();
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Email me a sign-in link", exact: true }).click();
+  await expect(formMessage(page)).toContainText("Check your inbox");
+  await page.goto(await latestEmailLink(email, /Your sign-in link/));
+}
+
+test("magic link signs a returning user back in", async ({ page }) => {
+  const email = uniqueEmail("magic-again");
+  await signInWithLink(page, email);
+  await expect(page).toHaveURL(/\/organizations\/new$/);
+  await signOut(page);
+
+  await signInWithLink(page, email);
+  await expect(page.getByRole("button", { name: "Account menu" })).toBeVisible();
+});
+
+test("someone who signed up by link sets a password and signs in with it", async ({ page }) => {
+  const email = uniqueEmail("set-password");
+  await signInWithLink(page, email);
+  await expect(page).toHaveURL(/\/organizations\/new$/);
+
+  // The account page offers to add a password instead of a form asking for the current one.
+  await page.goto("/account");
+  const card = page.locator("#password");
+  await expect(card).toContainText("Add a password");
+  await expect(card.getByLabel("Current password")).toHaveCount(0);
+
+  await card.getByLabel("New password", { exact: true }).fill(PASSWORD);
+  await card.getByLabel("Confirm new password").fill("something else");
+  await card.getByRole("button", { name: "Set password" }).click();
+  await expect(card).toContainText("Passwords don't match");
+  // A mismatch keeps what was typed, so only the confirmation needs fixing.
+  await expect(card.getByLabel("New password", { exact: true })).toHaveValue(PASSWORD);
+
+  await card.getByLabel("Confirm new password").fill(PASSWORD);
+  await card.getByRole("button", { name: "Set password" }).click();
+  await expect(page).toHaveURL(/\/account\?password=set/);
+  await expect(card).toContainText("Your password is set.");
+  await expect(card.getByLabel("Current password")).toBeVisible();
+
+  await signOut(page);
+  await signIn(page, email, PASSWORD);
+  await expect(page.getByRole("button", { name: "Account menu" })).toBeVisible();
+});
+
+test("a wrong password says how someone without one gets in", async ({ page }) => {
+  const email = uniqueEmail("no-password");
+  await signInWithLink(page, email);
+  await expect(page).toHaveURL(/\/organizations\/new$/);
+  await signOut(page);
+
+  await signIn(page, email, "a guessed password");
+  await expect(formError(page)).toContainText("If you signed up with a sign-in link");
 });

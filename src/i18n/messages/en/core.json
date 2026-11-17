@@ -71,7 +71,7 @@
     }
   },
   "authErrors": {
-    "INVALID_EMAIL_OR_PASSWORD": "Invalid email or password.",
+    "INVALID_EMAIL_OR_PASSWORD": "Wrong email or password. If you signed up with a sign-in link, you may have no password: email yourself a link, or use \"Forgot password?\" to set one.",
     "INVALID_PASSWORD": "That password isn't right.",
     "INVALID_EMAIL": "Enter a valid email address.",
     "USER_ALREADY_EXISTS": "An account with this email already exists.",
@@ -627,7 +627,7 @@
     "profile": "Profile",
     "profileDescription": "How you appear to your teammates.",
     "password": "Password",
-    "noPassword": "You sign in with a magic link or a sign-in provider, so there's no password to change.",
+    "noPassword": "You sign in with a magic link or a sign-in provider. Add a password to sign in with your email and password too.",
     "delete": "Delete account",
     "deleteHint": "Download your data first if you want a copy. If you're the only owner of an organization, make someone else an owner or delete the organization first.",
     "emailHelp": "Your sign-in address.",
@@ -645,7 +645,11 @@
     "deleteFailed": "Couldn't delete your account.",
     "data": "Your data",
     "dataDescription": "Download everything {product} holds about you: your profile, sign-in methods, sessions, memberships, notifications and choices, as one JSON file. Passwords and sign-in tokens are never included.",
-    "downloadData": "Download my data"
+    "downloadData": "Download my data",
+    "setPassword": "Set password",
+    "passwordSet": "Your password is set. You can now also sign in with your email and this password.",
+    "setPasswordSignInAgain": "For your security, a password can be added only shortly after signing in. Sign out, sign in again with a link, then set it.",
+    "setPasswordAlreadySet": "This account already has a password. Reload the page to change it."
   },
   "emails": {
     "pasteLink": "Or paste this link into your browser:",

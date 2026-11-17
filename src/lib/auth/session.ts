@@ -1,5 +1,6 @@
 import "server-only";
 
+import { APIError } from "better-auth/api";
 import { getSessionCookie } from "better-auth/cookies";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -46,4 +47,32 @@ export async function mightBeSignedIn(): Promise<boolean> {
 export async function hasPassword(): Promise<boolean> {
   const accounts = await auth.api.listUserAccounts({ headers: await headers() });
   return accounts.some((account) => account.providerId === "credential");
+}
+
+/** How recent a sign-in must be to add a first password: Better Auth's own default "fresh" age. */
+export const FRESH_SIGN_IN_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Gives the signed-in account its first password, for someone who signed up with a magic link or
+ * a sign-in provider and so has none. Only from a recent sign-in: a password outlives the session,
+ * so a session cookie copied days ago mustn't be enough to add one. Changing an existing password
+ * is Better Auth's changePassword, which asks for the current one.
+ */
+export async function setFirstPassword(
+  newPassword: string,
+  now = new Date(),
+): Promise<"set" | "signInAgain" | "alreadySet"> {
+  const session = await getSession();
+  if (!session) redirect("/sign-in");
+  if (now.getTime() - new Date(session.session.createdAt).getTime() > FRESH_SIGN_IN_MS) {
+    return "signInAgain";
+  }
+  try {
+    await auth.api.setPassword({ body: { newPassword }, headers: await headers() });
+    return "set";
+  } catch (error) {
+    if (error instanceof APIError && error.body?.code === "PASSWORD_ALREADY_SET")
+      return "alreadySet";
+    throw error;
+  }
 }

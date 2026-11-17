@@ -8,6 +8,12 @@ one into your customized copy.
 
 ### Added
 
+- **Setting a password after signing up by link:** someone whose account came from a magic link
+  or a sign-in provider can add a password in Settings > Account (`/account`), within a day of
+  signing in, and then sign in with email and password too. Before, the page only said there was
+  no password to change. A wrong password on the sign-in form now says how someone without one
+  gets in (a link, or "Forgot password?"). See `docs/auth.md`.
+
 - **Several apps on one computer:** `pnpm dev` starts on the port of `NEXT_PUBLIC_APP_URL` and
   stops with what to do when another app holds it, instead of moving to the next free port where
   sign-in failed with "Invalid origin". On localhost the auth cookies are named after the port

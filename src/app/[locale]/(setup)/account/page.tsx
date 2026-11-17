@@ -10,6 +10,8 @@ import { site } from "@/config/site";
 import { ChangePasswordForm } from "@/features/account/components/change-password-form";
 import { DeleteAccountButton } from "@/features/account/components/delete-account-button";
 import { ProfileForm } from "@/features/account/components/profile-form";
+import { SetPasswordForm } from "@/features/account/components/set-password-form";
+import { FormMessage } from "@/features/auth/components/form-message";
 import { accountProfileFields, accountSections } from "@/features/extensions";
 import { NotificationPreferences } from "@/features/notifications/components/notification-preferences";
 import { getPreferences } from "@/features/notifications/queries";
@@ -26,16 +28,22 @@ export async function generateMetadata(): Promise<Metadata> {
 
 // The page's content reads the session and data, so it streams in behind a placeholder and
 // navigations to this page stay instant.
-export default function AccountPage() {
+export default function AccountPage(props: PageProps<"/[locale]/account">) {
   return (
     <Suspense fallback={<PageSkeleton />}>
-      <Account />
+      <Account {...props} />
     </Suspense>
   );
 }
 
-async function Account() {
-  const [user, withPassword] = await Promise.all([requireUser(), hasPassword()]);
+async function Account({ searchParams }: PageProps<"/[locale]/account">) {
+  const [user, withPassword, { password: passwordParam }] = await Promise.all([
+    requireUser(),
+    hasPassword(),
+    searchParams,
+  ]);
+  // SetPasswordForm comes back here after adding one; the notice shows above the change form.
+  const passwordJustSet = withPassword && passwordParam === "set";
   const [t, tn, preferences] = await Promise.all([
     getTranslations("account"),
     getTranslations("notifications.preferences"),
@@ -93,11 +101,10 @@ async function Account() {
           <CardTitle>{t("password")}</CardTitle>
           {!withPassword && <CardDescription>{t("noPassword")}</CardDescription>}
         </CardHeader>
-        {withPassword && (
-          <CardContent>
-            <ChangePasswordForm />
-          </CardContent>
-        )}
+        <CardContent className="grid gap-4">
+          {passwordJustSet && <FormMessage tone="success">{t("passwordSet")}</FormMessage>}
+          {withPassword ? <ChangePasswordForm /> : <SetPasswordForm />}
+        </CardContent>
       </Card>
 
       <Card id="notifications" className="scroll-mt-6">
