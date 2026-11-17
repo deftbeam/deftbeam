@@ -106,6 +106,15 @@ out, on one machine but not another. Cause: Node resolves `localhost` to `::1` o
 Docker's Postgres port doesn't answer; `127.0.0.1` works. Do: use `127.0.0.1` in local URLs
 (`.env.example` does); `pnpm dev:setup` switches an old `.env`, `pnpm dev:doctor` reports it.
 
+**Two apps on localhost share cookies, and `next dev` changes port by itself.**
+Symptom: with two apps running (two copies of the kit, or this and another project), signing in
+to one signs the other out, or sign-in fails with `[Better Auth]: Invalid origin:
+http://localhost:3001`. Cause: browsers keep cookies per host, not per port; and plain `next dev`
+moves to the next free port when 3000 is taken, while `NEXT_PUBLIC_APP_URL` still says 3000, so
+Better Auth refuses the request's origin. Do: give each app its own port in its
+`NEXT_PUBLIC_APP_URL`. `pnpm dev` (`scripts/dev.mjs`) starts on that port and stops if it's taken;
+local auth cookies are named after the port (`src/lib/auth/cookie-prefix.ts`).
+
 **drizzle-kit picks its driver from what's installed, and hides its errors.**
 Since pg-boss brought in `pg`, drizzle-kit uses `pg` rather than `postgres`. A connection
 problem then fails silently. Do: when `pnpm db:migrate` fails without a message, check the

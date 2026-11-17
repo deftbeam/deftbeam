@@ -99,6 +99,11 @@ PostgreSQL server you already have, set `DATABASE_URL` in `.env`; setup then ski
 **Port 5432 is already in use**: another PostgreSQL is running. Stop it, or set a different
 `POSTGRES_PORT` in `.env` and the same port in `DATABASE_URL`.
 
+**Port 3000 is already in use**, or **another app on this computer**: `pnpm dev` runs on the port
+of `NEXT_PUBLIC_APP_URL` and stops when it's taken, since signing in only works at that address.
+Give each app its own port there (`http://localhost:3001`, ...); their sign-ins then stay apart
+too, because local session cookies are named after the port.
+
 ## Project structure
 
 ```

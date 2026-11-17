@@ -5,7 +5,10 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 
+import { env } from "@/lib/env";
+
 import { safeCallbackUrl } from "./callback-url";
+import { authCookiePrefix } from "./cookie-prefix";
 import { auth } from "./server";
 
 // The Data Access Layer for sessions: every server-side session check goes through here.
@@ -35,7 +38,8 @@ export async function requireUser() {
  * Good enough to pick "Dashboard" over "Sign in" on public pages; never use it to grant access.
  */
 export async function mightBeSignedIn(): Promise<boolean> {
-  return getSessionCookie(await headers()) !== null;
+  const cookiePrefix = authCookiePrefix(env.NEXT_PUBLIC_APP_URL);
+  return getSessionCookie(await headers(), { cookiePrefix }) !== null;
 }
 
 /** Whether the signed-in user has a password (vs. only magic links or sign-in providers). */

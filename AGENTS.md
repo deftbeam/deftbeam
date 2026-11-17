@@ -385,6 +385,8 @@ section for the area you're changing before you start.
 - Message keys never contain dots: next-intl treats them as nesting.
 - `pnpm dev` not showing a `globals.css` token change: delete `.next/dev`, restart.
 - Local database URLs use `127.0.0.1`, not `localhost` (which can resolve to IPv6 only).
+- Each app on this computer gets its own port in `NEXT_PUBLIC_APP_URL`: `pnpm dev` starts there or
+  stops, and local auth cookies are named after it.
 - Jobs must be safe to repeat; bursty ones set `dedupeKey`. A queue's policy is fixed at creation.
 - E2E: filter locators by `visible: true` and by run-unique data, use `exact: true` for names
   that prefix others, and wait for a Server Action's response when the URL doesn't change.

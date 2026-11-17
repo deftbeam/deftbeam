@@ -8,6 +8,13 @@ one into your customized copy.
 
 ### Added
 
+- **Several apps on one computer:** `pnpm dev` starts on the port of `NEXT_PUBLIC_APP_URL` and
+  stops with what to do when another app holds it, instead of moving to the next free port where
+  sign-in failed with "Invalid origin". On localhost the auth cookies are named after the port
+  (`better-auth-3000.session_token`), so apps on different ports no longer sign each other out.
+  Deployed apps keep Better Auth's cookie names. Upgrade note: local sessions end once; sign in
+  again.
+
 - **A place for roles organizations define themselves:** `organizationRoleSources` in
   `src/lib/auth/organization-roles.ts` and an auth extension's `organization` options let a
   feature add custom roles that `hasPermission()`, the members page and notifications know,

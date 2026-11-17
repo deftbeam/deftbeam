@@ -118,6 +118,6 @@ console.log(`
 
     pnpm dev
 
-Then open http://localhost:3000 and sign in as demo@example.com / demo-password,
+Then open ${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"} and sign in as demo@example.com / demo-password,
 or create your own account (confirmation emails land in .outbox/).
 `);

@@ -29,6 +29,7 @@ import { createLogger } from "@/lib/logger";
 import { notify, type NotifyOptions } from "@/lib/notifications/server";
 
 import { captchaPlugins } from "./captcha";
+import { authCookiePrefix } from "./cookie-prefix";
 import { appUrl, queueEmail, translatedError, type AuthExtension } from "./extension";
 import { authExtensionPlugins, authExtensions } from "./extensions";
 import { checkMemberRequest, checkSeatToJoin, memberLimitError } from "./member-rules";
@@ -84,6 +85,8 @@ export const auth = betterAuth({
   appName: site.name,
   baseURL: env.NEXT_PUBLIC_APP_URL,
   secret: env.BETTER_AUTH_SECRET,
+  // Per port on localhost, so apps running side by side don't share sessions (./cookie-prefix.ts).
+  advanced: { cookiePrefix: authCookiePrefix(env.NEXT_PUBLIC_APP_URL) },
   database: drizzleAdapter(db, { provider: "pg", schema }),
 
   emailAndPassword: {
