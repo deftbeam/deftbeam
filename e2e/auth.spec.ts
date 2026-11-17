@@ -125,14 +125,15 @@ test("magic link signs in a new user", async ({ page }) => {
   await expect.poll(() => hasEmail(email, /Welcome to Kitewell/)).toBe(true);
 });
 
-/** Signs in or up by email link, from the sign-in page. */
+/** Signs in or up by email link, from the sign-in page, with the link just sent (not an older one). */
 async function signInWithLink(page: Page, email: string) {
+  const since = new Date();
   await page.goto("/sign-in");
   await page.getByRole("button", { name: "Email me a sign-in link instead" }).click();
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Email me a sign-in link", exact: true }).click();
   await expect(formMessage(page)).toContainText("Check your inbox");
-  await page.goto(await latestEmailLink(email, /Your sign-in link/));
+  await page.goto(await latestEmailLink(email, /Your sign-in link/, since));
 }
 
 test("magic link signs a returning user back in", async ({ page }) => {
