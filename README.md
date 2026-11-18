@@ -266,12 +266,13 @@ its own: `pnpm test:e2e:no-billing` (`BILLING_PROVIDER=none`) and `pnpm test:e2e
 ### Continuous integration
 
 `.github/workflows/ci.yml` runs the same checks on GitHub Actions for every pull request and every
-push to `main`: `pnpm check` on Node.js 22 and 24, then the production build, the database
-migrations and the end-to-end tests against a PostgreSQL service. It needs no secrets or
-configuration; when the end-to-end tests fail, their traces are attached to the run as
-`playwright-test-results` (open them with `pnpm exec playwright show-trace <file>`). To require
-it before merging, add the CI checks as required status checks in your repository's branch
-protection settings.
+push to `main`, all at once: `pnpm check` on Node.js 22 and 24, and each end-to-end suite (with
+billing, without it, and the demo) in a job of its own, on the database `pnpm db:up` starts. It
+needs no secrets or configuration; what it depends on is in the `env` block at its top, and the
+setup every job shares is in `.github/actions/setup`. When a suite fails, its traces are attached
+to the run (open them with `pnpm exec playwright show-trace <file>`). To require it before
+merging, add the CI checks as required status checks in your repository's branch protection
+settings.
 
 ## Contributing
 

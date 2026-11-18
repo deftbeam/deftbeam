@@ -90,7 +90,8 @@ src/
 └─ proxy.ts               language detection and prefixes (next-intl), and the optimistic
                           redirect to /sign-in for SIGNED_IN_ROUTES
 e2e/                      Playwright tests (unit tests sit next to the code as *.test.ts)
-.github/workflows/ci.yml  the quality gates on GitHub Actions
+.github/workflows/ci.yml  the quality gates on GitHub Actions, each e2e suite in its own job
+.github/actions/setup/    what every CI job starts with: pnpm, Node.js, dependencies, browser
 drizzle/                  SQL migrations written by `pnpm db:generate`; commit them
 scripts/                  setup, doctor, new feature, email test and OAuth, jobs worker, seed,
                           production migrations, auth-schema.config.mts

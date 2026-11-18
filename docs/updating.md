@@ -20,7 +20,7 @@ your edits by hand on each update.
 - `src/i18n/` except the messages files
 - `src/features/` `auth`, `account`, `organizations`, `billing` and `shell`, except the sidebar
 - `scripts/`, `e2e/support/` and the kit's end-to-end tests
-- `docs/`, `.github/workflows/ci.yml`, `Dockerfile`, `docker-compose.yml`, the tool configs
+- `docs/`, `.github/workflows/ci.yml`, `.github/actions/`, `Dockerfile`, `docker-compose.yml`, the tool configs
   (`next.config.ts`, `tsconfig.json`, `eslint.config.mjs`, `vitest.config.mts`,
   `playwright.config.ts`, `drizzle.config.ts`), `THIRD_PARTY_NOTICES.md`
 - `src/lib/db/auth-schema.ts`: generated. If an update changes it, take the kit's version (or run

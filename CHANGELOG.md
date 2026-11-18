@@ -8,6 +8,14 @@ one into your customized copy.
 
 ### Added
 
+- **Faster, simpler CI:** each end-to-end suite (with billing, without it, the demo) runs in a job
+  of its own, at the same time, instead of three builds one after another. Every job starts with
+  `.github/actions/setup` (pnpm, Node.js, dependencies, browser), the database comes from
+  `pnpm db:up` as in development, and everything a run depends on is in the `env` block at the
+  top of `ci.yml`. Upgrade note: if branch protection requires the old "Build and end-to-end
+  tests" check, require the three new ones (`test:e2e`, `test:e2e:no-billing`, `test:e2e:demo`)
+  instead.
+
 - **The whole app in Docker Compose:** `docker-compose.yml` runs the database, its migrations,
   the app and an optional jobs worker, on your computer (`pnpm docker:up`, reading `.env`) or on
   a server (`docker compose --env-file deploy/.env.production --profile app up -d --build
