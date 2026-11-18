@@ -140,27 +140,28 @@ Each vendor is imported in exactly one folder (`lib/auth`, `lib/billing`, `lib/e
 
 ## Scripts
 
-| Script                        | What it does                                                      |
-| ----------------------------- | ----------------------------------------------------------------- |
-| `pnpm dev:setup`              | One-time local setup (see Quick start)                            |
-| `pnpm dev:doctor`             | Check the local setup and explain how to fix each problem         |
-| `pnpm new:feature <name>`     | Create a feature by copying the Projects example                  |
-| `pnpm dev`                    | Start the dev server                                              |
-| `pnpm build`, `pnpm start`    | Production build, and serve it                                    |
-| `pnpm check`                  | Typecheck, lint, format check and unit tests                      |
-| `pnpm test`                   | Unit tests (Vitest)                                               |
-| `pnpm test:e2e`               | End-to-end tests (Playwright; builds the app, needs the database) |
-| `pnpm format`                 | Format every file with Prettier                                   |
-| `pnpm db:up`, `db:down`       | Start or stop local PostgreSQL                                    |
-| `pnpm db:generate`            | Write a migration from schema changes                             |
-| `pnpm db:migrate`             | Apply pending migrations                                          |
-| `pnpm db:migrate:deploy`      | Apply migrations in production (what the `migrate` image runs)    |
-| `pnpm db:seed`                | Add the demo account (local only)                                 |
-| `pnpm db:studio`              | Browse the database in Drizzle Studio                             |
-| `pnpm auth:generate`          | Regenerate the auth tables after changing auth plugins            |
-| `pnpm email:test <to>`        | Send a test email with the configured transport                   |
-| `pnpm email:oauth <provider>` | Get the OAuth2 refresh token for Gmail or Microsoft               |
-| `pnpm jobs:work`              | Process background jobs in their own process (`JOBS_RUNNER`)      |
+| Script                          | What it does                                                      |
+| ------------------------------- | ----------------------------------------------------------------- |
+| `pnpm dev:setup`                | One-time local setup (see Quick start)                            |
+| `pnpm dev:doctor`               | Check the local setup and explain how to fix each problem         |
+| `pnpm new:feature <name>`       | Create a feature by copying the Projects example                  |
+| `pnpm dev`                      | Start the dev server                                              |
+| `pnpm build`, `pnpm start`      | Production build, and serve it                                    |
+| `pnpm check`                    | Typecheck, lint, format check and unit tests                      |
+| `pnpm test`                     | Unit tests (Vitest)                                               |
+| `pnpm test:e2e`                 | End-to-end tests (Playwright; builds the app, needs the database) |
+| `pnpm format`                   | Format every file with Prettier                                   |
+| `pnpm db:up`, `db:down`         | Start local PostgreSQL, or stop all Docker services               |
+| `pnpm docker:up`, `docker:down` | Run or stop the whole app in Docker (docs/deployment.md)          |
+| `pnpm db:generate`              | Write a migration from schema changes                             |
+| `pnpm db:migrate`               | Apply pending migrations                                          |
+| `pnpm db:migrate:deploy`        | Apply migrations in production (what the `migrate` image runs)    |
+| `pnpm db:seed`                  | Add the demo account (local only)                                 |
+| `pnpm db:studio`                | Browse the database in Drizzle Studio                             |
+| `pnpm auth:generate`            | Regenerate the auth tables after changing auth plugins            |
+| `pnpm email:test <to>`          | Send a test email with the configured transport                   |
+| `pnpm email:oauth <provider>`   | Get the OAuth2 refresh token for Gmail or Microsoft               |
+| `pnpm jobs:work`                | Process background jobs in their own process (`JOBS_RUNNER`)      |
 
 ## Make it yours
 

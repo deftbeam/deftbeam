@@ -269,6 +269,21 @@ function checkProduction(file: string) {
   }
   // Only this file: the local .env must not fill in what production is missing.
   const variables = parseEnvFile(readFileSync(file, "utf8"));
+  // A settings file for docker-compose.yml (it names itself in ENV_FILE): Compose gives the app
+  // the database it runs, whatever DATABASE_URL says, so check what the app will get.
+  const forCompose = variables.ENV_FILE !== undefined;
+  if (forCompose) {
+    const password = variables.POSTGRES_PASSWORD || "kitewell";
+    if (password === "kitewell") {
+      fail(
+        "POSTGRES_PASSWORD is the development one",
+        "Set a new one before the database first starts (openssl rand -hex 24).",
+      );
+    }
+    variables.DATABASE_URL =
+      `postgres://${variables.POSTGRES_USER || "kitewell"}:${password}` +
+      `@db:5432/${variables.POSTGRES_DB || "kitewell"}`;
+  }
   let env: Env;
   try {
     env = parseEnv({ ...variables, NODE_ENV: "production" });
@@ -289,7 +304,9 @@ function checkProduction(file: string) {
     ok("Address", env.NEXT_PUBLIC_APP_URL);
   }
   const database = new URL(env.DATABASE_URL);
-  if (isLocalHost(database.hostname)) {
+  if (forCompose) {
+    ok("Database", "Compose's db service, in this environment's own volume");
+  } else if (isLocalHost(database.hostname)) {
     warn(
       `DATABASE_URL points at ${database.hostname}`,
       "That's right only if the database runs on the same server as the app.",

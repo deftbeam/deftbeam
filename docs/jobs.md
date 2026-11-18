@@ -19,8 +19,8 @@ One environment variable, `JOBS_RUNNER`, says which process handles the queue:
 |                 |                                                        | processes (required on Vercel)                  |
 
 - **app**: nothing to set up. Jobs start with the server and stop with it.
-- **worker**: run `pnpm jobs:work` (or the Docker `worker` image, see
-  [deployment.md](deployment.md#docker)) and set `JOBS_RUNNER=worker` for the app. You can run
+- **worker**: run `pnpm jobs:work` (or the Compose `worker` service, see
+  [deployment.md](deployment.md#docker-compose)) and set `JOBS_RUNNER=worker` for the app. You can run
   several workers; each job runs once. On `SIGTERM` (`docker stop`, Ctrl+C) a worker gives the
   jobs in progress up to 20 seconds to finish; `docker stop` waits only 10 seconds unless you
   pass `-t 30`. A job cut off midway is retried.

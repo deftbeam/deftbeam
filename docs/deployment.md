@@ -98,7 +98,7 @@ run. Nothing on this machine is touched.
 Apply migrations **before** the new version starts serving traffic:
 
 - from your machine or CI: `DATABASE_URL=<production url> pnpm db:migrate:deploy`
-- with Docker: the `migrate` image (below)
+- with Docker Compose: the `migrate` service, on every deploy (below)
 
 Migrations are the SQL files in `drizzle/`, written by `pnpm db:generate` and committed with the
 code that needs them.
@@ -124,42 +124,108 @@ your provider's **pooled** connection string. If the pooler runs in transaction 
 on port 6543, PgBouncer), disable prepared statements in `src/lib/db/index.ts`:
 `postgres(env.DATABASE_URL, { prepare: false })`.
 
-## Docker
+## Docker Compose
 
-The `Dockerfile` builds a small production image from Next.js's standalone output, plus a
-separate `migrate` image and an optional `worker` image for background jobs.
+`docker-compose.yml` runs the whole app (the database, its migrations, the app and, if you like,
+a jobs worker) with one command, on your computer or on a server. Which environment it runs is
+decided by one settings file: Compose reads its own values from it (the project name, the ports,
+the database password, the app's address) and gives the app the rest.
+
+| Service   | What it is                                                                |
+| --------- | ------------------------------------------------------------------------- |
+| `db`      | PostgreSQL, with its data in the environment's own volume                 |
+| `migrate` | Applies the migrations, then exits; the app waits for it to succeed       |
+| `app`     | The app, built for the address in `NEXT_PUBLIC_APP_URL` (`--profile app`) |
+| `worker`  | Optional: background jobs in their own container (`--profile worker`)     |
+
+### On your computer
+
+```bash
+pnpm docker:up     # build and start db, migrate and app; waits until the app is healthy
+pnpm docker:down   # stop them (the database's data stays)
+```
+
+It reads `.env`, like `pnpm dev`: open `NEXT_PUBLIC_APP_URL`, and emails land in `.outbox/`. Set
+`APP_PORT` to the port in that address. Inside Docker the app always uses the `db` service, so
+`DATABASE_URL` in `.env` stays as it is for `pnpm dev`. Stop `pnpm dev` first, or give the two
+different ports: both use the same database.
+
+### On a server
+
+You need Docker Engine with its Compose plugin, and a reverse proxy for HTTPS in front (Caddy,
+nginx, a cloud load balancer). The app listens on `127.0.0.1:APP_PORT` only, so the proxy is the
+way in; it must set `x-forwarded-for` ([auth.md](auth.md#rate-limiting-behind-a-proxy)).
+
+1. Clone the repository on the server and copy `.env.example` to `deploy/.env.production`
+   (`.gitignore` keeps it out of git). Fill it in as "Production environment" above describes,
+   and set the Compose values for this environment:
+
+   ```bash
+   COMPOSE_PROJECT_NAME=yourapp-production
+   ENV_FILE=deploy/.env.production
+   APP_PORT=3000
+   POSTGRES_PASSWORD=...          # openssl rand -hex 24, before the first start
+   NEXT_PUBLIC_APP_URL=https://app.yourdomain.com
+   ```
+
+   `DATABASE_URL` can stay as it is: Compose gives the app the `db` service. Check the file with
+   `pnpm dev:doctor --production deploy/.env.production` on your own machine if you like.
+
+2. Start it, and run the same command to deploy each new version after `git pull`:
+
+   ```bash
+   docker compose --env-file deploy/.env.production --profile app up -d --build --wait
+   ```
+
+   It builds the image, applies the migrations, replaces the app container and waits until
+   `/api/health` answers. The old container serves until then, so a deploy shows errors for a few
+   seconds at most.
+
+3. For staging next to it, make `deploy/.env.staging` the same way with its own
+   `COMPOSE_PROJECT_NAME`, `ENV_FILE`, `APP_PORT` and `POSTGRES_PORT`, and run the command with
+   it. Each environment has its own containers, image and database.
+
+Every `docker compose` command takes the same `--env-file`, so it acts on that environment only:
+
+```bash
+E="--env-file deploy/.env.production"
+docker compose $E logs -f app                                  # follow the app's log
+docker compose $E exec -T db pg_dump -U kitewell -Fc kitewell > backup.dump   # a backup
+docker compose $E --profile app down                           # stop (the data stays)
+```
+
+`-U` and the database name are your `POSTGRES_USER` and `POSTGRES_DB`. Schedule the backup
+(`crontab -e`) and copy the files off the server.
+
+- To run background jobs separately, set `JOBS_RUNNER=worker` in the settings file and add
+  `--profile worker` to the command. Stopping a worker lets jobs in progress finish first
+  ([jobs.md](jobs.md)).
+- Changing `NEXT_PUBLIC_APP_URL` means building again; the command above always does.
+- The app listens on IPv6 and IPv4 (`::`). On a server whose kernel has IPv6 turned off, set
+  `APP_HOSTNAME=0.0.0.0` in the settings file.
+- The image runs as a non-root user and its health check is `GET /api/health`: `200
+{"status":"ok"}` when the database answers, `503` when it doesn't.
+- Migrations only move forward. To roll back, check out the previous commit and run the command
+  again; a release whose migration must be undone needs a new migration.
+
+### Without Compose
+
+The `Dockerfile` builds the same images by hand, for a platform that runs containers but not
+Compose, or a database you host elsewhere:
 
 ```bash
 # NEXT_PUBLIC_APP_URL is compiled into the browser code, so it's a build argument.
 docker build --build-arg NEXT_PUBLIC_APP_URL=https://app.yourdomain.com -t yourapp .
 docker build --target migrate -t yourapp-migrate .
+docker build --target worker -t yourapp-worker .               # optional
 
 docker run --rm --env-file .env.production yourapp-migrate     # apply migrations
 docker run -d -p 3000:3000 --env-file .env.production yourapp  # start the app
 ```
 
-- Every other variable is read when the container starts; none are baked into the image, and
-  `.dockerignore` keeps `.env` files out of it. That includes the sign-in providers: the image
-  is built without them, and the buttons follow the container's variables.
-- The image runs as a non-root user and has a health check on `GET /api/health`, which returns
-  `200 {"status":"ok"}` when the database answers and `503` when it doesn't.
-- Changing `NEXT_PUBLIC_APP_URL` means rebuilding the image.
-- Background jobs run inside the app container by default (`JOBS_RUNNER=app`). To run them
-  separately, for example so a slow job never competes with page requests, start a worker
-  container next to the app and set `JOBS_RUNNER=worker` for both:
-
-  ```bash
-  docker build --target worker -t yourapp-worker .
-  docker run -d --env-file .env.production -e JOBS_RUNNER=worker yourapp-worker
-  docker run -d -p 3000:3000 --env-file .env.production -e JOBS_RUNNER=worker yourapp
-  ```
-
-  Run more than one worker if you like: each job is processed once. Stopping a worker
-  (`docker stop`) lets jobs in progress finish first; see [jobs.md](jobs.md).
-
-- Put a reverse proxy (Caddy, nginx, a cloud load balancer) in front to terminate HTTPS. It must
-  set `x-forwarded-for`: the auth rate limiter uses it to identify clients, and without a proxy
-  in front, clients could forge it ([auth.md](auth.md#rate-limiting-behind-a-proxy)).
+Every other variable is read when the container starts; none are baked into the image, and
+`.dockerignore` keeps `.env` files out of it. That includes the sign-in providers: the image is
+built without them, and the buttons follow the container's variables.
 
 ## After deploying
 

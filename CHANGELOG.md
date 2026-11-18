@@ -8,6 +8,16 @@ one into your customized copy.
 
 ### Added
 
+- **The whole app in Docker Compose:** `docker-compose.yml` runs the database, its migrations,
+  the app and an optional jobs worker, on your computer (`pnpm docker:up`, reading `.env`) or on
+  a server (`docker compose --env-file deploy/.env.production --profile app up -d --build
+--wait`). One settings file per environment decides everything: its Compose project, ports,
+  database password and the app's settings. The app waits for the migrations, and its health
+  check follows `PORT`. See `docs/deployment.md`, "Docker Compose". Upgrade notes: the database's
+  port is now published on `127.0.0.1` only; add `COMPOSE_PROJECT_NAME`, `ENV_FILE` and
+  `APP_PORT` to your `.env` from `.env.example` before using `pnpm docker:up`; and
+  `.dockerignore` leaves out `.claude`, which made builds send gigabytes to Docker.
+
 - **Setting a password after signing up by link:** someone whose account came from a magic link
   or a sign-in provider can add a password in Settings > Account (`/account`), within a day of
   signing in, and then sign in with email and password too. Before, the page only said there was

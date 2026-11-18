@@ -13,3 +13,5 @@ blob-report
 .env.*
 !.env.example
 CLAUDE.local.md
+# Coding agents' settings and worktrees (each with its own node_modules).
+.claude

@@ -1,5 +1,15 @@
-# Local development services. Start with `pnpm db:up`, stop with `pnpm db:down`.
-# Data persists in the `db-data` volume; `docker compose down -v` wipes it.
+# One file for every environment: which settings file you give Compose decides which one runs.
+#
+#   pnpm db:up                                   # the database only, for `pnpm dev` (reads .env)
+#   pnpm docker:up                               # the app in Docker as well, on this computer
+#   docker compose --env-file deploy/.env.staging --profile app up -d --build --wait
+#                                                # staging on a server; production likewise
+#
+# The settings file gives both this file's ${...} values (the project name, ports, database
+# password, the app's address) and, through ENV_FILE, the app's own settings: one file per
+# environment, nothing else to keep in step. Each environment is its own Compose project
+# (COMPOSE_PROJECT_NAME), with its own containers, image and database volume. See
+# docs/deployment.md, "Docker Compose".
 services:
   db:
     image: postgres:18-alpine
@@ -8,8 +18,9 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-kitewell}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kitewell}
       POSTGRES_DB: ${POSTGRES_DB:-kitewell}
+    # This computer only: other machines reach the database through the app, never directly.
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       # Postgres 18 images keep data under a versioned subdirectory of this path.
       - db-data:/var/lib/postgresql
@@ -18,6 +29,69 @@ services:
       interval: 2s
       timeout: 5s
       retries: 30
+
+  # Applies the migrations, then exits; the app starts only once it has succeeded.
+  migrate:
+    profiles: [app, worker]
+    build: { context: ., target: migrate }
+    env_file: ${ENV_FILE:-.env}
+    environment:
+      &database # The database above, whatever DATABASE_URL says for `pnpm dev` on this computer.
+      DATABASE_URL: postgres://${POSTGRES_USER:-kitewell}:${POSTGRES_PASSWORD:-kitewell}@db:5432/${POSTGRES_DB:-kitewell}
+      DATABASE_URL_UNPOOLED: ""
+    depends_on:
+      db: { condition: service_healthy }
+
+  app:
+    profiles: [app]
+    build:
+      context: .
+      target: runner
+      args:
+        # Compiled into the browser code, so each environment builds its own image.
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+    env_file: ${ENV_FILE:-.env}
+    environment:
+      <<: *database
+      # The app listens on the port it's published on, so its own address works inside it too.
+      PORT: ${APP_PORT:-3000}
+      # IPv6 and IPv4: inside the container localhost is ::1, which the local test payments call.
+      # 0.0.0.0 on a server whose kernel has IPv6 turned off.
+      HOSTNAME: ${APP_HOSTNAME:-::}
+      APP_RELEASE: ${APP_RELEASE:-}
+    # 127.0.0.1: on a server, the reverse proxy in front is the only way in.
+    ports:
+      - "127.0.0.1:${APP_PORT:-3000}:${APP_PORT:-3000}"
+    volumes:
+      # Emails sent with EMAIL_TRANSPORT=outbox land here, as with `pnpm dev`.
+      - ./.outbox:/app/.outbox
+    # So one environment can't crowd out another on a shared server.
+    mem_limit: ${APP_MEMORY:-2g}
+    restart: unless-stopped
+    init: true
+    # Next.js finishes requests in progress and pending after() work on SIGTERM; give it time.
+    stop_grace_period: 30s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    logging: &logging
+      driver: json-file
+      options: { max-size: "20m", max-file: "5" }
+
+  # Background jobs in their own container: add `--profile worker` and set JOBS_RUNNER=worker in
+  # the settings file, so the app leaves them to it (docs/jobs.md).
+  worker:
+    profiles: [worker]
+    build: { context: ., target: worker }
+    env_file: ${ENV_FILE:-.env}
+    environment:
+      <<: *database
+      JOBS_RUNNER: worker
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    logging: *logging
 
 volumes:
   db-data:
