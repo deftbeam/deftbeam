@@ -8,6 +8,10 @@ one into your customized copy.
 
 ### Added
 
+- **Images built elsewhere:** `APP_IMAGE` and `MIGRATE_IMAGE` let `docker-compose.yml` start
+  images built in CI or on another machine (`pull`, then `up --no-build`); unset, Compose builds
+  them as before. The app image carries the address it was built for as the label `app.url`.
+
 - **Faster, simpler CI:** each end-to-end suite (with billing, without it, the demo) runs in a job
   of its own, at the same time, instead of three builds one after another. Every job starts with
   `.github/actions/setup` (pnpm, Node.js, dependencies, browser), the database comes from

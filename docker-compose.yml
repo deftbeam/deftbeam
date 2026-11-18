@@ -36,10 +36,12 @@ services:
   # Applies the migrations, then exits; the app starts only once it has succeeded.
   migrate:
     profiles: [app, worker]
+    # An image built elsewhere (a deploy that builds in CI sets it); otherwise built here.
+    image: ${MIGRATE_IMAGE:-${COMPOSE_PROJECT_NAME}-migrate}
     build: { context: ., target: migrate }
     env_file: ${ENV_FILE:-.env}
-    environment:
-      &database # The database above, whatever DATABASE_URL says for `pnpm dev` on this computer.
+    # The database above, whatever DATABASE_URL says for `pnpm dev` on this computer.
+    environment: &database
       DATABASE_URL: postgres://${POSTGRES_USER:-kitewell}:${POSTGRES_PASSWORD:-kitewell}@db:5432/${POSTGRES_DB:-kitewell}
       DATABASE_URL_UNPOOLED: ""
     depends_on:
@@ -47,6 +49,7 @@ services:
 
   app:
     profiles: [app]
+    image: ${APP_IMAGE:-${COMPOSE_PROJECT_NAME}-app}
     build:
       context: .
       target: runner

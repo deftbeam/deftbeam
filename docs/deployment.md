@@ -201,6 +201,10 @@ docker compose $E --profile app down                           # stop (the data 
   `--profile worker` to the command. Stopping a worker lets jobs in progress finish first
   ([jobs.md](jobs.md)).
 - Changing `NEXT_PUBLIC_APP_URL` means building again; the command above always does.
+- To build elsewhere (in CI, or on a bigger machine) and only start images here, set
+  `APP_IMAGE` and `MIGRATE_IMAGE` to their names, `docker compose ... pull`, then run the command
+  above with `--no-build` in place of `--build`. Each image carries the address it was built for
+  (`docker image inspect -f '{{index .Config.Labels "app.url"}}' <image>`).
 - The app listens on IPv6 and IPv4 (`::`). On a server whose kernel has IPv6 turned off, set
   `APP_HOSTNAME=0.0.0.0` in the settings file.
 - The image runs as a non-root user and its health check is `GET /api/health`: `200

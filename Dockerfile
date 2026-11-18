@@ -50,6 +50,9 @@ CMD ["node_modules/.bin/tsx", "scripts/jobs-worker.mts"]
 # The app: Next.js standalone output, without dev dependencies or source.
 FROM node:22-alpine AS runner
 WORKDIR /app
+# The address compiled into this image, so a deploy can check it matches the settings it runs with.
+ARG NEXT_PUBLIC_APP_URL
+LABEL app.url=$NEXT_PUBLIC_APP_URL
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     HOSTNAME=0.0.0.0 \
