@@ -164,7 +164,7 @@ way in; it must set `x-forwarded-for` ([auth.md](auth.md#rate-limiting-behind-a-
    COMPOSE_PROJECT_NAME=yourapp-production
    ENV_FILE=deploy/.env.production
    APP_PORT=3000
-   POSTGRES_PASSWORD=...          # openssl rand -hex 24, before the first start
+   POSTGRES_PASSWORD=...          # openssl rand -hex 24
    NEXT_PUBLIC_APP_URL=https://app.yourdomain.com
    ```
 

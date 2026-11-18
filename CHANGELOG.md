@@ -18,6 +18,12 @@ one into your customized copy.
   `APP_PORT` to your `.env` from `.env.example` before using `pnpm docker:up`; and
   `.dockerignore` leaves out `.claude`, which made builds send gigabytes to Docker.
 
+- **The database takes a changed password:** Postgres reads `POSTGRES_PASSWORD` only when it
+  creates its volume, so a password set or changed in the settings file afterwards made the
+  migrations fail with "password authentication failed". The `db` service's health check
+  (`scripts/db-healthcheck.sh`) now logs in as the app does and, when that fails, sets the
+  role's password to the settings file's; the app and migrations wait for it.
+
 - **Setting a password after signing up by link:** someone whose account came from a magic link
   or a sign-in provider can add a password in Settings > Account (`/account`), within a day of
   signing in, and then sign in with email and password too. Before, the page only said there was

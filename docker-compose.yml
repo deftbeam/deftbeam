@@ -24,8 +24,11 @@ services:
     volumes:
       # Postgres 18 images keep data under a versioned subdirectory of this path.
       - db-data:/var/lib/postgresql
+      - ./scripts/db-healthcheck.sh:/usr/local/bin/db-healthcheck.sh:ro
+    # Healthy once the app's login works, taking the settings file's password if it changed since
+    # the volume was created, so the app and migrations never meet a stale one.
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test: ["CMD", "sh", "/usr/local/bin/db-healthcheck.sh"]
       interval: 2s
       timeout: 5s
       retries: 30

@@ -277,7 +277,7 @@ function checkProduction(file: string) {
     if (password === "kitewell") {
       fail(
         "POSTGRES_PASSWORD is the development one",
-        "Set a new one before the database first starts (openssl rand -hex 24).",
+        "Set a new one (openssl rand -hex 24); the database takes it when it next starts.",
       );
     }
     variables.DATABASE_URL =
