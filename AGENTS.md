@@ -381,6 +381,8 @@ section for the area you're changing before you start.
   `<Link>`.
 - Nothing appears only after hydration above something clickable: it moves the page under the
   person's tap. The server renders what most browsers will show.
+- Auth modules other than `server.ts` load `lib/auth/extensions.ts` where they use it
+  (`await import()`): importing it at the top can start a cycle that fails only `pnpm build`.
 - Job and instrumentation code never imports `@/i18n/navigation` (use `localizedPath()`) or
   `server-only` modules.
 - Message keys never contain dots: next-intl treats them as nesting.

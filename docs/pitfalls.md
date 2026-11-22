@@ -141,6 +141,17 @@ A worker can stop halfway; pg-boss then retries. Do: check whether the work is d
 it, or make doing it twice harmless (the daily cleanup only deletes rows that are already
 expired, so a second run finds nothing).
 
+## Auth
+
+**Importing `lib/auth/extensions.ts` from another auth module can break the build.**
+Symptom: `pnpm build` fails with "Cannot access '…' before initialization" while collecting a
+route's configuration, though type checks and unit tests pass. Cause: `server.ts` reads the
+extension lists when it loads; a module it imports that imports the lists itself starts a cycle
+in which `server.ts` runs before the lists exist. It shows only once an extension imports
+something that leads back to `server.ts`, so it can pass in one project and fail in another.
+Do: in auth modules other than `server.ts`, load the lists where they're used
+(`await import("./extensions")`), as `withheldPermissions()` in `organization.ts` does.
+
 ## Billing
 
 **A per-member quantity must not be set from a request.**
