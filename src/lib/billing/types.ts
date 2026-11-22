@@ -176,6 +176,13 @@ export interface BillingProvider {
   }>;
   /** Verifies the signature and translates the event. Throws WebhookSignatureError if forged. */
   parseWebhook(rawBody: string, headers: Headers): Promise<BillingEvent>;
+  /**
+   * The subscription's current state, read from the provider's API: what every webhook event is
+   * re-read into. Lets a repair re-read a subscription whose stored copy went wrong (a webhook
+   * lost to an outage) through the same processing as a webhook (`applyBillingEvent()`).
+   * Providers that keep no subscriptions of their own, like the local one, leave it out.
+   */
+  readSubscription?(subscriptionId: string): Promise<SubscriptionSnapshot>;
 }
 
 export class WebhookSignatureError extends Error {

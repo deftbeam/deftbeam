@@ -23,9 +23,13 @@ Members.
   opens `/settings/billing/change`, which shows what the provider says the change costs (charged
   or credited now, and the next payment) and changes the plan only when the person confirms. A
   free trial is never billed by a change.
-- **The webhook** (`src/app/api/billing/webhook/route.ts`) is the only thing that changes a
-  subscription in the database. Returning from checkout doesn't grant access; the page waits for
-  the webhook (usually a second or two) and refreshes itself.
+- **Only the billing event processing changes a subscription in the database**
+  (`applyBillingEvent()` in `src/features/billing/apply-event.ts`, around `process-event.ts`),
+  always from the provider's current state: the webhook (`src/app/api/billing/webhook/route.ts`)
+  calls it with what the provider reports, and a repair can call it with a subscription re-read
+  from the provider (`readSubscription`, Stripe's; the local provider keeps no subscriptions to
+  re-read). Returning from checkout doesn't grant access; the page waits for the webhook (usually a
+  second or two) and refreshes itself.
 - **Every event is processed exactly once**: its ID is stored in the same transaction as its
   effect, so duplicate deliveries are skipped and a failure is rolled back for the provider to
   retry.

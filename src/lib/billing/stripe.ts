@@ -167,6 +167,8 @@ export function createStripeProvider({
   return {
     id: "stripe",
 
+    readSubscription: currentSnapshot,
+
     async createCheckout(input) {
       const session = await stripe.checkout.sessions.create({
         mode: "subscription",

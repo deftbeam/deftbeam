@@ -218,8 +218,9 @@ for the area you're changing. In short:
 
 ### Billing (non-negotiable)
 
-- The **webhook is the only source of truth** for subscription state. Never grant access from
-  the checkout success redirect. The same goes for one-time purchases: only the webhook records
+- Only the **billing event processing** writes subscription state, always from the provider's
+  current state (`applyBillingEvent()`): the webhook, or a repair that re-reads the subscription
+  from the provider (`readSubscription`). Never grant access from the checkout success redirect. The same goes for one-time purchases: only the webhook records
   them (`billing_purchase`, once per purchase ID, after reading the payment back as paid).
 - Verify the webhook signature. Processing is **idempotent**: processed event IDs are stored in
   the same transaction as their effects.
