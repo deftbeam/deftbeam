@@ -2,6 +2,7 @@ import { adminAc, memberAc, ownerAc } from "better-auth/plugins/organization/acc
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
+  type PermissionHolder,
   coversRole,
   hasPermission,
   organizationRole,
@@ -138,5 +139,28 @@ describe("an organization's own roles", () => {
     setOrganizationRoles("org-a", []);
     expect(organizationRolesOf("org-a")).toEqual([]);
     expect(organizationRolesOf("org-b").map((role) => role.name)).toEqual(["auditor-y2"]);
+  });
+});
+
+describe("withheld permissions", () => {
+  const owner: PermissionHolder = {
+    role: "owner",
+    withheld: { billing: ["manage"], data: ["export"] },
+  };
+
+  it("refuses what's withheld from the member, whatever their role gives", () => {
+    expect(hasPermission(owner, { billing: ["manage"] })).toBe(false);
+    expect(hasPermission(owner, { data: ["export"] })).toBe(false);
+    expect(hasPermission(owner, { billing: ["view", "manage"] })).toBe(false);
+  });
+
+  it("keeps everything else the role gives", () => {
+    expect(hasPermission(owner, { billing: ["view"] })).toBe(true);
+    expect(hasPermission(owner, { records: ["manage-any"] })).toBe(true);
+    expect(hasPermission({ role: "owner", withheld: null }, { billing: ["manage"] })).toBe(true);
+  });
+
+  it("never gives what the role doesn't", () => {
+    expect(hasPermission({ role: "member", withheld: {} }, { billing: ["manage"] })).toBe(false);
   });
 });

@@ -39,7 +39,9 @@ export default function MembersPage() {
 async function Members() {
   const { user, organization, member: me } = await requireOrg();
   const assignable = assignableRoles(me.role, organization.id);
-  const canInvite = hasPermission(me.role, { invitation: ["create"] });
+  const canInvite = hasPermission(me, { invitation: ["create"] });
+  // Withheld in some requests whatever the role (`withheldPermissions`): no role controls then.
+  const canChangeMembers = hasPermission(me, { member: ["update"] });
   const invitations = openInvitations(organization.invitations);
   const [t, tRoles, format] = await Promise.all([
     getTranslations("organizations.members"),
@@ -81,7 +83,7 @@ async function Members() {
                       <p className="truncate text-sm text-muted-foreground">{member.user.email}</p>
                     </div>
                   </div>
-                  {!isMe && canManageMember(me.role, member.role) ? (
+                  {!isMe && canChangeMembers && canManageMember(me.role, member.role) ? (
                     <MemberActions
                       // Starts over when the saved role changes, as its checkbox keeps state.
                       key={member.role}

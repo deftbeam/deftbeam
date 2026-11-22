@@ -35,7 +35,7 @@ async function Projects() {
     getEntitlements(organization.id),
   ]);
   // A viewer sees the projects but creates none; the action checks this too.
-  const mayCreate = hasPermission(member.role, { records: ["create"] });
+  const mayCreate = hasPermission(member, { records: ["create"] });
   const canCreate = can(plan, "projects", projects.length);
   const [t, tAll, format] = await Promise.all([
     getTranslations("projects"),

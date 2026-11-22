@@ -15,6 +15,7 @@ import { env } from "@/lib/env";
 import { createLogger } from "@/lib/logger";
 
 import type { SocialProvider } from "./providers";
+import type { PermissionRequest } from "./permissions";
 
 const log = createLogger("email");
 
@@ -51,6 +52,12 @@ export type AuthExtension = {
   afterDeleteUser?: (user: UserRecord) => Promise<void>;
   beforeDeleteOrganization?: (organization: { id: string }) => Promise<void>;
   afterDeleteOrganization?: (organization: { id: string }) => Promise<void>;
+  /**
+   * Permissions withheld from the signed-in person for the current request, whatever their role
+   * gives them, such as while someone else acts on their behalf; null when nothing is. Read once
+   * per request by `requireOrg()` (./organization.ts), which hands them to every check.
+   */
+  withheldPermissions?: () => Promise<PermissionRequest | null>;
 };
 
 // Emails go out after the response is sent. Awaiting them would make "no such account" answer

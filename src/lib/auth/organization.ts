@@ -7,6 +7,7 @@ import { cache } from "react";
 
 import { db } from "@/lib/db";
 
+import { authExtensions } from "./extensions";
 import { loadOrganizationRoles } from "./organization-roles";
 import { hasPermission, type PermissionRequest } from "./permissions";
 import { hasRole, type Role } from "./roles";
@@ -52,8 +53,28 @@ export async function requireOrg() {
   // Roles the organization defined for itself, so permission checks know them.
   await loadOrganizationRoles(db, organization.id);
 
-  return { user: session.user, organization, member };
+  // What's withheld from them in this request travels with the member to every check.
+  return {
+    user: session.user,
+    organization,
+    member: { ...member, withheld: await withheldPermissions() },
+  };
 }
+
+/**
+ * Permissions withheld from the signed-in person in this request, from every auth extension's
+ * `withheldPermissions` (./extension.ts), merged; empty when none withholds anything.
+ */
+export const withheldPermissions = cache(async (): Promise<PermissionRequest> => {
+  const merged: Record<string, string[]> = {};
+  for (const extension of authExtensions) {
+    const withheld = await extension.withheldPermissions?.();
+    for (const [statement, actions] of Object.entries(withheld ?? {})) {
+      merged[statement] = [...new Set([...(merged[statement] ?? []), ...(actions as string[])])];
+    }
+  }
+  return merged as PermissionRequest;
+});
 
 /**
  * Like `requireOrg`, but sends members without these permissions (./permissions.ts) back to the
@@ -61,7 +82,7 @@ export async function requireOrg() {
  */
 export async function requirePermission(request: PermissionRequest) {
   const context = await requireOrg();
-  if (!hasPermission(context.member.role, request)) redirect("/dashboard");
+  if (!hasPermission(context.member, request)) redirect("/dashboard");
   return context;
 }
 

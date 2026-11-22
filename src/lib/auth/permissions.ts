@@ -65,6 +65,22 @@ export const roles = {
 /** Better Auth's organization plugin takes the access control and the roles as they are. */
 export const organizationAccess = { ac, roles };
 
+/**
+ * Whose permissions to check: a role string, or the member from `requireOrg()`, which also carries
+ * what's withheld from them in this request (`withheldPermissions` in ./extension.ts). Checks about
+ * the signed-in person pass the member; checks about someone else pass their role.
+ */
+export type PermissionHolder = string | { role: string; withheld?: PermissionRequest | null };
+
+/** Whether any action the request asks for is among those withheld. */
+function overlaps(withheld: PermissionRequest, request: PermissionRequest): boolean {
+  return Object.entries(request).some(([statement, actions]) =>
+    (actions as string[] | undefined)?.some((action) =>
+      (withheld[statement as keyof PermissionRequest] as string[] | undefined)?.includes(action),
+    ),
+  );
+}
+
 /** Some actions of some statements, such as `{ billing: ["manage"] }`; all must be allowed. */
 export type PermissionRequest = {
   [S in keyof typeof statements]?: (typeof statements)[S][number][];
@@ -125,7 +141,11 @@ export function organizationRole(name: string): OrganizationRole | undefined {
  * roles ("admin,member"); one of them allowing it is enough, as in Better Auth. Unknown roles
  * allow nothing.
  */
-export function hasPermission(role: string, request: PermissionRequest): boolean {
+export function hasPermission(holder: PermissionHolder, request: PermissionRequest): boolean {
+  if (typeof holder !== "string" && holder.withheld && overlaps(holder.withheld, request)) {
+    return false;
+  }
+  const role = typeof holder === "string" ? holder : holder.role;
   return role.split(",").some((name) => {
     const found = findRole(name);
     return found ? found.authorize(request).success : false;

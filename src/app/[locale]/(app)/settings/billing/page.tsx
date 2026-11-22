@@ -45,7 +45,7 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
     countSeats(organization.id),
     searchParams,
   ]);
-  const canManage = hasPermission(member.role, { billing: ["manage"] });
+  const canManage = hasPermission(member, { billing: ["manage"] });
   // BILLING_PROVIDER=none: the plans are shown, but nothing can be bought.
   const canBuy = billingEnabled();
   // A plan given by hand (`grant`) is shown as such: the subscription, if any, isn't what applies.

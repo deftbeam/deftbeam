@@ -3,6 +3,7 @@ import { after } from "next/server";
 import { site } from "@/config/site";
 import { organizationExporters } from "@/features/extensions";
 import { organizationOwnedBy } from "@/features/organizations/export";
+import { withheldPermissions } from "@/lib/auth/organization";
 import { getSession } from "@/lib/auth/session";
 import { exportResponse, sectionsFor } from "@/lib/data-export/write";
 import { clientIp, recordEvent } from "@/lib/events/server";
@@ -26,6 +27,9 @@ export async function GET(request: Request) {
   const activeId = session.session.activeOrganizationId;
   const organization = activeId ? await organizationOwnedBy(activeId, userId) : null;
   if (!organization) return new Response("Not found", { status: 404 });
+  if ((await withheldPermissions()).data?.includes("export")) {
+    return new Response("Only the organization's owners can export its data", { status: 403 });
+  }
   if (!allowed(organization.id)) {
     return new Response("Too many exports, try again later", { status: 429 });
   }

@@ -46,8 +46,14 @@ there:
 | `records: manage-any` (anyone's records)       |   ✓   |   ✓   |                 |        |        |
 
 - **Actions and routes** check with `requirePermission({ billing: ["manage"] })` from
-  `src/lib/auth/organization.ts` (it redirects), or `hasPermission(member.role, ...)` when they
-  return an error instead.
+  `src/lib/auth/organization.ts` (it redirects), or `hasPermission(member, ...)` when they
+  return an error instead. Pass the member from `requireOrg()`, not its role: it also carries
+  what's withheld from the person in this request, whatever their role (below). Checks about
+  someone else (a notification's recipients, a role being given) pass that person's role.
+- **Withheld permissions:** an auth extension can withhold permissions for a request with
+  `withheldPermissions` (`src/lib/auth/extension.ts`), such as while someone acts on the
+  person's behalf; `requireOrg()` merges them onto the member, so every check above refuses
+  them, and the data exports refuse while `data: export` is withheld. None by default.
 - **Pages** use `hasPermission()` to show or hide controls; hiding a button is never the
   security check, the action checks too.
 - **Better Auth** enforces the same definition on its own endpoints (invite, remove, change role,

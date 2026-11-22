@@ -209,7 +209,8 @@ for the area you're changing. In short:
   (`docs/privacy-and-data.md`).
 - Code checks **permissions**, never role names (records are created only with
   `records: create`, which viewers lack): `requirePermission({ billing: ["manage"] })` in
-  actions, `hasPermission(member.role, ...)` in pages. Each role's permissions are defined once,
+  actions, `hasPermission(member, ...)` in pages (the member from `requireOrg()`, which carries
+  what's withheld in this request; another person's role string for checks about them). Each role's permissions are defined once,
   in `lib/auth/permissions.ts`, which Better Auth's organization plugin also enforces; its test
   holds the whole table. Hiding a button is never the security check.
 - A session can point at an organization the user has since left or been removed from.

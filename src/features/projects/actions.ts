@@ -49,7 +49,7 @@ export async function createProject(
   const { data, errors } = validate(createProjectSchema, formData);
   if (errors) return { status: "error", fieldErrors: errors, values };
   // Viewers see projects but create none (src/lib/auth/permissions.ts, `records`).
-  if (!hasPermission(member.role, { records: ["create"] })) {
+  if (!hasPermission(member, { records: ["create"] })) {
     return {
       status: "error",
       message: (await getTranslations("projects"))("createNotAllowed"),
@@ -113,8 +113,8 @@ export async function deleteProject(projectId: string): Promise<string | null> {
   const conditions = [eq(project.id, id), eq(project.organizationId, organization.id)];
   // Anyone's project, or only your own (src/lib/auth/permissions.ts, `records`); a viewer,
   // even one who created projects before, deletes none.
-  if (!hasPermission(member.role, { records: ["manage-any"] })) {
-    if (!hasPermission(member.role, { records: ["update-own"] })) {
+  if (!hasPermission(member, { records: ["manage-any"] })) {
+    if (!hasPermission(member, { records: ["update-own"] })) {
       return (await getTranslations("projects"))("notFoundOrNotAllowed");
     }
     conditions.push(eq(project.createdById, user.id));

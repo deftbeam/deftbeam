@@ -47,7 +47,7 @@ async function ChangePlan({ searchParams }: PageProps<"/[locale]/settings/billin
     searchParams,
     getLocale(),
   ]);
-  if (!hasPermission(member.role, { billing: ["manage"] })) notFound();
+  if (!hasPermission(member, { billing: ["manage"] })) notFound();
   const billingPage = localizedPath("/settings/billing", locale as Locale);
 
   const provider = billingProvider();

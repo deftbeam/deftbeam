@@ -1,5 +1,6 @@
 import { site } from "@/config/site";
 import { accountExporters } from "@/features/extensions";
+import { withheldPermissions } from "@/lib/auth/organization";
 import { getSession } from "@/lib/auth/session";
 import { exportResponse, sectionsFor } from "@/lib/data-export/write";
 import { createLogger } from "@/lib/logger";
@@ -16,6 +17,10 @@ const allowed = createReportLimiter(5, 60 * 60_000);
 export async function GET() {
   const session = await getSession();
   if (!session) return new Response("Unauthorized", { status: 401 });
+  // Someone acting on the person's behalf doesn't take their data out.
+  if ((await withheldPermissions()).data?.includes("export")) {
+    return new Response("Only the account's owner can download its data", { status: 403 });
+  }
   const userId = session.user.id;
   if (!allowed(userId)) return new Response("Too many exports, try again later", { status: 429 });
 

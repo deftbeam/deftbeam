@@ -32,9 +32,9 @@ export default function OrganizationSettingsPage() {
 
 async function OrganizationSettings() {
   const { organization, member } = await requireOrg();
-  const canRename = hasPermission(member.role, { organization: ["update"] });
-  const canExport = hasPermission(member.role, { data: ["export"] });
-  const canDelete = hasPermission(member.role, { organization: ["delete"] });
+  const canRename = hasPermission(member, { organization: ["update"] });
+  const canExport = hasPermission(member, { data: ["export"] });
+  const canDelete = hasPermission(member, { organization: ["delete"] });
   const t = await getTranslations("organizations.settings");
 
   return (
