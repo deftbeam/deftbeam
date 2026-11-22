@@ -7,7 +7,6 @@ import { cache } from "react";
 
 import { db } from "@/lib/db";
 
-import { authExtensions } from "./extensions";
 import { loadOrganizationRoles } from "./organization-roles";
 import { hasPermission, type PermissionRequest } from "./permissions";
 import { hasRole, type Role } from "./roles";
@@ -66,6 +65,8 @@ export async function requireOrg() {
  * `withheldPermissions` (./extension.ts), merged; empty when none withholds anything.
  */
 export const withheldPermissions = cache(async (): Promise<PermissionRequest> => {
+  // Loaded when called: the extensions import modules that import this file and ./server.
+  const { authExtensions } = await import("./extensions");
   const merged: Record<string, string[]> = {};
   for (const extension of authExtensions) {
     const withheld = await extension.withheldPermissions?.();
