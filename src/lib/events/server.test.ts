@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { eventListeners } from "./listeners";
+import { eventListeners, onBehalfSources } from "./listeners";
 import { clientIp, recordEvent } from "./server";
 
 vi.mock("server-only", () => ({}));
 // An empty registry of its own, so the test doesn't load the listeners a project has added.
-vi.mock("./listeners", () => ({ eventListeners: [] }));
+vi.mock("./listeners", () => ({ eventListeners: [], onBehalfSources: [] }));
 vi.mock("next/headers", () => ({
   headers: async () => new Headers({ "x-forwarded-for": "203.0.113.7, 10.0.0.1" }),
 }));
@@ -23,6 +23,7 @@ describe("clientIp", () => {
 describe("recordEvent", () => {
   afterEach(() => {
     eventListeners.length = 0;
+    onBehalfSources.length = 0;
     vi.restoreAllMocks();
   });
 
@@ -54,5 +55,42 @@ describe("recordEvent", () => {
     }, second);
     await expect(recordEvent(event)).resolves.toBeUndefined();
     expect(second).toHaveBeenCalledOnce();
+  });
+
+  const support = { by: "support", id: "staff-1", name: "Jane" };
+
+  it("adds who acts on the actor's behalf, from the first source that answers", async () => {
+    const received: { onBehalf?: unknown }[] = [];
+    eventListeners.push(async (recorded) => void received.push(recorded));
+    onBehalfSources.push(
+      async () => null,
+      async () => support,
+    );
+    await recordEvent(event);
+    expect(received[0]?.onBehalf).toEqual(support);
+  });
+
+  it("leaves it out when no source answers, and keeps one the caller gave", async () => {
+    const received: { onBehalf?: unknown }[] = [];
+    eventListeners.push(async (recorded) => void received.push(recorded));
+    await recordEvent(event);
+    expect(received[0]).not.toHaveProperty("onBehalf");
+    onBehalfSources.push(async () => ({ ...support, name: "Someone else" }));
+    await recordEvent({ ...event, onBehalf: support });
+    expect(received[1]?.onBehalf).toEqual(support);
+  });
+
+  it("skips a source that fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const received: { onBehalf?: unknown }[] = [];
+    eventListeners.push(async (recorded) => void received.push(recorded));
+    onBehalfSources.push(
+      async () => {
+        throw new Error("boom");
+      },
+      async () => support,
+    );
+    await recordEvent(event);
+    expect(received[0]?.onBehalf).toEqual(support);
   });
 });

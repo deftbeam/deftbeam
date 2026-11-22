@@ -130,6 +130,11 @@ default, so recording costs nothing until you add one: an activity log that writ
 table, or a sender of outgoing webhooks. A listener that fails is logged and never breaks the
 action. New event types go in `src/lib/events/types.ts`.
 
+An event can also say who did it on the actor's behalf (`onBehalf`: in what capacity, who),
+so an organization can tell a change its member made from one made for them. Features that let one
+person act as another add a source to `onBehalfSources` in the same file, which `recordEvent()`
+asks for every event recorded during a request; there are none by default.
+
 ## Edge cases already handled
 
 - **No active organization** (first sign-in, or after leaving or deleting the last one):

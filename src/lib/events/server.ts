@@ -4,8 +4,8 @@ import { headers } from "next/headers";
 
 import { createLogger } from "@/lib/logger";
 
-import { eventListeners } from "./listeners";
-import type { AppEvent } from "./types";
+import { eventListeners, onBehalfSources } from "./listeners";
+import type { AppEvent, OnBehalf } from "./types";
 
 const log = createLogger("events");
 
@@ -24,11 +24,24 @@ async function currentRequestIp() {
   }
 }
 
+/** The first source's answer for this request; a source that fails is logged and skipped. */
+async function currentOnBehalf(): Promise<OnBehalf | undefined> {
+  for (const source of onBehalfSources) {
+    try {
+      const found = await source();
+      if (found) return found;
+    } catch (error) {
+      log.error("an on-behalf source failed", { error });
+    }
+  }
+  return undefined;
+}
+
 /**
  * Records that something happened in an organization (see ./types.ts). Call it after the change
  * is saved, with the organization from requireOrg() and the person who did it. The request's IP
- * address is added unless `ip` is given. A listener that fails is logged and doesn't affect the
- * caller or the other listeners.
+ * address is added unless `ip` is given, and who acts on the actor's behalf unless `onBehalf` is.
+ * A listener that fails is logged and doesn't affect the caller or the other listeners.
  */
 export async function recordEvent(
   event: Omit<AppEvent, "ip" | "at"> & { ip?: string | null },
@@ -39,6 +52,8 @@ export async function recordEvent(
     ip: event.ip === undefined ? await currentRequestIp() : event.ip,
     at: new Date(),
   };
+  const onBehalf = event.onBehalf ?? (await currentOnBehalf());
+  if (onBehalf) recorded.onBehalf = onBehalf;
   for (const listener of eventListeners) {
     try {
       await listener(recorded);

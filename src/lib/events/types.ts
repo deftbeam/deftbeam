@@ -31,6 +31,17 @@ export type AppEvent = {
   /** The address the request came from, when a person made it. */
   ip: string | null;
   at: Date;
+  /**
+   * Someone who did it on the actor's behalf (`by` says in what capacity, such as "support"), so
+   * the organization can see it wasn't the actor themselves. Filled from the request by
+   * `onBehalfSources` (./listeners.ts) unless the caller gives it.
+   */
+  onBehalf?: OnBehalf;
 };
 
+export type OnBehalf = { by: string; id: string; name: string };
+
 export type EventListener = (event: AppEvent) => Promise<void>;
+
+/** Says who, if anyone, is acting on the actor's behalf in the current request; null if nobody. */
+export type OnBehalfSource = () => Promise<OnBehalf | null>;
