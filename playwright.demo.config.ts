@@ -1,5 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
+import { e2eDatabaseEnv, prepareE2eDatabase } from "./e2e/support/database";
+
 // The public demo (DEMO_MODE, docs/demo.md) is a build of its own, so its tests have their own
 // config, folder and server: `pnpm test:e2e:demo`. Run it after `pnpm test:e2e`, not alongside:
 // both build into .next. Timeouts match playwright.config.ts, for the same reasons.
@@ -22,11 +24,13 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: `pnpm build && pnpm start --port ${port}`,
+    command: `${prepareE2eDatabase} && pnpm build && pnpm start --port ${port}`,
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
     env: {
+      // The tests' own database, as in playwright.config.ts.
+      ...e2eDatabaseEnv,
       NEXT_PUBLIC_APP_URL: baseURL,
       EMAIL_TRANSPORT: "outbox",
       DEMO_MODE: "true",

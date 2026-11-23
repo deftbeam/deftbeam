@@ -1,12 +1,15 @@
 import { defineConfig, devices } from "@playwright/test";
 
 import { CAPTCHA_SERVERS, captchaServerEnv, captchaUrl } from "./e2e/support/captcha";
+import { e2eDatabaseEnv, prepareE2eDatabase } from "./e2e/support/database";
 import { testModules } from "./e2e/support/modules";
 
 const port = Number(process.env.PORT ?? 3000);
 const baseURL = `http://localhost:${port}`;
 
 const appEnv = {
+  // A database of the tests' own, never the development one (e2e/support/database.ts).
+  ...e2eDatabaseEnv,
   // Email links and Better Auth's origin check must point at the test server's port.
   NEXT_PUBLIC_APP_URL: baseURL,
   // The tests read verification and reset links from .outbox/.
@@ -60,7 +63,7 @@ export default defineConfig({
     ),
     {
       // Tests run against a production build so they catch build-only failures too.
-      command: `pnpm build && pnpm start --port ${port}`,
+      command: `${prepareE2eDatabase} && pnpm build && pnpm start --port ${port}`,
       url: baseURL,
       reuseExistingServer: !process.env.CI,
       timeout: 180_000,

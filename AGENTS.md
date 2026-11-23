@@ -395,7 +395,7 @@ section for the area you're changing before you start.
 - Jobs must be safe to repeat; bursty ones set `dedupeKey`. A queue's policy is fixed at creation.
 - E2E: filter locators by `visible: true` and by run-unique data, use `exact: true` for names
   that prefix others, and wait for a Server Action's response when the URL doesn't change.
-  Don't run them while `pnpm dev` uses the same database: its job runner takes the tests' jobs.
+  They use their own database (`<name>_e2e`); a `pnpm dev` on their port is reused, so stop it.
   A test that needs more than the 60-second timeout is split, not given more time. Locally the
   configs run a quarter of the cores: more workers overload the machine and time tests out.
 

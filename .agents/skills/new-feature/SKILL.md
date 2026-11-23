@@ -99,8 +99,8 @@ Anything the page loads from another origin needs that origin in
 ## 4. Done when
 
 - `pnpm check` passes (typecheck, lint, format, unit tests).
-- `pnpm test:e2e e2e/<name>.spec.ts` passes, including the "not found" test. Don't run it while
-  `pnpm dev` uses the same database.
+- `pnpm test:e2e e2e/<name>.spec.ts` passes, including the "not found" test. Not while a
+  `pnpm dev` runs on its port: Playwright would test that server instead.
 - The pages were looked at signed in as a member and as an admin, at phone width and in each
   language (`visual-qa` has the full pass). Members see no admin-only controls. If you can't
   run the app, say so: passing tests don't show the page reads well.

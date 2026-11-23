@@ -261,7 +261,9 @@ pnpm test:e2e     # builds the app and runs every flow in a real browser
 
 The end-to-end tests run against a production build with the local billing provider and the
 email outbox, so they need no external services. Install the browser once with
-`pnpm exec playwright install chromium`. Two more runs cover other setups, each with a server of
+`pnpm exec playwright install chromium`. They use a database of their own, your database's name
+with `_e2e` added (created and migrated before each run), so they leave nothing in the data
+`pnpm dev` shows. Two more runs cover other setups, each with a server of
 its own: `pnpm test:e2e:no-billing` (`BILLING_PROVIDER=none`) and `pnpm test:e2e:demo`
 (`DEMO_MODE`). Run them one after another, not alongside: each builds the app.
 

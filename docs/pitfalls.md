@@ -223,12 +223,17 @@ Do: filter by something unique to this run, such as the email from `uniqueEmail(
 Symptom: "Simulate the trial ending" also matches "Simulate the trial ending in 2 days".
 Do: pass `exact: true` when one button's name starts another's.
 
-**A dev server on the same database takes the tests' background jobs.**
-Symptom: with `pnpm dev` running, e2e tests that wait for queued work (an email retry, a
-reminder, a portal action's follow-up) fail now and then, and pass when rerun alone. Cause: both
-servers run the job queue (`JOBS_RUNNER=app`) on one database, so the dev server can process a
-job the test server queued. Do: stop `pnpm dev` while `pnpm test:e2e` runs, or point the tests'
-server at a database of its own.
+**The tests once shared the development database.**
+Symptom: the development app's member and staff lists fill with accounts like
+`chargeback-…@example.com`; with `pnpm dev` running, tests that wait for queued work (an email
+retry, a reminder) fail now and then and pass alone. Cause: the test server read `DATABASE_URL`
+from `.env`, the database `pnpm dev` uses, so every run left its records there and the dev
+server's job runner could take a job the tests queued. Do: nothing: the Playwright configs now
+use a database of their own, the configured name with `_e2e` added, created and migrated by
+`scripts/e2e-database.mjs` (`e2e/support/database.ts`; `E2E_DATABASE_URL` names another), and
+created again when it holds migrations the checkout doesn't have (another branch's). One
+thing remains: Playwright reuses a server already on the tests' port, so a `pnpm dev` on that
+port would still be tested, with its own database. Stop it, or run the tests on another `PORT`.
 
 **A test that fails once and passes alone has still failed.**
 Symptom: one test fails in a full run, then passes when run by itself, and gets called flaky.

@@ -55,8 +55,8 @@ three, including outside Next.js, which decides most of the rules below.
   tests; `src/lib/jobs/cleanup.test.ts` and `src/lib/jobs/email.test.ts` show fakes), covering:
   the second run changes nothing; another organization's record is untouched; a failure inside
   the transaction leaves the work unclaimed, so the retry does it.
-- If people see its effect, an e2e test that waits for it, like `e2e/jobs.spec.ts`. Don't run e2e
-  while `pnpm dev` uses the same database: its runner takes the tests' jobs.
+- If people see its effect, an e2e test that waits for it, like `e2e/jobs.spec.ts`. The tests run on
+  a database of their own, so a `pnpm dev` doesn't take their jobs (unless it's on their port).
 
 ## Done when
 

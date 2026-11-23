@@ -1,5 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
+import { e2eDatabaseEnv, prepareE2eDatabase } from "./e2e/support/database";
+
 // A deployment without billing (BILLING_PROVIDER=none, docs/billing.md): its own server, so its
 // tests have their own config and folder: `pnpm test:e2e:no-billing`. Run it after
 // `pnpm test:e2e`, not alongside: both build into .next. Timeouts match playwright.config.ts, for
@@ -23,11 +25,13 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: `pnpm build && pnpm start --port ${port}`,
+    command: `${prepareE2eDatabase} && pnpm build && pnpm start --port ${port}`,
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
     env: {
+      // The tests' own database, as in playwright.config.ts.
+      ...e2eDatabaseEnv,
       NEXT_PUBLIC_APP_URL: baseURL,
       EMAIL_TRANSPORT: "outbox",
       BILLING_PROVIDER: "none",
