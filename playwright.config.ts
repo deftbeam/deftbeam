@@ -23,6 +23,9 @@ const appEnv = {
   DEMO_MODE: "false",
   // Bot protection off, as in local development; e2e/captcha.spec.ts has servers with it on.
   CAPTCHA_PROVIDER: "none",
+  // The billing tests pay with the local provider's test card: a .env set up for Stripe's
+  // sandbox would send them to Stripe, which they can't drive.
+  BILLING_PROVIDER: "local",
   // Sign-in providers with placeholder credentials, enough to check where their buttons
   // lead.
   GOOGLE_CLIENT_ID: "e2e-google",
