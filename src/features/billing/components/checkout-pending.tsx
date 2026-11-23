@@ -32,10 +32,10 @@ export function CheckoutPending() {
   }, [router]);
 
   if (gaveUp) {
-    return <FormMessage tone="error">{t("pendingTooLong")}</FormMessage>;
+    return <FormMessage tone="warning">{t("pendingTooLong")}</FormMessage>;
   }
   return (
-    <FormMessage tone="success">
+    <FormMessage tone="info">
       <span className="inline-flex items-center gap-2">
         <Spinner /> {t("pending")}
       </span>

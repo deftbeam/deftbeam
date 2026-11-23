@@ -113,7 +113,8 @@
     "unlimited": "无限",
     "language": "语言",
     "toggleTheme": "切换深色模式",
-    "loading": "加载中"
+    "loading": "加载中",
+    "close": "关闭"
   },
   "notFound": {
     "title": "页面不存在",
@@ -297,6 +298,7 @@
     "switchInterval": "改为{interval, select, monthly {按月} other {按年}}计费",
     "perMemberPerMonth": " / 成员 / 月",
     "perMemberPerYear": " / 成员 / 年",
+    "perMemberTotal": "按你的 {count} 名成员计：每{interval, select, monthly {月} other {年}} {total}",
     "trial": "{days} 天免费试用",
     "startTrial": "免费试用 {plan} {days} 天",
     "storage": "{size} 文件存储空间"

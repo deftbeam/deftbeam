@@ -9,7 +9,13 @@ const alertVariants = cva(
       variant: {
         default: "bg-card text-card-foreground",
         destructive:
-          "bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current",
+          "border-destructive/30 bg-destructive/8 text-destructive *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current",
+        // Tinted with the tone, the icon in its color, the text in the foreground for contrast.
+        success:
+          "border-success/30 bg-success/8 text-foreground *:data-[slot=alert-description]:text-foreground *:[svg]:text-success",
+        warning:
+          "border-warning/40 bg-warning/10 text-foreground *:data-[slot=alert-description]:text-foreground *:[svg]:text-warning",
+        info: "border-info/30 bg-info/8 text-foreground *:data-[slot=alert-description]:text-foreground *:[svg]:text-info",
       },
     },
     defaultVariants: {

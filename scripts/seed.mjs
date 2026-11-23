@@ -1,7 +1,12 @@
-// Adds a demo account for local development: `pnpm db:seed`. Runs again harmlessly.
+// Adds demo accounts for local development: `pnpm db:seed`. Runs again harmlessly, and adds
+// whatever is missing.
 //
-//   demo@example.com / demo-password, owner of "Demo Organization", with two example projects.
+//   One person per role in "Demo Organization" (with two example projects), all with the
+//   password demo-password:
+//     demo@example.com (owner), admin@example.com, billing@example.com, member@example.com,
+//     viewer@example.com
 //
+// So everyone working on the app can sign in as each role at once, without inviting anyone.
 // Writes straight to the database (not through the app) so it works before the app has ever
 // started. Passwords are hashed with Better Auth's own function, so normal sign-in works.
 import { randomUUID } from "node:crypto";
@@ -12,18 +17,22 @@ import postgres from "postgres";
 
 nextEnv.loadEnvConfig(process.cwd());
 
-const DEMO = {
-  name: "Demo User",
-  email: "demo@example.com",
-  password: "demo-password",
-  organization: "Demo Organization",
-};
+const PASSWORD = "demo-password";
+const ORGANIZATION = "Demo Organization";
+/** The owner first: it creates the organization. Roles are those in src/lib/auth/permissions.ts. */
+const PEOPLE = [
+  { name: "Demo User", email: "demo@example.com", role: "owner" },
+  { name: "Ada Admin", email: "admin@example.com", role: "admin" },
+  { name: "Bill Billing", email: "billing@example.com", role: "billing" },
+  { name: "Max Member", email: "member@example.com", role: "member" },
+  { name: "Vic Viewer", email: "viewer@example.com", role: "viewer" },
+];
 
 const appUrl = new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000");
 if (!["localhost", "127.0.0.1", "[::1]"].includes(appUrl.hostname)) {
   // A known password on a real deployment would be a back door.
   console.error(
-    "Refusing to seed: NEXT_PUBLIC_APP_URL is not localhost. The demo account is for local use only.",
+    "Refusing to seed: NEXT_PUBLIC_APP_URL is not localhost. The demo accounts are for local use only.",
   );
   process.exit(1);
 }
@@ -35,33 +44,50 @@ if (!process.env.DATABASE_URL) {
 const sql = postgres(process.env.DATABASE_URL, { onnotice: () => {} });
 
 try {
-  const [existing] = await sql`select id from "user" where email = ${DEMO.email}`;
-  if (existing) {
-    console.log(`  Demo account already exists (${DEMO.email}).`);
-  } else {
-    const userId = randomUUID();
-    const organizationId = randomUUID();
-    const passwordHash = await hashPassword(DEMO.password);
-
-    await sql.begin(async (tx) => {
-      await tx`insert into "user" (id, name, email, email_verified, created_at, updated_at)
-               values (${userId}, ${DEMO.name}, ${DEMO.email}, true, now(), now())`;
-      await tx`insert into account (id, account_id, provider_id, user_id, password, created_at, updated_at)
-               values (${randomUUID()}, ${userId}, 'credential', ${userId}, ${passwordHash}, now(), now())`;
+  const passwordHash = await hashPassword(PASSWORD);
+  await sql.begin(async (tx) => {
+    const [owner] = PEOPLE;
+    const ownerId = await ensureUser(tx, owner, passwordHash);
+    // The owner's organization of that name, made once.
+    let [organization] = await tx`
+      select o.id from organization o join member m on m.organization_id = o.id
+      where m.user_id = ${ownerId} and m.role = 'owner' and o.name = ${ORGANIZATION} limit 1`;
+    if (!organization) {
+      organization = { id: randomUUID() };
       await tx`insert into organization (id, name, slug, created_at)
-               values (${organizationId}, ${DEMO.organization}, ${`demo-${organizationId.slice(0, 5)}`}, now())`;
-      await tx`insert into member (id, organization_id, user_id, role, created_at)
-               values (${randomUUID()}, ${organizationId}, ${userId}, 'owner', now())`;
+               values (${organization.id}, ${ORGANIZATION}, ${`demo-${organization.id.slice(0, 5)}`}, now())`;
       for (const [name, description] of [
         ["Website redesign", "Refresh the marketing site before launch."],
         ["Mobile app", null],
       ]) {
         await tx`insert into project (id, organization_id, name, description, created_by_id)
-                 values (${randomUUID()}, ${organizationId}, ${name}, ${description}, ${userId})`;
+                 values (${randomUUID()}, ${organization.id}, ${name}, ${description}, ${ownerId})`;
       }
-    });
-    console.log(`  Created ${DEMO.email} / ${DEMO.password}, owner of "${DEMO.organization}".`);
-  }
+    }
+    for (const person of PEOPLE) {
+      const userId = person === owner ? ownerId : await ensureUser(tx, person, passwordHash);
+      const [membership] = await tx`
+        select id from member where organization_id = ${organization.id} and user_id = ${userId}`;
+      if (!membership) {
+        await tx`insert into member (id, organization_id, user_id, role, created_at)
+                 values (${randomUUID()}, ${organization.id}, ${userId}, ${person.role}, now())`;
+      }
+    }
+  });
+  console.log(`  Demo accounts in "${ORGANIZATION}", password ${PASSWORD}:`);
+  for (const person of PEOPLE) console.log(`    ${person.email.padEnd(22)} ${person.role}`);
 } finally {
   await sql.end();
+}
+
+/** The person's user ID, creating them with a verified email and the password if they're new. */
+async function ensureUser(tx, person, passwordHash) {
+  const [existing] = await tx`select id from "user" where email = ${person.email}`;
+  if (existing) return existing.id;
+  const userId = randomUUID();
+  await tx`insert into "user" (id, name, email, email_verified, created_at, updated_at)
+           values (${userId}, ${person.name}, ${person.email}, true, now(), now())`;
+  await tx`insert into account (id, account_id, provider_id, user_id, password, created_at, updated_at)
+           values (${randomUUID()}, ${userId}, 'credential', ${userId}, ${passwordHash}, now(), now())`;
+  return userId;
 }

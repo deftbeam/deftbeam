@@ -51,10 +51,12 @@ pnpm dev
 
 `pnpm dev:setup` creates `.env` with a generated secret, starts PostgreSQL in Docker (or uses the
 PostgreSQL server in `DATABASE_URL`, if it's already reachable), applies the database migrations
-and adds a demo account. It's safe to run again.
+and adds demo accounts. It's safe to run again.
 
-Open http://localhost:3000 and sign in as **demo@example.com** / **demo-password**, or create
-your own account. No external accounts are needed to try everything:
+Open http://localhost:3000 and sign in as **demo@example.com** / **demo-password** (the owner of
+"Demo Organization"), or create your own account. To see the app as each role, sign in as
+`admin@`, `billing@`, `member@` or `viewer@example.com` with the same password: `pnpm db:seed`
+adds them, locally only. No external accounts are needed to try everything:
 
 - **Emails** (confirmation, password reset, magic links, invitations) are written to `.outbox/`
   and their links are printed in the terminal running `pnpm dev`.
@@ -156,7 +158,7 @@ Each vendor is imported in exactly one folder (`lib/auth`, `lib/billing`, `lib/e
 | `pnpm db:generate`              | Write a migration from schema changes                             |
 | `pnpm db:migrate`               | Apply pending migrations                                          |
 | `pnpm db:migrate:deploy`        | Apply migrations in production (what the `migrate` image runs)    |
-| `pnpm db:seed`                  | Add the demo account (local only)                                 |
+| `pnpm db:seed`                  | Add the demo accounts, one per role (local only)                  |
 | `pnpm db:studio`                | Browse the database in Drizzle Studio                             |
 | `pnpm auth:generate`            | Regenerate the auth tables after changing auth plugins            |
 | `pnpm email:test <to>`          | Send a test email with the configured transport                   |

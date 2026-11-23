@@ -23,7 +23,8 @@ export async function publicStartLinks(): Promise<Partial<Record<PlanId, ReactNo
         signedInHref={plan.price ? "/settings/billing" : "/dashboard"}
         className={cn(
           buttonVariants({ variant: plan.id === "pro" ? "default" : "outline" }),
-          "w-full",
+          // Wraps in a narrow card, like the cards' own buttons (pricing-plans.tsx).
+          "h-auto min-h-8 w-full py-1.5 text-center whitespace-normal",
         )}
       >
         {plan.price ? t("startWith", { plan: t(`${plan.id}.name`) }) : t("startFree")}

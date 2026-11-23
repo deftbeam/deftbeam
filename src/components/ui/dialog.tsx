@@ -3,6 +3,8 @@
 import * as React from "react";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { cn } from "cn";
+import { XIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 
@@ -31,7 +33,17 @@ function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) 
   );
 }
 
-function DialogContent({ className, ...props }: DialogPrimitive.Popup.Props) {
+/**
+ * The dialog's window, with a close button in its top corner (`showCloseButton={false}` for one
+ * that must be answered). Escape and a click outside close it too.
+ */
+function DialogContent({
+  className,
+  children,
+  showCloseButton = true,
+  ...props
+}: DialogPrimitive.Popup.Props & { showCloseButton?: boolean }) {
+  const t = useTranslations("common");
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -42,13 +54,27 @@ function DialogContent({ className, ...props }: DialogPrimitive.Popup.Props) {
           className,
         )}
         {...props}
-      />
+      >
+        {children}
+        {showCloseButton && (
+          <DialogPrimitive.Close
+            data-slot="dialog-close"
+            render={<Button variant="ghost" size="icon-sm" className="absolute top-2 right-2" />}
+          >
+            <XIcon />
+            <span className="sr-only">{t("close")}</span>
+          </DialogPrimitive.Close>
+        )}
+      </DialogPrimitive.Popup>
     </DialogPortal>
   );
 }
 
 function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="dialog-header" className={cn("grid gap-1.5", className)} {...props} />;
+  // Room on the right for the close button.
+  return (
+    <div data-slot="dialog-header" className={cn("grid gap-1.5 pr-8", className)} {...props} />
+  );
 }
 
 function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {

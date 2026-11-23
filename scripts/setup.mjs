@@ -110,7 +110,7 @@ if (await databaseIsReachable(process.env.DATABASE_URL)) {
 step("Applying database migrations");
 run("pnpm db:migrate");
 
-step("Adding the demo account");
+step("Adding the demo accounts");
 run("pnpm db:seed");
 
 console.log(`
@@ -119,5 +119,6 @@ console.log(`
     pnpm dev
 
 Then open ${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"} and sign in as demo@example.com / demo-password,
+or as admin@, billing@, member@ or viewer@example.com with the same password to see each role,
 or create your own account (confirmation emails land in .outbox/).
 `);

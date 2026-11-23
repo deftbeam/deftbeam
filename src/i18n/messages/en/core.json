@@ -113,7 +113,8 @@
     "unlimited": "Unlimited",
     "language": "Language",
     "toggleTheme": "Toggle dark mode",
-    "loading": "Loading"
+    "loading": "Loading",
+    "close": "Close"
   },
   "notFound": {
     "title": "Page not found",
@@ -297,6 +298,7 @@
     "switchInterval": "Switch to {interval, select, monthly {monthly} other {yearly}} billing",
     "perMemberPerMonth": " per member / month",
     "perMemberPerYear": " per member / year",
+    "perMemberTotal": "{total} a {interval, select, monthly {month} other {year}} for your {count, plural, one {# member} other {# members}}",
     "trial": "{days}-day free trial",
     "startTrial": "Try {plan} free for {days} days",
     "storage": "{size} of file storage"

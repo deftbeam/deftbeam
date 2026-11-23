@@ -21,7 +21,7 @@ import {
   trialDaysLeft,
 } from "@/lib/billing/entitlements";
 import { INTERVALS, PLANS, type Interval } from "@/lib/billing/plans";
-import { billingEnabled, countSeats, getEntitlements } from "@/lib/billing/server";
+import { billingEnabled, countMembers, countSeats, getEntitlements } from "@/lib/billing/server";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("billing");
@@ -40,9 +40,10 @@ export default function BillingPage(props: PageProps<"/[locale]/settings/billing
 
 async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">) {
   const { organization, member } = await requireOrg();
-  const [{ plan, account, grant }, seats, { checkout, changed }] = await Promise.all([
+  const [{ plan, account, grant }, seats, members, { checkout, changed }] = await Promise.all([
     getEntitlements(organization.id),
     countSeats(organization.id),
+    countMembers(organization.id),
     searchParams,
   ]);
   const canManage = hasPermission(member, { billing: ["manage"] });
@@ -160,6 +161,7 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
         currentInterval={currentInterval}
         canManage={canManage && canBuy}
         trialEligible={trialDaysFor(PLANS.pro, account) > 0}
+        members={members}
       />
     </div>
   );

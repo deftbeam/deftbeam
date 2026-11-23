@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/card";
 import { site } from "@/config/site";
 import {
+  billableQuantity,
   formatPrice,
   isSalesPlan,
   PLANS,
@@ -37,6 +38,12 @@ import { startCheckout } from "../actions";
  *   - "billing": owners and admins get checkout buttons; the current plan is marked.
  * Plans sold by your sales team (SALES_PLAN_IDS) show "Contact sales" instead of a price.
  */
+/**
+ * A card's button: full width, and its text wraps in a narrow card (four plans side by side, a
+ * longer language) instead of running out of it.
+ */
+const CARD_BUTTON = "h-auto min-h-8 w-full py-1.5 text-center whitespace-normal";
+
 export function PricingPlans(
   props:
     | {
@@ -55,6 +62,8 @@ export function PricingPlans(
         /** Those with `billing: manage` (owners, billing managers) can buy. */ canManage: boolean;
         /** The organization never subscribed, so a checkout starts the plan's free trial. */
         trialEligible: boolean;
+        /** Members today: a per-member plan's card shows what they'd be billed for. */
+        members: number;
       },
 ) {
   const t = useTranslations("plans");
@@ -167,6 +176,20 @@ export function PricingPlans(
                     </span>
                   </p>
                 )}
+                {/* Checkout bills a per-member plan for every member, so the total is shown
+                    before it rather than first appearing as a quantity there. */}
+                {props.mode === "billing" && plan.pricing === "perMember" && plan.price && (
+                  <p className="text-sm text-muted-foreground" data-testid={`total-${plan.id}`}>
+                    {t("perMemberTotal", {
+                      total: formatPrice(
+                        plan.price[interval] * billableQuantity(plan, props.members),
+                        locale,
+                      ),
+                      interval,
+                      count: billableQuantity(plan, props.members),
+                    })}
+                  </p>
+                )}
                 {showTrial && plan.trialDays > 0 && (
                   <Badge variant="secondary" className="w-fit">
                     {t("trial", { days: plan.trialDays })}
@@ -186,7 +209,7 @@ export function PricingPlans(
                 <CardFooter>
                   <a
                     href={contactSales(name)}
-                    className={cn(buttonVariants({ variant: "outline" }), "w-full")}
+                    className={cn(buttonVariants({ variant: "outline" }), CARD_BUTTON)}
                   >
                     {t("contactSales")}
                   </a>
@@ -208,7 +231,7 @@ export function PricingPlans(
                       <Button
                         type="submit"
                         variant={plan.id === nextPlanId && !otherInterval ? "default" : "outline"}
-                        className="w-full"
+                        className={CARD_BUTTON}
                       >
                         {otherInterval
                           ? t("switchInterval", { interval })
