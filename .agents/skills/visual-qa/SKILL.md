@@ -60,9 +60,9 @@ visited.
 | ---- | ------- | --------- | ---------- | ----- | ---- | --- | ------------- |
 
 Out of scope: the sign-up form and email confirmation (covered by `e2e/auth.spec.ts`); never
-create accounts through the UI. `pnpm db:seed` creates one account per role in its organization
-(owner, admin, billing manager, member, viewer; credentials in `scripts/seed.mjs`, never repeated
-in chat): sign in as each, and a cell without one says `not covered: <reason>`. Billing must be
+create accounts through the UI. `pnpm db:seed` creates an account for each role in its organization
+(the roles and credentials are in `scripts/seed.mjs`, never repeated in chat): sign in as each,
+and a cell without one says `not covered: <reason>`. Billing must be
 `BILLING_PROVIDER=local` and email `EMAIL_TRANSPORT=outbox`; if not, stop and say so.
 
 ## 2. Code sweep before the browser
