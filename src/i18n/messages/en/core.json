@@ -291,6 +291,7 @@
     "contactSalesSubject": "{plan} plan",
     "currentPlan": "Current plan",
     "members": "Up to {count} members",
+    "unlimitedMembers": "Unlimited members",
     "projects": "{count} projects",
     "unlimitedProjects": "Unlimited projects",
     "support": {

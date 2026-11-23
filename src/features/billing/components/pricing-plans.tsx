@@ -96,7 +96,9 @@ export function PricingPlans(
   const contactSales = (name: string) =>
     `mailto:${site.supportEmail}?subject=${encodeURIComponent(t("contactSalesSubject", { plan: name }))}`;
   const highlights = (plan: Plan) => [
-    t("members", { count: plan.limits.members }),
+    Number.isFinite(plan.limits.members)
+      ? t("members", { count: plan.limits.members })
+      : t("unlimitedMembers"),
     Number.isFinite(plan.limits.projects)
       ? t("projects", { count: plan.limits.projects })
       : t("unlimitedProjects"),

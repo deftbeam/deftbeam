@@ -291,6 +291,7 @@
     "contactSalesSubject": "{plan}方案",
     "currentPlan": "当前套餐",
     "members": "最多 {count} 名成员",
+    "unlimitedMembers": "不限成员数",
     "projects": "{count} 个项目",
     "unlimitedProjects": "无限项目",
     "support": {
