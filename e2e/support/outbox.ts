@@ -11,20 +11,31 @@ const OUTBOX_DIR = path.join(process.cwd(), ".outbox");
 // files at once, from several parallel tests, runs out of file handles (EMFILE).
 const BATCH = 100;
 
-async function readOutbox(): Promise<OutboxEntry[]> {
-  const files = (await readdir(OUTBOX_DIR).catch(() => [] as string[])).filter((file) =>
-    file.endsWith(".json"),
+// An email's file never changes once written, so each test worker parses it once and later polls
+// read only new files. Without this every poll parsed the whole outbox (18,000 files, 200 MB
+// after a few weeks), so a poll took seconds under load and a 10-second wait for a sign-up
+// email ran out with the email already there.
+// Each is kept without its HTML, the bulk of the file, which no test reads.
+type Email = Omit<OutboxEntry, "html">;
+const parsed = new Map<string, Email>();
+
+async function readOutbox(): Promise<Email[]> {
+  const files = (await readdir(OUTBOX_DIR).catch(() => [] as string[])).filter(
+    (file) => file.endsWith(".json") && !parsed.has(file),
   );
-  const entries: OutboxEntry[] = [];
   for (let start = 0; start < files.length; start += BATCH) {
     const batch = files.slice(start, start + BATCH);
-    entries.push(
-      ...(await Promise.all(
-        batch.map(async (file) => JSON.parse(await readFile(path.join(OUTBOX_DIR, file), "utf8"))),
-      )),
+    await Promise.all(
+      batch.map(async (file) => {
+        const email: Partial<OutboxEntry> = JSON.parse(
+          await readFile(path.join(OUTBOX_DIR, file), "utf8"),
+        );
+        delete email.html;
+        parsed.set(file, email as Email);
+      }),
     );
   }
-  return entries.sort((a, b) => a.sentAt.localeCompare(b.sentAt));
+  return [...parsed.values()].sort((a, b) => a.sentAt.localeCompare(b.sentAt));
 }
 
 /**
@@ -48,9 +59,9 @@ export async function latestEmailLink(to: string, subject: RegExp, since = new D
   return link!;
 }
 
-/** Waits for the newest email to `to` whose subject matches, and returns all of it. */
+/** Waits for the newest email to `to` whose subject matches, and returns it (all but its HTML). */
 export async function latestEmail(to: string, subject: RegExp) {
-  let email: OutboxEntry | undefined;
+  let email: Email | undefined;
   await expect
     .poll(
       async () => {

@@ -170,6 +170,14 @@ server Playwright builds, and in demo mode sign-up offers a sandbox instead of t
 Playwright config sets `DEMO_MODE` for its server in `webServer.env`, which wins over `.env`; a
 new config does the same.
 
+**A sign-up email "never arrives" in a long-used checkout.**
+Symptom: `latestEmailLink` times out after 10 seconds waiting for "Confirm your email", now and
+then and always in a test that signs several people up at once, while the email is in
+`.outbox/`, written seconds before the timeout. Cause: `.outbox/` keeps every email of every run
+(18,000 files, 200 MB after three weeks here), and each poll read and parsed all of them; under
+a full run one poll took seconds. Do: `e2e/support/outbox.ts` parses each file once per worker
+(they never change) and keeps it without its HTML; deleting `.outbox/` also clears it.
+
 **The browsers and the server share one machine's CPU.**
 Symptom: in a full run, a different long test times out each time, and every one passes alone.
 More with tracing on. Cause: each test keeps more than one core busy (its browser, plus the server and
