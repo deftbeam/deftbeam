@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { expect, formMessage, submitSignUp, type TestUser } from "./fixtures";
+import { expect, submitSignUp, toastWith, type TestUser } from "./fixtures";
 import { latestEmailLink } from "./outbox";
 
 /** Opens the invite dialog in Settings > Members and returns it. */
@@ -20,7 +20,7 @@ export async function invite(
   await dialog.getByLabel("Email").fill(email);
   await dialog.getByLabel("Role", { exact: true }).selectOption({ label: role });
   await dialog.getByRole("button", { name: "Send invite" }).click();
-  await expect(formMessage(page)).toContainText(`Invitation sent to ${email}`);
+  await expect(toastWith(page, `Invitation sent to ${email}`)).toBeVisible();
   // The dialog stays open for the next invitation; closing it shows the page behind it again.
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();

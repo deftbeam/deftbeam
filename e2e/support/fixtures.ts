@@ -44,6 +44,9 @@ export async function newPerson(browser: Browser): Promise<Page> {
 // back-navigation, so match visible message boxes only.
 export const formMessage = (page: Page) =>
   page.locator('[data-slot="alert"]').filter({ visible: true });
+/** A toast (components/ui/sonner.tsx) showing this text: a quick result at the top of the page. */
+export const toastWith = (page: Page, text: string | RegExp) =>
+  page.locator("[data-sonner-toast]").filter({ hasText: text }).first();
 export const formError = (page: Page) =>
   page.locator('[data-slot="alert"][role="alert"]').filter({ visible: true });
 

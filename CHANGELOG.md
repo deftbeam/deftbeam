@@ -8,6 +8,16 @@ one into your customized copy.
 
 ### Added
 
+- **Toasts for quick results:** "Saved", "Invitation sent", "Password changed" and the like show
+  at the top of the screen for 4 seconds, with a close button (`toast.success()` from
+  `src/components/ui/sonner.tsx`, which wraps Sonner, MIT). Errors, and messages that must stay
+  where they happened, are still `FormMessage`. Upgrade note: tests that read those six results
+  from the form read the toast instead (`toastWith()` in `e2e/support/fixtures.ts`).
+
+- **Page numbers for long lists:** `<Pagination>` (`src/components/pagination.tsx`) and
+  `src/lib/paging.ts` (`?page=2`, 25 a page, a page past the end shows the last). Projects uses
+  them; `listProjects()` takes an optional `{ offset, limit }`.
+
 - **The plan shows as soon as checkout is done:** back from Stripe's checkout, the billing page
   reads that checkout back from Stripe (`readCheckout` on `BillingProvider`, by the
   `checkout_id` Stripe adds to the success URL) and processes its subscription through

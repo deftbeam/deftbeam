@@ -114,7 +114,14 @@
     "language": "Language",
     "toggleTheme": "Toggle dark mode",
     "loading": "Loading",
-    "close": "Close"
+    "close": "Close",
+    "toasts": "Messages",
+    "pagination": {
+      "label": "Pages",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {page} of {pages}"
+    }
   },
   "notFound": {
     "title": "Page not found",

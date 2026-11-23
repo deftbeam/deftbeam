@@ -3,7 +3,7 @@ import path from "node:path";
 
 import type { APIRequestContext, Page } from "@playwright/test";
 
-import { expect, signUpWithOrganization, test } from "./support/fixtures";
+import { expect, signUpWithOrganization, test, toastWith } from "./support/fixtures";
 import { uniqueEmail } from "./support/outbox";
 
 // Product analytics with ANALYTICS_PROVIDER=outbox (set for the test server in
@@ -119,7 +119,7 @@ test("someone who opts out, or whose browser declines tracking, isn't counted", 
   const section = page.locator("#analytics");
   await section.getByRole("checkbox", { name: /Include my usage/ }).uncheck();
   await section.getByRole("button", { name: "Save" }).click();
-  await expect(section.getByText("Saved.")).toBeVisible();
+  await expect(toastWith(page, "Saved.")).toBeVisible();
 
   const optedOut = `/opted-out-${Date.now()}`;
   expect((await postPageView(page.request, { path: optedOut })).status()).toBe(204);

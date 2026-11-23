@@ -7,7 +7,7 @@ import {
   subscribe,
   usage,
 } from "./support/billing";
-import { expect, formError, formMessage, test } from "./support/fixtures";
+import { expect, formError, test, toastWith } from "./support/fixtures";
 import { hasEmail, uniqueEmail } from "./support/outbox";
 import { openInvite } from "./support/team";
 
@@ -101,17 +101,19 @@ test("the plan's member limit blocks invitations until an upgrade", async ({ pag
   };
 
   // Free allows 3 seats: the owner plus two pending invitations.
-  await invite(uniqueEmail("seat2"));
-  await expect(formMessage(page)).toContainText("Invitation sent");
-  await invite(uniqueEmail("seat3"));
-  await expect(formMessage(page)).toContainText("Invitation sent");
+  for (const seat of ["seat2", "seat3"]) {
+    const email = uniqueEmail(seat);
+    await invite(email);
+    await expect(toastWith(page, `Invitation sent to ${email}`)).toBeVisible();
+  }
   await invite(uniqueEmail("seat4"));
   await expect(formError(page)).toContainText("The Free plan allows 3 members");
 
   await subscribe(page, "Pro");
   await expect(usage(page)).toHaveText("3 of 10");
-  await invite(uniqueEmail("seat4"));
-  await expect(formMessage(page)).toContainText("Invitation sent");
+  const fourth = uniqueEmail("seat4");
+  await invite(fourth);
+  await expect(toastWith(page, `Invitation sent to ${fourth}`)).toBeVisible();
 });
 
 test("an organization with an active subscription can't be deleted", async ({ page }) => {

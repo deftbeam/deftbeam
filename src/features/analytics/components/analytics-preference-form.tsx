@@ -1,8 +1,9 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useActionState, useId } from "react";
+import { useActionState, useEffect, useId } from "react";
 
+import { toast } from "@/components/ui/sonner";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { FormMessage } from "@/features/auth/components/form-message";
@@ -16,9 +17,13 @@ export function AnalyticsPreferenceForm({ include }: { include: boolean }) {
     status: "idle",
   } as AnalyticsPreferenceState);
 
+  // Each save that comes back saved says so briefly (a new state object every time).
+  useEffect(() => {
+    if (state.status === "saved") toast.success(t("saved"));
+  }, [state, t]);
+
   return (
     <form action={formAction} className="grid gap-4">
-      {state.status === "saved" && <FormMessage tone="success">{t("saved")}</FormMessage>}
       {state.status === "error" && <FormMessage tone="error">{t("failed")}</FormMessage>}
       <div className="flex items-start gap-3 text-sm">
         <input

@@ -2,11 +2,11 @@ import {
   createOrganization,
   expect,
   formError,
-  formMessage,
   newPerson,
   signUpAndVerify,
   signUpWithOrganization,
   test,
+  toastWith,
 } from "./support/fixtures";
 import { latestEmailLink, uniqueEmail } from "./support/outbox";
 import { acceptAsNewUser, invite } from "./support/team";
@@ -124,7 +124,7 @@ test("rename, then delete an organization", async ({ page }) => {
   await page.goto("/settings/organization");
   await page.getByLabel("Organization name").fill("New Name");
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(formMessage(page)).toContainText("Organization renamed");
+  await expect(toastWith(page, "Organization renamed")).toBeVisible();
   await expect(page.getByRole("button", { name: "Switch organization" })).toHaveText(/New Name/);
 
   await page.getByRole("button", { name: "Delete organization" }).click();

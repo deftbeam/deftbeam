@@ -109,6 +109,23 @@ test("open and delete a project", async ({ page }) => {
   await expect(page.getByText("No projects yet")).toBeVisible();
 });
 
+test("a page number past the end shows the last page, and one page has no page links", async ({
+  page,
+}) => {
+  await signUpWithOrganization(
+    page,
+    { name: "Paige Pager", email: uniqueEmail("pages") },
+    `Pages Co ${Date.now()}`,
+  );
+  await createProject(page, "Only one");
+  await expect(projectList(page)).toContainText("Only one");
+  for (const asked of ["9", "abc"]) {
+    await page.goto(`/projects?page=${asked}`);
+    await expect(projectList(page)).toContainText("Only one");
+    await expect(page.getByRole("navigation", { name: "Pages" })).toHaveCount(0);
+  }
+});
+
 test("another organization's project is not found, even by direct URL", async ({ page }) => {
   await signUpWithOrganization(
     page,

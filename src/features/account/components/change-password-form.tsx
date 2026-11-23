@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/sonner";
 import { Spinner } from "@/components/ui/spinner";
 import { FormMessage } from "@/features/auth/components/form-message";
 import { TextField } from "@/features/auth/components/text-field";
@@ -18,7 +19,7 @@ export function ChangePasswordForm() {
   const errorText = useAuthErrorText();
   const [pending, setPending] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const [message, setMessage] = useState<{ tone: "error" | "success"; text: string } | null>(null);
+  const [message, setMessage] = useState<{ tone: "error"; text: string } | null>(null);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -42,7 +43,7 @@ export function ChangePasswordForm() {
       return;
     }
     form.reset();
-    setMessage({ tone: "success", text: t("passwordChanged") });
+    toast.success(t("passwordChanged"));
   }
 
   return (

@@ -8,8 +8,12 @@ import { project, user } from "@/lib/db/schema";
 // Every read takes the organization ID from requireOrg() and filters by it. That filter is
 // the tenant boundary: without it, one organization could read another's data by guessing IDs.
 
-export async function listProjects(organizationId: string) {
-  return db
+/** The organization's projects, newest first: all of them, or one page ({ offset, limit }). */
+export async function listProjects(
+  organizationId: string,
+  window?: { offset: number; limit: number },
+) {
+  const query = db
     .select({
       id: project.id,
       name: project.name,
@@ -21,7 +25,9 @@ export async function listProjects(organizationId: string) {
     .from(project)
     .leftJoin(user, eq(project.createdById, user.id))
     .where(eq(project.organizationId, organizationId))
-    .orderBy(desc(project.createdAt));
+    // The ID breaks ties, so a page never repeats or skips a row created in the same instant.
+    .orderBy(desc(project.createdAt), desc(project.id));
+  return window ? query.offset(window.offset).limit(window.limit) : query;
 }
 
 export async function getProject(organizationId: string, projectId: string) {

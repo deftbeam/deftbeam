@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/sonner";
 import { Spinner } from "@/components/ui/spinner";
 import { FormMessage } from "@/features/auth/components/form-message";
 import { TextField } from "@/features/auth/components/text-field";
@@ -20,7 +21,7 @@ export function ProfileForm({ name, email }: { name: string; email: string }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const [message, setMessage] = useState<{ tone: "error" | "success"; text: string } | null>(null);
+  const [message, setMessage] = useState<{ tone: "error"; text: string } | null>(null);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -37,7 +38,7 @@ export function ProfileForm({ name, email }: { name: string; email: string }) {
       setMessage({ tone: "error", text: errorText(result.error, t("profileFailed")) });
       return;
     }
-    setMessage({ tone: "success", text: t("profileSaved") });
+    toast.success(t("profileSaved"));
     router.refresh();
   }
 

@@ -7,6 +7,7 @@ import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { toast } from "@/components/ui/sonner";
 import { Spinner } from "@/components/ui/spinner";
 import { FormMessage } from "@/features/auth/components/form-message";
 import { useAuthErrorText } from "@/features/auth/error-text";
@@ -24,7 +25,7 @@ export function InviteMemberForm({ roles }: { roles: { name: string; label: stri
   const roleId = useId();
   const [pending, setPending] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const [message, setMessage] = useState<{ tone: "error" | "success"; text: string } | null>(null);
+  const [message, setMessage] = useState<{ tone: "error"; text: string } | null>(null);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -48,7 +49,7 @@ export function InviteMemberForm({ roles }: { roles: { name: string; label: stri
       return;
     }
     form.reset();
-    setMessage({ tone: "success", text: t("inviteSent", { email: data.email }) });
+    toast.success(t("inviteSent", { email: data.email }));
     router.refresh();
   }
 

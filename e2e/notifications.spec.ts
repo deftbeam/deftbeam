@@ -6,6 +6,7 @@ import {
   newPerson,
   signUpWithOrganization,
   test,
+  toastWith,
   type TestUser,
 } from "./support/fixtures";
 import { hasEmail, latestEmail, latestEmailLink, uniqueEmail } from "./support/outbox";
@@ -71,7 +72,7 @@ test("turning a type's email off keeps the notification but sends no email", asy
   await expect(emailCheckbox(page)).toBeChecked();
   await emailCheckbox(page).uncheck();
   await page.getByRole("button", { name: "Save preferences" }).click();
-  await expect(formMessage(page)).toContainText("Preferences saved.");
+  await expect(toastWith(page, "Preferences saved.")).toBeVisible();
 
   await invite(page, invitee.email);
   await acceptAsNewUser(await newPerson(browser), invitee, organization);
@@ -105,7 +106,7 @@ test("unsubscribe links work signed out, from the page and with one click", asyn
   await expect(emailCheckbox(page)).not.toBeChecked();
   await emailCheckbox(page).check();
   await page.getByRole("button", { name: "Save preferences" }).click();
-  await expect(formMessage(page)).toContainText("Preferences saved.");
+  await expect(toastWith(page, "Preferences saved.")).toBeVisible();
 
   // What a mail provider's own "Unsubscribe" button does (RFC 8058): a POST without cookies.
   const oneClick = email.headers!["List-Unsubscribe"]!.slice(1, -1);

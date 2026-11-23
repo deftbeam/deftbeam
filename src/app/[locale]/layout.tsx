@@ -7,6 +7,7 @@ import { locale as rootLocale } from "next/root-params";
 import { Suspense } from "react";
 
 import { ThemeProvider } from "@/components/theme-provider";
+import { Toaster } from "@/components/ui/sonner";
 import { site } from "@/config/site";
 import { everyPage } from "@/features/extensions";
 import { LANGUAGE_TAGS, routing } from "@/i18n/routing";
@@ -71,7 +72,10 @@ export default async function RootLayout({ children }: LayoutProps<"/[locale]">)
     >
       <body className="flex min-h-full flex-col">
         <NextIntlClientProvider>
-          <ThemeProvider>{children}</ThemeProvider>
+          <ThemeProvider>
+            {children}
+            <Toaster />
+          </ThemeProvider>
           <Suspense>
             {everyPage.map((Component, index) => (
               <Component key={index} />

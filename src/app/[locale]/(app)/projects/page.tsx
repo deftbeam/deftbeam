@@ -4,14 +4,16 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { PageSkeleton } from "@/components/page-skeleton";
+import { Pagination } from "@/components/pagination";
 import { buttonVariants } from "@/components/ui/button";
 import { NewProjectDialog } from "@/features/projects/components/new-project-dialog";
-import { listProjects } from "@/features/projects/queries";
+import { countProjects, listProjects } from "@/features/projects/queries";
 import { Link } from "@/i18n/navigation";
 import { requireOrg } from "@/lib/auth/organization";
 import { hasPermission } from "@/lib/auth/permissions";
 import { can, formatLimit } from "@/lib/billing/entitlements";
 import { getEntitlements } from "@/lib/billing/server";
+import { pageFrom, pageWindow } from "@/lib/paging";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("projects");
@@ -20,23 +22,29 @@ export async function generateMetadata(): Promise<Metadata> {
 
 // The page's content reads the session and data, so it streams in behind a placeholder and
 // navigations to this page stay instant.
-export default function ProjectsPage() {
+export default function ProjectsPage(props: PageProps<"/[locale]/projects">) {
   return (
     <Suspense fallback={<PageSkeleton />}>
-      <Projects />
+      <Projects {...props} />
     </Suspense>
   );
 }
 
-async function Projects() {
-  const { organization, member } = await requireOrg();
-  const [projects, { plan }] = await Promise.all([
-    listProjects(organization.id),
+async function Projects({ searchParams }: PageProps<"/[locale]/projects">) {
+  const [{ organization, member }, { page: asked }] = await Promise.all([
+    requireOrg(),
+    searchParams,
+  ]);
+  const [total, { plan }] = await Promise.all([
+    countProjects(organization.id),
     getEntitlements(organization.id),
   ]);
+  // A page of them (?page=2), newest first: a large plan's list stays quick to read and load.
+  const window = pageWindow(pageFrom(asked), total);
+  const projects = await listProjects(organization.id, window);
   // A viewer sees the projects but creates none; the action checks this too.
   const mayCreate = hasPermission(member, { records: ["create"] });
-  const canCreate = can(plan, "projects", projects.length);
+  const canCreate = can(plan, "projects", total);
   const [t, tAll, format] = await Promise.all([
     getTranslations("projects"),
     getTranslations(),
@@ -51,7 +59,7 @@ async function Projects() {
           <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
           <p className="text-sm text-muted-foreground" data-testid="usage-projects">
             {t("usage", {
-              used: projects.length,
+              used: total,
               limit: formatLimit(plan.limits.projects, tAll("common.unlimited")),
               plan: planName,
             })}
@@ -75,7 +83,7 @@ async function Projects() {
         )}
       </div>
 
-      {projects.length === 0 ? (
+      {total === 0 ? (
         <div className="grid justify-items-center gap-2 rounded-lg border border-dashed p-10 text-center">
           <FolderKanbanIcon className="size-8 text-muted-foreground" />
           <p className="font-medium">{t("empty")}</p>
@@ -104,6 +112,7 @@ async function Projects() {
           ))}
         </ul>
       )}
+      <Pagination pathname="/projects" page={window.page} pages={window.pages} />
     </div>
   );
 }

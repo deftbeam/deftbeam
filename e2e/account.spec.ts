@@ -1,13 +1,13 @@
 import {
   expect,
   formError,
-  formMessage,
   PASSWORD,
   signIn,
   signOut,
   signUpAndVerify,
   signUpWithOrganization,
   test,
+  toastWith,
 } from "./support/fixtures";
 import { uniqueEmail } from "./support/outbox";
 
@@ -21,7 +21,7 @@ test("update the profile name", async ({ page }) => {
   await page.goto("/account");
   await page.getByLabel("Name", { exact: true }).fill("New Name");
   await page.getByRole("button", { name: "Save profile" }).click();
-  await expect(formMessage(page)).toContainText("Profile saved");
+  await expect(toastWith(page, "Profile saved")).toBeVisible();
 
   await page.goto("/dashboard");
   await expect(page.getByRole("heading", { name: "Welcome, New Name" })).toBeVisible();
@@ -43,7 +43,7 @@ test("change the password", async ({ page }) => {
   await page.getByLabel("New password", { exact: true }).fill(newPassword);
   await page.getByLabel("Confirm new password").fill(newPassword);
   await page.getByRole("button", { name: "Change password" }).click();
-  await expect(formMessage(page)).toContainText("Password changed");
+  await expect(toastWith(page, "Password changed")).toBeVisible();
 
   await signOut(page);
   await signIn(page, email, newPassword);

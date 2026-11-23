@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { expect, formError, formMessage, test } from "../e2e/support/fixtures";
+import { expect, formError, test, toastWith } from "../e2e/support/fixtures";
 import { openInvite } from "../e2e/support/team";
 
 // The public demo (DEMO_MODE): `pnpm test:e2e:demo`, see playwright.demo.config.ts. Each test
@@ -67,7 +67,7 @@ test("an invitation lands in the inbox and is accepted as the invitee", async ({
   const dialog = await openInvite(page);
   await dialog.getByLabel("Email").fill(invitee);
   await dialog.getByRole("button", { name: "Send invite" }).click();
-  await expect(formMessage(page)).toContainText(`Invitation sent to ${invitee}`);
+  await expect(toastWith(page, `Invitation sent to ${invitee}`)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 

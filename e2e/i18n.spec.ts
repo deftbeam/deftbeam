@@ -8,6 +8,7 @@ import {
   PASSWORD,
   signUpWithOrganization,
   test,
+  toastWith,
 } from "./support/fixtures";
 import { latestEmailLink, uniqueEmail } from "./support/outbox";
 import type { Page } from "@playwright/test";
@@ -108,7 +109,7 @@ test("a Chinese account gets Chinese emails and server messages", async ({ page 
   for (const invitee of [uniqueEmail("zh-a"), uniqueEmail("zh-b")]) {
     await invite.getByLabel("电子邮件").fill(invitee);
     await invite.getByRole("button", { name: "发送邀请" }).click();
-    await expect(formMessage(page)).toContainText(`已向 ${invitee} 发送邀请`);
+    await expect(toastWith(page, `已向 ${invitee} 发送邀请`)).toBeVisible();
     // Invitations go out in the inviter's language.
     await latestEmailLink(invitee, /^李雷 邀请你加入 测试公司/);
   }

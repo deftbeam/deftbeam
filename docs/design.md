@@ -149,20 +149,22 @@ section may take the quiet band `bg-muted/30`.
 
 Reach for these first; they already have the states, the accessible names and the dark theme.
 
-| Need                            | Use                                                                                                                                  |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| The main action of a view       | `Button` (default variant): exactly one per view                                                                                     |
-| Other actions                   | `Button variant="outline"` (standalone), `"ghost"` (in toolbars, "View all"), `"secondary"` rarely                                   |
-| A destructive action            | `ConfirmAction` (`src/components/confirm-action.tsx`) with a `destructive` button                                                    |
-| A link that looks like a button | `<Link className={buttonVariants(...)}>`; `<a>` for a download                                                                       |
-| A form opened from the page     | `Dialog` from the page's primary button (`NewProjectDialog`)                                                                         |
-| A field and its error           | `TextField` + `useFieldErrorText()`; a form's result: `FormMessage`                                                                  |
-| A status or role                | `Badge` (see "Color" for the variant)                                                                                                |
-| A notice on a page              | `Alert` (`destructive` for errors)                                                                                                   |
-| A topic on a settings page      | `SettingsSection` (`src/components/settings-section.tsx`); destructive actions in one `tone="danger"` section of `DangerAction` rows |
-| Loading                         | `PageSkeleton` as the page's Suspense fallback; `Skeleton` for one control                                                           |
-| Pending                         | the button disabled, with `Spinner` before its label                                                                                 |
-| Icons                           | `lucide-react`: `size-4` inline (the button default), `size-5` in lists and feature tiles, `size-8` in an empty state                |
+| Need                            | Use                                                                                                                                     |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| The main action of a view       | `Button` (default variant): exactly one per view                                                                                        |
+| Other actions                   | `Button variant="outline"` (standalone), `"ghost"` (in toolbars, "View all"), `"secondary"` rarely                                      |
+| A destructive action            | `ConfirmAction` (`src/components/confirm-action.tsx`) with a `destructive` button                                                       |
+| A link that looks like a button | `<Link className={buttonVariants(...)}>`; `<a>` for a download                                                                          |
+| A form opened from the page     | `Dialog` from the page's primary button (`NewProjectDialog`)                                                                            |
+| A field and its error           | `TextField` + `useFieldErrorText()`; a form's result: `FormMessage`                                                                     |
+| A quick result                  | `toast.success(text)` (`src/components/ui/sonner.tsx`): "Saved", "Invitation sent"; top of the screen, gone in 4 s, with a close button |
+| A long list                     | `<Pagination>` under it (`src/components/pagination.tsx`), the query reading one `pageWindow()` (`src/lib/paging.ts`), as on Projects   |
+| A status or role                | `Badge` (see "Color" for the variant)                                                                                                   |
+| A notice on a page              | `Alert` (`destructive` for errors)                                                                                                      |
+| A topic on a settings page      | `SettingsSection` (`src/components/settings-section.tsx`); destructive actions in one `tone="danger"` section of `DangerAction` rows    |
+| Loading                         | `PageSkeleton` as the page's Suspense fallback; `Skeleton` for one control                                                              |
+| Pending                         | the button disabled, with `Spinner` before its label                                                                                    |
+| Icons                           | `lucide-react`: `size-4` inline (the button default), `size-5` in lists and feature tiles, `size-8` in an empty state                   |
 
 ### Patterns with exact classes
 
@@ -294,6 +296,9 @@ Every interactive element has all of these, and the shared components already do
 - **Disabled and pending:** `disabled:opacity-50` (built into `Button`); pending adds `Spinner`.
 - **Error:** the message under its field (`aria-invalid` turns the field red), one `FormMessage`
   for the form.
+- **Done:** a result that needs no reading ("Saved", "Invitation sent", "Password changed") is a
+  toast. One that must stay where it happened (check your inbox, a payment still being confirmed,
+  a declined invitation) is a `FormMessage` in its tone: `success`, `info`, `warning` or `error`.
 - **Empty, view-only, at a limit:** said in words on the page (the projects page shows all three);
   a hidden button is never the only signal.
 - **Motion:** only `transition-colors` / `transition-shadow` and the primitives' own enter and exit
