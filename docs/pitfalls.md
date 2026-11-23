@@ -231,7 +231,9 @@ from `.env`, the database `pnpm dev` uses, so every run left its records there a
 server's job runner could take a job the tests queued. Do: nothing: the Playwright configs now
 use a database of their own, the configured name with `_e2e` added, created and migrated by
 `scripts/e2e-database.mjs` (`e2e/support/database.ts`; `E2E_DATABASE_URL` names another), and
-created again when it holds migrations the checkout doesn't have (another branch's). One
+created again when it holds migrations the checkout doesn't have (another branch's). It keeps
+earlier runs' records, as a real database would: find a test's own rows by its run-unique data,
+and expect a list to run past its first page. One
 thing remains: Playwright reuses a server already on the tests' port, so a `pnpm dev` on that
 port would still be tested, with its own database. Stop it, or run the tests on another `PORT`.
 
