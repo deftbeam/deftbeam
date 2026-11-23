@@ -34,6 +34,7 @@ RUN mkdir -p public && pnpm build
 FROM deps AS migrate
 COPY drizzle ./drizzle
 COPY scripts/migrate.mjs ./scripts/migrate.mjs
+USER node
 CMD ["node", "scripts/migrate.mjs"]
 
 # Processes background jobs: run it next to the app, with JOBS_RUNNER=worker in both containers'

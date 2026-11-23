@@ -1,0 +1,82 @@
+# Security checks (docs/security.md, "Security scans"). On every pull request and push to main:
+# secrets committed by mistake, anywhere in the history (gitleaks), and unsafe patterns in the
+# code (Semgrep's rules for TypeScript, React, Next.js and the OWASP Top 10). Started by hand
+# with a URL (Actions > Security > Run workflow), it also runs OWASP ZAP's baseline scan against
+# that running site, such as staging: passive checks of what any visitor can reach, nothing
+# submitted. Each tool runs from its own pinned image, so nothing here needs an account or a key.
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "A running site for ZAP's baseline scan, e.g. https://staging.example.com (empty: skip it)"
+        required: false
+        default: ""
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    name: Secrets (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The whole history: a key removed in a later commit is still in the repository.
+          fetch-depth: 0
+      - name: Scan every commit for secrets
+        run: >
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1
+          git /repo --redact --no-banner --exit-code 1
+
+  code:
+    name: Code (Semgrep)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: semgrep/semgrep:1.185.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Semgrep's rule packs for this stack; what's skipped is in .semgrepignore. A finding fails
+      # the job. To accept one that's safe, add `// nosemgrep: <rule-id>` on the line above it,
+      # with why.
+      - name: Scan the code
+        run: >
+          semgrep scan --error --metrics off
+          --config p/typescript --config p/react --config p/nextjs
+          --config p/owasp-top-ten --config p/secrets
+
+  zap:
+    name: Running site (OWASP ZAP baseline)
+    if: github.event_name == 'workflow_dispatch' && inputs.target != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Spiders the site for a minute and reports what passive checks find: missing headers,
+      # cookies without flags, information leaks. Warnings are reported; only failures (rules set
+      # to FAIL in .zap/rules.tsv) fail the job. The report is attached to the run.
+      - name: Scan the site
+        # Through the environment, never pasted into the script: an input is text, not commands.
+        env:
+          TARGET: ${{ inputs.target }}
+        run: |
+          mkdir -p zap && chmod 777 zap
+          docker run --rm -v "$PWD/zap:/zap/wrk" -v "$PWD/.zap:/zap/config:ro" \
+            ghcr.io/zaproxy/zaproxy:2.17.0 zap-baseline.py \
+            -t "$TARGET" -c /zap/config/rules.tsv -r report.html -I
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: zap-report
+          path: zap/report.html

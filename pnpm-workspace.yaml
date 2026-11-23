@@ -13,3 +13,18 @@ allowBuilds:
   # doesn't use; they ship prebuilt binaries and need no install script.
   "@parcel/watcher": false
   "@swc/core": false
+
+# Supply-chain protections (https://pnpm.io/settings): a version published less than 7 days ago
+# isn't installed (most malicious releases are caught and pulled within days); a package that drops
+# the provenance it had before is refused; and dependencies of dependencies come from the registry
+# only, never from a git URL or a tarball.
+minimumReleaseAge: 10080
+trustPolicy: no-downgrade
+# Older versions still in use that were published before their packages had provenance: the
+# newer ones carry it, so the policy reads these as a downgrade. Checked 2026-11-23; add a package
+# here only after checking the same.
+trustPolicyExclude:
+  - eslint-import-resolver-typescript@3.10.1
+  - semver@6.3.1
+  - undici-types@6.21.0
+blockExoticSubdeps: true

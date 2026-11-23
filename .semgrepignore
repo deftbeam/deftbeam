@@ -1,0 +1,12 @@
+# Not scanned by Semgrep (.github/workflows/security.yml). Tests are left out: they hold made-up
+# tokens and deliberately unsafe requests to check the code refuses them; gitleaks still scans
+# them for real secrets.
+node_modules/
+.next/
+drizzle/
+test-results/
+e2e/
+e2e-*/
+*.test.ts
+*.test.tsx
+*.test.mts

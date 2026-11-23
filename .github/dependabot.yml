@@ -1,0 +1,14 @@
+# Actions are pinned to commit SHAs (a tag can be moved to other code; docs/security.md): once a
+# week Dependabot proposes the newer release's SHA as a pull request, so pinning costs no upkeep.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories: ["/", "/.github/actions/*"]
+    schedule:
+      interval: weekly
+    # Like pnpm's minimumReleaseAge: a release is proposed once it's a week old.
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]

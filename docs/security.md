@@ -71,6 +71,45 @@ error reporting ([monitoring.md](monitoring.md)), with the page and what was blo
 query string). Reports for other sites' pages and from browser extensions are ignored. With
 `ERROR_REPORTING=console` they're in the server's log.
 
+## Security scans
+
+`.github/workflows/security.yml` runs two scans on every pull request and push to `main`, each
+from a pinned image, with no account or key:
+
+- **Secrets (gitleaks):** every commit in the history, so a key removed later still fails the
+  check. If one is found, revoke it at its provider first; deleting it from the code doesn't
+  take it back out of the history.
+- **Code (Semgrep):** its rule packs for TypeScript, React, Next.js, the OWASP Top 10 and secrets.
+  Tests aren't scanned (`.semgrepignore`): they hold made-up tokens on purpose. To accept a
+  finding that's safe, put `// nosemgrep: <rule-id>` on the line above it, with the reason, as
+  the blog's structured data does.
+
+Started by hand with a URL (Actions > Security > Run workflow), it also runs **OWASP ZAP's
+baseline scan** against that running site, such as staging before a release: a minute of
+crawling and passive checks of what any visitor can reach, nothing submitted. Rules in
+`.zap/rules.tsv` set to FAIL fail the job (headers and cookie flags the app always sets); the rest
+are warnings in the attached report.
+
+Locally, the same commands run from Docker:
+
+```bash
+docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact
+docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.185.0 semgrep scan --metrics off   --config p/typescript --config p/react --config p/nextjs --config p/owasp-top-ten --config p/secrets
+docker run --rm ghcr.io/zaproxy/zaproxy:2.17.0 zap-baseline.py -t https://staging.example.com
+```
+
+**An AI penetration test** (optional, before a major release): [Strix](https://github.com/usestrix/strix)
+runs AI agents that attack a running site the way a person would, which can find logic flaws the
+scanners can't (one organization reaching another's data, a permission skipped). It needs an API
+key for a language model and costs its tokens on every run, and its findings need checking by a
+person, so it isn't in CI. Point it at staging with test accounts, never at production, and add
+what it confirms to the bug register with a regression test.
+
+Dependencies are covered separately: `pnpm audit --prod` and pnpm's supply-chain settings in
+`pnpm-workspace.yaml` (a 7-day minimum release age, no provenance downgrades, registry-only
+sub-dependencies), and Dependabot, which keeps the commit-pinned GitHub Actions current
+(`.github/dependabot.yml`).
+
 ## Not included
 
 Subresource Integrity (experimental in Next.js), Trusted Types, nonces, and a web application

@@ -18,6 +18,8 @@ const nextConfig: NextConfig = {
   output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   cacheComponents: true,
   partialPrefetching: true,
+  // No "X-Powered-By: Next.js": it only tells an attacker which framework's flaws to try.
+  poweredByHeader: false,
   // On every response; the Content Security Policy is set on pages by src/proxy.ts.
   headers: async () => [
     {

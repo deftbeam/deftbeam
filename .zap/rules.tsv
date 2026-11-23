@@ -1,0 +1,11 @@
+# OWASP ZAP baseline rules for .github/workflows/security.yml: rule ID, then IGNORE, WARN or FAIL.
+# Rules not listed only warn. These fail the scan: the app sets each of them (docs/security.md),
+# so a finding means a regression or a proxy in front of it stripping a header. Two stay warnings:
+# "Cookie No HttpOnly Flag" (the NEXT_LOCALE language cookie is meant to be read by the page; the
+# session cookies are HttpOnly) and "CSP Header Not Set" (robots.txt and sitemap.xml aren't pages;
+# every page's policy is checked by e2e/security.spec.ts).
+10011	FAIL	(Cookie Without Secure Flag)
+10020	FAIL	(Missing Anti-clickjacking Header)
+10021	FAIL	(X-Content-Type-Options Header Missing)
+10035	FAIL	(Strict-Transport-Security Header Not Set)
+10054	FAIL	(Cookie without SameSite Attribute)

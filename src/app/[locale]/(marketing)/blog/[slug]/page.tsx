@@ -132,6 +132,7 @@ async function PostView({ params }: Pick<PageProps<"/[locale]/blog/[slug]">, "pa
         type="application/ld+json"
         // JSON.stringify escapes quotes; "<" is escaped too so the text can't close the tag.
         dangerouslySetInnerHTML={{
+          // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml
           __html: JSON.stringify(structured).replace(/</g, "\\u003c"),
         }}
       />

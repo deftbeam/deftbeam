@@ -18,6 +18,7 @@ test("pages and other responses carry the security headers", async ({ request })
     expect(csp, address).toContain("default-src 'self'");
     expect(csp, address).toContain("frame-ancestors 'none'");
     expect(csp, address).toContain("report-uri /api/csp-report");
+    expect(headers["x-powered-by"], address).toBeUndefined();
   }
 
   const api = (await request.get("/api/health")).headers();
