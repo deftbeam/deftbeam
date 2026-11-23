@@ -113,6 +113,35 @@
     .filter(visible)
     .map((el) => el.textContent.trim());
 
+  // 6. Text that runs out of its own box: a button or badge whose words don't fit (they never
+  // wrap, so a long label in one language spills over its card). Text cut off on purpose, with an
+  // ellipsis, is fine.
+  const clippedText = [...document.querySelectorAll("button, a, [data-slot=badge], th, label")]
+    .filter(visible)
+    .filter((el) => {
+      const style = getComputedStyle(el);
+      return el.scrollWidth > el.clientWidth + 1 && style.textOverflow !== "ellipsis";
+    })
+    .slice(0, 5)
+    .map(describe);
+
+  // 7. Every open dialog can be closed with a visible, named button (Escape and a click outside
+  // aren't obvious to everyone). Alert dialogs, which ask for a decision, keep their two buttons.
+  const dialogsWithoutClose = [...document.querySelectorAll("[role=dialog]")]
+    .filter(visible)
+    .filter(
+      (dialog) =>
+        ![...dialog.querySelectorAll("button")].some(
+          (button) =>
+            visible(button) &&
+            (button.dataset.slot === "dialog-close" ||
+              /close|关闭/i.test(
+                `${button.getAttribute("aria-label") ?? ""} ${button.textContent ?? ""}`,
+              )),
+        ),
+    )
+    .map(describe);
+
   return {
     url: location.pathname + location.search.replace(/(token|code)=[^&]+/g, "$1=…"),
     title: document.title,
@@ -124,5 +153,7 @@
     rawMessageKeys,
     englishLeft,
     primaryButtons,
+    clippedText,
+    dialogsWithoutClose,
   };
 })();

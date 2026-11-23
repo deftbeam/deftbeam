@@ -91,6 +91,14 @@ the dev server, delete `.next/dev`, start it again, and confirm with
 `getComputedStyle(document.documentElement).getPropertyValue("--primary")` before judging the
 change by eye.
 
+**A slot component that calls `requireOrg()` can loop.**
+Symptom: dozens of e2e tests time out; pages for people without an organization reload again and
+again. Cause: a banner listed in `features/extensions.ts` renders on pages under `(setup)` too,
+where there is no active organization, and `requireOrg()` redirects those to
+`/organizations/new`, which renders the banner again. Do: a slot component reads the session
+with `getSession()`, looks up only what it needs, and renders nothing when it doesn't apply, as
+`DeletionBanner` does. Guards that redirect belong to layouts and pages.
+
 ## Languages (next-intl)
 
 **Dots in a message key mean nesting.**
@@ -222,6 +230,14 @@ servers run the job queue (`JOBS_RUNNER=app`) on one database, so the dev server
 job the test server queued. Do: stop `pnpm dev` while `pnpm test:e2e` runs, or point the tests'
 server at a database of its own.
 
+**A test that fails once and passes alone has still failed.**
+Symptom: one test fails in a full run, then passes when run by itself, and gets called flaky.
+Cause: almost always a race, in the test (a locator matching an older copy, a shared email) or in
+the app (two requests, a job taking the test's work), that only shows under load. Do: record it
+like any failure, read its trace for what was different under load, and fix the race; a rerun
+that passes is not the fix. The outbox helper reading every email on each poll was found this
+way.
+
 **A Server Action that stays on the same URL gives no URL to wait for.**
 Do: wait for its POST response (`page.waitForResponse`) before the next step, as the billing tests'
 `inPortal()` does.
@@ -229,5 +245,16 @@ Do: wait for its POST response (`page.waitForResponse`) before the next step, as
 ## Dependencies
 
 **The newest release can be refused.**
-pnpm's supply-chain policy rejects versions published in the last day. Do: install the previous
-version and pin it exactly; never add an exclusion to get the newest one.
+pnpm's supply-chain settings (`pnpm-workspace.yaml`) reject versions published in the last 7 days
+(`minimumReleaseAge`). Do: install the previous version and pin it exactly; never add an exclusion
+to get the newest one. `ERR_PNPM_TRUST_DOWNGRADE` is the other setting: an old version published
+before its package had provenance. Check who published it and when before adding it to
+`trustPolicyExclude`, with the date you checked.
+
+## Documentation
+
+**Prettier can turn a wrapped command into a list or HTML.**
+Symptom: `pnpm format:check` fails, or a docs page shows a stray bullet or a missing line. Cause:
+Prettier rewraps Markdown paragraphs; an inline command that wraps so a line starts with `--`,
+`-`, `+`, `<` or `1.` is read as a list item or HTML. Do: put commands longer than a short phrase
+in a fenced block, and reword so a line never starts with one of those.

@@ -60,9 +60,9 @@ visited.
 | ---- | ------- | --------- | ---------- | ----- | ---- | --- | ------------- |
 
 Out of scope: the sign-up form and email confirmation (covered by `e2e/auth.spec.ts`); never
-create accounts through the UI. The seeded account (`pnpm db:seed`, credentials in
-`scripts/seed.mjs`, never repeated in chat) is an owner; a member's view needs a second account,
-so without one those cells say `not covered: no member account`. Billing must be
+create accounts through the UI. `pnpm db:seed` creates one account per role in its organization
+(owner, admin, billing manager, member, viewer; credentials in `scripts/seed.mjs`, never repeated
+in chat): sign in as each, and a cell without one says `not covered: <reason>`. Billing must be
 `BILLING_PROVIDER=local` and email `EMAIL_TRANSPORT=outbox`; if not, stop and say so.
 
 ## 2. Code sweep before the browser
@@ -95,6 +95,11 @@ For each row of the inventory:
    - `overflow`: anything wider than the screen. Missed before: a screenshot of the top of the
      page looked fine while the page was 720px wide on a 375px phone.
    - `unnamedControls`, `rawMessageKeys`, `englishLeft` (on `/zh`), `primaryButtons`.
+   - `clippedText`: a button, link, badge or label whose words run out of it. Missed before: "Try
+     Business free for 14 days" spilled out of its plan card in English only, at four cards side
+     by side; the pass had checked phone width and Chinese, where the text was shorter.
+   - `dialogsWithoutClose`: run it again with each dialog open. Missed before: no dialog had a
+     close button, and no check looked inside one.
 3. **Repeat at 375px** (then reload) and in **dark mode**, running the audit again; then go back
    to desktop width and light.
 4. **Repeat under `/zh`**. `englishLeft` lists English text; names, emails and other content
@@ -103,6 +108,17 @@ For each row of the inventory:
    unreadable or misaligned things).
 6. **Act**: submit each form empty, invalid and valid; open each destructive action's
    confirmation; follow each link to where "User journeys" says it should lead.
+7. **Look as someone new would.** The checks above test the project's rules; a person also
+   expects things no rule names. Missed before: the owner found, by using the app, that a success
+   message was grey and easy to miss and that a plan's price per member first appeared on the
+   payment provider's page. For each page ask, and note a finding where the answer is no:
+   - Is the result of each action noticed (its color and place), not only present?
+   - Before anything leaves the app (checkout, a provider's page, an email), does the person see
+     what will happen and what it costs?
+   - Does a list hold more than one page of rows somewhere in the pass (seed or create them), and
+     does the longest label in each language fit at the narrowest width where it shows?
+   - Coming back a second time (already subscribed, already invited, already holding what the
+     page sells), does the page offer what makes sense then?
 
 Act through roles, labels and real clicks. Next.js keeps visited pages and streamed
 placeholders in the DOM, hidden, so a hand-written `querySelector` can hit an invisible copy; the
@@ -121,7 +137,10 @@ Judge against the project's rules, not taste. Each finding names the rule it bre
   `unnamedControls` or `rawMessageKeys`; interface text in `englishLeft`; more than one entry in
   `primaryButtons` (pricing-plan cards are the one accepted exception); no pending state on a
   submit; an error away from its field; a message that only says "Forbidden"; an empty list with
-  no next step; a destructive action without `ConfirmAction`.
+  no next step; a destructive action without `ConfirmAction`; any `clippedText` or
+  `dialogsWithoutClose`.
+- **Expectations** (step 7): each one a finding, marked as such; one that changes what the product
+  does is a question for the owner, not a fix.
 
 Every `devIssues` entry is a finding. There is no allowlist: an error that seems to come from a
 library is a finding until it is fixed here or traced to a library bug with no workaround, and
