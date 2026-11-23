@@ -43,5 +43,10 @@ const url = e2eDatabaseUrl();
 /** For a test server's `env`: both names, so migrations can't reach a direct connection's database. */
 export const e2eDatabaseEnv = { DATABASE_URL: url, DATABASE_URL_UNPOOLED: url };
 
+// The test workers and the scripts a test runs (`pnpm admin:grant`, a direct query) inherit this
+// process's environment, and `.env` never overrides a variable already set: so they reach the
+// tests' database too, not the development one.
+Object.assign(process.env, e2eDatabaseEnv);
+
 /** Run before the build: creates the database if it's missing, then applies the migrations. */
 export const prepareE2eDatabase = "node scripts/e2e-database.mjs";
