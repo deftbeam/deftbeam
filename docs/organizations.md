@@ -76,6 +76,25 @@ an earlier version, but nothing in the kit uses them anymore.
 An organization can have several owners. The last owner can't leave; they make someone else an
 owner first, or delete the organization.
 
+## Deleting an organization
+
+An owner deletes it in Settings > Organization, typing its name. It isn't deleted then: its
+deletion is scheduled 30 days ahead (`DELETION_GRACE_DAYS`, `features/organizations/deletion.ts`),
+every owner is told (an essential notification, by email too), and until then the organization
+works as before with a banner on every page giving the date. Any owner can cancel it in the same
+place. On the day, the daily cleanup job deletes it with everything it owns
+(`removeDueOrganizations()` in `lib/jobs/cleanup.ts`); if it subscribed again meanwhile, the
+deletion is called off instead. Better Auth's own delete endpoint is refused, so the 30 days
+can't be skipped.
+
+The job deletes the organization's row, and the database cascades to everything it owns; Better
+Auth's delete hooks don't run there. A feature that keeps data outside the database for an
+organization (stored files, records at another service) deletes it in a function added to
+`organizationCleanups` (`lib/jobs/organization-cleanup.ts`), which the job calls first.
+
+For data deleted by mistake inside an organization, or the database lost, see backups in
+[deployment.md](deployment.md#backups).
+
 ## Invitations
 
 Admins and owners invite people by email from Settings > Members. The invitation:
@@ -149,7 +168,7 @@ asks for every event recorded during a request; there are none by default.
 - **Removed from the active organization**: the next request redirects the same way instead of
   failing.
 - **Deleting an organization with a renewing subscription** is refused until the subscription
-  is canceled, so it can't keep charging.
+  is canceled, so it can't keep charging; one that subscribes during its 30 days is kept.
 - **Deleting an account that is the only owner of an organization** is refused, so no
-  organization is left without an owner.
+  organization is left without an owner, unless that organization's deletion is scheduled.
 - **New sessions** start in the organization the person joined most recently.

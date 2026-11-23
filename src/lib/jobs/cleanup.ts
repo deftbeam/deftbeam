@@ -1,11 +1,14 @@
-import { inArray, lt } from "drizzle-orm";
+import { eq, inArray, lt, lte } from "drizzle-orm";
 
+import { blocksDeletion } from "@/lib/billing/entitlements";
 import {
+  billingAccount,
   billingEvent,
   demoSandbox,
   invitation,
   notification,
   organization,
+  organizationDeletion,
   session,
   user,
   verification,
@@ -15,6 +18,7 @@ import type { Env } from "@/lib/env-schema";
 import { createLogger } from "@/lib/logger";
 
 import { defineJob, type JobDatabase } from "./define";
+import { organizationCleanups, type OrganizationCleanup } from "./organization-cleanup";
 import { sandboxCleanups, type SandboxCleanup } from "./sandbox-cleanup";
 
 const log = createLogger("jobs");
@@ -84,6 +88,46 @@ export async function removeExpiredSandboxes(
   return expired.length;
 }
 
+/**
+ * Deletes the organizations whose deletion came due (an owner chose it 30 days ago; see
+ * src/features/organizations/deletion.ts): first what features keep outside the database
+ * (`organizationCleanups`), then the organizations, which takes everything they own. One that
+ * subscribed again meanwhile keeps going: its deletion is canceled instead, so no paid
+ * subscription is left without its organization.
+ */
+export async function removeDueOrganizations(
+  context: { env: Env; db: JobDatabase },
+  now = new Date(),
+  cleanups: OrganizationCleanup[] = organizationCleanups,
+) {
+  const { db } = context;
+  const due = await db
+    .select({
+      organizationId: organizationDeletion.organizationId,
+      plan: billingAccount.plan,
+      status: billingAccount.status,
+      cancelAt: billingAccount.cancelAt,
+    })
+    .from(organizationDeletion)
+    .leftJoin(
+      billingAccount,
+      eq(billingAccount.organizationId, organizationDeletion.organizationId),
+    )
+    .where(lte(organizationDeletion.deleteAfter, now));
+  const paying = due.filter((row) => blocksDeletion(row)).map((row) => row.organizationId);
+  const toDelete = due.filter((row) => !blocksDeletion(row)).map((row) => row.organizationId);
+  if (paying.length > 0) {
+    await db
+      .delete(organizationDeletion)
+      .where(inArray(organizationDeletion.organizationId, paying));
+    log.warn("organization deletion canceled: subscribed again", { organizationIds: paying });
+  }
+  if (toDelete.length === 0) return 0;
+  for (const cleanup of cleanups) await cleanup(toDelete, context);
+  await db.delete(organization).where(inArray(organization.id, toDelete));
+  return toDelete.length;
+}
+
 export const cleanupJob = defineJob<null>({
   name: "cleanup",
   daily: true,
@@ -91,6 +135,7 @@ export const cleanupJob = defineJob<null>({
   run: async (_data, { env, db }) => {
     const removed = await removeExpiredRecords(db);
     const sandboxes = await removeExpiredSandboxes({ env, db });
-    log.info("cleanup done", { removed: { ...removed, sandboxes } });
+    const organizations = await removeDueOrganizations({ env, db });
+    log.info("cleanup done", { removed: { ...removed, sandboxes, organizations } });
   },
 });

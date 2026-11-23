@@ -10,6 +10,7 @@ import type { UserMenuLink } from "@/features/auth/components/user-menu";
 import { billingExports } from "@/features/billing/export";
 import { blogLink, blogSitemap } from "@/features/blog/site";
 import { changelogLink, changelogSitemap } from "@/features/changelog/site";
+import { DeletionBanner } from "@/features/organizations/components/deletion-banner";
 import { DemoBanner } from "@/features/demo/components/demo-banner";
 import { DemoBillingNotice } from "@/features/demo/components/demo-billing-notice";
 import { DemoTryList } from "@/features/demo/components/demo-try-list";
@@ -51,7 +52,7 @@ export const everyPage: ComponentType[] = [AnalyticsPageViews];
 export type RecordRef = { type: string; id: string };
 
 /** Above the signed-in pages of the (app) and (setup) layouts, inside Suspense. */
-export const signedInBanners: ComponentType[] = [DemoBanner];
+export const signedInBanners: ComponentType[] = [DemoBanner, DeletionBanner];
 
 /** Links in the account menu, between "Account settings" and "Sign out". */
 export const userMenuLinks: ((user: User) => Promise<UserMenuLink | null>)[] = [];

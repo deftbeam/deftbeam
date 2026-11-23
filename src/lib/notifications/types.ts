@@ -36,6 +36,12 @@ export const NOTIFICATION_TYPES = {
     defaults: { inApp: true, email: true },
     href: "/settings/organization",
   },
+  // Every owner hears of it at once: it's their last chance to stop it.
+  organizationDeletionScheduled: {
+    essential: true,
+    defaults: { inApp: true, email: true },
+    href: "/settings/organization",
+  },
 } satisfies Record<string, NotificationTypeDefinition>;
 
 export type NotificationType = keyof typeof NOTIFICATION_TYPES;

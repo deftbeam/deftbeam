@@ -57,3 +57,6 @@ next-env.d.ts
 
 # local email outbox (EMAIL_TRANSPORT=outbox)
 /.outbox/
+
+# Database dumps from the backup service (docker-compose.yml)
+/backups

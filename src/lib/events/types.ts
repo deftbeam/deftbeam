@@ -11,6 +11,8 @@ export const EVENT_TYPES = [
   "member.left",
   "organization.updated",
   "organization.exported",
+  "organization.deletionScheduled",
+  "organization.deletionCanceled",
   "billing.checkoutStarted",
   "billing.subscriptionChanged",
   "project.created",

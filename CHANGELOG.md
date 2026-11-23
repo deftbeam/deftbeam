@@ -8,6 +8,19 @@ one into your customized copy.
 
 ### Added
 
+- **Deleting an organization waits 30 days:** "Delete organization" schedules it
+  (`organization_deletion`, migration 0007), tells every owner, shows a banner on every page and
+  can be canceled by any owner until the daily cleanup job deletes it. Upgrade notes: Better
+  Auth's `organization/delete` endpoint is now refused, and the auth extensions'
+  `beforeDeleteOrganization` and `afterDeleteOrganization` are gone: a feature that cleaned up
+  outside the database there adds an `OrganizationCleanup` to `lib/jobs/organization-cleanup.ts`.
+  Tests that deleted an organization click "Delete in 30 days" and find it scheduled.
+
+- **Nightly database backups with Docker Compose:** `--profile backup` adds a `backup` service
+  (`scripts/db-backup.sh`) that dumps the database daily into `BACKUP_DIR`, keeping `BACKUP_DAYS`
+  days. `docs/deployment.md` has "Backups": managed databases' point-in-time recovery, this
+  service, copying dumps off the server and restoring one.
+
 - **Toasts for quick results:** "Saved", "Invitation sent", "Password changed" and the like show
   at the top of the screen for 4 seconds, with a close button (`toast.success()` from
   `src/components/ui/sonner.tsx`, which wraps Sonner, MIT). Errors, and messages that must stay

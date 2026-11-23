@@ -33,6 +33,27 @@ services:
       timeout: 5s
       retries: 30
 
+  # Nightly backups of the database (--profile backup, next to the app on a server): a dump now
+  # and every 24 hours into BACKUP_DIR, kept BACKUP_DAYS days. Copy them off the server as well;
+  # docs/deployment.md, "Backups".
+  backup:
+    profiles: [backup]
+    image: postgres:18-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-kitewell}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-kitewell}
+      PGDATABASE: ${POSTGRES_DB:-kitewell}
+      BACKUP_DAYS: ${BACKUP_DAYS:-14}
+    volumes:
+      - ${BACKUP_DIR:-./backups}:/backups
+      - ./scripts/db-backup.sh:/usr/local/bin/db-backup.sh:ro
+    entrypoint: ["sh", "/usr/local/bin/db-backup.sh"]
+
   # Applies the migrations, then exits; the app starts only once it has succeeded.
   migrate:
     profiles: [app, worker]

@@ -363,6 +363,11 @@
         "label": "An owner exports an organization's data",
         "title": "{name} exported {organization}'s data",
         "body": "{name} downloaded a copy of everything {organization} holds, including every member's email address. If you didn't expect it, ask them about it."
+      },
+      "organizationDeletionScheduled": {
+        "label": "An owner schedules the organization's deletion",
+        "title": "{organization} will be deleted on {date}",
+        "body": "{name} chose to delete {organization}. In {days} days it will be gone with everything in it, for every member. To keep it, cancel the deletion in Settings > Organization before then."
       }
     },
     "preferences": {
@@ -492,7 +497,7 @@
       "dangerZone": "Danger zone",
       "leaveHint": "You'll lose access right away and need a new invitation to come back.",
       "leaveHintOwner": "Needs another owner first. You'll need a new invitation to come back.",
-      "deleteHint": "Removes the organization and everything in it, for every member. Export its data first if you want a copy.",
+      "deleteHint": "Deletes the organization and everything in it, for every member, {days} days from now; until then any owner can cancel. Export its data first if you want a copy.",
       "data": "Organization data",
       "dataDescription": "Download everything {organization} holds: its members, pending invitations, plan and purchases, and every record, as one JSON file. The other owners are told when you do.",
       "downloadData": "Export organization data",
@@ -503,9 +508,14 @@
       "leaveFailed": "Couldn't leave the organization.",
       "delete": "Delete organization",
       "deleteTitle": "Delete {name}?",
-      "deleteDescription": "This permanently deletes the organization, its memberships and invitations. It can't be undone.",
-      "deleteConfirm": "Delete forever",
-      "deleteFailed": "Couldn't delete the organization."
+      "deleteDescription": "Everything in it is deleted in {days} days, for every member. Until then it works as before, every owner is told, and any owner can cancel here.",
+      "deleteConfirm": "Delete in {days} days",
+      "cancelSubscriptionFirst": "Cancel the subscription in Settings > Billing before deleting this organization.",
+      "deletionScheduled": "Deletion scheduled",
+      "deletionScheduledHint": "This organization and everything in it will be deleted on {date}.",
+      "cancelDeletion": "Cancel deletion",
+      "cancelDeletionTitle": "Keep {name}?",
+      "cancelDeletionDescription": "The organization stays as it is, and the deletion is called off."
     },
     "members": {
       "metaTitle": "Members",
@@ -541,6 +551,11 @@
       "cancelInvitationDescription": "The link in their email stops working. You can invite them again later.",
       "cancelInvitationConfirm": "Revoke invitation",
       "cancelInvitationFailed": "Couldn't revoke the invitation."
+    },
+    "deletion": {
+      "bannerLabel": "Scheduled deletion",
+      "banner": "{organization} will be deleted on {date}, with everything in it.",
+      "bannerCancel": "Cancel deletion"
     }
   },
   "billing": {
@@ -723,7 +738,7 @@
   "authServer": {
     "memberLimit": "The {plan} plan allows {limit} members, including pending invitations. Upgrade to invite more.",
     "onlyOwner": "You're the only owner of {organization}. Make someone else an owner, or delete the organization, before deleting your account.",
-    "cancelSubscriptionFirst": "Cancel the subscription in Settings > Billing before deleting this organization.",
-    "roleNotAllowed": "You can't give this role, or change this person's: it has rights you don't have. Ask an owner."
+    "roleNotAllowed": "You can't give this role, or change this person's: it has rights you don't have. Ask an owner.",
+    "deleteFromSettings": "Organizations are deleted from Settings > Organization, 30 days after an owner chooses it."
   }
 }

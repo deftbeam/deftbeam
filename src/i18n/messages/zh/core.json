@@ -363,6 +363,11 @@
         "label": "所有者导出组织数据",
         "title": "{name} 导出了 {organization} 的数据",
         "body": "{name} 下载了 {organization} 保存的全部数据，包括每位成员的电子邮件地址。如果这出乎你的意料，请向对方确认。"
+      },
+      "organizationDeletionScheduled": {
+        "label": "所有者安排删除组织",
+        "title": "{organization} 将于 {date} 删除",
+        "body": "{name} 选择删除 {organization}。{days} 天后，它及其全部内容将为所有成员删除。如需保留，请在此之前到“设置 > 组织”中取消删除。"
       }
     },
     "preferences": {
@@ -492,7 +497,7 @@
       "dangerZone": "危险操作",
       "leaveHint": "你将立即失去访问权限，之后需要新的邀请才能重新加入。",
       "leaveHintOwner": "需要先有另一位所有者。之后需要新的邀请才能重新加入。",
-      "deleteHint": "为所有成员移除该组织及其中的全部内容。如需保留副本，请先导出其数据。",
+      "deleteHint": "将在 {days} 天后为所有成员删除该组织及其全部内容；在此之前任何所有者都可以取消。如需保留副本，请先导出数据。",
       "data": "组织数据",
       "dataDescription": "下载 {organization} 保存的全部数据：成员、待处理的邀请、套餐与购买记录以及所有记录，打包为一个 JSON 文件。你导出时，其他所有者会收到通知。",
       "downloadData": "导出组织数据",
@@ -503,9 +508,14 @@
       "leaveFailed": "无法离开组织。",
       "delete": "删除组织",
       "deleteTitle": "删除 {name}？",
-      "deleteDescription": "这将永久删除该组织及其成员关系和邀请，且无法撤销。",
-      "deleteConfirm": "永久删除",
-      "deleteFailed": "无法删除组织。"
+      "deleteDescription": "其中的全部内容将在 {days} 天后为所有成员删除。在此之前组织照常可用，每位所有者都会收到通知，任何所有者都可以在这里取消。",
+      "deleteConfirm": "{days} 天后删除",
+      "cancelSubscriptionFirst": "删除该组织前，请先在“设置 > 账单”中取消订阅。",
+      "deletionScheduled": "已安排删除",
+      "deletionScheduledHint": "该组织及其全部内容将于 {date} 删除。",
+      "cancelDeletion": "取消删除",
+      "cancelDeletionTitle": "保留 {name}？",
+      "cancelDeletionDescription": "组织将保持原样，删除计划被取消。"
     },
     "members": {
       "metaTitle": "成员",
@@ -541,6 +551,11 @@
       "cancelInvitationDescription": "邮件中的链接将失效。之后可以重新邀请。",
       "cancelInvitationConfirm": "撤销邀请",
       "cancelInvitationFailed": "无法撤销邀请。"
+    },
+    "deletion": {
+      "bannerLabel": "已安排删除",
+      "banner": "{organization} 将于 {date} 删除，其中的全部内容也会一并删除。",
+      "bannerCancel": "取消删除"
     }
   },
   "billing": {
@@ -723,7 +738,7 @@
   "authServer": {
     "memberLimit": "{plan}套餐最多允许 {limit} 名成员（包括待接受的邀请）。请升级以邀请更多成员。",
     "onlyOwner": "你是 {organization} 唯一的所有者。删除账户前，请先将其他成员设为所有者或删除该组织。",
-    "cancelSubscriptionFirst": "删除此组织前，请先在“设置 > 计费”中取消订阅。",
-    "roleNotAllowed": "你不能授予这个角色，也不能更改此人的角色：它拥有你没有的权限。请联系所有者。"
+    "roleNotAllowed": "你不能授予这个角色，也不能更改此人的角色：它拥有你没有的权限。请联系所有者。",
+    "deleteFromSettings": "组织需要在“设置 > 组织”中删除，所有者选择删除 30 天后才会真正删除。"
   }
 }

@@ -76,3 +76,19 @@ export function canStore(plan: Plan, usedBytes: number, bytes: number): boolean 
 export function formatLimit(value: number, unlimited: string): string {
   return Number.isFinite(value) ? String(value) : unlimited;
 }
+
+/**
+ * Whether an organization's subscription keeps it from being deleted: one still paid for and not
+ * set to end would keep charging with no organization left to use it.
+ */
+export function blocksDeletion(
+  account: { plan: string | null; status: string | null; cancelAt: Date | null } | null,
+): boolean {
+  return Boolean(
+    account &&
+    hasAccess(account.status) &&
+    account.plan &&
+    account.plan !== "free" &&
+    !account.cancelAt,
+  );
+}

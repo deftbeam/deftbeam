@@ -69,12 +69,12 @@ test("the only owner of an organization can't delete their account until it's ha
   const dialog = await deleteAccount();
   await expect(dialog).toContainText("You're the only owner of Solo Org");
 
-  // Delete the organization first, then the account goes.
+  // Delete the organization first (scheduled: it's going), then the account goes.
   await page.goto("/settings/organization");
   await page.getByRole("button", { name: "Delete organization" }).click();
   await page.getByLabel("Type Solo Org to confirm").fill("Solo Org");
-  await page.getByRole("button", { name: "Delete forever" }).click();
-  await expect(page).toHaveURL(/\/organizations\/new$/);
+  await page.getByRole("button", { name: "Delete in 30 days" }).click();
+  await expect(page.getByText("Deletion scheduled")).toBeVisible();
 
   await deleteAccount();
   await expect(page).toHaveURL(/\/$/);

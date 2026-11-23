@@ -26,3 +26,15 @@ export const project = pgTable(
   },
   (table) => [index("project_organization_id_idx").on(table.organizationId)],
 );
+
+// An organization an owner chose to delete: it stays, working as before, until `deleteAfter`, when
+// the daily cleanup job deletes it with everything it owns (src/lib/jobs/cleanup.ts). Until then
+// an owner can cancel. One row per organization; gone with it, or when canceled.
+export const organizationDeletion = pgTable("organization_deletion", {
+  organizationId: text()
+    .primaryKey()
+    .references(() => organization.id, { onDelete: "cascade" }),
+  requestedById: text().references(() => user.id, { onDelete: "set null" }),
+  requestedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  deleteAfter: timestamp({ withTimezone: true }).notNull(),
+});

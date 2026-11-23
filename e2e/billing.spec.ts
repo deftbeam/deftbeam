@@ -123,7 +123,7 @@ test("an organization with an active subscription can't be deleted", async ({ pa
   await page.goto("/settings/organization");
   await page.getByRole("button", { name: "Delete organization" }).click();
   await page.getByLabel(`Type ${organization} to confirm`).fill(organization);
-  await page.getByRole("button", { name: "Delete forever" }).click();
+  await page.getByRole("button", { name: "Delete in 30 days" }).click();
   await expect(page.getByRole("alertdialog")).toContainText("Cancel the subscription");
 });
 

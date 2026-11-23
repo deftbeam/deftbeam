@@ -30,6 +30,10 @@ const kitTables: TableExport[] = [
   { table: "notification", in: ["account"] },
   { table: "notification_preference", in: ["account"] },
   { table: "project", in: ["organization"] },
+  {
+    table: "organization_deletion",
+    notExported: "when the organization is due to be deleted, shown on every page until then",
+  },
   { table: "demo_sandbox", notExported: "the public demo's sandboxes, deleted after a day" },
   { table: "demo_email", notExported: "the public demo's inbox, deleted with its sandbox" },
 ];

@@ -194,8 +194,31 @@ docker compose $E exec -T db pg_dump -U kitewell -Fc kitewell > backup.dump   # 
 docker compose $E --profile app down                           # stop (the data stays)
 ```
 
-`-U` and the database name are your `POSTGRES_USER` and `POSTGRES_DB`. Schedule the backup
-(`crontab -e`) and copy the files off the server.
+`-U` and the database name are your `POSTGRES_USER` and `POSTGRES_DB`.
+
+### Backups
+
+Backups are what bring data back after a mistake, a bad migration or someone deleting things on
+purpose; deleting an organization in the app only waits 30 days before it's gone (see
+[organizations.md](organizations.md)). Choose one:
+
+- **A managed database** (Neon, Supabase, RDS, ...): turn on its backups with point-in-time
+  recovery. They're taken off the server for you, and restore to any minute in their window.
+- **The database in Docker Compose**: add `--profile backup` to the `up` command. The `backup`
+  service dumps the database at once and every 24 hours after into `BACKUP_DIR` (`./backups` by
+  default), keeping `BACKUP_DAYS` days (14), with `scripts/db-backup.sh`; its log says each one
+  (`docker compose $E logs backup`). Those files sit on the same server, so copy them elsewhere
+  as well (`rclone`, `rsync` or your provider's object storage, from cron).
+
+To restore one, stop the app so nothing writes meanwhile, then load it:
+
+```bash
+docker compose $E --profile app stop app
+docker compose $E exec -T db pg_restore -U kitewell -d kitewell --clean --if-exists < backups/<file>.dump
+docker compose $E --profile app up -d --wait
+```
+
+Try a restore once on staging, before you need one.
 
 - To run background jobs separately, set `JOBS_RUNNER=worker` in the settings file and add
   `--profile worker` to the command. Stopping a worker lets jobs in progress finish first

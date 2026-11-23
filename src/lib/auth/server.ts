@@ -5,14 +5,14 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { magicLink, organization } from "better-auth/plugins";
-import { and, count, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, isNull } from "drizzle-orm";
 import { after } from "next/server";
 
 import { site } from "@/config/site";
 import { localeFromHeaders, localeOf, supportedLocale } from "@/i18n/locale";
 import { getTranslator } from "@/i18n/translator";
-import { can, hasAccess } from "@/lib/billing/entitlements";
-import { countSeats, getBillingAccount, getEntitlements } from "@/lib/billing/server";
+import { can } from "@/lib/billing/entitlements";
+import { countSeats, getEntitlements } from "@/lib/billing/server";
 import { db } from "@/lib/db";
 import * as schema from "@/lib/db/schema";
 import {
@@ -163,13 +163,24 @@ export const auth = betterAuth({
     deleteUser: {
       enabled: true,
       // Deleting the only owner would leave an organization nobody can manage, possibly with
-      // a subscription still charging. They must hand it over or delete it first.
+      // a subscription still charging. They must hand it over or delete it first; one whose
+      // deletion is scheduled already is going anyway.
       beforeDelete: async (user) => {
         const owned = await db
           .select({ organizationId: schema.member.organizationId, name: schema.organization.name })
           .from(schema.member)
           .innerJoin(schema.organization, eq(schema.member.organizationId, schema.organization.id))
-          .where(and(eq(schema.member.userId, user.id), eq(schema.member.role, "owner")));
+          .leftJoin(
+            schema.organizationDeletion,
+            eq(schema.organizationDeletion.organizationId, schema.member.organizationId),
+          )
+          .where(
+            and(
+              eq(schema.member.userId, user.id),
+              eq(schema.member.role, "owner"),
+              isNull(schema.organizationDeletion.organizationId),
+            ),
+          );
 
         for (const { organizationId, name } of owned) {
           const [owners] = await db
@@ -336,21 +347,13 @@ export const auth = betterAuth({
             data: { name: user.name },
           });
         },
-        // Deleting the organization would orphan a subscription that keeps charging.
-        beforeDeleteOrganization: async ({ organization, user }) => {
-          const account = await getBillingAccount(organization.id);
-          if (
-            account &&
-            hasAccess(account.status) &&
-            account.plan !== "free" &&
-            !account.cancelAt
-          ) {
-            throw await translatedError("BAD_REQUEST", user, "cancelSubscriptionFirst");
-          }
-          await forEachExtension((ext) => ext.beforeDeleteOrganization?.(organization));
+        // Organizations are deleted 30 days after an owner chooses it, by the daily cleanup job
+        // (features/organizations/deletion.ts): Better Auth's immediate delete would skip that
+        // grace period, so it's refused. Features' clean-up for it is in
+        // lib/jobs/organization-cleanup.ts.
+        beforeDeleteOrganization: async ({ user }) => {
+          throw await translatedError("BAD_REQUEST", user, "deleteFromSettings");
         },
-        afterDeleteOrganization: ({ organization }) =>
-          forEachExtension((ext) => ext.afterDeleteOrganization?.(organization)),
       },
       // In the inviter's language: the invitee may not have an account, or a language, yet. The
       // link has no language prefix, so it opens in the invitee's browser language.

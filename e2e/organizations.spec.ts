@@ -8,7 +8,7 @@ import {
   test,
   toastWith,
 } from "./support/fixtures";
-import { latestEmailLink, uniqueEmail } from "./support/outbox";
+import { latestEmail, latestEmailLink, uniqueEmail } from "./support/outbox";
 import { acceptAsNewUser, invite } from "./support/team";
 
 test("a new user creates an organization and becomes its owner", async ({ page }) => {
@@ -114,12 +114,9 @@ test("switch between organizations", async ({ page }) => {
   await expect(page.getByRole("main").locator("p", { hasText: /^First Org$/ })).toBeVisible();
 });
 
-test("rename, then delete an organization", async ({ page }) => {
-  await signUpWithOrganization(
-    page,
-    { name: "Dee Leter", email: uniqueEmail("delete") },
-    "Old Name",
-  );
+test("rename, then delete an organization: scheduled, then canceled", async ({ page }) => {
+  const owner = { name: "Dee Leter", email: uniqueEmail("delete") };
+  await signUpWithOrganization(page, owner, "Old Name");
 
   await page.goto("/settings/organization");
   await page.getByLabel("Organization name").fill("New Name");
@@ -128,9 +125,38 @@ test("rename, then delete an organization", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Switch organization" })).toHaveText(/New Name/);
 
   await page.getByRole("button", { name: "Delete organization" }).click();
-  const confirm = page.getByRole("button", { name: "Delete forever" });
+  const confirm = page.getByRole("button", { name: "Delete in 30 days" });
   await expect(confirm).toBeDisabled();
   await page.getByLabel("Type New Name to confirm").fill("New Name");
   await confirm.click();
-  await expect(page).toHaveURL(/\/organizations\/new$/);
+
+  // Scheduled, not gone: every page says when, and the owner can cancel it in settings.
+  const banner = page.getByRole("region", { name: "Scheduled deletion" });
+  await expect(banner).toContainText("New Name will be deleted on");
+  await expect(page.getByText("Deletion scheduled")).toBeVisible();
+  await page.goto("/dashboard");
+  await expect(banner).toBeVisible();
+  const email = await latestEmail(owner.email, /^New Name will be deleted on/);
+  expect(email.text).toContain("Settings > Organization");
+
+  await page.goto("/settings/organization");
+  await page.getByRole("button", { name: "Cancel deletion" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Cancel deletion" }).click();
+  await expect(page.getByRole("button", { name: "Delete organization" })).toBeVisible();
+  await expect(banner).toHaveCount(0);
+
+  // Better Auth's own immediate delete is refused, so the 30 days can't be skipped. (Better Auth
+  // clears the session's active organization first; the organization itself stays.)
+  const direct = await page.evaluate(async () => {
+    const organizations = await fetch("/api/auth/organization/list").then((r) => r.json());
+    const response = await fetch("/api/auth/organization/delete", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ organizationId: organizations[0].id }),
+    });
+    return response.status;
+  });
+  expect(direct).toBe(400);
+  await page.goto("/organizations/new");
+  await expect(page.getByRole("button", { name: "New Name" })).toBeVisible();
 });

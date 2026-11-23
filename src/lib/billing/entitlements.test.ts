@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  blocksDeletion,
   can,
   canStore,
   effectivePlan,
@@ -146,5 +147,17 @@ describe("canStore", () => {
   it("lets a file in while the total stays within the plan's storage", () => {
     expect(canStore(withStorage, 99 * MB, MB)).toBe(true);
     expect(canStore(withStorage, 99 * MB, MB + 1)).toBe(false);
+  });
+});
+
+describe("blocksDeletion", () => {
+  it("only a paid subscription that isn't set to end keeps an organization", () => {
+    const paid = { plan: "pro", status: "active", cancelAt: null };
+    expect(blocksDeletion(paid)).toBe(true);
+    expect(blocksDeletion({ ...paid, status: "trialing" })).toBe(true);
+    expect(blocksDeletion({ ...paid, cancelAt: new Date() })).toBe(false);
+    expect(blocksDeletion({ ...paid, status: "canceled" })).toBe(false);
+    expect(blocksDeletion({ ...paid, plan: "free" })).toBe(false);
+    expect(blocksDeletion(null)).toBe(false);
   });
 });

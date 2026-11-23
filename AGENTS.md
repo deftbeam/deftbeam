@@ -164,7 +164,8 @@ for the area you're changing. In short:
   project form), `lib/billing/extensions.ts` and `PROVIDERS` in
   `lib/billing/provider.ts`, env modules in `lib/env-schema.ts` (see `lib/env-module.ts`),
   message areas in `i18n/messages.ts`, `lib/jobs/registry.ts`,
-  `lib/jobs/sandbox-cleanup.ts` (the demo's cleanup of data outside the database),
+  `lib/jobs/sandbox-cleanup.ts` and `organization-cleanup.ts` (data outside the database, when
+  a demo sandbox or a deleted organization goes),
   `lib/error-listeners.ts` and `lib/browser-error-listeners.ts` (what hears about unexpected
   errors), `lib/security/csp-sources.ts` (origins pages may load from),
   `lib/db/schema.ts` and `lib/routes.ts`.

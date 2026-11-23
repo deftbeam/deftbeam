@@ -1,15 +1,18 @@
 import { DownloadIcon } from "lucide-react";
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { PageSkeleton } from "@/components/page-skeleton";
 import { DangerAction, SettingsSection } from "@/components/settings-section";
 import { buttonVariants } from "@/components/ui/button";
 import {
+  CancelDeletionButton,
   DeleteOrganizationButton,
   LeaveOrganizationButton,
 } from "@/features/organizations/components/danger-zone";
+import { DELETION_GRACE_DAYS } from "@/features/organizations/deletion-dates";
+import { scheduledDeletion } from "@/features/organizations/deletion-queries";
 import { organizationSettingsFields } from "@/features/extensions";
 import { RenameOrganizationForm } from "@/features/organizations/components/rename-organization-form";
 import { requireOrg } from "@/lib/auth/organization";
@@ -35,7 +38,11 @@ async function OrganizationSettings() {
   const canRename = hasPermission(member, { organization: ["update"] });
   const canExport = hasPermission(member, { data: ["export"] });
   const canDelete = hasPermission(member, { organization: ["delete"] });
-  const t = await getTranslations("organizations.settings");
+  const [t, format, deleteAfter] = await Promise.all([
+    getTranslations("organizations.settings"),
+    getFormatter(),
+    scheduledDeletion(organization.id),
+  ]);
 
   return (
     <div className="grid gap-6">
@@ -82,11 +89,24 @@ async function OrganizationSettings() {
           >
             <LeaveOrganizationButton organizationId={organization.id} name={organization.name} />
           </DangerAction>
-          {canDelete && (
-            <DangerAction title={t("delete")} description={t("deleteHint")}>
-              <DeleteOrganizationButton organizationId={organization.id} name={organization.name} />
-            </DangerAction>
-          )}
+          {canDelete &&
+            (deleteAfter ? (
+              <DangerAction
+                title={t("deletionScheduled")}
+                description={t("deletionScheduledHint", {
+                  date: format.dateTime(deleteAfter, { dateStyle: "long" }),
+                })}
+              >
+                <CancelDeletionButton name={organization.name} />
+              </DangerAction>
+            ) : (
+              <DangerAction
+                title={t("delete")}
+                description={t("deleteHint", { days: DELETION_GRACE_DAYS })}
+              >
+                <DeleteOrganizationButton name={organization.name} />
+              </DangerAction>
+            ))}
         </div>
       </SettingsSection>
     </div>

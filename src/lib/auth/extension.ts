@@ -50,8 +50,6 @@ export type AuthExtension = {
   organizationCreated?: (organization: { id: string }, user: UserRecord) => void;
   beforeDeleteUser?: (user: UserRecord) => Promise<void>;
   afterDeleteUser?: (user: UserRecord) => Promise<void>;
-  beforeDeleteOrganization?: (organization: { id: string }) => Promise<void>;
-  afterDeleteOrganization?: (organization: { id: string }) => Promise<void>;
   /**
    * Permissions withheld from the signed-in person for the current request, whatever their role
    * gives them, such as while someone else acts on their behalf; null when nothing is. Read once
