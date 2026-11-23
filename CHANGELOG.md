@@ -8,6 +8,24 @@ one into your customized copy.
 
 ### Added
 
+- **The plan shows as soon as checkout is done:** back from Stripe's checkout, the billing page
+  reads that checkout back from Stripe (`readCheckout` on `BillingProvider`, by the
+  `checkout_id` Stripe adds to the success URL) and processes its subscription through
+  `applyBillingEvent()`, once, if it belongs to the organization. The webhook still brings
+  everything else (renewals, cancellations, failed payments). Locally the first payment no longer
+  needs `stripe listen`.
+
+- **Dialogs close from their corner, messages show their tone:** every `DialogContent` has a
+  labelled close button (`showCloseButton={false}` for one that must be answered).
+  `FormMessage` has `error`, `warning`, `success` and `info` tones, tinted with new `--success`,
+  `--warning` and `--info` tokens. Plan cards' buttons wrap in a narrow card, and a per-member
+  plan shows its total for the organization's members in Settings > Billing.
+
+- **One demo account per role:** `pnpm db:seed` adds `admin@`, `billing@`, `member@` and
+  `viewer@example.com` to Demo Organization next to `demo@example.com`, same password, local
+  only. `.env.example` keeps only `POSTGRES_PORT` of the database's Compose settings; the others
+  are commented out with their defaults (set them on a server).
+
 - **Images built elsewhere:** `APP_IMAGE` and `MIGRATE_IMAGE` let `docker-compose.yml` start
   images built in CI or on another machine (`pull`, then `up --no-build`); unset, Compose builds
   them as before. The app image carries the address it was built for as the label `app.url`.

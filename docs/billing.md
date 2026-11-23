@@ -28,8 +28,12 @@ Members.
   always from the provider's current state: the webhook (`src/app/api/billing/webhook/route.ts`)
   calls it with what the provider reports, and a repair can call it with a subscription re-read
   from the provider (`readSubscription`, Stripe's; the local provider keeps no subscriptions to
-  re-read). Returning from checkout doesn't grant access; the page waits for the webhook (usually a
-  second or two) and refreshes itself.
+  re-read). Returning from checkout grants nothing by itself: the billing page reads that checkout
+  back from the provider (`readCheckout`, by the `checkout_id` the provider adds to the success
+  URL) and processes its subscription the same way, once, if it belongs to the organization. So
+  the plan shows at once, even locally without forwarding webhooks (`stripe listen`), which
+  renewals, cancellations and failed payments still need. Without it (the local provider, Paddle)
+  the page waits for the webhook and refreshes itself.
 - **Every event is processed exactly once**: its ID is stored in the same transaction as its
   effect, so duplicate deliveries are skipped and a failure is rolled back for the provider to
   retry.

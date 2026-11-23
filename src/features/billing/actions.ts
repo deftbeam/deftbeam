@@ -4,7 +4,8 @@ import { getLocale } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { requirePermission } from "@/lib/auth/organization";
+import { applyBillingEvent } from "@/features/billing/apply-event";
+import { requireOrg, requirePermission } from "@/lib/auth/organization";
 import { hasAccess, trialDaysFor } from "@/lib/billing/entitlements";
 import { billableQuantity, INTERVALS, PAID_PLAN_IDS, PLANS } from "@/lib/billing/plans";
 import {
@@ -93,4 +94,30 @@ export async function openBillingPortal() {
     returnUrl: BILLING_PAGE,
   });
   redirect(url);
+}
+
+/**
+ * Back from checkout: reads the subscription the checkout made from the provider and processes
+ * it exactly as the webhook would, so the plan shows at once instead of when the webhook
+ * arrives (and locally, without forwarding webhooks). The provider is the source: the ID only
+ * says which checkout to read, and one made for another organization changes nothing here.
+ * Returns whether the plan was updated.
+ */
+export async function confirmCheckout(checkoutId: string): Promise<boolean> {
+  const { organization } = await requireOrg();
+  const provider = billingProvider();
+  if (!provider.readCheckout || !/^[\w-]{1,255}$/.test(checkoutId)) return false;
+  let subscription;
+  try {
+    subscription = await provider.readCheckout(checkoutId);
+  } catch {
+    // Unknown or someone else's ID at the provider: the page keeps waiting for the webhook.
+    return false;
+  }
+  if (!subscription || subscription.organizationId !== organization.id) return false;
+  await applyBillingEvent(
+    { id: `checkout_${checkoutId}`, type: "subscription.changed", subscription },
+    provider.id,
+  );
+  return true;
 }

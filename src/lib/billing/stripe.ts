@@ -169,6 +169,15 @@ export function createStripeProvider({
 
     readSubscription: currentSnapshot,
 
+    async readCheckout(checkoutId) {
+      const session = await stripe.checkout.sessions.retrieve(checkoutId);
+      const subscription = session.subscription;
+      if (session.mode !== "subscription" || session.status !== "complete" || !subscription) {
+        return null;
+      }
+      return currentSnapshot(typeof subscription === "string" ? subscription : subscription.id);
+    },
+
     async createCheckout(input) {
       const session = await stripe.checkout.sessions.create({
         mode: "subscription",
@@ -187,7 +196,8 @@ export function createStripeProvider({
         // Stripe Checkout speaks every language the app ships with (en, zh); check its list of
         // locales when adding one.
         locale: input.locale as Stripe.Checkout.SessionCreateParams.Locale,
-        success_url: input.successUrl,
+        // Stripe fills in {CHECKOUT_SESSION_ID} (unencoded, so not through URL): readCheckout.
+        success_url: `${input.successUrl}${input.successUrl.includes("?") ? "&" : "?"}checkout_id={CHECKOUT_SESSION_ID}`,
         cancel_url: input.cancelUrl,
       });
       if (!session.url) throw new Error("Stripe returned a checkout session without a URL");

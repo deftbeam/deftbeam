@@ -183,6 +183,13 @@ export interface BillingProvider {
    * Providers that keep no subscriptions of their own, like the local one, leave it out.
    */
   readSubscription?(subscriptionId: string): Promise<SubscriptionSnapshot>;
+  /**
+   * The subscription a finished checkout made, read from the provider's API (null while the
+   * checkout isn't complete or made none). The checkout's ID comes back in the success URL,
+   * which the provider adds (`checkout_id`). Lets the billing page show the plan as soon as the
+   * buyer is back, through the same processing as the webhook, which may arrive later.
+   */
+  readCheckout?(checkoutId: string): Promise<SubscriptionSnapshot | null>;
 }
 
 export class WebhookSignatureError extends Error {

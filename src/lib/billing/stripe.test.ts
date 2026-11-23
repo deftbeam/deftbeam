@@ -473,6 +473,60 @@ describe("Stripe trials and quantities", () => {
     );
   });
 
+  it("returns from checkout with the checkout's ID, for reading it back", async () => {
+    const { provider, stripe } = setup();
+    const create = vi
+      .spyOn(stripe.checkout.sessions, "create")
+      .mockResolvedValue({ url: "https://checkout.stripe.test/s" } as never);
+    await provider.createCheckout({
+      organizationId: "org_1",
+      email: "owner@example.com",
+      customerId: null,
+      plan: "pro",
+      interval: "monthly",
+      locale: "en",
+      quantity: 1,
+      trialDays: 0,
+      successUrl: "https://app.example.com/settings/billing?checkout=success",
+      cancelUrl: "https://app.example.com/settings/billing",
+    });
+    expect(create).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        success_url:
+          "https://app.example.com/settings/billing?checkout=success&checkout_id={CHECKOUT_SESSION_ID}",
+      }),
+    );
+  });
+
+  it("reads back the subscription of a complete checkout, and nothing before", async () => {
+    const { provider, stripe, retrieve } = setup();
+    const read = vi.spyOn(stripe.checkout.sessions, "retrieve");
+
+    read.mockResolvedValueOnce({
+      mode: "subscription",
+      status: "complete",
+      subscription: "sub_1",
+    } as never);
+    expect(await provider.readCheckout!("cs_1")).toMatchObject({
+      organizationId: "org_1",
+      subscriptionId: "sub_1",
+    });
+    expect(retrieve).toHaveBeenCalledWith("sub_1");
+
+    read.mockResolvedValueOnce({
+      mode: "subscription",
+      status: "open",
+      subscription: null,
+    } as never);
+    expect(await provider.readCheckout!("cs_2")).toBeNull();
+    read.mockResolvedValueOnce({
+      mode: "payment",
+      status: "complete",
+      subscription: null,
+    } as never);
+    expect(await provider.readCheckout!("cs_3")).toBeNull();
+  });
+
   describe("with Stripe Tax (STRIPE_TAX)", () => {
     const checkout = {
       organizationId: "org_1",

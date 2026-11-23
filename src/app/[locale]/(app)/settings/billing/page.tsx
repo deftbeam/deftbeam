@@ -40,12 +40,13 @@ export default function BillingPage(props: PageProps<"/[locale]/settings/billing
 
 async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">) {
   const { organization, member } = await requireOrg();
-  const [{ plan, account, grant }, seats, members, { checkout, changed }] = await Promise.all([
-    getEntitlements(organization.id),
-    countSeats(organization.id),
-    countMembers(organization.id),
-    searchParams,
-  ]);
+  const [{ plan, account, grant }, seats, members, { checkout, changed, checkout_id: checkoutId }] =
+    await Promise.all([
+      getEntitlements(organization.id),
+      countSeats(organization.id),
+      countMembers(organization.id),
+      searchParams,
+    ]);
   const canManage = hasPermission(member, { billing: ["manage"] });
   // BILLING_PROVIDER=none: the plans are shown, but nothing can be bought.
   const canBuy = billingEnabled();
@@ -80,7 +81,7 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
         (subscribed ? (
           <FormMessage tone="success">{t("thanks", { plan: planName })}</FormMessage>
         ) : (
-          <CheckoutPending />
+          <CheckoutPending checkoutId={typeof checkoutId === "string" ? checkoutId : undefined} />
         ))}
       {/* After a plan change made in the app (providers with `planChange`); the webhook brings
           the new plan. */}
