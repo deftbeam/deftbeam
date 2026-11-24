@@ -29,9 +29,10 @@ function isProration(line: Stripe.InvoiceLineItem) {
 /**
  * The confirmation page's figures from Stripe's preview invoice for a change. Billed now
  * (`always_invoice`), the preview is the invoice charged at once: its positive lines are charged
- * and its negative ones credited. Otherwise it's the next invoice, with the prorations settled
- * there: they're the "now" figures (shown as on the next invoice), and its total the next
- * payment. Exported for the tests.
+ * and its negative ones credited. On the next invoice, the prorations settled there are the "now"
+ * figures (shown as on the next invoice), and that invoice's total the next payment. Billed
+ * nothing (a trial), the preview covers only the change itself, so the next payment is `next`:
+ * the new plan's price when the trial ends. Exported for the tests.
  */
 export function previewFigures(
   invoice: Stripe.Invoice,
@@ -46,9 +47,9 @@ export function previewFigures(
     chargedNow: billing === "none" ? 0 : charged,
     creditedNow: billing === "none" ? 0 : credited,
     next:
-      billing === "now"
-        ? next
-        : { amount: Math.max(0, invoice.total), date: new Date((invoice.period_end || 0) * 1000) },
+      billing === "nextInvoice"
+        ? { amount: Math.max(0, invoice.total), date: new Date((invoice.period_end || 0) * 1000) }
+        : next,
   };
 }
 
@@ -322,8 +323,8 @@ export function createStripeProvider({
           subscription_details: { items, proration_behavior: PRORATION[input.billing] },
           ...(tax ? { automatic_tax: { enabled: true } } : {}),
         });
-        // After a change billed now, the next payment is the plan's price when the period ends:
-        // a new period's end when the interval changes, the current one's otherwise.
+        // The next payment after a change billed now, or after a trial: the plan's price when the
+        // period (or the trial) ends, a new period's end when the interval changes.
         const end = new Date(current.items.data[0]!.current_period_end * 1000);
         if (newPeriod) {
           end.setTime(Date.now());

@@ -751,8 +751,9 @@ describe("previewFigures", () => {
     });
   });
 
-  it("in a trial: nothing now, the first payment as the next one", () => {
-    const figures = previewFigures(invoice([line(1_900, false)], 1_900), "none", next);
-    expect(figures).toMatchObject({ chargedNow: 0, creditedNow: 0, next: { amount: 1_900 } });
+  it("in a trial: nothing now, and the new plan's price at the trial's end as the next payment", () => {
+    // Stripe's preview of a change billed nothing covers only that change: $0, dated today.
+    const figures = previewFigures(invoice([], 0), "none", next);
+    expect(figures).toEqual({ currency: "USD", chargedNow: 0, creditedNow: 0, next });
   });
 });
