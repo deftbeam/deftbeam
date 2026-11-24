@@ -79,4 +79,21 @@ describe("agent instructions", () => {
       expect(existsSync(path.join(root, target)), target).toBe(true);
     }
   });
+
+  // Antigravity loads GEMINI.md and AGENTS.md as rules but cuts each file at 24,000 bytes, so
+  // GEMINI.md sends it to read the rest of AGENTS.md, from the section the cut falls in.
+  it("give Antigravity the part of AGENTS.md past its 24,000-byte cut, through GEMINI.md", () => {
+    const cap = 24_000;
+    const gemini = read("GEMINI.md");
+    expect(Buffer.byteLength(gemini)).toBeLessThanOrEqual(cap);
+    expect(gemini).toContain("AGENTS.md");
+    const agents = Buffer.from(read("AGENTS.md"));
+    if (agents.length <= cap) return;
+    const seen = agents.subarray(0, cap).toString("utf8").split("\n");
+    seen.pop(); // The cut ends inside this line, which then doesn't arrive whole.
+    const lastHeading = seen.filter((line) => /^#{2,3} /.test(line)).at(-1)!;
+    expect(gemini, `GEMINI.md must say to read AGENTS.md from "${lastHeading}"`).toContain(
+      `"${lastHeading}"`,
+    );
+  });
 });

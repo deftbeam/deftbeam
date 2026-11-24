@@ -31,7 +31,7 @@ whose extra pages (activity, API keys, webhooks, single sign-on) were never open
 
 The steps below say what to do, not which tool does it. With your agent's browser tools:
 
-| Step                          | Claude Code (desktop app)                           | Other agents (Codex, ...), through Playwright                                             |
+| Step                          | Claude Code (desktop app)                           | Other agents (Antigravity, Codex, ...): their own browser, or Playwright                  |
 | ----------------------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | Start or reuse the dev server | `preview_start` with `.claude/launch.json`          | `pnpm dev` in a background terminal                                                       |
 | Load a page by URL            | `navigate`                                          | `page.goto()`                                                                             |
