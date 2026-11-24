@@ -33,6 +33,12 @@ export type Plan = {
   trialDays: number;
   /** Shown on the pricing cards (messages: plans.support.<level>). */
   support: "community" | "email" | "priority";
+  /**
+   * Order from the least to the most a plan gives. Moving to a higher rank is an upgrade, to a
+   * lower one a downgrade, whatever the prices (./plan-change-policy.ts): a per-member plan for
+   * one member can cost less than a flat plan below it. Unique per plan.
+   */
+  rank: number;
 };
 
 /** Plans sold at checkout. */
@@ -65,6 +71,7 @@ export const PLANS: Record<PlanId, Plan> = {
     pricing: "flat",
     trialDays: 0,
     support: "community",
+    rank: 0,
   },
   pro: {
     id: "pro",
@@ -77,6 +84,7 @@ export const PLANS: Record<PlanId, Plan> = {
     pricing: "flat",
     trialDays: 0,
     support: "email",
+    rank: 1,
   },
   business: {
     id: "business",
@@ -89,6 +97,7 @@ export const PLANS: Record<PlanId, Plan> = {
     pricing: "flat",
     trialDays: 0,
     support: "priority",
+    rank: 2,
   },
 };
 

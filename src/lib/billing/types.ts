@@ -1,3 +1,4 @@
+import type { ChangeBilling } from "./plan-change-policy";
 import type { Interval, PaidPlanId, SubscriptionPlanId } from "./plans";
 
 /** A subscription's current state, as reported by the payment provider. */
@@ -119,6 +120,12 @@ export type PlanChangeInput = {
   interval: Interval;
   /** Units of the new plan's price (billableQuantity in ./plans). */
   quantity: number;
+  /**
+   * How the provider bills it, from decideChange() (./plan-change-policy.ts): the prorated
+   * difference charged now, settled on the next invoice, or nothing. A provider never bills a
+   * free trial, whatever this says.
+   */
+  billing: ChangeBilling;
 };
 
 /**
@@ -163,7 +170,7 @@ export interface BillingProvider {
   planChange?: {
     /** What the change would charge or credit now, asked of the provider; changes nothing. */
     preview(input: PlanChangeInput): Promise<PlanChangePreview>;
-    /** Moves the subscription to the plan and interval. Never bills a free trial. */
+    /** Moves the subscription to the plan and interval now, billed as `billing` says. Never bills a free trial. */
     apply(input: PlanChangeInput): Promise<void>;
   };
   /**

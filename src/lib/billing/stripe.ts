@@ -61,6 +61,7 @@ export function createStripeProvider({
   prices,
   salesPrices = {},
   tax = false,
+  portalConfiguration,
 }: {
   stripe: Stripe;
   webhookSecret: string;
@@ -69,6 +70,11 @@ export function createStripeProvider({
   salesPrices?: SalesPrices;
   /** Stripe Tax and tax ID collection at checkout (STRIPE_TAX). */
   tax?: boolean;
+  /**
+   * The customer portal configuration (STRIPE_PORTAL_CONFIGURATION) `pnpm billing:setup` makes:
+   * plan switching that follows the app's change policy. Unset, the account's default one.
+   */
+  portalConfiguration?: string;
 }): BillingProvider {
   // With Stripe Tax, checkout needs the customer's billing address to calculate tax, and offers
   // a field for a business tax ID, which then appears on every invoice. An existing customer's
@@ -260,6 +266,7 @@ export function createStripeProvider({
       const session = await stripe.billingPortal.sessions.create({
         customer: customerId,
         return_url: returnUrl,
+        ...(portalConfiguration ? { configuration: portalConfiguration } : {}),
       });
       return { url: session.url };
     },

@@ -10,6 +10,7 @@ function fakeStripe() {
   const prices: Stripe.Price[] = [];
   const products: Stripe.Product[] = [];
   const endpoints: Stripe.WebhookEndpoint[] = [];
+  const portals: Stripe.BillingPortal.Configuration[] = [];
   const created: string[] = [];
   let next = 1;
 
@@ -38,6 +39,31 @@ function fakeStripe() {
         prices.push(price);
         created.push(`price ${params.lookup_key}`);
         return price;
+      },
+      retrieve: async (id) => {
+        const price = prices.find((p) => p.id === id);
+        if (!price) throw new Error(`No such price: ${id}`);
+        return price;
+      },
+    },
+    billingPortal: {
+      configurations: {
+        list: async () => ({ data: portals, has_more: false }),
+        create: async (params) => {
+          const portal = {
+            id: `bpc_${next++}`,
+            metadata: params.metadata ?? {},
+            features: params.features,
+          } as unknown as Stripe.BillingPortal.Configuration;
+          portals.push(portal);
+          created.push("portal");
+          return portal;
+        },
+        update: async (id, params) => {
+          const portal = portals.find((p) => p.id === id)!;
+          Object.assign(portal, { features: params.features });
+          return portal;
+        },
       },
     },
     products: {
@@ -68,7 +94,7 @@ function fakeStripe() {
       },
     },
   };
-  return { client, prices, created };
+  return { client, prices, portals, created };
 }
 
 const catalog = planPrices();
@@ -86,6 +112,7 @@ describe("setUpStripe", () => {
       "product Kitewell Business",
       "price kitewell_business_monthly",
       "price kitewell_business_yearly",
+      "portal",
     ]);
     expect(result.prices.map((p) => [p.variable, p.status])).toEqual([
       ["STRIPE_PRICE_PRO_MONTHLY", "created"],
@@ -151,6 +178,67 @@ describe("setUpStripe", () => {
     const second = await setUpStripe(stripe.client, catalog, { replace: [], webhookUrl: url });
     expect(second.webhook).toMatchObject({ status: "exists", url });
     expect(stripe.created.filter((c) => c.startsWith("webhook"))).toHaveLength(1);
+  });
+
+  it("sets up the customer portal to follow the change policy, and keeps it up to date", async () => {
+    const stripe = fakeStripe();
+    const first = await setUpStripe(stripe.client, catalog, none);
+    expect(first.portal).toMatchObject({
+      status: "created",
+      variable: "STRIPE_PORTAL_CONFIGURATION",
+    });
+    const update = stripe.portals[0]!.features.subscription_update;
+    // Upgrades charged now; cheaper prices and shorter intervals wait for the period end.
+    expect(update).toMatchObject({
+      enabled: true,
+      default_allowed_updates: ["price"],
+      proration_behavior: "always_invoice",
+      trial_update_behavior: "continue_trial",
+    });
+    expect(update.schedule_at_period_end?.conditions?.map((c) => c.type)).toEqual([
+      "decreasing_item_amount",
+      "shortening_interval",
+    ]);
+    expect(stripe.portals[0]!.features.subscription_cancel).toMatchObject({
+      mode: "at_period_end",
+    });
+    // Each plan's product offers its monthly and yearly price.
+    expect(update.products).toHaveLength(2);
+    expect(update.products?.every((product) => product.prices.length === 2)).toBe(true);
+
+    const second = await setUpStripe(stripe.client, catalog, none);
+    expect(second.portal).toEqual({ ...first.portal, status: "updated" });
+    expect(stripe.portals).toHaveLength(1);
+  });
+
+  it("checks the price the environment names, which the app charges", async () => {
+    const stripe = fakeStripe();
+    await setUpStripe(stripe.client, catalog, none);
+    // A price made by hand, as in a Dashboard: $12 a month where plans.ts says $19.
+    const handMade = await stripe.client.prices.create({
+      product: "prod_hand",
+      currency: "usd",
+      unit_amount: 1200,
+      recurring: { interval: "month" },
+    });
+
+    const result = await setUpStripe(stripe.client, catalog, {
+      replace: [],
+      configured: { STRIPE_PRICE_PRO_MONTHLY: handMade.id },
+    });
+    expect(result.differences).toEqual([
+      expect.objectContaining({
+        variable: "STRIPE_PRICE_PRO_MONTHLY",
+        id: handMade.id,
+        provider: "USD 12.00 / month",
+        configured: true,
+      }),
+    ]);
+    // The portal offers what the app charges.
+    const offered = stripe.portals[0]!.features.subscription_update.products!.flatMap(
+      (p) => p.prices,
+    );
+    expect(offered).toContain(handMade.id);
   });
 
   it("asks Stripe for at most 10 lookup keys at a time", async () => {

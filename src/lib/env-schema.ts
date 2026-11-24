@@ -102,6 +102,9 @@ export const envSchema = z
     STRIPE_PRICE_BUSINESS_MONTHLY: z.string().optional(),
     STRIPE_PRICE_BUSINESS_YEARLY: z.string().optional(),
     STRIPE_SALES_PRICES: salesPrices,
+    // The customer portal configuration `pnpm billing:setup` creates (bpc_...): plan switching
+    // as the app's change policy says. Unset, portals open with the account's default one.
+    STRIPE_PORTAL_CONFIGURATION: z.string().optional(),
     // Stripe Tax at checkout: tax calculated from the customer's billing address, which is then
     // required, and a field for a business tax ID (VAT number) on their invoices. Turn on Stripe
     // Tax in the Dashboard first (docs/billing.md, "Taxes with Stripe").

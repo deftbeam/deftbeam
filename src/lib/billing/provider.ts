@@ -32,6 +32,7 @@ function stripeFromEnv(env: Env): BillingProvider {
     // env-schema refuses a value that doesn't parse.
     salesPrices: parseSalesPrices(env.STRIPE_SALES_PRICES) ?? {},
     tax: env.STRIPE_TAX,
+    portalConfiguration: env.STRIPE_PORTAL_CONFIGURATION,
   });
 }
 

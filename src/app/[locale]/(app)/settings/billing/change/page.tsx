@@ -7,6 +7,8 @@ import { z } from "zod";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { site } from "@/config/site";
+import { FormMessage } from "@/features/auth/components/form-message";
 import { startCheckout } from "@/features/billing/actions";
 import { ConfirmPlanChangeButton } from "@/features/billing/components/confirm-plan-change-button";
 import { majorUnits, planChangeOutcome } from "@/features/billing/plan-change";
@@ -16,12 +18,16 @@ import type { Locale } from "@/i18n/routing";
 import { requireOrg } from "@/lib/auth/organization";
 import { hasPermission } from "@/lib/auth/permissions";
 import { hasAccess } from "@/lib/billing/entitlements";
+import { decideChange } from "@/lib/billing/plan-change-policy";
 import { billableQuantity, INTERVALS, PAID_PLAN_IDS, PLANS } from "@/lib/billing/plans";
 import { billingProvider, countMembers, getBillingAccount } from "@/lib/billing/server";
+import { snapshotFromAccount } from "@/lib/billing/snapshot";
 
 // Confirms a plan change made in the app (providers with `planChange`, such as Paddle) before it
-// happens: the price the provider works out, then one button that makes the change. Stripe's
-// customer portal shows its own confirmation, so with Stripe nobody lands here.
+// happens: the price the provider works out, then one button that makes the change, as the change
+// policy says (decideChange() in lib/billing/plan-change-policy.ts). A change the policy puts at
+// the renewal isn't made here: the page says so and points to support. Stripe's customer portal
+// shows its own confirmation, so with Stripe nobody lands here.
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("billing.change");
@@ -56,55 +62,98 @@ async function ChangePlan({ searchParams }: PageProps<"/[locale]/settings/billin
     countMembers(organization.id),
   ]);
   const parsed = changeSchema.safeParse(params);
+  const current = account ? snapshotFromAccount(account) : null;
   // Anything else (no subscription, a provider without in-app changes, the plan it's already
   // on) belongs on the billing page, which offers what's possible.
-  if (
-    !parsed.success ||
-    !provider.planChange ||
-    !account?.subscriptionId ||
-    !hasAccess(account.status) ||
-    (parsed.data.plan === account.plan && parsed.data.interval === account.interval)
-  ) {
+  if (!parsed.success || !provider.planChange || !current || !hasAccess(current.status)) {
     redirect(billingPage);
   }
   const { plan, interval } = parsed.data;
+  const decision = decideChange(current, { plan, interval });
+  if ("refused" in decision && decision.refused === "same") redirect(billingPage);
   const quantity = billableQuantity(PLANS[plan], members);
-  const preview = await provider.planChange.preview({
-    subscriptionId: account.subscriptionId,
-    plan,
-    interval,
-    quantity,
-  });
 
   const [t, tPlans, format] = await Promise.all([
     getTranslations("billing.change"),
     getTranslations("plans"),
     getFormatter(),
   ]);
+  const planName = (id: string) => (id in PLANS ? tPlans(`${id as keyof typeof PLANS}.name`) : id);
+  const header = (
+    <CardHeader>
+      <CardTitle>
+        <h2 id="change-plan-title">{t("title", { plan: planName(plan) })}</h2>
+      </CardTitle>
+      <CardDescription>{t("description")}</CardDescription>
+    </CardHeader>
+  );
+  const keep = (
+    <Link href="/settings/billing" className={buttonVariants({ variant: "outline" })}>
+      {t("keep")}
+    </Link>
+  );
+
+  // Not made here: a payment is due (providers refuse changes then), or the change waits for the
+  // renewal (a yearly subscription's downgrade), which support makes at the provider.
+  if (!("when" in decision) || decision.when === "renewal") {
+    const renewal = current.currentPeriodEnd
+      ? format.dateTime(current.currentPeriodEnd, { dateStyle: "long" })
+      : null;
+    const subject = t("supportSubject", { plan: planName(plan), interval });
+    return (
+      <Card className="max-w-xl" role="region" aria-labelledby="change-plan-title">
+        {header}
+        <CardContent className="grid gap-5">
+          {"refused" in decision ? (
+            <FormMessage tone="warning">{t("unpaid")}</FormMessage>
+          ) : (
+            <FormMessage tone="info">
+              {decision.direction === "upgrade"
+                ? t("atRenewalUpgrade", { plan: planName(plan) })
+                : t("atRenewal", { date: renewal ?? "" })}
+            </FormMessage>
+          )}
+          <div className="flex flex-wrap gap-2">
+            {"when" in decision && (
+              <a
+                href={`mailto:${site.supportEmail}?subject=${encodeURIComponent(subject)}`}
+                className={buttonVariants()}
+              >
+                {t("askSupport")}
+              </a>
+            )}
+            {keep}
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const preview = await provider.planChange.preview({
+    subscriptionId: current.subscriptionId,
+    plan,
+    interval,
+    quantity,
+    billing: decision.billing,
+  });
   const money = (amount: number) =>
     format.number(majorUnits(amount, preview.currency), {
       style: "currency",
       currency: preview.currency,
     });
-  const planName = (id: string) => (id in PLANS ? tPlans(`${id as keyof typeof PLANS}.name`) : id);
   const outcome = planChangeOutcome(preview);
-  const trialing = account.status === "trialing";
+  const trialing = current.status === "trialing";
 
   return (
     <Card className="max-w-xl" role="region" aria-labelledby="change-plan-title">
-      <CardHeader>
-        <CardTitle>
-          <h2 id="change-plan-title">{t("title", { plan: planName(plan) })}</h2>
-        </CardTitle>
-        <CardDescription>{t("description")}</CardDescription>
-      </CardHeader>
+      {header}
       <CardContent className="grid gap-5">
         <dl className="grid gap-3 text-sm sm:grid-cols-[9rem_minmax(0,1fr)]">
           <dt className="text-muted-foreground">{t("from")}</dt>
           <dd>
-            {account.interval
-              ? t("planLine", { plan: planName(account.plan), interval: account.interval })
-              : planName(account.plan)}
+            {current.interval
+              ? t("planLine", { plan: planName(current.plan), interval: current.interval })
+              : planName(current.plan)}
           </dd>
           <dt className="text-muted-foreground">{t("to")}</dt>
           <dd>
@@ -116,7 +165,9 @@ async function ChangePlan({ searchParams }: PageProps<"/[locale]/settings/billin
             {outcome.kind === "charge"
               ? t("chargedNow", { amount: money(outcome.amount) })
               : outcome.kind === "credit"
-                ? t("creditedNow", { amount: money(outcome.amount) })
+                ? decision.billing === "nextInvoice"
+                  ? t("creditedNext", { amount: money(outcome.amount) })
+                  : t("creditedNow", { amount: money(outcome.amount) })
                 : trialing
                   ? t("trialNow")
                   : t("nothingNow")}
@@ -133,6 +184,9 @@ async function ChangePlan({ searchParams }: PageProps<"/[locale]/settings/billin
             </>
           )}
         </dl>
+        {decision.direction === "downgrade" && !trialing && (
+          <p className="text-sm">{t("downgradeNow", { plan: planName(current.plan) })}</p>
+        )}
         <p className="text-sm text-muted-foreground">{t("providerNote")}</p>
         <div className="flex flex-wrap gap-2">
           <form action={startCheckout}>
@@ -145,9 +199,7 @@ async function ChangePlan({ searchParams }: PageProps<"/[locale]/settings/billin
                 : t("confirm")}
             </ConfirmPlanChangeButton>
           </form>
-          <Link href="/settings/billing" className={buttonVariants({ variant: "outline" })}>
-            {t("keep")}
-          </Link>
+          {keep}
         </div>
       </CardContent>
     </Card>

@@ -7,6 +7,7 @@ import { z } from "zod";
 import { applyBillingEvent } from "@/features/billing/apply-event";
 import { requireOrg, requirePermission } from "@/lib/auth/organization";
 import { hasAccess, trialDaysFor } from "@/lib/billing/entitlements";
+import { decideChange } from "@/lib/billing/plan-change-policy";
 import { billableQuantity, INTERVALS, PAID_PLAN_IDS, PLANS } from "@/lib/billing/plans";
 import {
   billingEnabled,
@@ -14,6 +15,7 @@ import {
   countMembers,
   getBillingAccount,
 } from "@/lib/billing/server";
+import { snapshotFromAccount } from "@/lib/billing/snapshot";
 import { env } from "@/lib/env";
 import { recordEvent } from "@/lib/events/server";
 
@@ -44,17 +46,22 @@ export async function startCheckout(formData: FormData) {
 
   // Never open a second subscription. Plans change in place where the provider supports it, and
   // in its customer portal otherwise. In place, the change is shown with its price first (the
-  // confirmation page) and made only when that page sends it back confirmed.
+  // confirmation page) and made only when that page sends it back confirmed, and only when the
+  // change policy says it's made now (docs/billing.md, "Changing plans").
   const provider = billingProvider();
   if (account?.subscriptionId && hasAccess(account.status) && provider.planChange) {
-    if (formData.get("confirmed") !== "yes") {
-      redirect(`${BILLING_PAGE}/change?${new URLSearchParams({ plan, interval })}`);
-    }
+    const changePage = `${BILLING_PAGE}/change?${new URLSearchParams({ plan, interval })}`;
+    if (formData.get("confirmed") !== "yes") redirect(changePage);
+    const current = snapshotFromAccount(account);
+    const decision = current ? decideChange(current, { plan, interval }) : null;
+    // Refused (a payment due) or at the renewal (support makes it): the page says which.
+    if (!decision || !("when" in decision) || decision.when !== "now") redirect(changePage);
     await provider.planChange.apply({
       subscriptionId: account.subscriptionId,
       plan,
       interval,
       quantity,
+      billing: decision.billing,
     });
     redirect(`${BILLING_PAGE}?changed=${plan}`);
   }

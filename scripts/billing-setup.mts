@@ -1,6 +1,7 @@
-// Creates or finds the payment provider's products and prices from src/lib/billing/plans.ts, and
-// prints the variables to set: `pnpm billing:setup`. Safe to run again. docs/billing.md,
-// "Setting up the prices".
+// Creates or finds the payment provider's products and prices from src/lib/billing/plans.ts, sets
+// up its customer portal where it has one, and prints the variables to set: `pnpm billing:setup`.
+// Safe to run again. Exits with an error when a price the app would charge differs from
+// plans.ts, so a mismatch isn't missed. docs/billing.md, "Setting up the prices".
 //
 //   --write            add the variables to .env (never changes one that already has a value)
 //   --webhook <url>    also create the webhook endpoint, e.g. https://app.example.com/api/billing/webhook
@@ -87,9 +88,17 @@ for (const { price, id, status } of result.prices) {
 
 if (result.differences.length) {
   console.log(`\n${result.differences.length} price(s) differ from plans.ts:`);
-  for (const { price, provider: actual, id } of result.differences) {
+  for (const { price, provider: actual, id, configured, variable } of result.differences) {
+    const which = configured ? `the price ${variable} names` : `${providerName}'s ${price.key}`;
     console.log(
-      `  ${price.key}: ${providerName} has ${actual} (${id}), plans.ts says ${describePrice(price.amountCents, price.interval)}`,
+      `  ${which} is ${actual} (${id}); plans.ts says ${describePrice(price.amountCents, price.interval)}`,
+    );
+  }
+  if (result.differences.some((difference) => difference.configured)) {
+    console.log(
+      `\n  The app charges the prices in your environment and shows the plans.ts amounts. Point` +
+        `\n  each variable above at the price this run found (or remove it and run again with` +
+        `\n  --write), or change plans.ts to match.`,
     );
   }
   console.log(
@@ -104,6 +113,13 @@ if (result.differences.length) {
 const variables: Record<string, string> = Object.fromEntries(
   result.prices.map(({ variable, id }) => [variable, id]),
 );
+if (result.portal) {
+  variables[result.portal.variable] = result.portal.id;
+  console.log(
+    `\nCustomer portal ${result.portal.status} (${result.portal.id}): plan switching between these` +
+      `\nprices, upgrades charged now, downgrades and yearly to monthly at the period end.`,
+  );
+}
 if (result.webhook?.status === "created") {
   variables[result.webhook.variable] = result.webhook.secret;
   console.log(`\nWebhook endpoint created for ${result.webhook.url}.`);
@@ -135,4 +151,9 @@ if (!args.write) {
     console.log(`  ${name} is already ${current}; left as it is (this run found ${wanted}).`);
   }
   console.log("");
+}
+
+// After printing and writing everything else, so a mismatch is the last thing said.
+if (result.differences.length) {
+  stop(`Prices differ from plans.ts (above): customers would be charged what the provider says.`);
 }

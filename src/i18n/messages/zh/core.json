@@ -642,7 +642,14 @@
       "providerNote": "金额由支付服务商计算，适用时已含税。收据会通过邮件发送给你。",
       "confirmPay": "确认并支付 {amount}",
       "confirm": "确认切换",
-      "keep": "保留当前套餐"
+      "keep": "保留当前套餐",
+      "creditedNext": "{amount}，抵扣在下一张账单中",
+      "downgradeNow": "切换会立即生效：{plan} 额外提供的功能今天结束。",
+      "unpaid": "有一笔付款未完成。请先在“管理账单”中更新付款方式，再切换套餐。",
+      "atRenewal": "按年付费的套餐会在续费日（{date}）降级或改为按月付费，已付费的部分不会浪费。请联系我们，我们会为你安排在那天切换。",
+      "atRenewalUpgrade": "从按年改为按月付费要等到续费日。如需现在使用 {plan}，请选择按年付费；也可以联系我们，在续费日切换。",
+      "askSupport": "发邮件给客服",
+      "supportSubject": "切换到 {plan}，{interval, select, monthly {按月} other {按年}}付费"
     }
   },
   "account": {

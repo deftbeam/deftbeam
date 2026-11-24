@@ -642,7 +642,14 @@
       "providerNote": "The amounts come from the payment provider and include tax where it applies. You'll get a receipt by email.",
       "confirmPay": "Confirm and pay {amount}",
       "confirm": "Confirm the switch",
-      "keep": "Keep my current plan"
+      "keep": "Keep my current plan",
+      "creditedNext": "{amount}, credited on your next invoice",
+      "downgradeNow": "The switch happens now: what {plan} adds ends today.",
+      "unpaid": "A payment is due. Update your payment method in Manage billing, then switch plans.",
+      "atRenewal": "Yearly plans move to a lower plan or to monthly billing at their renewal, on {date}, so nothing you've paid for is lost. Write to us and we'll set it up for that date.",
+      "atRenewalUpgrade": "Moving from yearly to monthly billing waits for your renewal. To get {plan} now, choose its yearly billing; or write to us to switch at your renewal.",
+      "askSupport": "Email support",
+      "supportSubject": "Switch to {plan}, billed {interval, select, monthly {monthly} other {yearly}}"
     }
   },
   "account": {

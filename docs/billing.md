@@ -19,10 +19,9 @@ Members.
   a fresh copy.
 - **Checkout and plan changes** happen with the provider: its checkout to subscribe, and its
   customer portal to change plans, cancel, update the payment method or download invoices. A
-  provider whose portal can't change plans implements `planChange` instead: "Switch to …" then
-  opens `/settings/billing/change`, which shows what the provider says the change costs (charged
-  or credited now, and the next payment) and changes the plan only when the person confirms. A
-  free trial is never billed by a change.
+  provider whose portal can't change plans implements `planChange` instead, and the app shows the
+  price before changing. When a change takes effect and how it's billed is the same everywhere:
+  "Changing plans", below.
 - **Only the billing event processing changes a subscription in the database**
   (`applyBillingEvent()` in `src/features/billing/apply-event.ts`, around `process-event.ts`),
   always from the provider's current state: the webhook (`src/app/api/billing/webhook/route.ts`)
@@ -48,6 +47,45 @@ Members.
 | Downgrade below usage | Existing data stays; new items are refused until usage is under the limit                                          |
 | Delete organization   | Refused while the subscription renews; cancel it first                                                             |
 | Purchase refunded     | A one-time purchase refunded in full, or a lost chargeback, is marked refunded and what it gave is taken back      |
+
+## Changing plans
+
+One policy decides when a change takes effect and how it's billed, whichever provider you use
+(`decideChange()` in `src/lib/billing/plan-change-policy.ts`). The provider works out the amounts;
+the app never calculates money itself.
+
+| Change                                                      | Takes effect                  | Billed                                                                           |
+| ----------------------------------------------------------- | ----------------------------- | -------------------------------------------------------------------------------- |
+| To a higher plan (upgrade)                                  | Now                           | The prorated difference, charged now                                             |
+| Monthly to yearly                                           | Now; a yearly period starts   | The year, less the unused part of the month, charged now                         |
+| A monthly subscription to a lower plan                      | Now                           | The difference credited on the next invoice                                      |
+| A yearly subscription to a lower plan, or yearly to monthly | At the end of the paid period | The renewal bills the new plan; nothing is credited, so no credit is left unused |
+| To Free                                                     | At the end of the paid period | Nothing: it's canceling, in the customer portal                                  |
+| Any change during a free trial                              | Now; the trial continues      | Nothing until the trial ends                                                     |
+| Any change while a payment is due                           | —                             | Refused until the payment method is updated                                      |
+
+"Higher" is each plan's `rank` in `plans.ts`, not its price: a per-member plan for one member can
+cost less than a flat plan below it and still be an upgrade. A credit worth months (a yearly
+plan's downgrade) is what the period end avoids: it would wait up to a year to be used, and a
+cancellation would leave it stranded.
+
+How each provider carries it out:
+
+- **Stripe:** in the customer portal, configured by `pnpm billing:setup` (below): plan switching
+  between your plan prices, upgrades invoiced at once (`always_invoice`), a cheaper price or a
+  shorter interval scheduled for the end of the period, a change during a trial keeping the
+  trial, canceling at the period end. Its ID goes in `STRIPE_PORTAL_CONFIGURATION`, and the app
+  opens the portal with it. Stripe decides "cheaper" by price, so a per-member plan for few
+  members that costs less than a flat plan waits for the period end there.
+- **Providers that change plans in the app** (they implement `planChange`): "Switch to …" opens
+  `/settings/billing/change`, which shows what the provider says the change costs (charged or
+  credited now, and the next payment) and changes the plan only when the person confirms. A
+  change that waits for the period end isn't made there: the page says so and offers to email
+  support, who make it at the provider for the renewal.
+
+When someone wants a change the policy doesn't offer (a refund for unused time, a yearly plan's
+downgrade made now), support decides and makes it in the provider's dashboard; the webhook brings
+it into the app.
 
 ## Trials and per-member pricing
 
@@ -115,7 +153,8 @@ One command creates the products and prices from `plans.ts` in your Stripe accou
    ```
 
    It creates a product per plan (Pro, Business) and a monthly and a yearly price for each, with
-   the amounts in `plans.ts`, and adds `STRIPE_PRICE_*` to `.env`. Without `--write` it prints the
+   the amounts in `plans.ts`, sets up the Customer Portal ("Changing plans", above), and adds
+   `STRIPE_PRICE_*` and `STRIPE_PORTAL_CONFIGURATION` to `.env`. Without `--write` it prints the
    variables instead. It never changes a variable that already has a value.
 
 3. Once the app has its public address, add the webhook endpoint the same way:
@@ -128,11 +167,11 @@ One command creates the products and prices from `plans.ts` in your Stripe accou
    `STRIPE_WEBHOOK_SECRET` (Stripe shows it only when the endpoint is created). Locally, use
    `stripe listen` instead (below).
 
-4. Configure the Customer Portal (step 2 below).
-
 Running it again is safe: each price is found by its lookup key (`kitewell_pro_monthly`, from
-`site.name` in `src/config/site.ts`), nothing is created twice. When you change an amount in
-`plans.ts`, it says which Stripe price differs. A Stripe price can't be changed, so
+`site.name` in `src/config/site.ts`), nothing is created twice, and the portal is brought up to
+date. It also checks the prices your `.env` names, which are what customers are charged: one
+made by hand in the Dashboard can have any amount, while the app shows the `plans.ts` one. When
+any price differs from `plans.ts`, it says which and exits with an error. A Stripe price can't be changed, so
 `--replace kitewell_pro_monthly` creates a new one and moves the lookup key to it; put its ID in
 `STRIPE_PRICE_PRO_MONTHLY`. Existing subscribers stay on the old price until you move them in the
 Dashboard. Live keys work only with `--live`, after the command lists what it will create and
@@ -173,7 +212,8 @@ the merchant of record and handles tax itself.
    `plans.ts`, or change `plans.ts` to match.
 2. **Configure the Customer Portal** (Settings > Billing > Customer portal): allow updating
    payment methods, viewing invoices, canceling at the end of the period, and switching plans
-   between your four prices.
+   between your four prices, with prorations invoiced immediately and downgrades (a cheaper price,
+   a shorter interval) scheduled for the end of the billing period ("Changing plans", above).
 3. **Add the webhook endpoint** `<NEXT_PUBLIC_APP_URL>/api/billing/webhook` with these events:
    `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
    `customer.subscription.created`, `customer.subscription.updated`,
