@@ -414,10 +414,11 @@ section for the area you're changing before you start.
 
 ## Quality gates (a change is done when these pass)
 
-- `pnpm check` (typecheck, lint, format check, unit tests), `pnpm build` and `pnpm test:e2e`
-  all pass with zero errors. The e2e run needs Postgres up (`pnpm db:up`). CI
-  (`.github/workflows/ci.yml`) runs the same gates on every pull request and push to `main`;
-  a new environment variable the app requires must be added to its `env` too.
+- While developing: `pnpm check` (types, lint, format, unit tests) and the e2e specs of what
+  changed (`pnpm test:e2e e2e/<area>.spec.ts`, needs `pnpm db:up`); shared code adds each area it
+  reaches (README, "Testing"). `pnpm build` and every e2e suite only when asked (full test,
+  release); CI (`ci.yml`) runs them on each push and PR, so a new required variable goes in its
+  `env` too.
 - Unit tests cover entitlement logic, webhook handling (including duplicate events) and env
   validation; extend them when you change those areas.
 - Playwright covers the money path with the local billing provider: sign up -> subscribe ->

@@ -267,6 +267,31 @@ with `_e2e` added (created and migrated before each run), so they leave nothing 
 its own: `pnpm test:e2e:no-billing` (`BILLING_PROVIDER=none`) and `pnpm test:e2e:demo`
 (`DEMO_MODE`). Run them one after another, not alongside: each builds the app.
 
+### What to run while developing
+
+A full run builds the app three times and takes several minutes, so while a change is in progress
+run only what it can affect, and leave the rest to a full test and to CI:
+
+- **Always:** `pnpm check`. It runs every unit test and takes seconds, so it isn't narrowed.
+- **The area you changed:** its spec, by name: `src/features/projects` is
+  `pnpm test:e2e e2e/projects.spec.ts`; several specs can follow one command.
+- **Shared code reaches further**, so add the specs of what it serves:
+
+  | Changed                                                     | Also run                                         |
+  | ----------------------------------------------------------- | ------------------------------------------------ |
+  | `src/lib/billing/`, `features/billing`, plans and limits    | `billing`, `roles`, and specs that hit a limit   |
+  | `src/lib/auth/`, permissions, roles, `requireOrg()`         | `auth`, `account`, `organizations`, `roles`      |
+  | a layout, `src/proxy.ts`, `src/lib/routes.ts`, the sidebar  | `shell`, `marketing`, `auth`, one spec per area  |
+  | `src/components/`, messages, `src/i18n/`                    | `i18n`, and the specs of the pages that use them |
+  | `src/lib/env-schema.ts`, `next.config.ts`, security headers | `security`, `home`, and `pnpm build`             |
+  | `src/lib/email/`, jobs, notifications                       | `jobs`, `notifications`, `auth`                  |
+  | a migration or `src/lib/db/schema.ts`                       | the specs of the tables it changes               |
+
+**A full test**, when you ask for one (before a release or a deployment, or "test everything"):
+`pnpm check`, `pnpm build`, then `pnpm test:e2e`, `pnpm test:e2e:no-billing` and
+`pnpm test:e2e:demo`. CI runs the same on every push and pull request, so a change pushed without
+one is still tested before it's merged; say in the pull request which specs ran locally.
+
 ### Continuous integration
 
 `.github/workflows/ci.yml` runs the same checks on GitHub Actions for every pull request and every
