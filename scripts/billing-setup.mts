@@ -113,6 +113,10 @@ if (result.differences.length) {
 const variables: Record<string, string> = Object.fromEntries(
   result.prices.map(({ variable, id }) => [variable, id]),
 );
+if (!result.portal && result.differences.length && providerName === "stripe") {
+  console.log(`
+Customer portal not set up: it waits until every price matches plans.ts.`);
+}
 if (result.portal) {
   variables[result.portal.variable] = result.portal.id;
   console.log(

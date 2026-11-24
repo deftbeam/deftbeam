@@ -278,10 +278,15 @@ export async function setUpStripe(
     }
   }
 
-  result.portal = await setUpPortal(
-    client,
-    [...portalProducts].map(([product, prices]) => ({ product, prices })),
-  );
+  // The portal lets customers move between the prices the app charges, so it's set up only once
+  // they all match plans.ts: a wrong one (a one-time price, another amount) would be offered too,
+  // or refused by Stripe.
+  if (!result.differences.length) {
+    result.portal = await setUpPortal(
+      client,
+      [...portalProducts].map(([product, prices]) => ({ product, prices })),
+    );
+  }
   if (webhookUrl) result.webhook = await setUpWebhook(client, webhookUrl);
   return result;
 }

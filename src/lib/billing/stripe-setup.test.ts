@@ -234,11 +234,9 @@ describe("setUpStripe", () => {
         configured: true,
       }),
     ]);
-    // The portal offers what the app charges.
-    const offered = stripe.portals[0]!.features.subscription_update.products!.flatMap(
-      (p) => p.prices,
-    );
-    expect(offered).toContain(handMade.id);
+    // The portal isn't touched until every price the app charges matches plans.ts.
+    expect(result.portal).toBeUndefined();
+    expect(stripe.portals).toHaveLength(1);
   });
 
   it("asks Stripe for at most 10 lookup keys at a time", async () => {
