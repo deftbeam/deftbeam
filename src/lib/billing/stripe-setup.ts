@@ -1,6 +1,6 @@
 import Stripe from "stripe";
 
-import { describePrice, planPrices, type CatalogPrice } from "./catalog";
+import { describePrice, type CatalogPrice } from "./catalog";
 import type { ProviderSetup, SetupOptions, SetupResult } from "./setup";
 import { STRIPE_WEBHOOK_EVENTS } from "./stripe-events";
 
@@ -52,38 +52,24 @@ const PORTAL_KEY = "managed_by";
 const PORTAL_VALUE = "billing-setup";
 
 /**
- * The customer portal's features, following the plan change policy
- * (src/lib/billing/plan-change-policy.ts): plans switch between the given prices, an upgrade is
- * invoiced and charged at once, a cheaper price or a shorter interval (a downgrade, yearly to
- * monthly) waits for the end of the paid period, a change during a trial keeps the trial, and
- * canceling takes effect at the period end. Quantities stay the app's (the member count).
+ * The customer portal's features: payment methods, invoices, billing details, and canceling at
+ * the period end. Not plan switching: plans change in the app (the provider's `planChange`),
+ * which follows the change policy (src/lib/billing/plan-change-policy.ts). The portal decides
+ * upgrade or downgrade by price at the current quantity, so it would put off a per-member plan
+ * for a few members as a downgrade and price it for one.
  */
-export function portalFeatures(
-  products: { product: string; prices: string[] }[],
-): Stripe.BillingPortal.ConfigurationCreateParams.Features {
+export function portalFeatures(): Stripe.BillingPortal.ConfigurationCreateParams.Features {
   return {
     customer_update: { enabled: true, allowed_updates: ["email", "name", "address", "tax_id"] },
     invoice_history: { enabled: true },
     payment_method_update: { enabled: true },
     subscription_cancel: { enabled: true, mode: "at_period_end", proration_behavior: "none" },
-    subscription_update: {
-      enabled: true,
-      default_allowed_updates: ["price"],
-      products,
-      proration_behavior: "always_invoice",
-      schedule_at_period_end: {
-        conditions: [{ type: "decreasing_item_amount" }, { type: "shortening_interval" }],
-      },
-      trial_update_behavior: "continue_trial",
-    },
+    subscription_update: { enabled: false },
   };
 }
 
-async function setUpPortal(
-  client: StripeSetupClient,
-  products: { product: string; prices: string[] }[],
-) {
-  const features = portalFeatures(products);
+async function setUpPortal(client: StripeSetupClient) {
+  const features = portalFeatures();
   let startingAfter: string | undefined;
   for (;;) {
     const page = await client.billingPortal.configurations.list({
@@ -110,9 +96,6 @@ async function setUpPortal(
   });
   return { status: "created" as const, id: created.id, variable: "STRIPE_PORTAL_CONFIGURATION" };
 }
-
-const productIdOf = (price: Stripe.Price) =>
-  typeof price.product === "string" ? price.product : price.product.id;
 
 function sameAsCatalog(price: Stripe.Price, wanted: CatalogPrice) {
   return (
@@ -195,12 +178,6 @@ export async function setUpStripe(
   { replace, webhookUrl, configured = {} }: SetupOptions,
 ): Promise<SetupResult> {
   const result: SetupResult = { prices: [], differences: [] };
-  // The plans' prices the app charges (the environment's where it names one), by product, for
-  // the customer portal's plan switching.
-  const planKeys = new Set(planPrices().map((price) => price.key));
-  const portalProducts = new Map<string, string[]>();
-  const offer = (product: string, price: string) =>
-    portalProducts.set(product, [...(portalProducts.get(product) ?? []), price]);
   const existing = await findPrices(
     client,
     catalog.map((price) => price.key),
@@ -237,10 +214,6 @@ export async function setUpStripe(
           provider: describeStripePrice(found),
         });
       }
-      if (planKeys.has(wanted.key)) {
-        const charged = inUse ?? found;
-        offer(productIdOf(charged), charged.id);
-      }
       continue;
     }
 
@@ -272,21 +245,9 @@ export async function setUpStripe(
       id: created.id,
       status: replacing ? "replaced" : "created",
     });
-    if (planKeys.has(wanted.key)) {
-      if (inUse) offer(productIdOf(inUse), inUse.id);
-      else offer(productId, created.id);
-    }
   }
 
-  // The portal lets customers move between the prices the app charges, so it's set up only once
-  // they all match plans.ts: a wrong one (a one-time price, another amount) would be offered too,
-  // or refused by Stripe.
-  if (!result.differences.length) {
-    result.portal = await setUpPortal(
-      client,
-      [...portalProducts].map(([product, prices]) => ({ product, prices })),
-    );
-  }
+  result.portal = await setUpPortal(client);
   if (webhookUrl) result.webhook = await setUpWebhook(client, webhookUrl);
   return result;
 }

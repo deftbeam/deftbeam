@@ -34,10 +34,7 @@ export type SetupResult = {
     provider: string;
     configured?: boolean;
   }[];
-  /**
-   * The provider's customer portal set up to follow the app's plan change policy (Stripe's):
-   * its ID goes in `variable`.
-   */
+  /** The provider's customer portal, set up for what the app leaves to it: its ID goes in `variable`. */
   portal?: { status: "created" | "updated"; id: string; variable: string };
   webhook?:
     | { status: "created"; url: string; variable: string; secret: string }

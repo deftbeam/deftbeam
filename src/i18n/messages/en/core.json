@@ -649,7 +649,8 @@
       "atRenewal": "Yearly plans move to a lower plan or to monthly billing at their renewal, on {date}, so nothing you've paid for is lost. Write to us and we'll set it up for that date.",
       "atRenewalUpgrade": "Moving from yearly to monthly billing waits for your renewal. To get {plan} now, choose its yearly billing; or write to us to switch at your renewal.",
       "askSupport": "Email support",
-      "supportSubject": "Switch to {plan}, billed {interval, select, monthly {monthly} other {yearly}}"
+      "supportSubject": "Switch to {plan}, billed {interval, select, monthly {monthly} other {yearly}}",
+      "failed": "The change wasn't made: the payment didn't go through. Update your card in Manage billing, then try again."
     }
   },
   "account": {

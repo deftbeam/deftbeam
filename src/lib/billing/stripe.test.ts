@@ -2,7 +2,7 @@ import Stripe from "stripe";
 import { describe, expect, it, vi } from "vitest";
 
 import { parseSalesPrices, planForPrice, type PriceIds, type SalesPrices } from "./price-ids";
-import { createStripeProvider } from "./stripe";
+import { createStripeProvider, previewFigures } from "./stripe";
 import { WebhookSignatureError } from "./types";
 
 const prices: PriceIds = {
@@ -647,5 +647,112 @@ describe("parseSalesPrices", () => {
     expect(parseSalesPrices("price_1=pro")).toBeNull();
     expect(parseSalesPrices("price_1=nope")).toBeNull();
     expect(parseSalesPrices("price_1=a=b")).toBeNull();
+  });
+});
+
+describe("Stripe plan changes in the app", () => {
+  const change = {
+    subscriptionId: "sub_1",
+    plan: "business",
+    interval: "yearly",
+    quantity: 3,
+    billing: "now",
+  } as const;
+
+  it("moves the item to the new price and quantity, billed as the policy says", async () => {
+    for (const [billing, proration] of [
+      ["now", "always_invoice"],
+      ["nextInvoice", "create_prorations"],
+      ["none", "none"],
+    ] as const) {
+      const { stripe, provider } = setup();
+      const update = vi
+        .spyOn(stripe.subscriptions, "update")
+        .mockResolvedValue(subscription() as Stripe.Response<Stripe.Subscription>);
+      await provider.planChange!.apply({ ...change, billing });
+      expect(update).toHaveBeenCalledWith("sub_1", {
+        items: [{ id: "si_1", price: "price_biz_y", quantity: 3 }],
+        proration_behavior: proration,
+        // Charged now: a declined card changes nothing, rather than leaving it unpaid.
+        ...(billing === "now" ? { payment_behavior: "error_if_incomplete" } : {}),
+      });
+    }
+  });
+
+  it("releases a change scheduled earlier, which the person's choice replaces", async () => {
+    const { stripe, provider } = setup(subscription({ schedule: "sub_sched_1" }));
+    const release = vi
+      .spyOn(stripe.subscriptionSchedules, "release")
+      .mockResolvedValue({} as Stripe.Response<Stripe.SubscriptionSchedule>);
+    vi.spyOn(stripe.subscriptions, "update").mockResolvedValue(
+      subscription() as Stripe.Response<Stripe.Subscription>,
+    );
+    await provider.planChange!.apply(change);
+    expect(release).toHaveBeenCalledWith("sub_sched_1");
+  });
+
+  it("previews with the same item and proration, changing nothing", async () => {
+    const { stripe, provider } = setup();
+    const createPreview = vi.spyOn(stripe.invoices, "createPreview").mockResolvedValue({
+      currency: "usd",
+      total: 34_000,
+      period_end: 0,
+      lines: { data: [{ amount: 36_000 }, { amount: -2_000 }] },
+    } as unknown as Stripe.Response<Stripe.Invoice>);
+    vi.spyOn(stripe.prices, "retrieve").mockResolvedValue({
+      unit_amount: 12_000,
+    } as Stripe.Response<Stripe.Price>);
+    const update = vi.spyOn(stripe.subscriptions, "update");
+
+    const preview = await provider.planChange!.preview(change);
+    expect(createPreview).toHaveBeenCalledWith({
+      subscription: "sub_1",
+      subscription_details: {
+        items: [{ id: "si_1", price: "price_biz_y", quantity: 3 }],
+        proration_behavior: "always_invoice",
+      },
+    });
+    expect(preview).toMatchObject({ currency: "USD", chargedNow: 36_000, creditedNow: 2_000 });
+    // The next payment: three members on the yearly price, when the period ends.
+    expect(preview.next?.amount).toBe(36_000);
+    expect(update).not.toHaveBeenCalled();
+  });
+});
+
+describe("previewFigures", () => {
+  const line = (amount: number, proration: boolean) =>
+    ({ amount, parent: { subscription_item_details: { proration } } }) as Stripe.InvoiceLineItem;
+  const invoice = (lines: Stripe.InvoiceLineItem[], total: number) =>
+    ({
+      currency: "usd",
+      total,
+      period_end: 1_800_000_000,
+      lines: { data: lines },
+    }) as unknown as Stripe.Invoice;
+  const next = { amount: 1_900, date: new Date(0) };
+
+  it("billed now: the whole invoice, charges and credits", () => {
+    expect(
+      previewFigures(invoice([line(2_400, true), line(-1_900, true)], 500), "now", next),
+    ).toEqual({ currency: "USD", chargedNow: 2_400, creditedNow: 1_900, next });
+  });
+
+  it("on the next invoice: only the prorations, and that invoice's total as the next payment", () => {
+    const figures = previewFigures(
+      invoice([line(-1_000, true), line(1_900, false)], 900),
+      "nextInvoice",
+      next,
+    );
+    expect(figures).toEqual({
+      currency: "USD",
+      chargedNow: 0,
+      creditedNow: 1_000,
+      next: { amount: 900, date: new Date(1_800_000_000 * 1000) },
+    });
+  });
+
+  it("in a trial: nothing now, the first payment as the next one", () => {
+    const figures = previewFigures(invoice([line(1_900, false)], 1_900), "none", next);
+    expect(figures).toMatchObject({ chargedNow: 0, creditedNow: 0, next: { amount: 1_900 } });
   });
 });

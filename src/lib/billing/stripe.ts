@@ -1,12 +1,56 @@
 import type Stripe from "stripe";
 
 import { planForPrice, salesPlanForPrice, type PriceIds, type SalesPrices } from "./price-ids";
+import type { ChangeBilling } from "./plan-change-policy";
 import {
   WebhookSignatureError,
   type BillingEvent,
   type BillingProvider,
+  type PlanChangeInput,
+  type PlanChangePreview,
   type SubscriptionSnapshot,
 } from "./types";
+
+/** Stripe's proration behavior for each way the change policy bills a change. */
+const PRORATION: Record<ChangeBilling, Stripe.SubscriptionUpdateParams.ProrationBehavior> = {
+  now: "always_invoice",
+  nextInvoice: "create_prorations",
+  none: "none",
+};
+
+/** Whether an invoice line is a proration (Stripe's preview mixes them with the next period). */
+function isProration(line: Stripe.InvoiceLineItem) {
+  return Boolean(
+    line.parent?.subscription_item_details?.proration ||
+    line.parent?.invoice_item_details?.proration,
+  );
+}
+
+/**
+ * The confirmation page's figures from Stripe's preview invoice for a change. Billed now
+ * (`always_invoice`), the preview is the invoice charged at once: its positive lines are charged
+ * and its negative ones credited. Otherwise it's the next invoice, with the prorations settled
+ * there: they're the "now" figures (shown as on the next invoice), and its total the next
+ * payment. Exported for the tests.
+ */
+export function previewFigures(
+  invoice: Stripe.Invoice,
+  billing: ChangeBilling,
+  next: { amount: number; date: Date },
+): PlanChangePreview {
+  const lines = billing === "now" ? invoice.lines.data : invoice.lines.data.filter(isProration);
+  const charged = lines.filter((l) => l.amount > 0).reduce((sum, l) => sum + l.amount, 0);
+  const credited = lines.filter((l) => l.amount < 0).reduce((sum, l) => sum - l.amount, 0);
+  return {
+    currency: invoice.currency.toUpperCase(),
+    chargedNow: billing === "none" ? 0 : charged,
+    creditedNow: billing === "none" ? 0 : credited,
+    next:
+      billing === "now"
+        ? next
+        : { amount: Math.max(0, invoice.total), date: new Date((invoice.period_end || 0) * 1000) },
+  };
+}
 
 /** Translates a Stripe subscription into the app's provider-neutral shape. */
 export function toSnapshot(
@@ -87,6 +131,16 @@ export function createStripeProvider({
       tax_id_collection: { enabled: true },
       ...(existingCustomer ? { customer_update: { address: "auto", name: "auto" } } : {}),
     };
+  }
+
+  // A plan change made in the app (the confirmation page): the subscription's one item moves to
+  // the new price and quantity, billed as the change policy says. A new interval restarts the
+  // billing period, which Stripe bills at once ("now" in the policy).
+  async function changeItems({ subscriptionId, plan, interval, quantity }: PlanChangeInput) {
+    const current = await stripe.subscriptions.retrieve(subscriptionId);
+    const item = current.items.data[0];
+    if (!item) throw new Error(`Stripe subscription ${current.id} has no items`);
+    return { current, items: [{ id: item.id, price: prices[plan][interval], quantity }] };
   }
 
   // Subscription events are not guaranteed to arrive in order, so instead of trusting the
@@ -250,6 +304,54 @@ export function createStripeProvider({
         },
         { idempotencyKey: charge.idempotencyKey },
       );
+    },
+
+    // Plans change in the app, after the confirmation page, rather than in Stripe's portal: the
+    // portal decides upgrade or downgrade by price at the current quantity, so a per-member plan
+    // for a few members looks cheaper than a flat one and is put off to the period end, priced
+    // for one member. The app knows the plans' order and the member count.
+    planChange: {
+      async preview(input) {
+        const { current, items } = await changeItems(input);
+        const currentInterval = current.items.data[0]!.price.recurring?.interval;
+        const newPeriod =
+          input.billing !== "none" &&
+          currentInterval !== (input.interval === "yearly" ? "year" : "month");
+        const invoice = await stripe.invoices.createPreview({
+          subscription: current.id,
+          subscription_details: { items, proration_behavior: PRORATION[input.billing] },
+          ...(tax ? { automatic_tax: { enabled: true } } : {}),
+        });
+        // After a change billed now, the next payment is the plan's price when the period ends:
+        // a new period's end when the interval changes, the current one's otherwise.
+        const end = new Date(current.items.data[0]!.current_period_end * 1000);
+        if (newPeriod) {
+          end.setTime(Date.now());
+          if (input.interval === "yearly") end.setFullYear(end.getFullYear() + 1);
+          else end.setMonth(end.getMonth() + 1);
+        }
+        const unit = await stripe.prices.retrieve(items[0]!.price);
+        return previewFigures(invoice, input.billing, {
+          amount: (unit.unit_amount ?? 0) * input.quantity,
+          date: end,
+        });
+      },
+      async apply(input) {
+        const { current, items } = await changeItems(input);
+        // A change scheduled earlier (in the Dashboard, or by the portal before plans changed
+        // here) owns the subscription until released; the person's choice now replaces it.
+        if (current.schedule) {
+          await stripe.subscriptionSchedules.release(
+            typeof current.schedule === "string" ? current.schedule : current.schedule.id,
+          );
+        }
+        await stripe.subscriptions.update(current.id, {
+          items,
+          proration_behavior: PRORATION[input.billing],
+          // Charged now and declined: nothing changes, and the confirmation page says so.
+          ...(input.billing === "now" ? { payment_behavior: "error_if_incomplete" as const } : {}),
+        });
+      },
     },
 
     async updateQuantity({ subscription, quantity }) {

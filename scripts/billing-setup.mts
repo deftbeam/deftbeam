@@ -113,15 +113,11 @@ if (result.differences.length) {
 const variables: Record<string, string> = Object.fromEntries(
   result.prices.map(({ variable, id }) => [variable, id]),
 );
-if (!result.portal && result.differences.length && providerName === "stripe") {
-  console.log(`
-Customer portal not set up: it waits until every price matches plans.ts.`);
-}
 if (result.portal) {
   variables[result.portal.variable] = result.portal.id;
   console.log(
-    `\nCustomer portal ${result.portal.status} (${result.portal.id}): plan switching between these` +
-      `\nprices, upgrades charged now, downgrades and yearly to monthly at the period end.`,
+    `\nCustomer portal ${result.portal.status} (${result.portal.id}): payment methods, invoices and` +
+      `\ncanceling at the period end; plans change in the app.`,
   );
 }
 if (result.webhook?.status === "created") {

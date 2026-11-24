@@ -23,11 +23,10 @@ import { billableQuantity, INTERVALS, PAID_PLAN_IDS, PLANS } from "@/lib/billing
 import { billingProvider, countMembers, getBillingAccount } from "@/lib/billing/server";
 import { snapshotFromAccount } from "@/lib/billing/snapshot";
 
-// Confirms a plan change made in the app (providers with `planChange`, such as Paddle) before it
+// Confirms a plan change made in the app (providers with `planChange`: Stripe, Paddle) before it
 // happens: the price the provider works out, then one button that makes the change, as the change
 // policy says (decideChange() in lib/billing/plan-change-policy.ts). A change the policy puts at
-// the renewal isn't made here: the page says so and points to support. Stripe's customer portal
-// shows its own confirmation, so with Stripe nobody lands here.
+// the renewal isn't made here: the page says so and points to support.
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("billing.change");
@@ -45,6 +44,8 @@ export default function ChangePlanPage(props: PageProps<"/[locale]/settings/bill
 const changeSchema = z.object({
   plan: z.enum(PAID_PLAN_IDS),
   interval: z.enum(INTERVALS),
+  /** Set when the last confirmation failed at the provider (a declined card). */
+  failed: z.literal("1").optional(),
 });
 
 async function ChangePlan({ searchParams }: PageProps<"/[locale]/settings/billing/change">) {
@@ -148,6 +149,7 @@ async function ChangePlan({ searchParams }: PageProps<"/[locale]/settings/billin
     <Card className="max-w-xl" role="region" aria-labelledby="change-plan-title">
       {header}
       <CardContent className="grid gap-5">
+        {parsed.data.failed && <FormMessage tone="error">{t("failed")}</FormMessage>}
         <dl className="grid gap-3 text-sm sm:grid-cols-[9rem_minmax(0,1fr)]">
           <dt className="text-muted-foreground">{t("from")}</dt>
           <dd>

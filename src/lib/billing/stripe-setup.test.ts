@@ -180,31 +180,19 @@ describe("setUpStripe", () => {
     expect(stripe.created.filter((c) => c.startsWith("webhook"))).toHaveLength(1);
   });
 
-  it("sets up the customer portal to follow the change policy, and keeps it up to date", async () => {
+  it("sets up the customer portal without plan switching, and keeps it up to date", async () => {
     const stripe = fakeStripe();
     const first = await setUpStripe(stripe.client, catalog, none);
     expect(first.portal).toMatchObject({
       status: "created",
       variable: "STRIPE_PORTAL_CONFIGURATION",
     });
-    const update = stripe.portals[0]!.features.subscription_update;
-    // Upgrades charged now; cheaper prices and shorter intervals wait for the period end.
-    expect(update).toMatchObject({
-      enabled: true,
-      default_allowed_updates: ["price"],
-      proration_behavior: "always_invoice",
-      trial_update_behavior: "continue_trial",
-    });
-    expect(update.schedule_at_period_end?.conditions?.map((c) => c.type)).toEqual([
-      "decreasing_item_amount",
-      "shortening_interval",
-    ]);
-    expect(stripe.portals[0]!.features.subscription_cancel).toMatchObject({
-      mode: "at_period_end",
-    });
-    // Each plan's product offers its monthly and yearly price.
-    expect(update.products).toHaveLength(2);
-    expect(update.products?.every((product) => product.prices.length === 2)).toBe(true);
+    const { features } = stripe.portals[0]!;
+    // Plans change in the app, which knows their order and the member count.
+    expect(features.subscription_update).toEqual({ enabled: false });
+    expect(features.subscription_cancel).toMatchObject({ enabled: true, mode: "at_period_end" });
+    expect(features.payment_method_update).toEqual({ enabled: true });
+    expect(features.invoice_history).toEqual({ enabled: true });
 
     const second = await setUpStripe(stripe.client, catalog, none);
     expect(second.portal).toEqual({ ...first.portal, status: "updated" });
@@ -234,9 +222,8 @@ describe("setUpStripe", () => {
         configured: true,
       }),
     ]);
-    // The portal isn't touched until every price the app charges matches plans.ts.
-    expect(result.portal).toBeUndefined();
-    expect(stripe.portals).toHaveLength(1);
+    // The portal offers no prices, so it's kept up to date either way.
+    expect(result.portal).toMatchObject({ status: "updated" });
   });
 
   it("asks Stripe for at most 10 lookup keys at a time", async () => {

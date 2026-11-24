@@ -18,8 +18,10 @@ import {
 import { snapshotFromAccount } from "@/lib/billing/snapshot";
 import { env } from "@/lib/env";
 import { recordEvent } from "@/lib/events/server";
+import { createLogger } from "@/lib/logger";
 
 const BILLING_PAGE = `${env.NEXT_PUBLIC_APP_URL}/settings/billing`;
+const log = createLogger("billing");
 
 const checkoutSchema = z.object({
   plan: z.enum(PAID_PLAN_IDS),
@@ -56,13 +58,20 @@ export async function startCheckout(formData: FormData) {
     const decision = current ? decideChange(current, { plan, interval }) : null;
     // Refused (a payment due) or at the renewal (support makes it): the page says which.
     if (!decision || !("when" in decision) || decision.when !== "now") redirect(changePage);
-    await provider.planChange.apply({
-      subscriptionId: account.subscriptionId,
-      plan,
-      interval,
-      quantity,
-      billing: decision.billing,
-    });
+    try {
+      await provider.planChange.apply({
+        subscriptionId: account.subscriptionId,
+        plan,
+        interval,
+        quantity,
+        billing: decision.billing,
+      });
+    } catch (error) {
+      // Usually a declined card on a change charged now: the provider changed nothing. The page
+      // says so; the error is still logged for anything else.
+      log.warn("plan change failed", { organizationId: organization.id, plan, interval, error });
+      redirect(`${changePage}&failed=1`);
+    }
     redirect(`${BILLING_PAGE}?changed=${plan}`);
   }
   if (account?.customerId && hasAccess(account.status)) {
