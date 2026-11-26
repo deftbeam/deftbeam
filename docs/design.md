@@ -10,15 +10,16 @@ values. When the code and this page disagree, the code in `src/app/globals.css` 
 
 1. **Calm, content first.** Neutral surfaces, one accent color, little decoration. The person's
    data (their projects, members, plan) is the loudest thing on the page.
-2. **One accent, used for meaning.** A calm blue marks what you can act on or what's selected: the
-   primary button, links, focus rings, the current plan, check marks, feature icons. It is never
-   used as decoration or as a large background.
+2. **Brand and action stay distinct.** `primary` marks brand identity, links, focus rings, active
+   items, icons and the current plan; `cta` marks the one primary button per view (it matches
+   `primary` in single-color palettes and contrasts with it in dual-tone palettes like
+   `datapulse`). Neither is used as large background decoration.
 3. **The same thing looks the same everywhere.** A page header, a linked card, an empty list or a
    status badge has exactly one look (the templates below). A new feature copies them; it doesn't
    invent a near-copy.
-4. **Tokens only.** Colors come from the CSS variables (`bg-primary`, `text-muted-foreground`),
-   never from Tailwind's palette (`bg-blue-600`) or hex in components. Light and dark mode then
-   come for free.
+4. **Tokens only.** Colors and elevation come from CSS variables (`bg-cta`, `bg-primary`,
+   `text-muted-foreground`, `shadow-card`, `shadow-float`), never from Tailwind's palette
+   (`bg-blue-600`) or hex in components. Light, dark and theme switching then come for free.
 5. **Works at 375px, in Chinese, with a keyboard.** Every screen is checked at phone width, in both
    languages and with focus rings visible before it's done.
 
@@ -85,25 +86,26 @@ the work: `font-semibold` for headings, `font-medium` for labels and item names,
 `font-semibold` is 550 here, not 600 (`--font-weight-semibold` in `globals.css`; Geist is a
 variable font), so headings stand out without looking heavy.
 
-| Role                             | Classes                                                                       | Where                              |
-| -------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------- |
-| Marketing hero title (`h1`)      | `font-heading text-4xl font-semibold tracking-tight text-balance sm:text-5xl` | home, demo                         |
-| Marketing page title (`h1`)      | `font-heading text-4xl font-semibold tracking-tight`                          | pricing, blog, changelog           |
-| Marketing section title (`h2`)   | `font-heading text-3xl font-semibold tracking-tight`                          | home sections                      |
-| Legal or long-form title (`h1`)  | `font-heading text-3xl font-semibold tracking-tight`                          | terms, privacy                     |
-| App page title (`h1`)            | `font-heading text-2xl font-semibold`                                         | every page under `(app)`           |
-| Card-form title (`h1` in a card) | `font-heading text-xl font-semibold` inside `CardTitle`                       | sign-in, setup, local checkout     |
-| Card title                       | `CardTitle` (no extra classes)                                                | settings sections, dashboard cards |
-| Lead paragraph                   | `text-lg text-pretty text-muted-foreground`                                   | under a marketing hero             |
-| Body (app)                       | `text-sm`                                                                     | everything in the app              |
-| Body (marketing)                 | the default `text-base`                                                       | public pages                       |
-| Secondary text                   | `text-sm text-muted-foreground`                                               | descriptions, usage, hints         |
-| Meta                             | `text-xs text-muted-foreground`                                               | dates, authors, counts             |
-| Big number                       | `text-2xl` on `CardTitle`, `text-3xl font-semibold` for prices                | dashboard stats, plan cards        |
+| Role                             | Classes                                                                                  | Where                              |
+| -------------------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------- |
+| Marketing hero title (`h1`)      | `font-heading text-4xl font-semibold tracking-tight text-balance sm:text-5xl`            | home, demo                         |
+| Marketing page title (`h1`)      | `font-heading text-4xl font-semibold tracking-tight`                                     | pricing, blog, changelog           |
+| Marketing section title (`h2`)   | `font-heading text-3xl font-semibold tracking-tight`                                     | home sections                      |
+| Legal or long-form title (`h1`)  | `font-heading text-3xl font-semibold tracking-tight`                                     | terms, privacy                     |
+| App page title (`h1`)            | `font-heading text-2xl font-semibold`                                                    | every page under `(app)`           |
+| Card-form title (`h1` in a card) | `font-heading text-xl font-semibold` inside `CardTitle`                                  | sign-in, setup, local checkout     |
+| Card title                       | `CardTitle` (no extra classes)                                                           | settings sections, dashboard cards |
+| Lead paragraph                   | `text-lg text-pretty text-muted-foreground`                                              | under a marketing hero             |
+| Body (app)                       | `text-sm`                                                                                | everything in the app              |
+| Body (marketing)                 | the default `text-base`                                                                  | public pages                       |
+| Secondary text                   | `text-sm text-muted-foreground`                                                          | descriptions, usage, hints         |
+| Meta                             | `text-xs text-muted-foreground`                                                          | dates, authors, counts             |
+| Big number                       | `text-2xl tabular-nums` on `CardTitle`, `text-3xl font-semibold tabular-nums` for prices | dashboard stats, plan cards        |
 
 Rules: one `h1` per page; headings don't skip levels; long titles get `text-balance`, paragraphs
-`text-pretty`. Never set a fixed width or `truncate` on translated text without a `title` or a
-wrapping fallback: Chinese strings are shorter and English ones longer, and both must fit.
+`text-pretty`; metrics, counts, prices and table numbers get `tabular-nums` so digits align cleanly.
+Never set a fixed width or `truncate` on translated text without a `title` or a wrapping fallback:
+Chinese strings are shorter and English ones longer, and both must fit.
 
 ## Spacing and layout
 
@@ -150,8 +152,9 @@ section may take the quiet band `bg-muted/30`.
   product preview carries `shadow-float`. Menus, dialogs and sheets keep the shadows their
   shadcn/ui primitives give them.
 - **Page ground:** signed-in pages sit on `bg-muted/50` in light mode (set once in the `(app)`
-  layout), so white cards stand apart without shadows; in dark mode the page is `background` and
-  cards are already a step lighter. Public and sign-in pages stay on `background`.
+  layout), so white cards stand apart; in dark mode the page is `background` and cards are already a
+  step lighter. Public and sign-in pages stay on `background`; marketing heroes may add the subtle
+  `.hero-ambient` top radial wash (never on app pages).
 - **Dividers:** `divide-y` in lists, `Separator` between groups, `border-t` between marketing
   sections.
 
@@ -161,8 +164,9 @@ Reach for these first; they already have the states, the accessible names and th
 
 | Need                            | Use                                                                                                                                     |
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| The main action of a view       | `Button` (default variant): exactly one per view                                                                                        |
+| The main action of a view       | `Button` (default variant, `bg-cta text-cta-foreground`): exactly one per view                                                          |
 | Other actions                   | `Button variant="outline"` (standalone), `"ghost"` (in toolbars, "View all"), `"secondary"` rarely                                      |
+| Brand logo mark                 | `BrandMark` (`src/components/brand-mark.tsx`): reads the active `primary` token; never inline a hand-drawn brand SVG or emoji           |
 | A destructive action            | `ConfirmAction` (`src/components/confirm-action.tsx`) with a `destructive` button                                                       |
 | A link that looks like a button | `<Link className={buttonVariants(...)}>`; `<a>` for a download                                                                          |
 | A form opened from the page     | `Dialog` from the page's primary button (`NewProjectDialog`)                                                                            |
@@ -174,7 +178,7 @@ Reach for these first; they already have the states, the accessible names and th
 | A topic on a settings page      | `SettingsSection` (`src/components/settings-section.tsx`); destructive actions in one `tone="danger"` section of `DangerAction` rows    |
 | Loading                         | `PageSkeleton` as the page's Suspense fallback; `Skeleton` for one control                                                              |
 | Pending                         | the button disabled, with `Spinner` before its label                                                                                    |
-| Icons                           | `lucide-react`: `size-4` inline (the button default), `size-5` in lists and feature tiles, `size-8` in an empty state                   |
+| Icons                           | `lucide-react` only (never emojis as UI icons; `aria-hidden` when decorative): `size-4` inline, `size-5` in lists/tiles, `size-8` empty |
 
 ### Patterns with exact classes
 
@@ -208,6 +212,15 @@ is the link; hover tints the ring with the accent, keyboard focus shows the ring
 <span className="grid size-9 place-items-center rounded-lg bg-primary/10 text-primary">
   <Icon className="size-5" aria-hidden />
 </span>
+```
+
+**Bento feature card**, a marketing capability tile (`rounded-2xl` with `shadow-card` and an accent
+icon chip):
+
+```tsx
+<div className="rounded-2xl bg-card p-6 shadow-card ring-1 ring-foreground/8 transition-shadow hover:ring-primary/35">
+  {/* Accent icon chip, then font-medium title and text-sm text-muted-foreground description */}
+</div>
 ```
 
 **Empty state**, a list with nothing in it, saying so and pointing to the next step:
@@ -299,8 +312,9 @@ Calls to action on public pages go through `StartLink` or `PricingPlans` (`AGENT
 
 Every interactive element has all of these, and the shared components already do:
 
-- **Hover:** a surface tint (`hover:bg-muted`) or, on tiles, the accent ring (`hover:ring-primary/40`).
-  Never opacity: it fades the text too.
+- **Hover and pointer:** a surface tint (`hover:bg-muted`) or, on tiles, the accent ring
+  (`hover:ring-primary/40`), with `cursor-pointer` on clickable tiles and custom controls. Never
+  opacity: it fades the text too.
 - **Focus:** `focus-visible:ring-3 focus-visible:ring-ring/50`, never removed without a
   replacement.
 - **Disabled and pending:** `disabled:opacity-50` (built into `Button`); pending adds `Spinner`.
@@ -328,9 +342,14 @@ Every interactive element has all of these, and the shared components already do
 ## Before a screen is done
 
 - [ ] It follows the closest page template and its width.
-- [ ] One primary button; other actions `outline` or `ghost`; destructive ones through
+- [ ] One primary button (`bg-cta`); other actions `outline` or `ghost`; destructive ones through
       `ConfirmAction`.
-- [ ] Only tokens (`grep` the diff for `-(red|blue|green|gray|slate|zinc)-[0-9]` and `#`).
+- [ ] Only semantic tokens (`grep` the diff for `-(red|blue|green|indigo|emerald|orange|gray|slate|zinc)-[0-9]`
+      and `#`).
+- [ ] `lucide-react` icons only (no emojis), `BrandMark` for brand identity, `tabular-nums` on
+      metrics/counts/prices.
 - [ ] Hover, focus, pending, error and empty states all present.
+- [ ] If `src/config/theme.ts` or `src/app/palettes.css` changed, `pnpm test src/config/theme.test.ts`
+      passes WCAG AA contrast for every palette.
 - [ ] Checked at 375px and desktop, light and dark, English and Chinese, signed out and signed in
       where both can reach it (the `visual-qa` skill does the full pass).

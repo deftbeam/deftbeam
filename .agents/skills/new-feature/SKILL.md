@@ -13,8 +13,9 @@ prove it's right.
 
 ## 0. Before you start
 
-- Read `AGENTS.md` ("Organizations (tenants)", "Interface conventions", "Languages") and the top of
-  `src/features/projects/actions.ts`. They are the rules this feature must keep.
+- Read `AGENTS.md` ("Organizations (tenants)", "Interface conventions", "Languages"),
+  `docs/design.md`, and the top of `src/features/projects/actions.ts`. They are the rules and
+  visual system this feature must keep.
 - Pick the name: one lowercase plural word (`reports`); irregular plurals pass `--singular`
   (`pnpm new:feature people --singular person`). Ask if the requirement doesn't say what the
   records are, who may change them, or whether plans limit them.
@@ -66,15 +67,21 @@ running anything against the database:
    `src/features/<name>/export-rows.ts`, which you match to the final columns, leaving out secrets
    and internal IDs (refer to people by email). If the feature also stores data about a person,
    add an account exporter as `docs/privacy-and-data.md` says, "Adding a feature's data".
-5. **Components** in `src/features/<name>/components/`: the create form's fields and the delete
+5. **Components** in `src/features/<name>/components/`: update the create form's fields and delete
    button's text. Delete the copied `form-extensions.ts` unless the feature's form needs tools
-   (it's the Projects form's extension point), and its import.
-6. **Pages** in `src/app/[locale]/(app)/<name>/`: the exported page renders
-   `<Suspense fallback={<PageSkeleton />}>` around the async part that reads the session and data.
-   The list comes first; the form opens in a `Dialog` from the page's one primary button; an empty
-   list says so and points to the next step; destructive actions go through `ConfirmAction`.
-   Pick the feature's own icon for the empty state and the sidebar entry
-   (`src/features/shell/components/app-sidebar.tsx`); both start as the Projects icon.
+   (it's the Projects form's extension point), and its import. Follow `docs/design.md`: reuse
+   `Card` (with `shadow-card`), `Badge`, `TextField`, `FormMessage` and `ConfirmAction`; use
+   semantic tokens only (`bg-cta` for the primary button, `bg-primary/10 text-primary` for accent
+   icon chips, `text-muted-foreground` for secondary text — never raw palette colors or hex); use
+   `lucide-react` icons (no emojis); and put `tabular-nums` on counts, metrics and prices.
+6. **Pages** in `src/app/[locale]/(app)/<name>/`: copy the closest page template and width from
+   `docs/design.md` (`max-w-4xl` for list/record pages, `grid-cols-[minmax(0,1fr)]` on grids that
+   hold wide children). The exported page renders `<Suspense fallback={<PageSkeleton />}>` around
+   the async part that reads the session and data. The list comes first; the form opens in a
+   `Dialog` from the page's one primary button (`bg-cta`); an empty list says so and points to the
+   next step; destructive actions go through `ConfirmAction`. Pick the feature's own `lucide-react`
+   icon for the empty state and the sidebar entry (`src/features/shell/components/app-sidebar.tsx`);
+   both start as the Projects icon.
 7. **Text** in `src/i18n/messages/<locale>/core.json` for every language. The copies in languages
    other than English still talk about projects: translate them. Read the copied texts for ones
    that no longer fit (a "name" message on a field called title). Keys never contain dots.
@@ -101,9 +108,9 @@ Anything the page loads from another origin needs that origin in
 - `pnpm check` passes (typecheck, lint, format, unit tests).
 - `pnpm test:e2e e2e/<name>.spec.ts` passes, including the "not found" test. Not while a
   `pnpm dev` runs on its port: Playwright would test that server instead.
-- The pages were looked at signed in as a member and as an admin, at phone width and in each
-  language (`visual-qa` has the full pass). Members see no admin-only controls. If you can't
-  run the app, say so: passing tests don't show the page reads well.
+- The pages were looked at signed in as a member and as an admin, at phone width, in light and dark
+  mode, and in each language (`visual-qa` has the full pass). Members see no admin-only controls.
+  If you can't run the app, say so: passing tests don't show the page reads well.
 - Report what you ran and its output, and what you didn't run.
 
 ## Mistakes to avoid
@@ -114,3 +121,6 @@ Anything the page loads from another origin needs that origin in
 - Input ids built from the field name break a page with two forms: use `useId()`.
 - After a change, a prefetched `<Link>` back to the list can show stale data: leave with a full
   load (`<a>`), as the pitfalls say.
+- Raw Tailwind palette colors (`bg-blue-600`), hex literals, or emoji icons break light/dark mode
+  and theme switching: use semantic tokens (`bg-cta`, `bg-primary`, `shadow-card`) and `lucide-react`
+  icons per `docs/design.md`.

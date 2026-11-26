@@ -78,6 +78,8 @@ nothing); every hit is a candidate to open in the browser, not yet a finding.
 | `aria-label="[A-Z]`, `title="[A-Z]`, `sr-only">[A-Z]` in `src/components`               | English that screen readers announce in every language                                                               |
 | `from "next/link"`, or `useRouter`/`usePathname` from `next/navigation`, in client code | Links lose the language prefix (a `refresh()`-only router is fine)                                                   |
 | a `grid` page column without `grid-cols-[minmax(0,1fr)]` that holds a tab row or table  | The column grows to its widest child and the page scrolls sideways on a phone                                        |
+| `-(red                                                                                  | blue                                                                                                                 | green | indigo | emerald | orange | slate | gray | zinc)-[0-9]`or raw`#` hex in UI | Breaks light/dark mode and `src/config/theme.ts` palette switching (exceptions: `opengraph-image.tsx`, `theme.ts`) |
+| Inline emojis used as UI icons                                                          | Replace with `lucide-react` icons or `BrandMark` per `docs/design.md`                                                |
 
 ## 3. The same checks on every page
 
@@ -105,7 +107,10 @@ For each row of the inventory:
 4. **Repeat under `/zh`**. `englishLeft` lists English text; names, emails and other content
    people typed are not findings, interface text is.
 5. **Look**: one screenshot per page and width, for what a script can't judge (overlapping,
-   unreadable or misaligned things).
+   unreadable or misaligned things). Verify the active `theme.palette` tokens (`--primary`,
+   `--cta`, `shadow-card`) are applied (if a CSS token change is missing, delete `.next/dev` and
+   restart), `BrandMark` and cards stay crisp in light and dark mode, and numbers/prices align
+   cleanly (`tabular-nums`).
 6. **Act**: submit each form empty, invalid and valid; open each destructive action's
    confirmation; follow each link to where "User journeys" says it should lead.
 7. **Look as someone new would.** The checks above test the project's rules; a person also

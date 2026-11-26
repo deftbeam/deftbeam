@@ -259,23 +259,21 @@ for the area you're changing. In short:
 
 What "easy to use" means here, so every feature looks and behaves the same:
 
-- Design tokens and page templates: [`docs/design.md`](docs/design.md); new screens copy one.
-- Before writing a control, look in `src/components/` and the reference feature for one that
-  exists: `ConfirmAction` (destructive actions), `Dialog` (a form opened from a button),
-  `TextField` + `useFieldErrorText()` (fields and their errors), `FormMessage` (a form's result),
-  `StartLink` and `PricingPlans` (public calls to action), `navigateWithFullReload()` (context
-  changes). Reuse beats a near-copy; a new shared piece is made only when a second feature needs
-  it (principle 1).
-- Anything destructive or hard to undo (delete, revoke, disconnect, turn off) goes through
-  `ConfirmAction`, whose text says what will happen and what stays.
-- Forms show a pending state (a disabled button with `Spinner`), errors next to their field, and
-  one success or failure message. A message says what happened and what to do next ("Turn on
-  two-factor in your account settings, then try again"), never only "Forbidden".
-- A list with nothing in it says so and points to the next step, like the projects list.
-- A page's list comes first; the form that adds to it opens in a `Dialog` from the page's primary
-  button (`NewProjectDialog`). At a plan limit the button gives way to one message and a link to
-  the plans, while the action still checks the limit itself.
-- One primary button per view; other actions use the `outline` or `ghost` variants.
+- Design system, theme (`src/config/theme.ts`, `src/app/palettes.css`) and templates:
+  [`docs/design.md`](docs/design.md); copy a template and its tokens.
+- Reuse `src/components/` and Projects first: `BrandMark`, `ConfirmAction`, `Dialog`, `TextField` +
+  `useFieldErrorText()`, `FormMessage`, `StartLink`, `PricingPlans`, `navigateWithFullReload()`.
+  Add a shared component only when a second feature needs it (principle 1).
+- Destructive or hard-to-undo actions (delete, revoke, disconnect, turn off) use `ConfirmAction`,
+  saying what happens and what stays.
+- Forms show a pending state (disabled button with `Spinner`), errors next to fields, and one
+  actionable result message, never only "Forbidden".
+- Empty lists say so and point to the next step, like Projects.
+- Lists come first; add forms open in a `Dialog` from the primary button (`NewProjectDialog`). At a
+  plan limit the button gives way to a message and plans link; the action still enforces the limit.
+- One primary button (`bg-cta`) per view; other actions use `outline` or `ghost`. Brand, selected
+  states and icons use `primary`, cards use `shadow-card`, numbers use `tabular-nums`, and icons
+  use `lucide-react` (no emojis).
 - A link that looks like a button is `<Link className={buttonVariants(...)}>` (or `<a>` for a
   download). `Button` is Base UI's and must render a real `<button>`: `render={<Link />}` logs an
   error on every page that shows it.
@@ -388,7 +386,7 @@ section for the area you're changing before you start.
 - Job and instrumentation code never imports `@/i18n/navigation` (use `localizedPath()`) or
   `server-only` modules.
 - Message keys never contain dots: next-intl treats them as nesting.
-- `pnpm dev` not showing a `globals.css` token change: delete `.next/dev`, restart.
+- `pnpm dev` not showing `globals.css`/`palettes.css` token changes: delete `.next/dev`, restart.
 - Local database URLs use `127.0.0.1`, not `localhost` (which can resolve to IPv6 only).
 - Each app on this computer gets its own port in `NEXT_PUBLIC_APP_URL`: `pnpm dev` starts there or
   stops, and local auth cookies are named after it.
@@ -407,8 +405,8 @@ section for the area you're changing before you start.
   requests and jobs report it (`docs/monitoring.md`).
 - No `any` without a comment justifying it. No secrets in the repo; every variable goes in
   `src/lib/env-schema.ts` and `.env.example`, documented inline.
-- Tailwind: use tokens (`bg-primary`), never raw palette colors (`bg-blue-600`). Variants via
-  `cn()` + `class-variance-authority`.
+- Tailwind: semantic tokens (`bg-cta`, `bg-primary`, `shadow-card`), never raw palette colors
+  (`bg-blue-600`) or hex. Variants via `cn()` + `class-variance-authority`.
 - Keep the shadcn/ui license notice in `THIRD_PARTY_NOTICES.md` as long as its components are in
   `src/components/ui/`.
 
