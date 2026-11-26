@@ -1,4 +1,11 @@
-import { ArrowRightIcon, CircleCheckIcon, CircleIcon } from "lucide-react";
+import {
+  ArrowRightIcon,
+  CircleCheckIcon,
+  CircleIcon,
+  CreditCardIcon,
+  FolderKanbanIcon,
+  UsersIcon,
+} from "lucide-react";
 import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
@@ -69,6 +76,7 @@ async function Dashboard() {
   ].filter((step) => step.show);
   // A demo's sandbox has its own guided tour among the dashboard panels instead.
   const showSetup = !env.DEMO_MODE && setupSteps.some((step) => !step.done);
+  const completedSteps = setupSteps.filter((step) => step.done).length;
 
   const stats = [
     {
@@ -78,12 +86,14 @@ async function Dashboard() {
         role: ownRoleLabel(member.role) ?? tAll(`roles.${topRole(member.role)}`),
       }),
       href: "/settings/billing",
+      icon: CreditCardIcon,
     },
     {
       label: t("members"),
       value: t("usage", { used: seats, limit: formatLimit(plan.limits.members, unlimited) }),
       detail: t("membersDetail"),
       href: "/settings/members",
+      icon: UsersIcon,
     },
     {
       label: t("projects"),
@@ -93,13 +103,16 @@ async function Dashboard() {
       }),
       detail: t("projectsDetail"),
       href: "/projects",
+      icon: FolderKanbanIcon,
     },
   ];
 
   return (
     <div className="mx-auto grid max-w-5xl gap-6">
       <div>
-        <h1 className="font-heading text-2xl font-semibold">{t("welcome", { name: user.name })}</h1>
+        <h1 className="font-heading text-2xl font-semibold tracking-tight">
+          {t("welcome", { name: user.name })}
+        </h1>
         <p className="text-sm text-muted-foreground">{organization.name}</p>
       </div>
 
@@ -109,11 +122,24 @@ async function Dashboard() {
 
       {showSetup && (
         <Card>
-          <CardHeader>
-            <CardTitle>{t("setupTitle")}</CardTitle>
-            <CardDescription>
-              {t("setupDescription", { organization: organization.name })}
-            </CardDescription>
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4">
+            <div className="grid gap-1">
+              <CardTitle>{t("setupTitle")}</CardTitle>
+              <CardDescription>
+                {t("setupDescription", { organization: organization.name })}
+              </CardDescription>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="text-xs font-medium text-muted-foreground tabular-nums">
+                {completedSteps}/{setupSteps.length}
+              </span>
+              <div aria-hidden className="h-1.5 w-24 overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full bg-primary transition-all"
+                  style={{ width: `${Math.round((completedSteps / setupSteps.length) * 100)}%` }}
+                />
+              </div>
+            </div>
           </CardHeader>
           <CardContent>
             <ol className="grid gap-1" aria-label={t("setupTitle")}>
@@ -121,10 +147,10 @@ async function Dashboard() {
                 <li key={step.href}>
                   <Link
                     href={step.href}
-                    className="flex items-center gap-3 rounded-md px-2 py-2 text-sm hover:bg-muted"
+                    className="flex items-center gap-3 rounded-lg px-2.5 py-2.5 text-sm transition-colors hover:bg-muted/70"
                   >
                     {step.done ? (
-                      <CircleCheckIcon className="size-5 shrink-0 text-primary" />
+                      <CircleCheckIcon className="size-5 shrink-0 text-success" />
                     ) : (
                       <CircleIcon className="size-5 shrink-0 text-muted-foreground" />
                     )}
@@ -151,9 +177,16 @@ async function Dashboard() {
             className="group rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             <Card className="h-full transition-shadow group-hover:ring-primary/40">
-              <CardHeader>
-                <CardDescription>{stat.label}</CardDescription>
-                <CardTitle className="text-2xl">{stat.value}</CardTitle>
+              <CardHeader className="flex flex-row items-start justify-between gap-3">
+                <div className="grid gap-1">
+                  <CardDescription>{stat.label}</CardDescription>
+                  <CardTitle className="text-2xl tracking-tight tabular-nums">
+                    {stat.value}
+                  </CardTitle>
+                </div>
+                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                  <stat.icon className="size-4.5" aria-hidden />
+                </span>
               </CardHeader>
               <CardContent className="text-xs text-muted-foreground">{stat.detail}</CardContent>
             </Card>
@@ -190,10 +223,18 @@ async function Dashboard() {
                 <li key={project.id}>
                   <Link
                     href={`/projects/${project.id}`}
-                    className="flex items-center justify-between py-2 text-sm hover:underline"
+                    className="-mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 text-sm transition-colors hover:bg-muted/60"
                   >
-                    <span className="font-medium">{project.name}</span>
-                    <span className="text-muted-foreground">
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <FolderKanbanIcon
+                        className="size-4 shrink-0 text-muted-foreground"
+                        aria-hidden
+                      />
+                      <span className="truncate font-medium" title={project.name}>
+                        {project.name}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
                       {format.dateTime(project.createdAt, { month: "short", day: "numeric" })}
                     </span>
                   </Link>

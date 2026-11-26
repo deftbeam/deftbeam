@@ -4,6 +4,7 @@ import { FolderKanbanIcon, LayoutDashboardIcon, SettingsIcon } from "lucide-reac
 import { useTranslations } from "next-intl";
 import { Suspense } from "react";
 
+import { BrandMark } from "@/components/brand-mark";
 import {
   Sidebar,
   SidebarContent,
@@ -35,12 +36,13 @@ export function AppSidebar() {
   const t = useTranslations("shell");
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader>
-        <Link href="/dashboard" className="flex h-8 items-center px-2 font-heading font-semibold">
+      <SidebarHeader className="py-3">
+        <Link
+          href="/dashboard"
+          className="flex h-8 items-center gap-2.5 px-1.5 font-heading font-semibold tracking-tight group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+        >
+          <BrandMark />
           <span className="group-data-[collapsible=icon]:hidden">{site.name}</span>
-          <span className="hidden group-data-[collapsible=icon]:inline" aria-hidden>
-            {site.name.charAt(0)}
-          </span>
         </Link>
       </SidebarHeader>
       <SidebarContent>
@@ -86,6 +88,7 @@ function NavMenu({ activePath }: { activePath: string | null }) {
             <SidebarMenuButton
               isActive={active}
               tooltip={t(`nav.${item.label}`)}
+              className="data-[active=true]:bg-primary/10 data-[active=true]:font-medium data-[active=true]:text-primary"
               render={
                 <Link
                   href={item.href}

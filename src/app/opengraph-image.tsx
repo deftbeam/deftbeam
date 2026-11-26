@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { ImageResponse } from "next/og";
 
 import { site } from "@/config/site";
+import { brandColors } from "@/config/theme";
 import { routing } from "@/i18n/routing";
 
 // The preview shown when a page is shared on social networks and in chat apps. Generated at
@@ -22,7 +23,7 @@ export default async function OpengraphImage() {
         flexDirection: "column",
         justifyContent: "space-between",
         padding: 80,
-        background: "#191d25",
+        background: `radial-gradient(circle at 85% 15%, ${brandColors.brand}38, transparent 48%), radial-gradient(circle at 15% 85%, ${brandColors.cta}26, transparent 45%), #141824`,
         color: "#fafafa",
       }}
     >
@@ -30,8 +31,8 @@ export default async function OpengraphImage() {
         style={{ display: "flex", alignItems: "center", gap: 20, fontSize: 40, fontWeight: 600 }}
       >
         <svg width="56" height="56" viewBox="0 0 32 32">
-          <rect width="32" height="32" rx="7" fill="#366bd3" />
-          <path d="M16 5 25 15 16 27 7 15Z" fill="#fafafa" />
+          <rect width="32" height="32" rx="8" fill={brandColors.brand} />
+          <path d="M16 5 25 15 16 27 7 15Z" fill={brandColors.brandForeground} />
         </svg>
         {site.name}
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { digestOf, useReportedError } from "@/components/error-panel";
+import { theme } from "@/config/theme";
 import en from "@/i18n/messages/en/errors.json";
 import zh from "@/i18n/messages/zh/errors.json";
 import { LANGUAGE_TAGS, type Locale } from "@/i18n/routing";
@@ -17,7 +18,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
   const digest = digestOf(error);
   const locales = Object.keys(MESSAGES) as Locale[];
   return (
-    <html lang={LANGUAGE_TAGS.en}>
+    <html lang={LANGUAGE_TAGS.en} data-palette={theme.palette} data-radius={theme.radius}>
       <body className="flex min-h-full flex-col bg-background font-sans text-foreground antialiased">
         <main className="flex flex-1 flex-col items-center justify-center gap-6 px-6 py-24 text-center">
           {locales.map((locale) => (

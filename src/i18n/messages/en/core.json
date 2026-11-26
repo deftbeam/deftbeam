@@ -147,6 +147,26 @@
       "getStartedFree": "Get started free",
       "seePricing": "See pricing",
       "noCard": "No credit card required.",
+      "highlights": {
+        "tenants": "Tenant-isolated teams",
+        "billing": "Stripe billing ready",
+        "tested": "End-to-end tested"
+      },
+      "preview": {
+        "workspace": "Acme Workspace",
+        "planBadge": "Pro",
+        "navDashboard": "Dashboard",
+        "navProjects": "Projects",
+        "navSettings": "Settings",
+        "chartTitle": "Monthly recurring revenue",
+        "chartSeriesPrimary": "Subscriptions",
+        "chartSeriesSecondary": "Active teams",
+        "metricStatus": "Webhooks verified",
+        "statTenants": "Active workspaces",
+        "statUptime": "Uptime",
+        "statSync": "Billing sync",
+        "statSyncValue": "Instant"
+      },
       "featuresTitle": "Everything a SaaS needs before its first feature",
       "featuresSubtitle": "The parts every product rebuilds, already done.",
       "features": {

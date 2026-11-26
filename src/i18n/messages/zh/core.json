@@ -147,6 +147,26 @@
       "getStartedFree": "免费开始",
       "seePricing": "查看价格",
       "noCard": "无需信用卡。",
+      "highlights": {
+        "tenants": "多租户组织隔离",
+        "billing": "订阅计费开箱即用",
+        "tested": "端到端测试保障"
+      },
+      "preview": {
+        "workspace": "示例工作区",
+        "planBadge": "专业版",
+        "navDashboard": "控制台",
+        "navProjects": "项目",
+        "navSettings": "设置",
+        "chartTitle": "月度经常性收入",
+        "chartSeriesPrimary": "订阅收入",
+        "chartSeriesSecondary": "活跃团队",
+        "metricStatus": "Webhook 已验证",
+        "statTenants": "活跃工作区",
+        "statUptime": "可用率",
+        "statSync": "账单同步",
+        "statSyncValue": "实时"
+      },
       "featuresTitle": "SaaS 在第一个功能之前所需的一切",
       "featuresSubtitle": "每个产品都要重做的部分，这里已经做好了。",
       "features": {

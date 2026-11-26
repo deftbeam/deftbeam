@@ -36,7 +36,7 @@ export default function AppLayout({ children }: LayoutProps<"/[locale]">) {
             <Banner key={index} />
           ))}
         </Suspense>
-        <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
+        <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b border-border/70 bg-background/85 px-4 backdrop-blur-md">
           <SidebarTrigger className="-ml-1" aria-label={t("toggleSidebar")} />
           <Separator orientation="vertical" className="mr-1 h-4" />
           <Suspense fallback={<Skeleton className="h-8 w-32" />}>

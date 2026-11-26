@@ -108,7 +108,9 @@
 
   // 5. One primary button per view.
   const primaryButtons = [
-    ...document.querySelectorAll("[data-slot=button].bg-primary, a.bg-primary"),
+    ...document.querySelectorAll(
+      "[data-slot=button].bg-cta, a.bg-cta, [data-slot=button].bg-primary, a.bg-primary",
+    ),
   ]
     .filter(visible)
     .map((el) => el.textContent.trim());

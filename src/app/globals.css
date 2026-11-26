@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "./palettes.css";
 
 @plugin "@tailwindcss/typography";
 
@@ -40,6 +41,11 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-cta-foreground: var(--cta-foreground);
+  --color-cta: var(--cta);
+  /* Raised surfaces: cards (shadow-card) and the landing page's product preview (shadow-float). */
+  --shadow-card: var(--card-shadow);
+  --shadow-float: var(--float-shadow);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -58,11 +64,12 @@
 
 :root {
   /*
-   * The palette, "soft slate": slate neutrals (hue 262, barely tinted) and one accent, a calm
-   * blue, for primary actions, links, focus rings and selected states. Text is softened from
-   * black, and dark mode is slate rather than near-black, so neither theme feels heavy. Every
-   * text/background pair here meets WCAG AA (4.5:1); keep it that way when rebranding
-   * (docs/design.md, "Color").
+   * Shared neutrals, "soft slate": hue 262, barely tinted. Text is softened from black, and dark
+   * mode is slate rather than near-black, so neither theme feels heavy. The brand colors below
+   * are the "ocean" palette; the palette chosen in src/config/theme.ts replaces them
+   * (palettes.css). Tokens derived from the primary (ring, sidebar, call to action) refer to it,
+   * so a palette only sets the primary. Every text/background pair meets WCAG AA (4.5:1); keep it
+   * that way when rebranding (docs/design.md, "Color").
    */
   --background: oklch(1 0 0);
   --foreground: oklch(0.27 0.02 262);
@@ -72,6 +79,8 @@
   --popover-foreground: oklch(0.27 0.02 262);
   --primary: oklch(0.55 0.17 262);
   --primary-foreground: oklch(0.99 0 0);
+  --cta: var(--primary);
+  --cta-foreground: var(--primary-foreground);
   --secondary: oklch(0.965 0.006 262);
   --secondary-foreground: oklch(0.3 0.03 262);
   --muted: oklch(0.967 0.004 262);
@@ -82,24 +91,29 @@
   /* Message tones (FormMessage): done, needs attention, in progress. */
   --success: oklch(0.56 0.14 152);
   --warning: oklch(0.64 0.15 65);
-  --info: oklch(0.55 0.17 262);
+  --info: var(--primary);
   --border: oklch(0.915 0.008 262);
   --input: oklch(0.885 0.01 262);
-  --ring: oklch(0.55 0.17 262);
+  --ring: var(--primary);
   --chart-1: oklch(0.55 0.17 262);
   --chart-2: oklch(0.68 0.13 262);
   --chart-3: oklch(0.81 0.08 262);
   --chart-4: oklch(0.44 0.15 262);
   --chart-5: oklch(0.34 0.11 262);
-  --radius: 0.625rem;
+  /* The fallback; theme.radius sets it (palettes.css). */
+  --radius: 0.75rem;
   --sidebar: oklch(0.98 0.004 262);
   --sidebar-foreground: oklch(0.27 0.02 262);
-  --sidebar-primary: oklch(0.55 0.17 262);
-  --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.95 0.012 262);
-  --sidebar-accent-foreground: oklch(0.3 0.04 262);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
   --sidebar-border: oklch(0.915 0.008 262);
-  --sidebar-ring: oklch(0.55 0.17 262);
+  --sidebar-ring: var(--primary);
+  /* Soft, layered shadows: enough to lift a card off the page without a hard edge. */
+  --card-shadow: 0 1px 2px oklch(0.27 0.02 262 / 4%), 0 6px 20px -8px oklch(0.27 0.02 262 / 10%);
+  --float-shadow:
+    0 4px 8px -2px oklch(0.27 0.02 262 / 5%), 0 28px 56px -16px oklch(0.27 0.02 262 / 18%);
 }
 
 .dark {
@@ -120,10 +134,8 @@
   --destructive: oklch(0.704 0.191 22.216);
   --success: oklch(0.74 0.15 152);
   --warning: oklch(0.8 0.14 75);
-  --info: oklch(0.74 0.12 262);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.74 0.12 262);
   --chart-1: oklch(0.74 0.12 262);
   --chart-2: oklch(0.6 0.15 262);
   --chart-3: oklch(0.84 0.07 262);
@@ -131,12 +143,9 @@
   --chart-5: oklch(0.91 0.03 262);
   --sidebar: oklch(0.25 0.017 262);
   --sidebar-foreground: oklch(0.94 0.006 262);
-  --sidebar-primary: oklch(0.74 0.12 262);
-  --sidebar-primary-foreground: oklch(0.2 0.03 262);
-  --sidebar-accent: oklch(0.31 0.02 262);
-  --sidebar-accent-foreground: oklch(0.94 0.006 262);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.74 0.12 262);
+  --card-shadow: 0 1px 2px oklch(0 0 0 / 30%), 0 8px 24px -10px oklch(0 0 0 / 50%);
+  --float-shadow: 0 4px 12px oklch(0 0 0 / 35%), 0 28px 56px -16px oklch(0 0 0 / 60%);
 }
 
 @layer base {
@@ -149,6 +158,35 @@
   html {
     @apply font-sans;
   }
+}
+
+/* Soft ambient wash behind the marketing hero, derived from the active palette's tokens. */
+.hero-ambient {
+  background-image:
+    radial-gradient(
+      52rem 26rem at 22% -4rem,
+      color-mix(in oklch, var(--primary) 12%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      46rem 24rem at 78% 4rem,
+      color-mix(in oklch, var(--cta) 8%, transparent),
+      transparent 70%
+    );
+}
+
+.dark .hero-ambient {
+  background-image:
+    radial-gradient(
+      52rem 26rem at 22% -4rem,
+      color-mix(in oklch, var(--primary) 20%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      46rem 24rem at 78% 4rem,
+      color-mix(in oklch, var(--cta) 12%, transparent),
+      transparent 70%
+    );
 }
 
 /*

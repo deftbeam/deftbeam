@@ -8,6 +8,16 @@ one into your customized copy.
 
 ### Added
 
+- **Single-file theme configuration and refreshed SaaS UI:** `src/config/theme.ts` picks a
+  WCAG-checked color palette (`datapulse` by default, plus `salespro`, `indigo`, `ocean`,
+  `emerald` and `graphite` in `src/app/palettes.css`), a corner radius scale (`sharp`, `modern`,
+  `soft`) and the landing page hero layout (`centered` with a framed product preview, or `split`).
+  Switching `theme.palette` updates light and dark CSS tokens (including separate brand and
+  call-to-action colors), `/icon.svg` (`src/app/icon.svg/route.ts`), `/opengraph-image` and
+  transactional emails automatically. Cards gain layered elevation (`shadow-card`), the header and
+  sidebar show the shared `BrandMark`, the landing page uses a bento feature grid, and the
+  dashboard adds setup progress and stat icon chips.
+
 - **Deleting an organization waits 30 days:** "Delete organization" schedules it
   (`organization_deletion`, migration 0007), tells every owner, shows a banner on every page and
   can be canceled by any owner until the daily cleanup job deletes it. Upgrade notes: Better

@@ -1,6 +1,7 @@
 import { Body, Button, Container, Head, Heading, Hr, Html, Link, Preview, Text } from "react-email";
 
 import { site } from "@/config/site";
+import { brandColors } from "@/config/theme";
 
 // The shared shape of every transactional email: a heading, a short explanation, one button,
 // and the raw link for mail clients that block buttons. Edit the styles here to rebrand all
@@ -68,8 +69,7 @@ export function ActionEmail({
   );
 }
 
-// Email clients don't read CSS variables, so these are the hex values of the design tokens in
-// globals.css (primary, muted-foreground, border); change them together (docs/design.md).
+// Email clients don't read CSS variables, so brand colors come from src/config/theme.ts.
 const styles = {
   body: {
     backgroundColor: "#f5f7f9",
@@ -78,25 +78,31 @@ const styles = {
   },
   container: {
     backgroundColor: "#ffffff",
-    borderRadius: 8,
+    borderRadius: 10,
     margin: "0 auto",
     maxWidth: 480,
     padding: 32,
   },
-  brand: { fontSize: 14, fontWeight: 600, letterSpacing: 0.5, margin: "0 0 24px" },
+  brand: {
+    color: brandColors.brand,
+    fontSize: 14,
+    fontWeight: 600,
+    letterSpacing: 0.5,
+    margin: "0 0 24px",
+  },
   heading: { fontSize: 22, fontWeight: 600, margin: "0 0 16px" },
   text: { color: "#333333", fontSize: 15, lineHeight: "24px", margin: "0 0 24px" },
   button: {
-    backgroundColor: "#366bd3",
-    borderRadius: 6,
-    color: "#ffffff",
+    backgroundColor: brandColors.cta,
+    borderRadius: 8,
+    color: brandColors.ctaForeground,
     display: "inline-block",
     fontSize: 15,
     fontWeight: 600,
     padding: "12px 20px",
     textDecoration: "none",
   },
-  link: { color: "#366bd3", wordBreak: "break-all" as const },
+  link: { color: brandColors.brand, wordBreak: "break-all" as const },
   muted: { color: "#636974", fontSize: 13, lineHeight: "20px", margin: "24px 0 0" },
   hr: { borderColor: "#e0e3e8", margin: "32px 0 0" },
 };

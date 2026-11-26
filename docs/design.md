@@ -24,51 +24,58 @@ values. When the code and this page disagree, the code in `src/app/globals.css` 
 
 ## Color
 
-Tokens are defined once in [`src/app/globals.css`](../src/app/globals.css) (`:root` for light,
-`.dark` for dark) in OKLCH, and exposed to Tailwind as `bg-*`, `text-*`, `border-*`, `ring-*`.
-The palette is "soft slate": neutrals carry a faint cool tint (hue 262, chroma ≤ 0.02) so they sit
-with the blue accent. Nothing is pure black: text is a soft slate (`0.27`), and dark mode is slate
-(`0.23`) with lifted cards, so neither theme feels heavy.
+Tokens are defined in [`src/app/globals.css`](../src/app/globals.css) (shared neutrals and the
+base `"ocean"` palette) and [`src/app/palettes.css`](../src/app/palettes.css) (selectable brand
+palettes, light and dark), in OKLCH, and exposed to Tailwind as `bg-*`, `text-*`, `border-*`,
+`ring-*`. Pick a palette in [`src/config/theme.ts`](../src/config/theme.ts) (`theme.palette`),
+which sets `<html data-palette="...">` at render time.
 
-| Token                            | Light               | Dark                   | Use for                                                                 |
-| -------------------------------- | ------------------- | ---------------------- | ----------------------------------------------------------------------- |
-| `background` / `foreground`      | white / `0.27`      | `0.23` / `0.94`        | the page and its body text                                              |
-| `card`, `popover`                | white               | `0.27`, `0.29`         | raised surfaces: cards, menus, dialogs                                  |
-| `primary` / `primary-foreground` | `#366bd3` / white   | `#81aaf7` / deep slate | the one primary button per view, links, selected states, accent icons   |
-| `primary/10`                     | pale blue           | dusky blue             | the chip behind an accent icon (`bg-primary/10 text-primary`)           |
-| `secondary`                      | `0.965`             | `0.31`                 | `secondary` buttons, neutral badges (role, status)                      |
-| `muted` / `muted-foreground`     | `0.967` / `#636974` | `0.30` / `0.76`        | quiet bands (`bg-muted/30`), hover rows; secondary text, hints, meta    |
-| `accent`                         | `0.955`, faint blue | `0.32`                 | hover and highlighted items in menus (used by the shadcn/ui primitives) |
-| `destructive`                    | red                 | lighter red            | delete buttons, errors, the `past_due` badge                            |
-| `border`, `input`                | `0.915`, `0.885`    | 10% and 15% white      | dividers and card edges; form-field edges                               |
-| `ring`                           | = primary           | = primary              | focus rings, at half strength: `ring-ring/50`                           |
-| `sidebar-*`                      | `0.98`              | `0.25`, above the page | the app sidebar only                                                    |
-| `chart-1`…`chart-5`              | a blue ramp         | a blue ramp            | charts; `chart-1` is the main series                                    |
+Neutrals stay "soft slate": a faint cool tint (hue 262, chroma ≤ 0.02) with soft-slate body text
+(`0.27`) and lifted dark cards (`0.27` on `0.23`), so neither theme feels heavy. Each palette sets
+a brand color (`primary`) for links, focus rings, icons, selected states and charts, plus an
+action color (`cta`) for the primary button. Single-color palettes (`indigo`, `ocean`, `emerald`,
+`graphite`) let `cta` follow `primary`; dual-tone palettes (`datapulse`, `salespro`) give primary
+buttons a distinct high-contrast color.
 
-Contrast: every text/background pair above meets WCAG AA (4.5:1). Measured: primary on white
-5.0:1 and on `muted` 4.5:1 (the tightest pair: don't lighten the primary), white on primary
-4.8:1, `muted-foreground` on white 5.5:1 and on `muted` 5.0:1; dark primary on the dark page 7.3:1
-and on a card 6.5:1, dark `muted-foreground` on a card 7.0:1 and on `muted` 6.4:1, dark
-`destructive` on a card 5.2:1.
+| Token                            | Role                                                                    |
+| -------------------------------- | ----------------------------------------------------------------------- |
+| `background` / `foreground`      | the page and its body text                                              |
+| `card`, `popover`                | raised surfaces: cards, menus, dialogs                                  |
+| `primary` / `primary-foreground` | links, selected states, accent icons, focus rings, brand marks          |
+| `cta` / `cta-foreground`         | the one primary button per view (`Button` default variant)              |
+| `primary/10`                     | the chip behind an accent icon (`bg-primary/10 text-primary`)           |
+| `secondary`                      | `secondary` buttons, neutral badges (role, status)                      |
+| `muted` / `muted-foreground`     | quiet bands (`bg-muted/30`), hover rows; secondary text, hints, meta    |
+| `accent`                         | hover and highlighted items in menus (used by the shadcn/ui primitives) |
+| `destructive`                    | delete buttons, errors, the `past_due` badge                            |
+| `success`, `warning`, `info`     | form feedback tones, setup checkmarks and preview status chips          |
+| `border`, `input`                | dividers and card edges; form-field edges                               |
+| `ring`                           | follows `primary`, at half strength: `ring-ring/50`                     |
+| `sidebar-*`                      | the app sidebar only                                                    |
+| `chart-1`…`chart-5`              | charts; `chart-1` is the main series                                    |
 
-Status has no green or amber tokens on purpose. A state is a `Badge`: `secondary` for neutral
-states (active, trialing, canceled, a role), `destructive` for a problem the person must fix
-(past due), `default` (primary) only for "this is the current one". Add a token such as `success`
-only when a second feature needs it (principle 1 in `AGENTS.md`), in both `:root` and `.dark`.
+Contrast: every text/background pair in every palette meets WCAG AA (4.5:1) in both light and dark
+mode; [`src/config/theme.test.ts`](../src/config/theme.test.ts) checks all six palettes on every
+`pnpm test` run.
 
-### Rebranding the accent
+### Switching or adding a palette
 
-The accent is one hue. To change it, replace `262` and the primary's lightness/chroma in
-`globals.css` (both themes, `primary`, `ring`, `sidebar-primary`, `sidebar-ring`, the charts), then
-update the places that can't read CSS variables, with the light primary's hex:
+Edit [`src/config/theme.ts`](../src/config/theme.ts):
 
-- [`src/app/icon.svg`](../src/app/icon.svg): the favicon's square;
-- [`src/app/opengraph-image.tsx`](../src/app/opengraph-image.tsx): the social preview's mark;
-- [`src/lib/email/templates/action-email.tsx`](../src/lib/email/templates/action-email.tsx): the
-  button and link color (and the muted text and border greys).
+- `theme.palette`: switch between `"datapulse"` (default), `"salespro"`, `"indigo"`, `"ocean"`,
+  `"emerald"` and `"graphite"`.
+- `theme.radius`: switch corner rounding between `"sharp"` (`0.5rem`), `"modern"` (`0.75rem`,
+  default) and `"soft"` (`1rem`).
+- `theme.heroLayout`: switch the landing page hero between `"centered"` (default, with the framed
+  product preview below) and `"split"` (two columns).
 
-Then check contrast again: the primary must stay at 4.5:1 against white in light mode and against
-the page in dark mode.
+Changing `theme.palette` updates the web app, dark mode, `/icon.svg`
+([`src/app/icon.svg/route.ts`](../src/app/icon.svg/route.ts)), the social preview
+([`src/app/opengraph-image.tsx`](../src/app/opengraph-image.tsx)) and transactional emails
+([`src/lib/email/templates/action-email.tsx`](../src/lib/email/templates/action-email.tsx))
+automatically. To add a new custom palette, add its light/dark OKLCH block in `palettes.css` and
+its light hex values in `PALETTES` in `src/config/theme.ts`, then run `pnpm test` to verify
+contrast.
 
 ## Typography
 
@@ -132,13 +139,16 @@ section may take the quiet band `bg-muted/30`.
 
 ## Surfaces, radius and elevation
 
-- **Radius:** `--radius` is 10px. Buttons and inputs use `rounded-lg`, cards and linked tiles
-  `rounded-xl`, small items in a list `rounded-md`, badges are pills. Nothing is square.
-- **Edges:** a `Card` draws its edge with `ring-1 ring-foreground/10`, not a border. Anything that
-  should look like a card but isn't one (a linked tile) copies that ring, so `border-*` classes on
-  a card do nothing: to mark one, use `ring-2 ring-primary` (the current plan does).
-- **Elevation:** no shadows on page content. Menus, dialogs and sheets keep the shadows their
-  shadcn/ui primitives give them; that's the only depth in the app.
+- **Radius:** controlled by `theme.radius` (`0.75rem` / 12px for `"modern"` by default). Buttons
+  and inputs use `rounded-lg`, cards and linked tiles `rounded-xl`, hero preview and bento feature
+  cards `rounded-2xl`, badges are pills. Nothing is square.
+- **Edges:** a `Card` draws its edge with `ring-1 ring-foreground/8` (dark `ring-foreground/10`),
+  not a border. Anything that should look like a card but isn't one (a linked tile) copies that
+  ring, so `border-*` classes on a card do nothing: to mark one, use `ring-2 ring-primary` (the
+  current plan does).
+- **Elevation:** cards carry the soft layered `shadow-card` token, and the landing page's framed
+  product preview carries `shadow-float`. Menus, dialogs and sheets keep the shadows their
+  shadcn/ui primitives give them.
 - **Page ground:** signed-in pages sit on `bg-muted/50` in light mode (set once in the `(app)`
   layout), so white cards stand apart without shadows; in dark mode the page is `background` and
   cards are already a step lighter. Public and sign-in pages stay on `background`.

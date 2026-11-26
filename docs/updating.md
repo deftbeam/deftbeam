@@ -45,9 +45,10 @@ your edits by hand on each update.
 **Yours: updates leave these alone**, or the changelog calls out the change.
 
 - Your features: `src/features/<name>/`, their pages and end-to-end tests
-- Branding and copy: `src/config/site.ts`, `src/app/globals.css`, `src/app/icon.svg`,
-  `src/app/opengraph-image.tsx`, `src/app/[locale]/(marketing)/`, `src/features/marketing/`,
-  `src/lib/email/templates/`, `src/app/[locale]/(app)/dashboard/`
+- Branding and copy: `src/config/site.ts`, `src/config/theme.ts`, `src/app/globals.css`,
+  `src/app/palettes.css`, `src/app/icon.svg/`, `src/app/opengraph-image.tsx`,
+  `src/app/[locale]/(marketing)/`, `src/features/marketing/`, `src/lib/email/templates/`,
+  `src/app/[locale]/(app)/dashboard/`
 - The Projects example (`src/features/projects/` and its pages and test): updates may improve it,
   since it's the template for `pnpm new:feature`. Delete it when you no longer need it, and skip
   its changes from then on.

@@ -115,7 +115,7 @@ export function PricingPlans(
         <div
           role="radiogroup"
           aria-label={t("intervalLabel")}
-          className="inline-flex rounded-lg border p-1"
+          className="inline-flex rounded-xl border bg-muted/50 p-1"
         >
           {(["monthly", "yearly"] as const).map((option) => (
             <button
@@ -125,10 +125,10 @@ export function PricingPlans(
               aria-checked={interval === option}
               onClick={() => setBillingInterval(option)}
               className={cn(
-                "rounded-md px-3 py-1 text-sm",
+                "cursor-pointer rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors",
                 interval === option
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground",
+                  ? "bg-primary text-primary-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground",
               )}
             >
               {t(option)}
@@ -167,10 +167,10 @@ export function PricingPlans(
               </CardHeader>
               <CardContent className="grid flex-1 content-start gap-4">
                 {sales ? (
-                  <p className="text-3xl font-semibold">{t("customPricing")}</p>
+                  <p className="text-3xl font-semibold tracking-tight">{t("customPricing")}</p>
                 ) : (
                   <p>
-                    <span className="text-3xl font-semibold">
+                    <span className="text-3xl font-semibold tracking-tight tabular-nums">
                       {formatPrice(plan.price?.[interval] ?? 0, locale)}
                     </span>
                     <span className="text-sm text-muted-foreground">

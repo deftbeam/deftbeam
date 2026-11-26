@@ -1,0 +1,152 @@
+/*
+ * Color palettes, one picked in src/config/theme.ts (rendered as <html data-palette="...">).
+ * A palette sets only the brand colors: the primary (links, focus rings, selected states, icons),
+ * the call to action (the one primary button per view; it follows the primary unless set), the
+ * accent (hovered menu items) and the charts. Neutrals, borders and the destructive red are shared
+ * and live in globals.css, as does "ocean", the kit's original palette, which needs no block here.
+ *
+ * Every block has a light and a dark half that set the same variables. src/config/theme.test.ts
+ * checks that each text pair meets WCAG AA (4.5:1) and that the hex values in theme.ts match.
+ * The selectors carry `html` so they win over globals.css's `:root` and `.dark`.
+ */
+
+html[data-palette="datapulse"] {
+  --primary: oklch(0.511 0.23 277);
+  --primary-foreground: oklch(1 0 0);
+  --cta: oklch(0.514 0.106 165.9);
+  --cta-foreground: oklch(1 0 0);
+  --accent: oklch(0.957 0.018 279.1);
+  --accent-foreground: oklch(0.359 0.135 278.7);
+  --chart-1: oklch(0.511 0.23 277);
+  --chart-2: oklch(0.696 0.149 162.5);
+  --chart-3: oklch(0.68 0.158 276.9);
+  --chart-4: oklch(0.398 0.177 277.4);
+  --chart-5: oklch(0.905 0.089 164.2);
+}
+
+html.dark[data-palette="datapulse"] {
+  --primary: oklch(0.785 0.104 274.7);
+  --primary-foreground: oklch(0.257 0.086 281.3);
+  --cta: oklch(0.696 0.149 162.5);
+  --cta-foreground: oklch(0.262 0.049 172.6);
+  --accent: oklch(0.314 0.049 276.8);
+  --accent-foreground: oklch(0.957 0.018 279.1);
+  --chart-1: oklch(0.785 0.104 274.7);
+  --chart-2: oklch(0.773 0.153 163.2);
+  --chart-3: oklch(0.585 0.204 277.1);
+  --chart-4: oklch(0.87 0.062 274);
+  --chart-5: oklch(0.596 0.127 163.2);
+}
+
+html[data-palette="salespro"] {
+  --primary: oklch(0.546 0.215 262.9);
+  --primary-foreground: oklch(1 0 0);
+  --cta: oklch(0.553 0.174 38.4);
+  --cta-foreground: oklch(1 0 0);
+  --accent: oklch(0.966 0.016 262.8);
+  --accent-foreground: oklch(0.379 0.138 265.5);
+  --chart-1: oklch(0.546 0.215 262.9);
+  --chart-2: oklch(0.705 0.187 47.6);
+  --chart-3: oklch(0.714 0.143 254.6);
+  --chart-4: oklch(0.424 0.181 265.6);
+  --chart-5: oklch(0.837 0.117 66.3);
+}
+
+html.dark[data-palette="salespro"] {
+  --primary: oklch(0.714 0.143 254.6);
+  --primary-foreground: oklch(0.22 0.053 260);
+  --cta: oklch(0.705 0.187 47.6);
+  --cta-foreground: oklch(0.215 0.046 48.7);
+  --accent: oklch(0.315 0.054 263.4);
+  --accent-foreground: oklch(0.938 0.03 262.5);
+  --chart-1: oklch(0.714 0.143 254.6);
+  --chart-2: oklch(0.758 0.159 55.9);
+  --chart-3: oklch(0.623 0.188 259.8);
+  --chart-4: oklch(0.882 0.057 254.1);
+  --chart-5: oklch(0.553 0.174 38.4);
+}
+
+html[data-palette="indigo"] {
+  --primary: oklch(0.516 0.199 277.8);
+  --primary-foreground: oklch(1 0 0);
+  --accent: oklch(0.957 0.019 289.3);
+  --accent-foreground: oklch(0.359 0.135 278.7);
+  --chart-1: oklch(0.516 0.199 277.8);
+  --chart-2: oklch(0.679 0.148 282.2);
+  --chart-3: oklch(0.419 0.174 277);
+  --chart-4: oklch(0.806 0.089 285);
+  --chart-5: oklch(0.334 0.132 277.6);
+}
+
+html.dark[data-palette="indigo"] {
+  --primary: oklch(0.751 0.116 283.8);
+  --primary-foreground: oklch(0.248 0.08 279.8);
+  --accent: oklch(0.31 0.059 282.4);
+  --accent-foreground: oklch(0.956 0.019 286);
+  --chart-1: oklch(0.751 0.116 283.8);
+  --chart-2: oklch(0.612 0.174 280.7);
+  --chart-3: oklch(0.85 0.069 285.7);
+  --chart-4: oklch(0.516 0.199 277.8);
+  --chart-5: oklch(0.922 0.037 287.4);
+}
+
+html[data-palette="emerald"] {
+  --primary: oklch(0.508 0.105 165.6);
+  --primary-foreground: oklch(1 0 0);
+  --accent: oklch(0.969 0.014 169.2);
+  --accent-foreground: oklch(0.378 0.073 168.9);
+  --chart-1: oklch(0.508 0.105 165.6);
+  --chart-2: oklch(0.696 0.149 162.5);
+  --chart-3: oklch(0.773 0.153 163.2);
+  --chart-4: oklch(0.432 0.086 166.9);
+  --chart-5: oklch(0.905 0.089 164.2);
+}
+
+html.dark[data-palette="emerald"] {
+  --primary: oklch(0.773 0.153 163.2);
+  --primary-foreground: oklch(0.262 0.049 172.6);
+  --accent: oklch(0.324 0.036 175.5);
+  --accent-foreground: oklch(0.962 0.02 169.3);
+  --chart-1: oklch(0.773 0.153 163.2);
+  --chart-2: oklch(0.696 0.149 162.5);
+  --chart-3: oklch(0.845 0.13 165);
+  --chart-4: oklch(0.596 0.127 163.2);
+  --chart-5: oklch(0.95 0.051 163.1);
+}
+
+html[data-palette="graphite"] {
+  --primary: oklch(0.274 0.005 286);
+  --primary-foreground: oklch(1 0 0);
+  --accent: oklch(0.959 0.003 286.3);
+  --accent-foreground: oklch(0.274 0.005 286);
+  --chart-1: oklch(0.274 0.005 286);
+  --chart-2: oklch(0.442 0.015 285.8);
+  --chart-3: oklch(0.552 0.014 285.9);
+  --chart-4: oklch(0.712 0.013 286.1);
+  --chart-5: oklch(0.871 0.005 286.3);
+}
+
+html.dark[data-palette="graphite"] {
+  --primary: oklch(0.967 0 0);
+  --primary-foreground: oklch(0.21 0.006 285.9);
+  --accent: oklch(0.319 0.011 285.8);
+  --accent-foreground: oklch(0.967 0 0);
+  --chart-1: oklch(0.967 0 0);
+  --chart-2: oklch(0.712 0.013 286.1);
+  --chart-3: oklch(0.552 0.014 285.9);
+  --chart-4: oklch(0.871 0.005 286.3);
+  --chart-5: oklch(0.442 0.015 285.8);
+}
+
+/* Corner styles (theme.radius); buttons and inputs use --radius, cards 1.4 times it. */
+html[data-radius="sharp"] {
+  --radius: 0.5rem;
+}
+
+html[data-radius="modern"] {
+  --radius: 0.75rem;
+}
+
+html[data-radius="soft"] {
+  --radius: 1rem;
+}

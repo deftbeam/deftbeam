@@ -9,6 +9,7 @@ import { Suspense } from "react";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { site } from "@/config/site";
+import { theme } from "@/config/theme";
 import { everyPage } from "@/features/extensions";
 import { LANGUAGE_TAGS, routing } from "@/i18n/routing";
 import { env } from "@/lib/env";
@@ -67,6 +68,8 @@ export default async function RootLayout({ children }: LayoutProps<"/[locale]">)
     // expected attribute mismatch on this one element only.
     <html
       lang={LANGUAGE_TAGS[locale]}
+      data-palette={theme.palette}
+      data-radius={theme.radius}
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >

@@ -167,10 +167,10 @@ Each vendor is imported in exactly one folder (`lib/auth`, `lib/billing`, `lib/e
 
 ## Make it yours
 
-1. **Rebrand**: edit `src/config/site.ts` (name, company, support email), the tagline and
-   description (`site` in each language's `src/i18n/messages/<locale>/core.json`), the color
-   tokens in `src/app/globals.css`, and `src/app/icon.svg`. Emails, page titles and the share
-   image follow automatically.
+1. **Rebrand**: edit `src/config/site.ts` (name, company, support email), `src/config/theme.ts`
+   (color palette, corner radius and hero layout), and the tagline and description (`site` in each
+   language's `src/i18n/messages/<locale>/core.json`). Dark mode, `/icon.svg`, emails, page titles
+   and the share image follow automatically.
 2. **Rewrite the landing page**: its text is under `marketing.home` in the messages files, its
    layout in `src/app/[locale]/(marketing)/page.tsx`.
 3. **Replace the legal templates** (`marketing.legal` in the messages files, pages in
