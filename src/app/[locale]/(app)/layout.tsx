@@ -36,7 +36,7 @@ export default function AppLayout({ children }: LayoutProps<"/[locale]">) {
             <Banner key={index} />
           ))}
         </Suspense>
-        <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b border-border/70 bg-background/85 px-4 backdrop-blur-md">
+        <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b border-border/80 bg-background/90 px-4 backdrop-blur-md">
           <SidebarTrigger className="-ml-1" aria-label={t("toggleSidebar")} />
           <Separator orientation="vertical" className="mr-1 h-4" />
           <Suspense fallback={<Skeleton className="h-8 w-32" />}>
@@ -63,9 +63,9 @@ export default function AppLayout({ children }: LayoutProps<"/[locale]">) {
             </Suspense>
           </div>
         </header>
-        {/* SidebarInset is already the page's <main> landmark. In light mode the page is a shade off
-            white so white cards stand apart from it; in dark mode cards are already lighter. */}
-        <div className="flex-1 bg-muted/50 px-4 py-6 sm:px-6 lg:py-8 dark:bg-transparent">
+        {/* SidebarInset is already the page's <main> landmark. In light mode the cool-slate canvas
+            lifts pure-white cards and sidebar apart; in dark mode cards are already a step lighter. */}
+        <div className="flex-1 bg-muted/85 px-4 py-6 sm:px-6 lg:py-8 dark:bg-transparent">
           <Suspense fallback={<PageSkeleton />}>
             <InOrganization>{children}</InOrganization>
           </Suspense>

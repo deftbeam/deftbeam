@@ -110,10 +110,10 @@ async function Dashboard() {
   return (
     <div className="mx-auto grid max-w-5xl gap-6">
       <div>
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">
+        <h1 className="font-heading text-2xl font-bold tracking-tight">
           {t("welcome", { name: user.name })}
         </h1>
-        <p className="text-sm text-muted-foreground">{organization.name}</p>
+        <p className="mt-0.5 text-sm text-muted-foreground">{organization.name}</p>
       </div>
 
       {dashboardPanels.map((Panel, index) => (
@@ -180,7 +180,7 @@ async function Dashboard() {
               <CardHeader className="flex flex-row items-start justify-between gap-3">
                 <div className="grid gap-1">
                   <CardDescription>{stat.label}</CardDescription>
-                  <CardTitle className="text-2xl tracking-tight tabular-nums">
+                  <CardTitle className="text-2xl font-bold tracking-tight tabular-nums">
                     {stat.value}
                   </CardTitle>
                 </div>

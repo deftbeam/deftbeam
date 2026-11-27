@@ -23,18 +23,18 @@ export type HeroLayout = "centered" | "split";
  * (src/app/icon.svg/route.ts), the share image and emails.
  */
 export const PALETTES = {
-  /** Indigo brand with an emerald call to action. */
+  /** Indigo brand with a vivid emerald call to action. */
   datapulse: {
     brand: "#4f46e5",
     brandForeground: "#ffffff",
-    cta: "#047a59",
+    cta: "#10a36c",
     ctaForeground: "#ffffff",
   },
-  /** Trust blue with an orange call to action. */
+  /** Trust blue with a vivid orange call to action. */
   salespro: {
     brand: "#2563eb",
     brandForeground: "#ffffff",
-    cta: "#c2410c",
+    cta: "#ea580c",
     ctaForeground: "#ffffff",
   },
   /** Soft indigo for both. */
@@ -45,7 +45,7 @@ export const PALETTES = {
     ctaForeground: "#ffffff",
   },
   /** Calm slate blue, the kit's original look. */
-  ocean: { brand: "#366bd3", brandForeground: "#ffffff", cta: "#366bd3", ctaForeground: "#ffffff" },
+  ocean: { brand: "#3368d0", brandForeground: "#ffffff", cta: "#3368d0", ctaForeground: "#ffffff" },
   /** Deep emerald for both. */
   emerald: {
     brand: "#047857",

@@ -21,15 +21,15 @@ export function SettingsSection({
     <section
       aria-label={title}
       className={cn(
-        "@container/section rounded-xl bg-card text-sm text-card-foreground ring-1",
-        tone === "danger" ? "ring-destructive/30" : "ring-foreground/10",
+        "@container/section rounded-xl bg-card text-sm text-card-foreground shadow-card ring-1",
+        tone === "danger" ? "ring-destructive/30" : "ring-border/80 dark:ring-foreground/10",
       )}
     >
-      <div className="grid gap-4 p-4 sm:p-5 @2xl/section:grid-cols-[minmax(0,13rem)_minmax(0,1fr)] @2xl/section:gap-8">
+      <div className="grid gap-4 p-4 sm:p-6 @2xl/section:grid-cols-[minmax(0,13rem)_minmax(0,1fr)] @2xl/section:gap-8">
         <div className="grid content-start gap-1">
           <h2
             className={cn(
-              "font-heading text-base font-medium",
+              "font-heading text-base font-semibold",
               tone === "danger" && "text-destructive",
             )}
           >

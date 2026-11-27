@@ -43,16 +43,16 @@
   --color-primary: var(--primary);
   --color-cta-foreground: var(--cta-foreground);
   --color-cta: var(--cta);
-  /* Raised surfaces: cards (shadow-card) and the landing page's product preview (shadow-float). */
+  /* Raised surfaces: cards (shadow-card), primary CTAs (shadow-cta) and hero preview (shadow-float). */
   --shadow-card: var(--card-shadow);
+  --shadow-cta: var(--cta-shadow);
   --shadow-float: var(--float-shadow);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  /* Headings are font-semibold; Geist is a variable font, so 550 keeps them clear of body text
-     without the weight of a true 600. */
-  --font-weight-semibold: 550;
+  /* Standard 600 weight so CJK fonts on Windows/macOS render true semibold instead of falling back to 400. */
+  --font-weight-semibold: 600;
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -72,28 +72,29 @@
    * that way when rebranding (docs/design.md, "Color").
    */
   --background: oklch(1 0 0);
-  --foreground: oklch(0.27 0.02 262);
+  --foreground: oklch(0.208 0.04 265.8);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.27 0.02 262);
+  --card-foreground: oklch(0.208 0.04 265.8);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.27 0.02 262);
-  --primary: oklch(0.55 0.17 262);
+  --popover-foreground: oklch(0.208 0.04 265.8);
+  --primary: oklch(0.54 0.17 262);
   --primary-foreground: oklch(0.99 0 0);
   --cta: var(--primary);
   --cta-foreground: var(--primary-foreground);
-  --secondary: oklch(0.965 0.006 262);
-  --secondary-foreground: oklch(0.3 0.03 262);
-  --muted: oklch(0.967 0.004 262);
-  --muted-foreground: oklch(0.52 0.018 262);
-  --accent: oklch(0.955 0.012 262);
-  --accent-foreground: oklch(0.3 0.04 262);
+  --hero-accent-to: var(--primary);
+  --secondary: oklch(0.962 0.008 264);
+  --secondary-foreground: oklch(0.27 0.035 264);
+  --muted: oklch(0.958 0.011 264.5);
+  --muted-foreground: oklch(0.486 0.041 260.3);
+  --accent: oklch(0.952 0.015 264);
+  --accent-foreground: oklch(0.28 0.045 264);
   --destructive: oklch(0.577 0.245 27.325);
   /* Message tones (FormMessage): done, needs attention, in progress. */
   --success: oklch(0.56 0.14 152);
   --warning: oklch(0.64 0.15 65);
   --info: var(--primary);
-  --border: oklch(0.915 0.008 262);
-  --input: oklch(0.885 0.01 262);
+  --border: oklch(0.912 0.012 264);
+  --input: oklch(0.885 0.014 264);
   --ring: var(--primary);
   --chart-1: oklch(0.55 0.17 262);
   --chart-2: oklch(0.68 0.13 262);
@@ -102,18 +103,22 @@
   --chart-5: oklch(0.34 0.11 262);
   /* The fallback; theme.radius sets it (palettes.css). */
   --radius: 0.75rem;
-  --sidebar: oklch(0.98 0.004 262);
-  --sidebar-foreground: oklch(0.27 0.02 262);
+  --sidebar: oklch(1 0 0);
+  --sidebar-foreground: oklch(0.208 0.04 265.8);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
   --sidebar-accent: var(--accent);
   --sidebar-accent-foreground: var(--accent-foreground);
-  --sidebar-border: oklch(0.915 0.008 262);
+  --sidebar-border: oklch(0.912 0.012 264);
   --sidebar-ring: var(--primary);
-  /* Soft, layered shadows: enough to lift a card off the page without a hard edge. */
-  --card-shadow: 0 1px 2px oklch(0.27 0.02 262 / 4%), 0 6px 20px -8px oklch(0.27 0.02 262 / 10%);
+  /* Layered elevation: cards float softly off the cool-slate app canvas; CTAs carry a colored glow. */
+  --card-shadow:
+    0 1px 2px oklch(0.208 0.04 265.8 / 4%), 0 8px 24px -4px oklch(0.208 0.04 265.8 / 7%);
+  --cta-shadow:
+    0 4px 14px -2px color-mix(in oklch, var(--cta) 34%, transparent),
+    0 1px 2px oklch(0.208 0.04 265.8 / 8%);
   --float-shadow:
-    0 4px 8px -2px oklch(0.27 0.02 262 / 5%), 0 28px 56px -16px oklch(0.27 0.02 262 / 18%);
+    0 4px 8px -1px oklch(0.208 0.04 265.8 / 6%), 0 24px 48px -12px oklch(0.208 0.04 265.8 / 15%);
 }
 
 .dark {
@@ -144,8 +149,10 @@
   --sidebar: oklch(0.25 0.017 262);
   --sidebar-foreground: oklch(0.94 0.006 262);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --card-shadow: 0 1px 2px oklch(0 0 0 / 30%), 0 8px 24px -10px oklch(0 0 0 / 50%);
-  --float-shadow: 0 4px 12px oklch(0 0 0 / 35%), 0 28px 56px -16px oklch(0 0 0 / 60%);
+  --card-shadow: 0 1px 2px oklch(0 0 0 / 30%), 0 12px 28px -6px oklch(0 0 0 / 48%);
+  --cta-shadow:
+    0 4px 14px -2px color-mix(in oklch, var(--cta) 30%, transparent), 0 1px 2px oklch(0 0 0 / 35%);
+  --float-shadow: 0 4px 12px oklch(0 0 0 / 38%), 0 24px 48px -12px oklch(0 0 0 / 62%);
 }
 
 @layer base {
@@ -164,29 +171,37 @@
 .hero-ambient {
   background-image:
     radial-gradient(
-      52rem 26rem at 22% -4rem,
-      color-mix(in oklch, var(--primary) 12%, transparent),
-      transparent 72%
+      56rem 28rem at 22% -4rem,
+      color-mix(in oklch, var(--primary) 15%, transparent),
+      transparent 74%
     ),
     radial-gradient(
-      46rem 24rem at 78% 4rem,
-      color-mix(in oklch, var(--cta) 8%, transparent),
-      transparent 70%
+      48rem 26rem at 78% 4rem,
+      color-mix(in oklch, var(--cta) 9%, transparent),
+      transparent 72%
     );
 }
 
 .dark .hero-ambient {
   background-image:
     radial-gradient(
-      52rem 26rem at 22% -4rem,
-      color-mix(in oklch, var(--primary) 20%, transparent),
-      transparent 72%
+      56rem 28rem at 22% -4rem,
+      color-mix(in oklch, var(--primary) 22%, transparent),
+      transparent 74%
     ),
     radial-gradient(
-      46rem 24rem at 78% 4rem,
+      48rem 26rem at 78% 4rem,
       color-mix(in oklch, var(--cta) 12%, transparent),
-      transparent 70%
+      transparent 72%
     );
+}
+
+/* Brand gradient highlight for hero headlines; falls back cleanly to --primary on monochrome themes. */
+.text-brand-gradient {
+  background-image: linear-gradient(135deg, var(--primary) 0%, var(--hero-accent-to) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 /*

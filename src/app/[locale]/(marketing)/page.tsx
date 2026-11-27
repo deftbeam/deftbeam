@@ -107,11 +107,11 @@ export default async function LandingPage() {
               ))}
             </ul>
 
-            <h1 className="font-heading text-4xl font-semibold tracking-tight text-balance sm:text-5xl sm:leading-[1.12]">
+            <h1 className="font-heading text-4xl font-bold tracking-tight text-balance sm:text-5xl sm:leading-[1.12]">
               {headlineParts ? (
                 <>
                   {headlineParts[0]}
-                  <span className="text-primary">{headlineParts[1]}</span>
+                  <span className="text-brand-gradient">{headlineParts[1]}</span>
                 </>
               ) : (
                 tagline

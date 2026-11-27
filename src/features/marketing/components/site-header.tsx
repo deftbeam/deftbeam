@@ -17,7 +17,7 @@ export async function SiteHeader() {
     Promise.all(marketingLinks.map((link) => link())),
   ]);
   return (
-    <header className="sticky top-0 z-20 border-b border-border/70 bg-background/85 backdrop-blur-md">
+    <header className="sticky top-0 z-20 border-b border-border/60 bg-background/80 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-1 px-2.5 sm:gap-6 sm:px-6">
         <Link
           href="/"

@@ -55,8 +55,9 @@ buttons a distinct high-contrast color.
 | `sidebar-*`                      | the app sidebar only                                                    |
 | `chart-1`…`chart-5`              | charts; `chart-1` is the main series                                    |
 
-Contrast: every text/background pair in every palette meets WCAG AA (4.5:1) in both light and dark
-mode; [`src/config/theme.test.ts`](../src/config/theme.test.ts) checks all six palettes on every
+Contrast: text/background pairs in every palette meet WCAG AA (4.5:1) in both light and dark mode,
+and bold filled CTA buttons meet WCAG 1.4.11 UI-control contrast (≥ 3.0:1 light, ≥ 4.5:1 dark);
+[`src/config/theme.test.ts`](../src/config/theme.test.ts) checks all six palettes on every
 `pnpm test` run.
 
 ### Switching or adding a palette
@@ -82,13 +83,13 @@ contrast.
 
 One family, Geist (`font-sans`, loaded in `src/app/[locale]/layout.tsx`), with Geist Mono for code.
 Headings use `font-heading` (the same family, kept separate so a brand can swap it). Weight does
-the work: `font-semibold` for headings, `font-medium` for labels and item names, regular for body.
-`font-semibold` is 550 here, not 600 (`--font-weight-semibold` in `globals.css`; Geist is a
-variable font), so headings stand out without looking heavy.
+the work: `font-bold` for hero titles and dashboard stat numbers, `font-semibold` (`600`, so CJK
+fonts render true semibold instead of falling back to `400`) for section and card headings,
+`font-medium` for labels and item names, regular for body.
 
 | Role                             | Classes                                                                                  | Where                              |
 | -------------------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------- |
-| Marketing hero title (`h1`)      | `font-heading text-4xl font-semibold tracking-tight text-balance sm:text-5xl`            | home, demo                         |
+| Marketing hero title (`h1`)      | `font-heading text-4xl font-bold tracking-tight text-balance sm:text-5xl`                | home, demo                         |
 | Marketing page title (`h1`)      | `font-heading text-4xl font-semibold tracking-tight`                                     | pricing, blog, changelog           |
 | Marketing section title (`h2`)   | `font-heading text-3xl font-semibold tracking-tight`                                     | home sections                      |
 | Legal or long-form title (`h1`)  | `font-heading text-3xl font-semibold tracking-tight`                                     | terms, privacy                     |
@@ -148,13 +149,14 @@ section may take the quiet band `bg-muted/30`.
   not a border. Anything that should look like a card but isn't one (a linked tile) copies that
   ring, so `border-*` classes on a card do nothing: to mark one, use `ring-2 ring-primary` (the
   current plan does).
-- **Elevation:** cards carry the soft layered `shadow-card` token, and the landing page's framed
-  product preview carries `shadow-float`. Menus, dialogs and sheets keep the shadows their
-  shadcn/ui primitives give them.
-- **Page ground:** signed-in pages sit on `bg-muted/50` in light mode (set once in the `(app)`
-  layout), so white cards stand apart; in dark mode the page is `background` and cards are already a
-  step lighter. Public and sign-in pages stay on `background`; marketing heroes may add the subtle
-  `.hero-ambient` top radial wash (never on app pages).
+- **Elevation:** cards carry the soft layered `shadow-card` token, primary buttons carry the colored
+  glow `shadow-cta`, and the landing page's framed product preview carries `shadow-float`. Menus,
+  dialogs and sheets keep the shadows their shadcn/ui primitives give them.
+- **Page ground:** signed-in pages sit on `bg-muted/85` in light mode (set once in the `(app)`
+  layout), lifting pure-white cards and sidebar cleanly off the cool-slate canvas; in dark mode the
+  page is `background` and cards are already a step lighter. Public and sign-in pages stay on
+  `background`; marketing heroes may add the subtle `.hero-ambient` top radial wash and
+  `.text-brand-gradient` headline highlight (never on app pages).
 - **Dividers:** `divide-y` in lists, `Separator` between groups, `border-t` between marketing
   sections.
 
