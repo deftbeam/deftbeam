@@ -70,10 +70,13 @@ running anything against the database:
 5. **Components** in `src/features/<name>/components/`: update the create form's fields and delete
    button's text. Delete the copied `form-extensions.ts` unless the feature's form needs tools
    (it's the Projects form's extension point), and its import. Follow `docs/design.md`: reuse
-   `Card` (with `shadow-card`), `Badge`, `TextField`, `FormMessage` and `ConfirmAction`; use
-   semantic tokens only (`bg-cta` for the primary button, `bg-primary/10 text-primary` for accent
-   icon chips, `text-muted-foreground` for secondary text — never raw palette colors or hex); use
-   `lucide-react` icons (no emojis); and put `tabular-nums` on counts, metrics and prices.
+   `Card` (with `shadow-card` and `ring-border/80`), `Badge`, `TextField`, `FormMessage` and
+   `ConfirmAction`; use semantic tokens only (`bg-cta` with `shadow-cta` for the primary button,
+   `bg-primary/10 text-primary` with `fill-primary/15` soft-duotone icons for accent chips,
+   `text-success` for completed steps and status dots, `text-primary` for card-header "View all"
+   links, `text-muted-foreground` for secondary text — never raw palette colors or hex); use
+   `lucide-react` icons (no emojis); keep headings `font-semibold` (`600`) or `font-bold` (`700`)
+   for crisp CJK rendering; and put `tabular-nums` on counts, metrics and prices.
 6. **Pages** in `src/app/[locale]/(app)/<name>/`: copy the closest page template and width from
    `docs/design.md` (`max-w-4xl` for list/record pages, `grid-cols-[minmax(0,1fr)]` on grids that
    hold wide children). The exported page renders `<Suspense fallback={<PageSkeleton />}>` around
@@ -81,7 +84,8 @@ running anything against the database:
    `Dialog` from the page's one primary button (`bg-cta`); an empty list says so and points to the
    next step; destructive actions go through `ConfirmAction`. Pick the feature's own `lucide-react`
    icon for the empty state and the sidebar entry (`src/features/shell/components/app-sidebar.tsx`);
-   both start as the Projects icon.
+   both start as the Projects icon. If adding a sidebar count badge, place it in `SidebarMenuBadge`
+   outside the `<Link>` and return `null` when zero.
 7. **Text** in `src/i18n/messages/<locale>/core.json` for every language. The copies in languages
    other than English still talk about projects: translate them. Read the copied texts for ones
    that no longer fit (a "name" message on a field called title). Keys never contain dots.

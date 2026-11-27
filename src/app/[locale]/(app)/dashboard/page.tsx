@@ -14,13 +14,14 @@ import { PageSkeleton } from "@/components/page-skeleton";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { dashboardPanels } from "@/features/extensions";
+import { NewProjectDialog } from "@/features/projects/components/new-project-dialog";
 import { listProjects } from "@/features/projects/queries";
 import { Link } from "@/i18n/navigation";
 import { requireOrg } from "@/lib/auth/organization";
 import { hasPermission } from "@/lib/auth/permissions";
 import { ownRoleLabel, topRole } from "@/lib/auth/roles";
-import { formatLimit, hasAccess } from "@/lib/billing/entitlements";
-import { countSeats, getEntitlements } from "@/lib/billing/server";
+import { can, formatLimit, hasAccess } from "@/lib/billing/entitlements";
+import { billingEnabled, countSeats, getEntitlements } from "@/lib/billing/server";
 import { env } from "@/lib/env";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -54,8 +55,11 @@ async function Dashboard() {
     getFormatter(),
   ]);
   const unlimited = tAll("common.unlimited");
+  const canCreateProject = hasPermission(member, { records: ["create"] });
+  const withinProjectLimit = can(plan, "projects", projects.length);
   const canInvite = hasPermission(member, { invitation: ["create"] });
   const canBuy = hasPermission(member, { billing: ["manage"] });
+  const planActive = hasAccess(account?.status);
 
   // First steps for a new organization, read from its data, so the card needs nothing stored and
   // leaves once everything is done. Each step needs its permission.
@@ -64,13 +68,13 @@ async function Dashboard() {
       label: t("setupProject"),
       href: "/projects",
       done: projects.length > 0,
-      show: hasPermission(member, { records: ["create"] }),
+      show: canCreateProject,
     },
     { label: t("setupInvite"), href: "/settings/members", done: seats > 1, show: canInvite },
     {
       label: t("setupPlan"),
       href: "/settings/billing",
-      done: hasAccess(account?.status),
+      done: planActive,
       show: canBuy,
     },
   ].filter((step) => step.show);
@@ -85,6 +89,7 @@ async function Dashboard() {
       detail: t("yourRole", {
         role: ownRoleLabel(member.role) ?? tAll(`roles.${topRole(member.role)}`),
       }),
+      badge: planActive ? t("statusActive") : null,
       href: "/settings/billing",
       icon: CreditCardIcon,
     },
@@ -92,6 +97,7 @@ async function Dashboard() {
       label: t("members"),
       value: t("usage", { used: seats, limit: formatLimit(plan.limits.members, unlimited) }),
       detail: t("membersDetail"),
+      badge: null,
       href: "/settings/members",
       icon: UsersIcon,
     },
@@ -102,6 +108,7 @@ async function Dashboard() {
         limit: formatLimit(plan.limits.projects, unlimited),
       }),
       detail: t("projectsDetail"),
+      badge: null,
       href: "/projects",
       icon: FolderKanbanIcon,
     },
@@ -109,11 +116,25 @@ async function Dashboard() {
 
   return (
     <div className="mx-auto grid max-w-5xl gap-6">
-      <div>
-        <h1 className="font-heading text-2xl font-bold tracking-tight">
-          {t("welcome", { name: user.name })}
-        </h1>
-        <p className="mt-0.5 text-sm text-muted-foreground">{organization.name}</p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-heading text-2xl font-bold tracking-tight">
+            {t("welcome", { name: user.name })}
+          </h1>
+          <p className="mt-0.5 text-sm text-muted-foreground">{organization.name}</p>
+        </div>
+        {canCreateProject && withinProjectLimit ? (
+          <NewProjectDialog />
+        ) : (
+          canCreateProject &&
+          !withinProjectLimit &&
+          canBuy &&
+          billingEnabled() && (
+            <Link href="/settings/billing" className={buttonVariants({ variant: "outline" })}>
+              {tAll("projects.seePlans")}
+            </Link>
+          )
+        )}
       </div>
 
       {dashboardPanels.map((Panel, index) => (
@@ -130,10 +151,10 @@ async function Dashboard() {
               </CardDescription>
             </div>
             <div className="flex items-center gap-3">
-              <span className="text-xs font-medium text-muted-foreground tabular-nums">
+              <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary tabular-nums">
                 {completedSteps}/{setupSteps.length}
               </span>
-              <div aria-hidden className="h-1.5 w-24 overflow-hidden rounded-full bg-muted">
+              <div aria-hidden className="h-2 w-28 overflow-hidden rounded-full bg-muted">
                 <div
                   className="h-full rounded-full bg-primary transition-all"
                   style={{ width: `${Math.round((completedSteps / setupSteps.length) * 100)}%` }}
@@ -150,17 +171,21 @@ async function Dashboard() {
                     className="flex items-center gap-3 rounded-lg px-2.5 py-2.5 text-sm transition-colors hover:bg-muted/70"
                   >
                     {step.done ? (
-                      <CircleCheckIcon className="size-5 shrink-0 text-success" />
+                      <CircleCheckIcon
+                        className="size-5 shrink-0 fill-success/15 text-success"
+                        aria-hidden
+                      />
                     ) : (
-                      <CircleIcon className="size-5 shrink-0 text-muted-foreground" />
+                      <CircleIcon
+                        className="size-5 shrink-0 text-muted-foreground/70"
+                        aria-hidden
+                      />
                     )}
-                    <span
-                      className={step.done ? "text-muted-foreground line-through" : "font-medium"}
-                    >
+                    <span className={step.done ? "font-medium text-success" : "font-medium"}>
                       {step.label}
                     </span>
                     {step.done && <span className="sr-only">{t("setupDone")}</span>}
-                    <ArrowRightIcon className="ml-auto size-4 text-muted-foreground" />
+                    <ArrowRightIcon className="ml-auto size-4 text-muted-foreground" aria-hidden />
                   </Link>
                 </li>
               ))}
@@ -179,13 +204,20 @@ async function Dashboard() {
             <Card className="h-full transition-shadow group-hover:ring-primary/40">
               <CardHeader className="flex flex-row items-start justify-between gap-3">
                 <div className="grid gap-1">
-                  <CardDescription>{stat.label}</CardDescription>
+                  <div className="flex items-center gap-2">
+                    <CardDescription>{stat.label}</CardDescription>
+                    {stat.badge && (
+                      <span className="rounded-full bg-success/12 px-2 py-0.5 text-[11px] font-semibold text-success">
+                        {stat.badge}
+                      </span>
+                    )}
+                  </div>
                   <CardTitle className="text-2xl font-bold tracking-tight tabular-nums">
                     {stat.value}
                   </CardTitle>
                 </div>
                 <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
-                  <stat.icon className="size-4.5" aria-hidden />
+                  <stat.icon className="size-4.5 fill-primary/15" aria-hidden />
                 </span>
               </CardHeader>
               <CardContent className="text-xs text-muted-foreground">{stat.detail}</CardContent>
@@ -202,8 +234,15 @@ async function Dashboard() {
               {t("recentProjectsDescription", { organization: organization.name })}
             </CardDescription>
           </div>
-          <Link href="/projects" className={buttonVariants({ variant: "ghost", size: "sm" })}>
-            {t("viewAll")} <ArrowRightIcon />
+          <Link
+            href="/projects"
+            className={buttonVariants({
+              variant: "ghost",
+              size: "sm",
+              className: "font-medium text-primary hover:bg-primary/10 hover:text-primary",
+            })}
+          >
+            {t("viewAll")} <ArrowRightIcon aria-hidden />
           </Link>
         </CardHeader>
         <CardContent>
@@ -211,7 +250,10 @@ async function Dashboard() {
             <p className="text-sm text-muted-foreground">
               {t.rich("noProjects", {
                 link: (chunks) => (
-                  <Link href="/projects" className="text-foreground underline underline-offset-4">
+                  <Link
+                    href="/projects"
+                    className="font-medium text-primary underline underline-offset-4"
+                  >
                     {chunks}
                   </Link>
                 ),
@@ -225,10 +267,10 @@ async function Dashboard() {
                     href={`/projects/${project.id}`}
                     className="-mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 text-sm transition-colors hover:bg-muted/60"
                   >
-                    <span className="flex min-w-0 items-center gap-2.5">
-                      <FolderKanbanIcon
-                        className="size-4 shrink-0 text-muted-foreground"
+                    <span className="flex min-w-0 items-center gap-3">
+                      <span
                         aria-hidden
+                        className="size-2 shrink-0 rounded-full bg-success ring-4 ring-success/15"
                       />
                       <span className="truncate font-medium" title={project.name}>
                         {project.name}

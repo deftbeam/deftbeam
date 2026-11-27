@@ -164,23 +164,23 @@ section may take the quiet band `bg-muted/30`.
 
 Reach for these first; they already have the states, the accessible names and the dark theme.
 
-| Need                            | Use                                                                                                                                     |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| The main action of a view       | `Button` (default variant, `bg-cta text-cta-foreground`): exactly one per view                                                          |
-| Other actions                   | `Button variant="outline"` (standalone), `"ghost"` (in toolbars, "View all"), `"secondary"` rarely                                      |
-| Brand logo mark                 | `BrandMark` (`src/components/brand-mark.tsx`): reads the active `primary` token; never inline a hand-drawn brand SVG or emoji           |
-| A destructive action            | `ConfirmAction` (`src/components/confirm-action.tsx`) with a `destructive` button                                                       |
-| A link that looks like a button | `<Link className={buttonVariants(...)}>`; `<a>` for a download                                                                          |
-| A form opened from the page     | `Dialog` from the page's primary button (`NewProjectDialog`)                                                                            |
-| A field and its error           | `TextField` + `useFieldErrorText()`; a form's result: `FormMessage`                                                                     |
-| A quick result                  | `toast.success(text)` (`src/components/ui/sonner.tsx`): "Saved", "Invitation sent"; top of the screen, gone in 4 s, with a close button |
-| A long list                     | `<Pagination>` under it (`src/components/pagination.tsx`), the query reading one `pageWindow()` (`src/lib/paging.ts`), as on Projects   |
-| A status or role                | `Badge` (see "Color" for the variant)                                                                                                   |
-| A notice on a page              | `Alert` (`destructive` for errors)                                                                                                      |
-| A topic on a settings page      | `SettingsSection` (`src/components/settings-section.tsx`); destructive actions in one `tone="danger"` section of `DangerAction` rows    |
-| Loading                         | `PageSkeleton` as the page's Suspense fallback; `Skeleton` for one control                                                              |
-| Pending                         | the button disabled, with `Spinner` before its label                                                                                    |
-| Icons                           | `lucide-react` only (never emojis as UI icons; `aria-hidden` when decorative): `size-4` inline, `size-5` in lists/tiles, `size-8` empty |
+| Need                            | Use                                                                                                                                                                                                                                             |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The main action of a view       | `Button` (default variant, `bg-cta text-cta-foreground`): exactly one per view                                                                                                                                                                  |
+| Other actions                   | `Button variant="outline"` (standalone), `"ghost"` (in toolbars, "View all"), `"secondary"` rarely                                                                                                                                              |
+| Brand logo mark                 | `BrandMark` (`src/components/brand-mark.tsx`): reads the active `primary` token; never inline a hand-drawn brand SVG or emoji                                                                                                                   |
+| A destructive action            | `ConfirmAction` (`src/components/confirm-action.tsx`) with a `destructive` button                                                                                                                                                               |
+| A link that looks like a button | `<Link className={buttonVariants(...)}>`; `<a>` for a download                                                                                                                                                                                  |
+| A form opened from the page     | `Dialog` from the page's primary button (`NewProjectDialog`)                                                                                                                                                                                    |
+| A field and its error           | `TextField` + `useFieldErrorText()`; a form's result: `FormMessage`                                                                                                                                                                             |
+| A quick result                  | `toast.success(text)` (`src/components/ui/sonner.tsx`): "Saved", "Invitation sent"; top of the screen, gone in 4 s, with a close button                                                                                                         |
+| A long list                     | `<Pagination>` under it (`src/components/pagination.tsx`), the query reading one `pageWindow()` (`src/lib/paging.ts`), as on Projects                                                                                                           |
+| A status or role                | `Badge` (see "Color" for the variant)                                                                                                                                                                                                           |
+| A notice on a page              | `Alert` (`destructive` for errors)                                                                                                                                                                                                              |
+| A topic on a settings page      | `SettingsSection` (`src/components/settings-section.tsx`); destructive actions in one `tone="danger"` section of `DangerAction` rows                                                                                                            |
+| Loading                         | `PageSkeleton` as the page's Suspense fallback; `Skeleton` for one control                                                                                                                                                                      |
+| Pending                         | the button disabled, with `Spinner` before its label                                                                                                                                                                                            |
+| Icons                           | `lucide-react` only (never emojis as UI icons; `aria-hidden` when decorative): `size-4` inline, `size-5` in lists/tiles, `size-8` empty; add `fill-primary/15` on active/accent icons (`fill-success/15` on done checks) for soft-duotone depth |
 
 ### Patterns with exact classes
 
@@ -208,13 +208,33 @@ is the link; hover tints the ring with the accent, keyboard focus shows the ring
 `flex items-center gap-3 rounded-md px-2 py-2 text-sm hover:bg-muted`, with a trailing
 `ArrowRightIcon` in `text-muted-foreground` when it leads somewhere.
 
-**Accent icon chip**, an icon that introduces a feature:
+**Accent icon chip**, an icon that introduces a feature or stat:
 
 ```tsx
 <span className="grid size-9 place-items-center rounded-lg bg-primary/10 text-primary">
-  <Icon className="size-5" aria-hidden />
+  <Icon className="size-5 fill-primary/15" aria-hidden />
 </span>
 ```
+
+**Semantic status dot**, an active row marker in dashboard/recent lists (replaces repetitive muted
+folder icons):
+
+```tsx
+<span aria-hidden className="size-2 shrink-0 rounded-full bg-success ring-4 ring-success/15" />
+```
+
+**Card header link**, a "View all" action in a card header (echoes the brand accent instead of dull
+gray): `buttonVariants({ variant: "ghost", size: "sm", className: "font-medium text-primary hover:bg-primary/10 hover:text-primary" })`.
+
+**App sidebar micro-widgets** (`src/features/shell/components/app-sidebar.tsx`, streamed via
+`<Suspense>` slots from `(app)/layout.tsx`):
+
+- Header plan pill (`bg-primary/10 text-primary`) beside `site.name`, hidden in collapsed icon mode.
+- `SidebarGroupLabel` (`Workspace`) above navigation; active items tint with `bg-primary/10 font-semibold text-primary` and `fill-primary/15` icon fill.
+- Record count badges use `SidebarMenuBadge` **outside** the `<Link>` (so link accessible names stay
+  pure for E2E) and render `null` when zero.
+- Footer quota card shows real plan usage (`used / limit`) with a threshold-colored `h-1.5` bar
+  (`bg-primary`, `bg-warning` at ≥ 80%, `bg-destructive` at 100%).
 
 **Bento feature card**, a marketing capability tile (`rounded-2xl` with `shadow-card` and an accent
 icon chip):
@@ -259,9 +279,13 @@ line and the primary button; then the list or its empty state.
 **App record page** (`projects/[id]`): the same header with the record's name, its actions on the
 right (`outline`, destructive through `ConfirmAction`), then its content in `Card`s.
 
-**Dashboard**: the title and the organization's name, setup steps while any remain, a
-`grid gap-4 sm:grid-cols-3` of linked stat cards, then cards of recent items with a ghost
-"View all" in the card header.
+**Dashboard**: header row (`flex flex-wrap items-end justify-between gap-3`) with `font-bold`
+welcome title, organization name, and the view's one primary button (`NewProjectDialog`, or an
+`outline` link to `/settings/billing` at the plan limit); setup steps with `bg-primary/10` progress
+pill and `text-success` completed rows (`fill-success/15` check icon, never dull gray
+`line-through`); a `grid gap-4 sm:grid-cols-3` of linked stat cards (`font-bold tabular-nums`,
+optional `bg-success/12 text-success` status pill, soft-duotone icon chips); then cards of recent
+items with semantic status dots and a `text-primary` "View all" link in the card header.
 
 **Settings** (`settings/*`): the settings layout gives the title and the menu: a side menu with
 group headings (Organization, Developers, Security) from `lg`, a row of tabs below it. A page that

@@ -108,9 +108,11 @@ For each row of the inventory:
    people typed are not findings, interface text is.
 5. **Look**: one screenshot per page and width, for what a script can't judge (overlapping,
    unreadable or misaligned things). Verify the active `theme.palette` tokens (`--primary`,
-   `--cta`, `shadow-card`) are applied (if a CSS token change is missing, delete `.next/dev` and
-   restart), `BrandMark` and cards stay crisp in light and dark mode, and numbers/prices align
-   cleanly (`tabular-nums`).
+   `--cta`, `shadow-cta`, `shadow-card`) are applied (if a CSS token change is missing, delete
+   `.next/dev` and restart), CJK headings render true `600`/`700` bold rather than falling back to
+   `400`, signed-in pages show clear 3-layer separation (white sidebar, cool-slate `bg-muted/85`
+   canvas, lifted white cards), `BrandMark` and cards stay crisp in light and dark mode, and
+   numbers/prices align cleanly (`tabular-nums`).
 6. **Act**: submit each form empty, invalid and valid; open each destructive action's
    confirmation; follow each link to where "User journeys" says it should lead.
 7. **Look as someone new would.** The checks above test the project's rules; a person also

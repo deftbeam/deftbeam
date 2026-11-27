@@ -271,9 +271,9 @@ What "easy to use" means here, so every feature looks and behaves the same:
 - Empty lists say so and point to the next step, like Projects.
 - Lists come first; add forms open in a `Dialog` from the primary button (`NewProjectDialog`). At a
   plan limit the button gives way to a message and plans link; the action still enforces the limit.
-- One primary button (`bg-cta`) per view; other actions use `outline` or `ghost`. Brand, selected
-  states and icons use `primary`, cards use `shadow-card`, numbers use `tabular-nums`, and icons
-  use `lucide-react` (no emojis).
+- One primary button (`bg-cta`, `shadow-cta`) per view; other actions use `outline` or `ghost`.
+  Brand/selected/icons use `primary` (`fill-primary/15` duotone), cards use `shadow-card`, headings
+  use `600`/`700`, numbers use `tabular-nums`, icons use `lucide-react` (no emojis).
 - A link that looks like a button is `<Link className={buttonVariants(...)}>` (or `<a>` for a
   download). `Button` is Base UI's and must render a real `<button>`: `render={<Link />}` logs an
   error on every page that shows it.

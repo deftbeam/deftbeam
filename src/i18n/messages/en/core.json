@@ -341,6 +341,8 @@
   "shell": {
     "mainNavigation": "Main navigation",
     "helpNavigation": "Help",
+    "workspace": "Workspace",
+    "quotaProjects": "Project quota",
     "nav": {
       "dashboard": "Dashboard",
       "projects": "Projects",
@@ -433,6 +435,7 @@
     "welcome": "Welcome, {name}",
     "overview": "Overview",
     "plan": "Plan",
+    "statusActive": "Active",
     "yourRole": "Your role: {role}",
     "members": "Members",
     "membersDetail": "Including pending invitations",

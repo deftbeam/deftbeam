@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { PageSkeleton } from "@/components/page-skeleton";
@@ -16,8 +17,13 @@ import { signedInBanners } from "@/features/extensions";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { unreadElsewhere } from "@/features/notifications/queries";
 import { OrganizationSwitcher } from "@/features/organizations/components/organization-switcher";
+import { countProjects } from "@/features/projects/queries";
 import { AppSidebar } from "@/features/shell/components/app-sidebar";
+import { Link } from "@/i18n/navigation";
 import { listOrganizations, requireOrg } from "@/lib/auth/organization";
+import { formatLimit } from "@/lib/billing/entitlements";
+import { billingEnabled, getEntitlements } from "@/lib/billing/server";
+import { cn } from "@/lib/utils";
 
 // Signed-in pages stay out of search results.
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -29,7 +35,23 @@ export default function AppLayout({ children }: LayoutProps<"/[locale]">) {
   const t = useTranslations("shell");
   return (
     <SidebarProvider>
-      <AppSidebar />
+      <AppSidebar
+        planBadge={
+          <Suspense>
+            <SidebarPlanBadge />
+          </Suspense>
+        }
+        projectCount={
+          <Suspense>
+            <SidebarProjectCount />
+          </Suspense>
+        }
+        quotaCard={
+          <Suspense>
+            <SidebarQuotaCard />
+          </Suspense>
+        }
+      />
       <SidebarInset>
         <Suspense>
           {signedInBanners.map((Banner, index) => (
@@ -93,4 +115,69 @@ async function CurrentOrganizationSwitcher() {
 async function InOrganization({ children }: { children: React.ReactNode }) {
   await requireOrg();
   return children;
+}
+
+async function SidebarPlanBadge() {
+  const { organization } = await requireOrg();
+  const [{ plan }, tPlans] = await Promise.all([
+    getEntitlements(organization.id),
+    getTranslations("plans"),
+  ]);
+  return (
+    <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
+      {tPlans(`${plan.id}.name`)}
+    </span>
+  );
+}
+
+async function SidebarProjectCount() {
+  const { organization } = await requireOrg();
+  const used = await countProjects(organization.id);
+  if (used === 0) return null;
+  return (
+    <span className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground tabular-nums">
+      {used}
+    </span>
+  );
+}
+
+async function SidebarQuotaCard() {
+  const { organization } = await requireOrg();
+  const [{ plan }, used, tShell, tCommon] = await Promise.all([
+    getEntitlements(organization.id),
+    countProjects(organization.id),
+    getTranslations("shell"),
+    getTranslations("common"),
+  ]);
+  const limit = plan.limits.projects;
+  const finite = Number.isFinite(limit) && limit > 0;
+  const pct = finite ? Math.min(100, Math.round((used / limit) * 100)) : 28;
+  const barColor =
+    finite && pct >= 100 ? "bg-destructive" : finite && pct >= 80 ? "bg-warning" : "bg-primary";
+  const content = (
+    <div className="grid gap-2 rounded-xl border border-border/80 bg-muted/60 p-3 text-xs transition-colors hover:border-primary/30">
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-medium text-foreground">{tShell("quotaProjects")}</span>
+        <span className="font-semibold text-muted-foreground tabular-nums">
+          {used} / {formatLimit(limit, tCommon("unlimited"))}
+        </span>
+      </div>
+      <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-border/80">
+        <div
+          className={cn("h-full rounded-full transition-all", barColor)}
+          style={{ width: `${Math.max(pct, used > 0 ? 8 : 0)}%` }}
+        />
+      </div>
+    </div>
+  );
+
+  if (!billingEnabled()) return content;
+  return (
+    <Link
+      href="/settings/billing"
+      className="block rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
+      {content}
+    </Link>
+  );
 }
