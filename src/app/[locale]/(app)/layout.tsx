@@ -13,12 +13,13 @@ import {
   AccountLanguageSwitcher,
 } from "@/features/account/components/account-language-switcher";
 import { CurrentUserMenu } from "@/features/auth/components/current-user-menu";
-import { signedInBanners } from "@/features/extensions";
+import { organizationSettingsLinks, signedInBanners, userMenuLinks } from "@/features/extensions";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { unreadElsewhere } from "@/features/notifications/queries";
 import { OrganizationSwitcher } from "@/features/organizations/components/organization-switcher";
 import { countProjects } from "@/features/projects/queries";
 import { AppSidebar } from "@/features/shell/components/app-sidebar";
+import type { SettingsLink } from "@/features/shell/components/settings-nav";
 import { Link } from "@/i18n/navigation";
 import { listOrganizations, requireOrg } from "@/lib/auth/organization";
 import { formatLimit } from "@/lib/billing/entitlements";
@@ -35,23 +36,9 @@ export default function AppLayout({ children }: LayoutProps<"/[locale]">) {
   const t = useTranslations("shell");
   return (
     <SidebarProvider>
-      <AppSidebar
-        planBadge={
-          <Suspense>
-            <SidebarPlanBadge />
-          </Suspense>
-        }
-        projectCount={
-          <Suspense>
-            <SidebarProjectCount />
-          </Suspense>
-        }
-        quotaCard={
-          <Suspense>
-            <SidebarQuotaCard />
-          </Suspense>
-        }
-      />
+      <Suspense fallback={<AppSidebar />}>
+        <CurrentAppSidebar />
+      </Suspense>
       <SidebarInset>
         <Suspense>
           {signedInBanners.map((Banner, index) => (
@@ -117,44 +104,45 @@ async function InOrganization({ children }: { children: React.ReactNode }) {
   return children;
 }
 
-async function SidebarPlanBadge() {
-  const { organization } = await requireOrg();
-  const [{ plan }, tPlans] = await Promise.all([
-    getEntitlements(organization.id),
-    getTranslations("plans"),
-  ]);
-  return (
+async function CurrentAppSidebar() {
+  const { user, organization } = await requireOrg();
+  const [{ plan }, used, settingsLinks, platformResults, tPlans, tShell, tCommon] =
+    await Promise.all([
+      getEntitlements(organization.id),
+      countProjects(organization.id),
+      Promise.all(organizationSettingsLinks.map((link) => link())),
+      Promise.all(userMenuLinks.map((link) => link(user))),
+      getTranslations("plans"),
+      getTranslations("shell"),
+      getTranslations("common"),
+    ]);
+
+  const developerLinks = settingsLinks.filter(
+    (link): link is SettingsLink => link !== null && link.group === "developers",
+  );
+  const platformLinks = platformResults.filter(
+    (link): link is NonNullable<typeof link> => link !== null,
+  );
+
+  const planBadge = (
     <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
       {tPlans(`${plan.id}.name`)}
     </span>
   );
-}
 
-async function SidebarProjectCount() {
-  const { organization } = await requireOrg();
-  const used = await countProjects(organization.id);
-  if (used === 0) return null;
-  return (
-    <span className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground tabular-nums">
-      {used}
-    </span>
-  );
-}
+  const projectCount =
+    used > 0 ? (
+      <span className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground tabular-nums">
+        {used}
+      </span>
+    ) : null;
 
-async function SidebarQuotaCard() {
-  const { organization } = await requireOrg();
-  const [{ plan }, used, tShell, tCommon] = await Promise.all([
-    getEntitlements(organization.id),
-    countProjects(organization.id),
-    getTranslations("shell"),
-    getTranslations("common"),
-  ]);
   const limit = plan.limits.projects;
   const finite = Number.isFinite(limit) && limit > 0;
   const pct = finite ? Math.min(100, Math.round((used / limit) * 100)) : 28;
   const barColor =
     finite && pct >= 100 ? "bg-destructive" : finite && pct >= 80 ? "bg-warning" : "bg-primary";
-  const content = (
+  const quotaInner = (
     <div className="grid gap-2 rounded-xl border border-border/80 bg-muted/60 p-3 text-xs transition-colors hover:border-primary/30">
       <div className="flex items-center justify-between gap-2">
         <span className="font-medium text-foreground">{tShell("quotaProjects")}</span>
@@ -170,14 +158,24 @@ async function SidebarQuotaCard() {
       </div>
     </div>
   );
-
-  if (!billingEnabled()) return content;
-  return (
+  const quotaCard = billingEnabled() ? (
     <Link
       href="/settings/billing"
       className="block rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
     >
-      {content}
+      {quotaInner}
     </Link>
+  ) : (
+    quotaInner
+  );
+
+  return (
+    <AppSidebar
+      planBadge={planBadge}
+      projectCount={projectCount}
+      quotaCard={quotaCard}
+      developerLinks={developerLinks}
+      platformLinks={platformLinks}
+    />
   );
 }

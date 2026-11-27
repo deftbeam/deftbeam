@@ -227,10 +227,14 @@ folder icons):
 gray): `buttonVariants({ variant: "ghost", size: "sm", className: "font-medium text-primary hover:bg-primary/10 hover:text-primary" })`.
 
 **App sidebar micro-widgets** (`src/features/shell/components/app-sidebar.tsx`, streamed via
-`<Suspense>` slots from `(app)/layout.tsx`):
+`<Suspense>` from `(app)/layout.tsx`):
 
 - Header plan pill (`bg-primary/10 text-primary`) beside `site.name`, hidden in collapsed icon mode.
-- `SidebarGroupLabel` (`Workspace`) above navigation; active items tint with `bg-primary/10 font-semibold text-primary` and `fill-primary/15` icon fill.
+- Grouped primary navigation inside one `<SidebarMenu aria-label={t("mainNavigation")}>` with
+  `<li role="presentation">` group headings (`Workspace`, `Developers` when developer settings links
+  exist, `Organization` for Members / Billing / Settings, and `Platform` when `userMenuLinks`
+  applies); active items tint with `bg-primary/10 font-semibold text-primary` and `fill-primary/15`
+  icon fill, with longest-prefix matching so only one entry is active at a time.
 - Record count badges use `SidebarMenuBadge` **outside** the `<Link>` (so link accessible names stay
   pure for E2E) and render `null` when zero.
 - Footer quota card shows real plan usage (`used / limit`) with a threshold-colored `h-1.5` bar
@@ -287,15 +291,19 @@ pill and `text-success` completed rows (`fill-success/15` check icon, never dull
 optional `bg-success/12 text-success` status pill, soft-duotone icon chips); then cards of recent
 items with semantic status dots and a `text-primary` "View all" link in the card header.
 
-**Settings** (`settings/*`): the settings layout gives the title and the menu: a side menu with
-group headings (Organization, Developers, Security) from `lg`, a row of tabs below it. A page that
-another feature adds goes in `organizationSettingsLinks` with its `group`. The page is
-`grid gap-6` of `SettingsSection`s, one per topic: title and what it's for (or who may change it)
-on the left, controls on the right, stacked when the card is narrow. Fields are as wide as their
-content (`max-w-sm` for a name) with the button under them. The last section is
-`tone="danger"`: one `DangerAction` row per action, "Delete" in the `destructive` button and
-actions that harm no one else ("Leave") in `outline`. A page that is a list (members) or plan cards
-(billing) keeps `Card`s and lists: two columns are for settings, not tables.
+**Settings** (`settings/*`): the settings layout gives the contextual `SettingsHeading` and
+`SettingsNav`: Members, Billing and `"developers"` links live directly in the primary sidebar (and
+hide the secondary menu on Billing / developer pages so tables and plan grids get full width);
+`SettingsNav` shows `General` plus remaining `"organization"` and `"security"` links with 16px
+`lucide-react` icons (`icon?: SettingsIconName`), and hides itself when only `General` remains
+(`lg:has-[nav]:grid-cols-[12rem_minmax(0,1fr)]`). A page that another feature adds goes in
+`organizationSettingsLinks` with its `group` and `icon`. The page is `grid gap-6` of
+`SettingsSection`s, one per topic: title and what it's for (or who may change it) on the left,
+controls on the right, stacked when the card is narrow. Fields are as wide as their content
+(`max-w-sm` for a name) with the button under them. The last section is `tone="danger"`: one
+`DangerAction` row per action, "Delete" in the `destructive` button and actions that harm no one
+else ("Leave") in `outline`. A page that is a list (members) or plan cards (billing) keeps `Card`s
+and lists: two columns are for settings, not tables.
 
 ```tsx
 <div className="grid gap-6">

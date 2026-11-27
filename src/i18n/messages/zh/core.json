@@ -342,10 +342,15 @@
     "helpNavigation": "帮助",
     "mainNavigation": "主导航",
     "workspace": "工作区",
+    "developers": "开发者",
+    "management": "组织管理",
+    "platform": "平台管理",
     "quotaProjects": "项目配额",
     "nav": {
       "dashboard": "控制台",
       "projects": "项目",
+      "members": "成员",
+      "billing": "计费",
       "settings": "设置"
     },
     "accountMenu": "账户菜单",

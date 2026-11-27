@@ -342,10 +342,15 @@
     "mainNavigation": "Main navigation",
     "helpNavigation": "Help",
     "workspace": "Workspace",
+    "developers": "Developers",
+    "management": "Organization",
+    "platform": "Platform",
     "quotaProjects": "Project quota",
     "nav": {
       "dashboard": "Dashboard",
       "projects": "Projects",
+      "members": "Members",
+      "billing": "Billing",
       "settings": "Settings"
     },
     "accountMenu": "Account menu",

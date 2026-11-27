@@ -1,5 +1,17 @@
 "use client";
 
+import {
+  Building2Icon,
+  CreditCardIcon,
+  HistoryIcon,
+  KeyRoundIcon,
+  LockKeyholeIcon,
+  ShieldIcon,
+  SlidersHorizontalIcon,
+  UserCogIcon,
+  UsersIcon,
+  WebhookIcon,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 
@@ -10,33 +22,119 @@ import { cn } from "@/lib/utils";
 const GROUPS = ["organization", "developers", "security"] as const;
 export type SettingsGroup = (typeof GROUPS)[number];
 
+/** Generic icon identifiers shared by settings sub-navigation and promoted sidebar entries. */
+export type SettingsIconName =
+  | "building"
+  | "users"
+  | "credit-card"
+  | "roles"
+  | "key"
+  | "webhook"
+  | "shield"
+  | "history"
+  | "lock"
+  | "sliders";
+
+const ICONS = {
+  building: Building2Icon,
+  users: UsersIcon,
+  "credit-card": CreditCardIcon,
+  roles: UserCogIcon,
+  key: KeyRoundIcon,
+  webhook: WebhookIcon,
+  shield: ShieldIcon,
+  history: HistoryIcon,
+  lock: LockKeyholeIcon,
+  sliders: SlidersHorizontalIcon,
+} as const;
+
+export function SettingsIcon({
+  name = "sliders",
+  className,
+}: {
+  name?: SettingsIconName;
+  className?: string;
+}) {
+  const Icon = ICONS[name];
+  return <Icon className={className} aria-hidden />;
+}
+
 /**
  * A page another feature adds (organizationSettingsLinks in src/features/extensions.ts). Its
- * `group` is the heading it appears under in the side menu; without one, "organization".
+ * `group` is the heading it appears under in the side menu ("developers" links are promoted into
+ * the primary sidebar); without one, "organization".
  */
-export type SettingsLink = { href: string; label: string; group?: SettingsGroup };
+export type SettingsLink = {
+  href: string;
+  label: string;
+  group?: SettingsGroup;
+  icon?: SettingsIconName;
+};
 
-// Settings are the active organization's. A person's own settings live at /account, reached from
-// the account menu: as a link here it led out of this layout.
-const LINKS = [
-  { href: "/settings/organization", label: "general" },
-  { href: "/settings/members", label: "members" },
-  { href: "/settings/billing", label: "billing" },
-] as const;
+// Members, Billing and developer links live directly in the primary sidebar for 1-click access;
+// SettingsNav holds organization configuration and security pages when there is more than one.
+const LINKS: { href: string; label: "general"; icon: SettingsIconName }[] = [
+  { href: "/settings/organization", label: "general", icon: "building" },
+];
+
+/**
+ * Promoted pages that sit directly in the primary sidebar and need no secondary settings menu
+ * beside them (giving tables, API keys, webhooks and billing plan grids full width).
+ */
+function isStandalonePromoted(pathname: string, developerLinks: SettingsLink[]): boolean {
+  if (pathname === "/settings/billing" || pathname.startsWith("/settings/billing/")) return true;
+  return developerLinks.some(
+    (link) => pathname === link.href || pathname.startsWith(`${link.href}/`),
+  );
+}
+
+/**
+ * The page heading for /settings/*: shows the promoted section's own title on standalone pages
+ * (Billing, API keys, Webhooks, or Members when there is no secondary settings menu) and "Settings"
+ * on organization/security configuration pages.
+ */
+export function SettingsHeading({ extraLinks = [] }: { extraLinks?: SettingsLink[] }) {
+  const tSettings = useTranslations("settings");
+  const tShell = useTranslations("shell.nav");
+  const pathname = usePathname();
+  const developerLinks = extraLinks.filter((link) => link.group === "developers");
+  const hasSubNav = extraLinks.some((link) => link.group !== "developers");
+
+  let heading = tSettings("title");
+  if (pathname === "/settings/billing" || pathname.startsWith("/settings/billing/")) {
+    heading = tShell("billing");
+  } else if (pathname === "/settings/members" && !hasSubNav) {
+    heading = tShell("members");
+  } else {
+    const devMatch = developerLinks.find(
+      (link) => pathname === link.href || pathname.startsWith(`${link.href}/`),
+    );
+    if (devMatch) heading = devMatch.label;
+  }
+
+  return <h1 className="font-heading text-2xl font-bold tracking-tight">{heading}</h1>;
+}
 
 /**
  * The settings menu: a side menu with group headings on wide screens, a row of tabs on narrower
  * ones, where a side menu would leave the pages too little room. Only one is displayed at a time,
- * so there is one navigation landmark for assistive technology.
+ * so there is one navigation landmark for assistive technology. Hidden on standalone promoted pages
+ * (Billing, developer pages) or when only General remains.
  */
 export function SettingsNav({ extraLinks = [] }: { extraLinks?: SettingsLink[] }) {
   const t = useTranslations("settings");
   // Without the language prefix, like the hrefs above.
   const pathname = usePathname();
+  const developerLinks = extraLinks.filter((link) => link.group === "developers");
+  if (isStandalonePromoted(pathname, developerLinks)) return null;
+
+  const subLinks = extraLinks.filter((link) => link.group !== "developers");
   const links: SettingsLink[] = [
-    ...LINKS.map((link) => ({ href: link.href, label: t(link.label) })),
-    ...extraLinks,
+    ...LINKS.map((link) => ({ href: link.href, label: t(link.label), icon: link.icon })),
+    ...subLinks,
   ];
+  if (links.length <= 1) return null;
+
   const groups = GROUPS.map((group) => ({
     group,
     links: links.filter((link) => (link.group ?? "organization") === group),
@@ -46,8 +144,8 @@ export function SettingsNav({ extraLinks = [] }: { extraLinks?: SettingsLink[] }
     <>
       <nav aria-label={t("navLabel")} className="hidden lg:sticky lg:top-6 lg:grid lg:gap-5">
         {groups.map(({ group, links }) => (
-          <div key={group} className="grid gap-0.5">
-            <p className="px-3 pb-1 text-xs font-medium text-muted-foreground">
+          <div key={group} className="grid gap-1">
+            <p className="px-3 pb-1 text-[11px] font-semibold tracking-wider text-muted-foreground/80 uppercase">
               {t(`groups.${group}`)}
             </p>
             {links.map((link) => {
@@ -58,13 +156,14 @@ export function SettingsNav({ extraLinks = [] }: { extraLinks?: SettingsLink[] }
                   href={link.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "rounded-md px-3 py-1.5 text-sm",
+                    "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors",
                     active
-                      ? "bg-accent font-medium text-accent-foreground"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                      ? "bg-primary/10 font-semibold text-primary [&>svg]:fill-primary/15 [&>svg]:text-primary"
+                      : "text-muted-foreground hover:bg-card/80 hover:text-foreground [&>svg]:text-muted-foreground",
                   )}
                 >
-                  {link.label}
+                  <SettingsIcon name={link.icon} className="size-4 shrink-0" />
+                  <span>{link.label}</span>
                 </Link>
               );
             })}
@@ -109,13 +208,14 @@ function SettingsTabs({ links, pathname }: { links: SettingsLink[]; pathname: st
             href={link.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "shrink-0 border-b-2 px-3 py-2 text-sm whitespace-nowrap",
+              "inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-sm whitespace-nowrap",
               active
-                ? "border-primary font-medium text-foreground"
+                ? "border-primary font-semibold text-primary [&>svg]:fill-primary/15 [&>svg]:text-primary"
                 : "border-transparent text-muted-foreground hover:text-foreground",
             )}
           >
-            {link.label}
+            <SettingsIcon name={link.icon} className="size-3.5 shrink-0" />
+            <span>{link.label}</span>
           </Link>
         );
       })}
