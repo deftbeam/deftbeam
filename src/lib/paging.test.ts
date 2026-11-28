@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { pageCount, pageFrom, pageWindow } from "./paging";
+import { pageCount, pageFrom, pageNumbers, pageWindow } from "./paging";
 
 describe("paging", () => {
   it("reads the page from the URL, page 1 for anything else", () => {
@@ -22,5 +22,12 @@ describe("paging", () => {
     expect(pageWindow(3, 60)).toEqual({ page: 3, pages: 3, offset: 50, limit: 25 });
     expect(pageWindow(9, 60)).toEqual({ page: 3, pages: 3, offset: 50, limit: 25 });
     expect(pageWindow(2, 0)).toEqual({ page: 1, pages: 1, offset: 0, limit: 25 });
+  });
+
+  it("builds a compact page number sequence with ellipses for long lists", () => {
+    expect(pageNumbers(1, 5)).toEqual([1, 2, 3, 4, 5]);
+    expect(pageNumbers(1, 10)).toEqual([1, 2, "ellipsis", 10]);
+    expect(pageNumbers(5, 10)).toEqual([1, "ellipsis", 4, 5, 6, "ellipsis", 10]);
+    expect(pageNumbers(10, 10)).toEqual([1, "ellipsis", 9, 10]);
   });
 });

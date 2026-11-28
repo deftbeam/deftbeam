@@ -31,3 +31,20 @@ export function pageWindow(page: number, total: number, size = PAGE_SIZE) {
     limit: size,
   };
 }
+
+/**
+ * Compact page number sequence for direct jumps (e.g. [1, "ellipsis", 4, 5, 6, "ellipsis", 12]).
+ * Shows every page when there are at most 7; otherwise keeps first, last, and neighbors of current.
+ */
+export function pageNumbers(current: number, total: number): (number | "ellipsis")[] {
+  if (total <= 7) return Array.from({ length: total }, (_, index) => index + 1);
+  const clamped = Math.min(Math.max(1, current), total);
+  const result: (number | "ellipsis")[] = [1];
+  const start = Math.max(2, clamped - 1);
+  const end = Math.min(total - 1, clamped + 1);
+  if (start > 2) result.push("ellipsis");
+  for (let p = start; p <= end; p++) result.push(p);
+  if (end < total - 1) result.push("ellipsis");
+  result.push(total);
+  return result;
+}
