@@ -141,7 +141,11 @@ async function CurrentAppSidebar() {
   const finite = Number.isFinite(limit) && limit > 0;
   const pct = finite ? Math.min(100, Math.round((used / limit) * 100)) : 28;
   const barColor =
-    finite && pct >= 100 ? "bg-destructive" : finite && pct >= 80 ? "bg-warning" : "bg-primary";
+    finite && pct >= 100
+      ? "bg-destructive"
+      : finite && pct >= 80
+        ? "bg-warning"
+        : "bg-foreground/65";
   const quotaInner = (
     <div className="grid gap-2 rounded-xl border border-border/80 bg-muted/60 p-3 text-xs transition-colors hover:border-primary/30">
       <div className="flex items-center justify-between gap-2">

@@ -92,7 +92,7 @@
   /* Message tones (FormMessage): done, needs attention, in progress. */
   --success: oklch(0.56 0.14 152);
   --warning: oklch(0.64 0.15 65);
-  --info: var(--primary);
+  --info: oklch(0.55 0.17 252);
   --border: oklch(0.912 0.012 264);
   --input: oklch(0.885 0.014 264);
   --ring: var(--primary);
@@ -139,6 +139,7 @@
   --destructive: oklch(0.704 0.191 22.216);
   --success: oklch(0.74 0.15 152);
   --warning: oklch(0.8 0.14 75);
+  --info: oklch(0.73 0.14 250);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --chart-1: oklch(0.74 0.12 262);
