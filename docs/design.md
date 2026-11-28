@@ -35,8 +35,8 @@ Neutrals stay "soft slate": a faint cool tint (hue 262, chroma ≤ 0.02) with so
 (`0.27`) and lifted dark cards (`0.27` on `0.23`), so neither theme feels heavy. Each palette sets
 a brand color (`primary`) for links, focus rings, icons, selected states and charts, plus an
 action color (`cta`) for the primary button. Single-color palettes (`indigo`, `ocean`, `emerald`,
-`graphite`) let `cta` follow `primary`; dual-tone palettes (`datapulse`, `salespro`) give primary
-buttons a distinct high-contrast color.
+`graphite`, `violet`, `rose`, `amber`, `teal`) let `cta` follow `primary`; dual-tone palettes
+(`datapulse`, `salespro`) give primary buttons a distinct high-contrast color.
 
 | Token                            | Role                                                                    |
 | -------------------------------- | ----------------------------------------------------------------------- |
@@ -57,7 +57,7 @@ buttons a distinct high-contrast color.
 
 Contrast: text/background pairs in every palette meet WCAG AA (4.5:1) in both light and dark mode,
 and bold filled CTA buttons meet WCAG 1.4.11 UI-control contrast (≥ 3.0:1 light, ≥ 4.5:1 dark);
-[`src/config/theme.test.ts`](../src/config/theme.test.ts) checks all six palettes on every
+[`src/config/theme.test.ts`](../src/config/theme.test.ts) checks all ten palettes on every
 `pnpm test` run.
 
 ### Switching or adding a palette
@@ -65,7 +65,7 @@ and bold filled CTA buttons meet WCAG 1.4.11 UI-control contrast (≥ 3.0:1 ligh
 Edit [`src/config/theme.ts`](../src/config/theme.ts):
 
 - `theme.palette`: switch between `"datapulse"` (default), `"salespro"`, `"indigo"`, `"ocean"`,
-  `"emerald"` and `"graphite"`.
+  `"emerald"`, `"graphite"`, `"violet"`, `"rose"`, `"amber"` and `"teal"`.
 - `theme.radius`: switch corner rounding between `"sharp"` (`0.5rem`), `"modern"` (`0.75rem`,
   default) and `"soft"` (`1rem`).
 - `theme.heroLayout`: switch the landing page hero between `"centered"` (default, with the framed

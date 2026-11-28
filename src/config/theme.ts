@@ -60,6 +60,34 @@ export const PALETTES = {
     cta: "#27272a",
     ctaForeground: "#ffffff",
   },
+  /** Vivid AI violet for both. */
+  violet: {
+    brand: "#7530e3",
+    brandForeground: "#ffffff",
+    cta: "#7530e3",
+    ctaForeground: "#ffffff",
+  },
+  /** Rich crimson-rose for both. */
+  rose: {
+    brand: "#c4003b",
+    brandForeground: "#ffffff",
+    cta: "#c4003b",
+    ctaForeground: "#ffffff",
+  },
+  /** Warm terracotta amber for both. */
+  amber: {
+    brand: "#b03c00",
+    brandForeground: "#ffffff",
+    cta: "#b03c00",
+    ctaForeground: "#ffffff",
+  },
+  /** Deep ocean teal for both. */
+  teal: {
+    brand: "#00796e",
+    brandForeground: "#ffffff",
+    cta: "#00796e",
+    ctaForeground: "#ffffff",
+  },
 } as const;
 
 export type PaletteId = keyof typeof PALETTES;
