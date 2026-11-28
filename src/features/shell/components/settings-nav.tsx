@@ -82,7 +82,14 @@ const LINKS: { href: string; label: "general"; icon: SettingsIconName }[] = [
  * beside them (giving tables, API keys, webhooks and billing plan grids full width).
  */
 function isStandalonePromoted(pathname: string, developerLinks: SettingsLink[]): boolean {
-  if (pathname === "/settings/billing" || pathname.startsWith("/settings/billing/")) return true;
+  if (
+    pathname === "/settings/billing" ||
+    pathname.startsWith("/settings/billing/") ||
+    pathname === "/settings/members" ||
+    pathname.startsWith("/settings/members/")
+  ) {
+    return true;
+  }
   return developerLinks.some(
     (link) => pathname === link.href || pathname.startsWith(`${link.href}/`),
   );
@@ -90,20 +97,19 @@ function isStandalonePromoted(pathname: string, developerLinks: SettingsLink[]):
 
 /**
  * The page heading for /settings/*: shows the promoted section's own title on standalone pages
- * (Billing, API keys, Webhooks, or Members when there is no secondary settings menu) and "Settings"
- * on organization/security configuration pages.
+ * (Members, Billing, API keys, Webhooks) and "Settings" on organization/security configuration
+ * pages.
  */
 export function SettingsHeading({ extraLinks = [] }: { extraLinks?: SettingsLink[] }) {
   const tSettings = useTranslations("settings");
   const tShell = useTranslations("shell.nav");
   const pathname = usePathname();
   const developerLinks = extraLinks.filter((link) => link.group === "developers");
-  const hasSubNav = extraLinks.some((link) => link.group !== "developers");
 
   let heading = tSettings("title");
   if (pathname === "/settings/billing" || pathname.startsWith("/settings/billing/")) {
     heading = tShell("billing");
-  } else if (pathname === "/settings/members" && !hasSubNav) {
+  } else if (pathname === "/settings/members" || pathname.startsWith("/settings/members/")) {
     heading = tShell("members");
   } else {
     const devMatch = developerLinks.find(
