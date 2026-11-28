@@ -280,6 +280,23 @@ line and the primary button; then the list or its empty state.
 </div>
 ```
 
+**Long lists, pagination & responsive scrolling** (prevent marathon scrolling and mobile overflow):
+
+- **Never stack two paginated lists vertically on one page.** Separate distinct collections (such as
+  Users and Organizations) with URL-driven Tabs (`?tab=...`, showing counts and auto-switching to
+  the matching tab on search), so paging one list never bounces the user back over another.
+- **Dual pagination + anchor scroll.** Pair a compact header pager
+  (`<Pagination compact anchor="section-id" ... />` inside `CardHeader`) with the full bottom
+  `<Pagination anchor="section-id" ... />` (clickable page numbers + `Page X of Y`). Passing
+  `anchor` scrolls directly to the list container (`scroll-mt-20`) instead of jumping to `y = 0`.
+- **Desktop bounded scroll, mobile natural flow.** Wrap long list rows in
+  `min-w-0 lg:max-h-[calc(100vh-20rem)] lg:min-h-64 lg:overflow-y-auto lg:pr-1` so desktop keeps
+  search, tabs, and pagination in view while phones keep native single-axis scrolling (never nested
+  scrollbars on mobile).
+- **Prevent mobile grid blowout.** Every `grid` holding lists, cards, tabs, tables, emails or URLs
+  (including `CardContent`) uses `grid-cols-[minmax(0,1fr)]`, and every flex row gives its text
+  column `min-w-0 flex-1` with `truncate` on long strings.
+
 **App record page** (`projects/[id]`): the same header with the record's name, its actions on the
 right (`outline`, destructive through `ConfirmAction`), then its content in `Card`s.
 

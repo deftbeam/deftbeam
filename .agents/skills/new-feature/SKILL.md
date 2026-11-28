@@ -78,8 +78,11 @@ running anything against the database:
    `lucide-react` icons (no emojis); keep headings `font-semibold` (`600`) or `font-bold` (`700`)
    for crisp CJK rendering; and put `tabular-nums` on counts, metrics and prices.
 6. **Pages** in `src/app/[locale]/(app)/<name>/`: copy the closest page template and width from
-   `docs/design.md` (`max-w-4xl` for list/record pages, `grid-cols-[minmax(0,1fr)]` on grids that
-   hold wide children). The exported page renders `<Suspense fallback={<PageSkeleton />}>` around
+   `docs/design.md` (`max-w-4xl` for list/record pages, `grid-cols-[minmax(0,1fr)]` on every grid
+   holding lists, cards, tabs or tables — including `CardContent` — and `min-w-0 flex-1` + `truncate`
+   on long row text). Never stack two paginated lists vertically (use URL-driven Tabs); pair a
+   `compact` header pager with a bottom `<Pagination anchor="..." />` and desktop bounded scroll
+   (`lg:max-h-[calc(100vh-20rem)] lg:overflow-y-auto`, natural scroll on phones). The exported page renders `<Suspense fallback={<PageSkeleton />}>` around
    the async part that reads the session and data. The list comes first; the form opens in a
    `Dialog` from the page's one primary button (`bg-cta`); an empty list says so and points to the
    next step; destructive actions go through `ConfirmAction`. Pick the feature's own `lucide-react`
