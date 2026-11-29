@@ -8,7 +8,7 @@ import { cache } from "react";
 
 import { env } from "@/lib/env";
 
-import { safeCallbackUrl } from "./callback-url";
+import { safeCallbackUrl, SESSION_ENDED_PATH } from "./callback-url";
 import { authCookiePrefix } from "./cookie-prefix";
 import { auth } from "./server";
 
@@ -19,7 +19,7 @@ export const getSession = cache(async () => auth.api.getSession({ headers: await
 /**
  * On the sign-in and sign-up pages: someone already signed in goes where they were headed
  * instead of to a form for an account they have. A safety net (inside Suspense, the redirect
- * arrives late): links on public pages already point signed-in visitors into the app.
+ * arrives late): src/proxy.ts already sends visitors with a session cookie on before the page.
  */
 export async function sendSignedInVisitorOn(callbackUrl: string | string[] | undefined) {
   if (await getSession()) {
@@ -30,13 +30,15 @@ export async function sendSignedInVisitorOn(callbackUrl: string | string[] | und
 /** Returns the signed-in user, or redirects to sign-in. Use in pages, layouts and actions. */
 export async function requireUser() {
   const session = await getSession();
-  if (!session) redirect("/sign-in");
+  if (!session) redirect(SESSION_ENDED_PATH);
   return session.user;
 }
 
 /**
  * True when the request carries a session cookie, without checking it against the database.
- * Good enough to pick "Dashboard" over "Sign in" on public pages; never use it to grant access.
+ * Good enough to pick "Dashboard" over "Sign in" on a public demo's pages; never use it to grant
+ * access. It's request data: a page that calls it renders on every request instead of being
+ * prerendered, which is why the public pages outside the demo don't (src/proxy.ts).
  */
 export async function mightBeSignedIn(): Promise<boolean> {
   const cookiePrefix = authCookiePrefix(env.NEXT_PUBLIC_APP_URL);
@@ -63,7 +65,7 @@ export async function setFirstPassword(
   now = new Date(),
 ): Promise<"set" | "signInAgain" | "alreadySet"> {
   const session = await getSession();
-  if (!session) redirect("/sign-in");
+  if (!session) redirect(SESSION_ENDED_PATH);
   if (now.getTime() - new Date(session.session.createdAt).getTime() > FRESH_SIGN_IN_MS) {
     return "signInAgain";
   }

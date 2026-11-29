@@ -68,7 +68,8 @@ test("signed in, the header still leads to the blog", async ({ page }) => {
   await page.goto("/pricing");
   await page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Blog" }).click();
   await expect(page.getByRole("heading", { name: "Blog", level: 1 })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Dashboard" }).first()).toBeVisible();
+  await page.getByRole("banner").getByRole("link", { name: "Get started" }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
 });
 
 test("on a phone the header fits, and the footer links to the blog", async ({ page }) => {

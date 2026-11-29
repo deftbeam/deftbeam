@@ -1,6 +1,44 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_SIGNED_IN_PATH, safeCallbackUrl, withCallbackUrl } from "./callback-url";
+import {
+  DEFAULT_SIGNED_IN_PATH,
+  safeCallbackUrl,
+  SESSION_ENDED_PATH,
+  signedInDestination,
+  signUpHref,
+  withCallbackUrl,
+} from "./callback-url";
+
+describe("signUpHref", () => {
+  it("is plain /sign-up for the dashboard", () => {
+    expect(signUpHref(DEFAULT_SIGNED_IN_PATH)).toBe("/sign-up");
+  });
+
+  it("carries any other destination for signed-in visitors", () => {
+    expect(signUpHref("/settings/billing")).toBe("/sign-up?signedIn=%2Fsettings%2Fbilling");
+  });
+});
+
+describe("signedInDestination", () => {
+  const params = (query: string) => new URLSearchParams(query);
+
+  it("follows callbackUrl, then StartLink's destination, then the dashboard", () => {
+    expect(signedInDestination(params("callbackUrl=%2Fprojects"))).toBe("/projects");
+    expect(signedInDestination(params("signedIn=%2Fsettings%2Fbilling"))).toBe("/settings/billing");
+    expect(signedInDestination(params(""))).toBe(DEFAULT_SIGNED_IN_PATH);
+  });
+
+  it("never leaves the site", () => {
+    expect(signedInDestination(params("callbackUrl=https%3A%2F%2Fevil.example"))).toBe(
+      DEFAULT_SIGNED_IN_PATH,
+    );
+    expect(signedInDestination(params("signedIn=%2F%2Fevil.example"))).toBe(DEFAULT_SIGNED_IN_PATH);
+  });
+
+  it("shows the form when the guards sent the visitor because their session ended", () => {
+    expect(signedInDestination(new URL(SESSION_ENDED_PATH, "http://x").searchParams)).toBeNull();
+  });
+});
 
 describe("withCallbackUrl", () => {
   it("omits the default destination", () => {

@@ -7,6 +7,7 @@ import { cache } from "react";
 
 import { db } from "@/lib/db";
 
+import { SESSION_ENDED_PATH } from "./callback-url";
 import { loadOrganizationRoles } from "./organization-roles";
 import { hasPermission, type PermissionRequest } from "./permissions";
 import { hasRole, type Role } from "./roles";
@@ -39,10 +40,13 @@ export const listOrganizations = cache(async () =>
  *
  *   const { organization } = await requireOrg();
  *   db.select().from(projects).where(eq(projects.organizationId, organization.id));
+ *
+ * Once per request: a page's layout, its sidebar and each Suspense section call it side by side,
+ * and each call would otherwise load the organization's roles again.
  */
-export async function requireOrg() {
+export const requireOrg = cache(async () => {
   const session = await getSession();
-  if (!session) redirect("/sign-in");
+  if (!session) redirect(SESSION_ENDED_PATH);
   if (!session.session.activeOrganizationId) redirect(NO_ORGANIZATION_PATH);
 
   const organization = await getActiveOrganization();
@@ -58,7 +62,7 @@ export async function requireOrg() {
     organization,
     member: { ...member, withheld: await withheldPermissions() },
   };
-}
+});
 
 /**
  * Permissions withheld from the signed-in person in this request, from every auth extension's

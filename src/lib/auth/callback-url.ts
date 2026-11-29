@@ -17,3 +17,33 @@ export function withCallbackUrl(path: string, callbackUrl: string): string {
   if (callbackUrl === DEFAULT_SIGNED_IN_PATH) return path;
   return `${path}?callbackUrl=${encodeURIComponent(callbackUrl)}`;
 }
+
+/**
+ * Where a "get started" link (StartLink) sends a visitor who turns out to be signed in, as a
+ * query parameter on `/sign-up`. Not `callbackUrl`: that one is also where a new account goes
+ * once it's made, and a new account has no organization to open Settings > Billing with.
+ */
+export const SIGNED_IN_PARAM = "signedIn";
+
+/** A public page's sign-up link that leads signed-in visitors to `signedInHref` instead. */
+export function signUpHref(signedInHref: string): string {
+  if (signedInHref === DEFAULT_SIGNED_IN_PATH) return "/sign-up";
+  return `/sign-up?${SIGNED_IN_PARAM}=${encodeURIComponent(signedInHref)}`;
+}
+
+/**
+ * Where the guards (`requireUser()`, `requireOrg()`) send someone whose session cookie no longer
+ * opens a session (it expired or was revoked). The marker tells src/proxy.ts to show the form:
+ * sending a visitor with a cookie straight back into the app would loop.
+ */
+export const SESSION_ENDED_PATH = "/sign-in?session=ended";
+
+/**
+ * Where src/proxy.ts sends a visitor with a session cookie who opens `/sign-in` or `/sign-up`:
+ * where the link was headed (`callbackUrl`, else StartLink's `signedIn`), else the dashboard.
+ * Null when the guards just sent them there because their session ended.
+ */
+export function signedInDestination(params: URLSearchParams): string | null {
+  if (params.get("session") === "ended") return null;
+  return safeCallbackUrl(params.get("callbackUrl") ?? params.get(SIGNED_IN_PARAM));
+}

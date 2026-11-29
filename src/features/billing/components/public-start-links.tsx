@@ -9,9 +9,9 @@ import { cn } from "@/lib/utils";
 /**
  * The start button of each plan card on the public pricing page: sign-up for visitors; for
  * people already signed in, Settings > Billing for paid plans (where they're bought) and the
- * dashboard for the free plan. Plans sold by sales show "Contact sales" instead (PricingPlans).
- * Made here because only the server knows who's visiting; the cards themselves stay put, so
- * their monthly or yearly choice isn't lost when the buttons stream in.
+ * dashboard for the free plan (StartLink, sent on by src/proxy.ts). Plans sold by sales show
+ * "Contact sales" instead (PricingPlans). Made on the server, where StartLink and translations
+ * live, and handed to the client cards.
  */
 export async function publicStartLinks(): Promise<Partial<Record<PlanId, ReactNode>>> {
   const t = await getTranslations("plans");

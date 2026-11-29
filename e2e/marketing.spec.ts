@@ -37,7 +37,7 @@ test("pricing shows every plan, monthly and yearly", async ({ page }) => {
   await expect(page).toHaveURL(/\/sign-up$/);
 });
 
-test("the header offers the dashboard to signed-in visitors", async ({ page }) => {
+test("the header's account links lead signed-in visitors into the app", async ({ page }) => {
   await page.goto("/");
   const header = page.getByRole("banner");
   await expect(header.getByRole("link", { name: "Sign in" })).toBeVisible();
@@ -47,9 +47,29 @@ test("the header offers the dashboard to signed-in visitors", async ({ page }) =
     { name: "Back Again", email: uniqueEmail("header") },
     "Header Co",
   );
+  // Public pages show everyone the same links, so they stay prerendered; the proxy sends a
+  // visitor with a session on from the forms before they render.
   await page.goto("/");
-  await expect(header.getByRole("link", { name: "Dashboard" })).toBeVisible();
-  await expect(header.getByRole("link", { name: "Sign in" })).toHaveCount(0);
+  await header.getByRole("link", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto("/");
+  await header.getByRole("link", { name: "Get started" }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+});
+
+test("a session that has ended gets the sign-in form, not a loop", async ({ page, baseURL }) => {
+  const port = new URL(baseURL!).port;
+  // A cookie the server no longer knows: expired or revoked elsewhere.
+  await page.context().addCookies([
+    {
+      name: `better-auth-${port}.session_token`,
+      value: "ended.session",
+      url: baseURL!,
+    },
+  ]);
+  await page.goto("/sign-up");
+  await expect(page).toHaveURL(/\/sign-in\?session=ended$/);
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
 });
 
 test("signed-in visitors' start buttons lead into the app, not to a new account", async ({
@@ -61,25 +81,24 @@ test("signed-in visitors' start buttons lead into the app, not to a new account"
     `Start Co ${Date.now()}`,
   );
 
-  // The signed-out link is shown first and swapped once the cookie is read, so wait for it.
+  // The links are the same for everyone (the pages are prerendered); the proxy sends them on.
   await page.goto("/");
-  const start = page.getByRole("link", { name: "Get started free" }).first();
-  await expect(start).toHaveAttribute("href", "/dashboard");
-  await start.click();
+  await page.getByRole("link", { name: "Get started free" }).first().click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
   // Paid plans are bought in Settings > Billing; the free plan is what they already have.
   await page.goto("/pricing");
-  const business = page
+  await page
     .getByRole("region", { name: "Business plan" })
-    .getByRole("link", { name: "Start with Business" });
-  await expect(business).toHaveAttribute("href", "/settings/billing");
-  await business.click();
+    .getByRole("link", { name: "Start with Business" })
+    .click();
   await expect(page).toHaveURL(/\/settings\/billing$/);
   await page.goto("/pricing");
-  await expect(
-    page.getByRole("region", { name: "Free plan" }).getByRole("link", { name: "Start free" }),
-  ).toHaveAttribute("href", "/dashboard");
+  await page
+    .getByRole("region", { name: "Free plan" })
+    .getByRole("link", { name: "Start free" })
+    .click();
+  await expect(page).toHaveURL(/\/dashboard$/);
 
   // Typed or bookmarked, the forms send them on too.
   await page.goto("/sign-up");

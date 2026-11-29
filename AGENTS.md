@@ -53,18 +53,19 @@ decided for each of these visitors, not only for the one the feature was written
 
 Where each way in leads:
 
-- **"Get started" (home page, header):** signed out → `/sign-up`; signed in → `/dashboard` (the
-  header shows "Dashboard").
+- **"Get started", "Sign in" (home page, header):** signed out → `/sign-up`, `/sign-in`; signed in
+  → `/dashboard` (the proxy, before the form). Public pages show everyone the same links.
 - **Pricing card of a paid plan:** signed out → `/sign-up`; signed in → `/settings/billing` (owners
   and billing managers buy there).
 - **Pricing card of the free plan:** signed out → `/sign-up`; signed in → `/dashboard`.
 - **`/sign-in`, `/sign-up` (typed or bookmarked):** signed out → the form; signed in →
-  `callbackUrl`, else `/dashboard`.
+  `callbackUrl` (or StartLink's `signedIn`), else `/dashboard`; a session that ended → the
+  sign-in form (`?session=ended`).
 - **A signed-in page (`SIGNED_IN_ROUTES`):** signed out → `/sign-in?callbackUrl=...` (proxy); signed
   in → the page; without an organization, `/organizations/new`.
 - **Invitation link:** signed out → sign-in or sign-up, then back to it; signed in → the invitation.
 - **"Blog" (header, footer), a post's address:** signed out → `/blog`, the post; signed in → the
-  same (the header shows "Dashboard").
+  same.
 - **"Changelog" (footer), "What's new" (app sidebar):** signed out → `/changelog`; signed in → the
   same.
 - **A page only admins may open, as a member:** signed out → (sign-in); signed in → 404, and no link
@@ -308,11 +309,13 @@ What "easy to use" means here, so every feature looks and behaves the same:
   messages (`site.*`), so they can be translated.
 - Prices on public pages come from `PricingPlans` (shared with Settings > Billing), which reads
   `src/lib/billing/plans.ts`. Don't duplicate plan data in marketing copy.
-- Marketing pages must stay prerenderable: no session reads at the top level. The header's
-  "Dashboard" link uses `mightBeSignedIn()` (cookie only, inside Suspense).
+- Marketing pages must stay fully prerendered: no session or cookie reads, not even inside
+  Suspense (a request-time read makes the whole page render per request, about 10× slower).
+  Signed-in visitors are told apart by `src/proxy.ts` on `/sign-in` and `/sign-up`; only a public
+  demo's header reads the cookie (`mightBeSignedIn()`).
 - Calls to action on public pages ("Get started", plan cards) go through `StartLink`
-  (`features/marketing/components/start-link.tsx`) or `PricingPlans`, which send signed-in
-  visitors into the app ("User journeys" above). Never a plain link to `/sign-up`.
+  (`features/marketing/components/start-link.tsx`) or `PricingPlans`, whose `/sign-up` link
+  carries where signed-in visitors go ("User journeys" above). Never a plain link to `/sign-up`.
 - New public pages go in `src/app/sitemap.ts` (it lists every language), or, for a feature's
   own pages, in `sitemapPages` in `src/features/extensions.ts` (as the blog does); new signed-in route
   prefixes go in `SIGNED_IN_ROUTES` in `src/lib/routes.ts` (and, under `(app)`, the sidebar),
@@ -370,6 +373,8 @@ section for the area you're changing before you start.
   `PageSkeleton`; otherwise `pnpm dev` logs "uncached data" errors on every visit.
 - Don't make a redirect inside `<Suspense>` the normal path: it arrives as a late full reload.
   Send users straight to the page they'll end up on.
+- A cookie or session read anywhere on a public page, even in a small Suspense hole, renders the
+  whole page on every request. Tell visitors apart in `src/proxy.ts` instead.
 - Build input ids with `useId()`, never from the field name: one page can hold two forms.
 - The catch-all 404 page sets its own title and `instant = false`; `not-found.tsx` metadata
   doesn't stick on the client.

@@ -14,6 +14,17 @@ stream arrives, seconds later on a busy server. Do: send users straight to where
 (the sign-up confirmation link opens `/organizations/new`, not `/dashboard`). Redirects inside
 Suspense are fine as a fallback, not as the normal path.
 
+**A cookie read on a public page makes the whole page render on every request.**
+Symptom: the home and pricing pages served about 25–30 requests a second per app container, with
+no database work at all; a page without request data served over 400. Cause: the header and the
+"Get started" buttons read the session cookie inside `<Suspense>` to offer "Dashboard". Such a
+page is only partly prerendered (`◐` in `next build`'s route list), and at request time Next.js
+renders all of it again, not just the hole. Do: show everyone the same links, and tell signed-in
+visitors apart in `src/proxy.ts`, which sends them from `/sign-in` and `/sign-up` into the app.
+Check that public pages build as `○` (static) or keep only deliberate holes. The proxy can't tell
+an ended session from a live one, so the guards send that case to `/sign-in?session=ended`,
+which the proxy leaves alone; without the marker the two would loop.
+
 **Instant navigation: a page that reads the session needs a boundary of its own.**
 Symptom: in `pnpm dev`, every signed-in page logs `Error: Route "/[locale]/dashboard": Next.js
 encountered uncached data during prerendering or a navigation`, pointing at `getSession()`, and the

@@ -51,17 +51,25 @@ export async function SiteHeader() {
         <div className="ml-auto flex items-center gap-0.5 sm:gap-2">
           <LanguageSwitcher />
           <ThemeToggle />
-          {/* Reading the cookie is request data, so it streams in; signed-out links show first. */}
-          <Suspense fallback={<SignedOutActions />}>
-            <AccountActions />
-          </Suspense>
+          {/*
+            The same links for everyone, so public pages stay prerendered: src/proxy.ts sends a
+            signed-in visitor from "Sign in" and "Get started" into the app. Only a public demo
+            reads the cookie (request data, so it streams in) to offer its sandbox's dashboard.
+          */}
+          {env.DEMO_MODE ? (
+            <Suspense fallback={<SignedOutActions />}>
+              <DemoAccountActions />
+            </Suspense>
+          ) : (
+            <SignedOutActions />
+          )}
         </div>
       </div>
     </header>
   );
 }
 
-async function AccountActions() {
+async function DemoAccountActions() {
   if (!(await mightBeSignedIn())) return <SignedOutActions />;
   const t = await getTranslations("marketing.nav");
   return (

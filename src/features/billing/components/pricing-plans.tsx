@@ -48,10 +48,7 @@ export function PricingPlans(
   props:
     | {
         mode: "public";
-        /**
-         * Each plan's start button, made on the server with StartLink (it knows whether the
-         * visitor is signed in, which this client component can't). See publicStartLinks().
-         */
+        /** Each plan's start button, made on the server with StartLink. See publicStartLinks(). */
         startLinks: Partial<Record<PlanId, React.ReactNode>>;
       }
     | {

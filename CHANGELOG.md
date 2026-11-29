@@ -244,6 +244,15 @@ one into your customized copy.
 
 ### Changed
 
+- **Public pages are fully prerendered, about 10× faster to serve:** the header and every
+  `StartLink` no longer read the session cookie, which made the home and pricing pages render
+  on every request (about 25–30 a second per app container; over 230 once static). Everyone sees
+  "Sign in" and "Get started", and `src/proxy.ts` sends a visitor with a session cookie from
+  `/sign-in` and `/sign-up` into the app (to `callbackUrl`, StartLink's new `signedIn`
+  parameter, or `/dashboard`). The guards now send an ended session to `/sign-in?session=ended`,
+  which the proxy leaves alone. A public demo (`DEMO_MODE`) keeps the old behavior.
+- **`requireOrg()` runs once per request:** wrapped in React's `cache()`, so the layout, sidebar
+  and each Suspense section share one result instead of each loading the organization's roles.
 - **Plan changes made in the app are confirmed first:** a provider whose customer portal can't
   change plans implements `planChange` (`preview` and `apply`, replacing `changePlan`), and
   "Switch to …" opens `/settings/billing/change`, which shows what the provider says the change
@@ -295,6 +304,11 @@ one into your customized copy.
 
 ### Upgrade notes
 
+- **Public pages and signed-in visitors:** if you added your own signed-in checks to public
+  pages (`mightBeSignedIn()` in a header or a call to action), move them to links that go through
+  `/sign-in` or `/sign-up` (`StartLink`, `signUpHref()`), or those pages keep rendering per
+  request. A test that signs in as a second person must sign the first one out first: the proxy
+  now sends a signed-in visitor of `/sign-in` into the app.
 - **Admins and billing:** after updating, admins can't buy, change or cancel the plan. In each
   organization where an admin should, an owner ticks "Can manage billing" next to them in
   Settings > Members. Nothing in the database changes.

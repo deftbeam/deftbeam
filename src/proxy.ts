@@ -3,6 +3,7 @@ import { hasLocale } from "next-intl";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { routing } from "@/i18n/routing";
+import { signedInDestination } from "@/lib/auth/callback-url";
 import { hasSessionCookie } from "@/lib/auth/cookies";
 import { env } from "@/lib/env";
 import { SIGNED_IN_ROUTES } from "@/lib/routes";
@@ -27,13 +28,28 @@ function withCsp(response: NextResponse) {
 // 2. Sends visitors without a session cookie from signed-in sections (SIGNED_IN_ROUTES in
 //    src/lib/routes.ts) to sign-in, remembering where they were going. Pages and actions still
 //    verify the session on the server.
+// 3. Sends visitors with one from the sign-in and sign-up forms into the app. Public pages show
+//    everyone the same "Sign in" and "Get started" links, so they stay prerendered instead of
+//    reading the cookie on every request; this is where a signed-in visitor's click turns into
+//    the dashboard. A public demo's forms offer a sandbox instead, so it keeps them.
 const handleLanguage = createMiddleware(routing);
 
+const SIGNED_OUT_FORMS = ["sign-in", "sign-up"];
+
 export function proxy(request: NextRequest) {
-  const { pathname, search } = request.nextUrl;
+  const { pathname, search, searchParams } = request.nextUrl;
   const [, first = "", second = ""] = pathname.split("/");
   const prefix = hasLocale(routing.locales, first) ? first : null;
   const section = prefix ? second : first;
+
+  if (!env.DEMO_MODE && SIGNED_OUT_FORMS.includes(section) && hasSessionCookie(request)) {
+    const destination = signedInDestination(searchParams);
+    if (destination) {
+      return withCsp(
+        NextResponse.redirect(new URL(`${prefix ? `/${prefix}` : ""}${destination}`, request.url)),
+      );
+    }
+  }
 
   if (SIGNED_IN_ROUTES.includes(section) && !hasSessionCookie(request)) {
     const signIn = new URL(`${prefix ? `/${prefix}` : ""}/sign-in`, request.url);
