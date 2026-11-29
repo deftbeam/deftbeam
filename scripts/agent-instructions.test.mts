@@ -34,6 +34,13 @@ describe("agent instructions", () => {
     expect(read("CLAUDE.md")).toMatch(/^@AGENTS\.md$/m);
   });
 
+  it("point GitHub Copilot and Cursor at AGENTS.md", () => {
+    expect(read(".github/copilot-instructions.md")).toContain("AGENTS.md");
+    const cursor = read(".cursor/rules/project.mdc");
+    expect(cursor).toContain("alwaysApply: true");
+    expect(cursor).toContain("AGENTS.md");
+  });
+
   it("list every shared skill for Claude Code too, with the same name and description", () => {
     const skills = readdirSync(path.join(root, ".agents/skills"));
     expect(skills.length).toBeGreaterThan(0);

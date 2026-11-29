@@ -1,0 +1,13 @@
+---
+description: Follow the repository's AGENTS.md and shared skills for every task.
+alwaysApply: true
+---
+
+Read `AGENTS.md` at the repository root before starting any task — it is the single source of truth
+for this project's architecture, conventions, quality gates, and rules. Change shared rules in
+`AGENTS.md`, not here.
+
+- Read `CLAUDE.local.md` (gitignored) when present for local machine notes.
+- Follow matching skills in `.agents/skills/<name>/SKILL.md` whenever a task fits.
+- Never edit `.env`, `.env.local`, or `.env.production`.
+- Commit or push only when explicitly asked, with no AI attribution lines.
