@@ -259,6 +259,22 @@ icon chip):
 </div>
 ```
 
+**Lists, tables, and filters** — design every list for 200+ rows, not 3 seed rows:
+
+- **Layout choice (no right-side void):** Multi-field records (logs, members, data tables) use
+  `<Table>` (`src/components/ui/table.tsx`) with `whitespace-nowrap tabular-nums` on timestamps
+  and `whitespace-normal` on long details — never a left-aligned 3-line stacked `<ul>` inside a
+  wide desktop card. Object directories use two-column `flex items-center justify-between` rows
+  (primary info left, badges/dates/actions right).
+- **When to filter:** Unbounded time-series lists need URL-driven GET filters (type/status +
+  `from`/`to` dates) from day one. Growing directories need search (`?q=`) and high-signal status
+  pills; preserve active filters in hidden `<input>`s and `<Pagination params={...} />`. Skip
+  filters on small, plan-capped lists (< 15 items).
+- **In-page UX & copy parity:** Put `scroll={false}` on in-page filter/tab `<Link>`s so switching
+  never jumps to the top; pair desktop bounded scroll (`lg:max-h-[28rem] lg:overflow-y-auto`,
+  sticky `<TableHeader>`) with natural scroll on phones; when replacing a fixed `limit(N)` with
+  `pageWindow(page, total, size)`, remove stale `(the last N)` copy in every language.
+
 ## Page templates
 
 Copy the closest one. Each app page also wraps its content in `<Suspense fallback={<PageSkeleton />}>`

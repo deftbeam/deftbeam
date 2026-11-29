@@ -77,6 +77,17 @@ width is its content's, so an implicit `grid` column became as wide as the longe
 Do: give page-level grids `grid-cols-[minmax(0,1fr)]` (or `min-w-0` on the item), then let wide
 children scroll inside themselves.
 
+**`pageWindow(page, total, size)` takes `page` first, `total` second.**
+Symptom: switching a paginated list to a filter with 0 matching rows crashes the page with a
+database error (`OFFSET must not be negative`). Cause: passing `(total, page, size)` makes `page`
+0 and computes `offset = -size`. Do: always call `pageWindow(pageFrom(page), total, size)` and
+test the 0-row filtered state.
+
+**`lg:has-[nav]` matches any descendant `<nav>`, not just the sidebar.**
+Symptom: adding `<Pagination>` (which renders `<nav>`) inside a standalone settings page collapsed
+the whole page into a `12rem` left column. Cause: `:has(nav)` matched the pagination `<nav>` deep
+inside the page. Do: scope layout selectors to direct children (`lg:has-[>nav]`).
+
 **Instrumentation and jobs can't import page-only modules.**
 Symptom: the build fails with "'next/root-params' can only be used inside the App Directory".
 Cause: `src/i18n/navigation.ts` (and so `getPathname`) pulls in `next/root-params`; job code is

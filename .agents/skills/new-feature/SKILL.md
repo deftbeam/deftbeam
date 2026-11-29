@@ -80,7 +80,11 @@ running anything against the database:
 6. **Pages** in `src/app/[locale]/(app)/<name>/`: copy the closest page template and width from
    `docs/design.md` (`max-w-4xl` for list/record pages, `grid-cols-[minmax(0,1fr)]` on every grid
    holding lists, cards, tabs or tables — including `CardContent` — and `min-w-0 flex-1` + `truncate`
-   on long row text). Never stack two paginated lists vertically (use URL-driven Tabs); pair a
+   on long row text). Design lists for 200+ rows, not 3: use `<Table>` for multi-field records
+   (never a left-aligned 3-line stacked `<ul>` in a wide card) and two-column `justify-between` rows
+   for object directories; add URL-driven GET search/filters for unbounded or growing lists
+   (preserving active filters in forms and `<Pagination params={...} />`) and put `scroll={false}`
+   on in-page filter/tab `<Link>`s. Never stack two paginated lists vertically (use URL-driven Tabs); pair a
    `compact` header pager with a bottom `<Pagination anchor="..." />` and desktop bounded scroll
    (`lg:max-h-[calc(100vh-20rem)] lg:overflow-y-auto`, natural scroll on phones). The exported page renders `<Suspense fallback={<PageSkeleton />}>` around
    the async part that reads the session and data. The list comes first; the form opens in a
