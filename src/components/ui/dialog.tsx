@@ -8,8 +8,17 @@ import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 
-function Dialog({ ...props }: DialogPrimitive.Root.Props) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />;
+// Every dialog here holds a form, so a stray click on the backdrop must not throw away what was
+// typed: only the close button, Cancel or Escape close it. Pass `disablePointerDismissal={false}`
+// for a dialog with nothing to lose.
+function Dialog({ disablePointerDismissal = true, ...props }: DialogPrimitive.Root.Props) {
+  return (
+    <DialogPrimitive.Root
+      data-slot="dialog"
+      disablePointerDismissal={disablePointerDismissal}
+      {...props}
+    />
+  );
 }
 
 function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {
@@ -35,7 +44,7 @@ function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) 
 
 /**
  * The dialog's window, with a close button in its top corner (`showCloseButton={false}` for one
- * that must be answered). Escape and a click outside close it too.
+ * that must be answered). Escape closes it too; a click outside doesn't (see `Dialog`).
  */
 function DialogContent({
   className,

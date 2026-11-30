@@ -86,6 +86,24 @@ test("a project needs a name", async ({ page }) => {
   await expect(page.getByText("Enter a name")).toBeVisible();
 });
 
+test("a click outside the new project dialog keeps what was typed; Cancel closes it", async ({
+  page,
+}) => {
+  await signUpWithOrganization(
+    page,
+    { name: "Stray Click", email: uniqueEmail("stray") },
+    "Stray Co",
+  );
+  const dialog = await openNewProject(page);
+  await dialog.getByLabel("Project name").fill("Half typed");
+  // The backdrop's top-left corner, well away from the dialog in the middle.
+  await page.mouse.click(5, 5);
+  await expect(dialog.getByLabel("Project name")).toHaveValue("Half typed");
+
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
 test("open and delete a project", async ({ page }) => {
   await signUpWithOrganization(
     page,

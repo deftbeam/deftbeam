@@ -299,6 +299,11 @@ one into your customized copy.
 
 ### Fixed
 
+- **A click outside a dialog no longer throws away what was typed in it:** `Dialog`
+  (`src/components/ui/dialog.tsx`) now ignores clicks on the backdrop, so New project and Invite
+  member close only from their close button, Cancel or Escape. A dialog with nothing to lose can
+  pass `disablePointerDismissal={false}`. Upgrade note: nothing to do; your own dialogs get the
+  same behavior.
 - **Refunds and chargebacks of one-time purchases** were ignored, so a refunded purchase kept
   what it gave. A refund in full (`charge.refunded`) or a lost dispute (`charge.dispute.closed`)
   is now read back from Stripe and marks the purchase in `billing_purchase` (`refundedAt`,
