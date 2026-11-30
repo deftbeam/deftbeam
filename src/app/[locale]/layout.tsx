@@ -13,6 +13,7 @@ import { theme } from "@/config/theme";
 import { everyPage } from "@/features/extensions";
 import { LANGUAGE_TAGS, routing } from "@/i18n/routing";
 import { env } from "@/lib/env";
+import { SHARE_IMAGE } from "@/lib/seo";
 
 import "../globals.css";
 
@@ -37,19 +38,27 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: site.name, template: `%s | ${site.name}` },
     description,
     applicationName: site.name,
-    icons: { icon: { url: "/icon.svg", type: "image/svg+xml" } },
+    icons: {
+      icon: [
+        { url: "/icon.svg", type: "image/svg+xml" },
+        { url: "/favicon.ico", sizes: "48x48" },
+      ],
+      apple: { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    },
+    // Fallbacks for pages that set none (signed-in pages). Public pages set their own with
+    // pageMetadata() (src/lib/seo.ts), so a shared link shows that page's title.
     openGraph: {
       type: "website",
       siteName: site.name,
       title: site.name,
       description,
-      images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: site.name }],
+      images: [SHARE_IMAGE],
     },
     twitter: {
       card: "summary_large_image",
       title: site.name,
       description,
-      images: ["/opengraph-image"],
+      images: [SHARE_IMAGE.url],
     },
   };
 }

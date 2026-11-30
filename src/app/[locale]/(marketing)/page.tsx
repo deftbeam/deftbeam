@@ -8,9 +8,11 @@ import {
   ShieldCheckIcon,
   UsersIcon,
 } from "lucide-react";
+import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { buttonVariants } from "@/components/ui/button";
+import { site } from "@/config/site";
 import { theme } from "@/config/theme";
 import { Faq } from "@/features/marketing/components/faq";
 import { HeroPreview } from "@/features/marketing/components/hero-preview";
@@ -18,7 +20,18 @@ import { StartLink } from "@/features/marketing/components/start-link";
 import { Link } from "@/i18n/navigation";
 import { formatPrice, PLANS } from "@/lib/billing/plans";
 import { env } from "@/lib/env";
+import { pageMetadata } from "@/lib/seo";
 import { cn } from "@/lib/utils";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const [t, locale] = await Promise.all([getTranslations("site"), getLocale()]);
+  return pageMetadata({
+    path: "/",
+    locale,
+    title: { absolute: site.name },
+    description: t("description"),
+  });
+}
 
 // The landing page. Every section is plain data plus markup, with its text in the messages
 // files (marketing.home): rewrite the copy for your product and delete the sections you don't

@@ -36,6 +36,17 @@ const handleLanguage = createMiddleware(routing);
 
 const SIGNED_OUT_FORMS = ["sign-in", "sign-up"];
 
+/**
+ * The default language has no prefix, so next-intl sends `/en/pricing` to `/pricing`, with a
+ * temporary redirect. Made permanent (308, its headers and language cookie kept), it tells
+ * search engines the prefixed address is never the page's. Switching language in the app sets
+ * the cookie in the browser first, so a browser that remembers the redirect still lands right.
+ */
+function permanentPrefixRedirect(response: NextResponse, prefix: string | null) {
+  if (prefix !== routing.defaultLocale || response.status !== 307) return response;
+  return new NextResponse(null, { status: 308, headers: response.headers });
+}
+
 export function proxy(request: NextRequest) {
   const { pathname, search, searchParams } = request.nextUrl;
   const [, first = "", second = ""] = pathname.split("/");
@@ -58,7 +69,7 @@ export function proxy(request: NextRequest) {
     signIn.searchParams.set("callbackUrl", target + search);
     return withCsp(NextResponse.redirect(signIn));
   }
-  return withCsp(handleLanguage(request));
+  return withCsp(permanentPrefixRedirect(handleLanguage(request), prefix));
 }
 
 export const config = {

@@ -9,10 +9,11 @@ import { formCaptcha } from "@/lib/auth/captcha-widget";
 import { socialButtons } from "@/lib/auth/providers";
 import { sendSignedInVisitorOn } from "@/lib/auth/session";
 import { env } from "@/lib/env";
+import { NOT_INDEXED } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("auth.signUp");
-  return { title: t("title") };
+  return { title: t("title"), robots: NOT_INDEXED };
 }
 
 export default async function SignUpPage({ searchParams }: PageProps<"/[locale]/sign-up">) {

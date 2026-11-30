@@ -253,6 +253,18 @@ one into your customized copy.
   which the proxy leaves alone. A public demo (`DEMO_MODE`) keeps the old behavior.
 - **`requireOrg()` runs once per request:** wrapped in React's `cache()`, so the layout, sidebar
   and each Suspense section share one result instead of each loading the organization's roles.
+- **Each public page has its own share preview and canonical address:** `pageMetadata()`
+  (`src/lib/seo.ts`) gives home, pricing, blog, posts, changelog, the legal pages and the demo
+  page a canonical URL in their language, alternates with `x-default`, and Open Graph and X tags
+  made from their own title and description (with `og:url` and `og:locale`). Before, every page
+  shared the site's name and description, and a link with a query string counted as a page.
+- **Forms and template pages stay out of search results:** sign-in, sign-up and the password
+  pages send `noindex`; so do the terms and privacy pages while they're listed in
+  `PLACEHOLDER_LEGAL_PAGES` (`src/features/marketing/legal.ts`), which also leaves them out of
+  the sitemap. `/sign-up` is no longer in the sitemap.
+- **Icons for every client:** `/favicon.ico` (48 px) and `/apple-touch-icon.png` (180 px), drawn
+  from the theme like `/icon.svg`. `/en/...` now redirects permanently (308) to the unprefixed
+  address.
 - **Plan changes made in the app are confirmed first:** a provider whose customer portal can't
   change plans implements `planChange` (`preview` and `apply`, replacing `changePlan`), and
   "Switch to …" opens `/settings/billing/change`, which shows what the provider says the change
@@ -312,6 +324,11 @@ one into your customized copy.
 - **Admins and billing:** after updating, admins can't buy, change or cancel the plan. In each
   organization where an admin should, an owner ticks "Can manage billing" next to them in
   Settings > Members. Nothing in the database changes.
+- **Search and share metadata:** a public page of your own should return `pageMetadata()`
+  (with its `path`, `locale`, `title` and `description`) from `generateMetadata`, or it keeps
+  the site's default share preview and has no canonical address. Once your real terms and privacy policy replace the
+  templates, take their paths out of `PLACEHOLDER_LEGAL_PAGES`; the `placeholder` prop now
+  takes `isPlaceholderLegalPage(...)`.
 - **Roles:** `ROLES` in `src/lib/auth/roles.ts` now holds five roles, and the auth client is
   given the roles (`organizationClient(organizationAccess)` in `src/lib/auth/client.ts`). Your
   features' actions that create records should check `records: ["create"]`, as

@@ -13,6 +13,7 @@ import { Link } from "@/i18n/navigation";
 import { localizedPath } from "@/i18n/paths";
 import { LANGUAGE_TAGS, LOCALE_NAMES, routing, type Locale } from "@/i18n/routing";
 import { env } from "@/lib/env";
+import { pageMetadata } from "@/lib/seo";
 
 // Every post's address in every language: where a post isn't translated, the page says which
 // languages it's in (the language switcher leads here), instead of a 404.
@@ -46,24 +47,21 @@ export async function generateMetadata({
     return { title: t("notTranslatedTitle"), robots: { index: false } };
   }
   return {
-    title: post.title,
-    description: post.description,
-    authors: [{ name: post.author }],
-    alternates: {
-      canonical: absolute(href, locale),
-      languages: Object.fromEntries(
-        languages.map((language) => [LANGUAGE_TAGS[language], absolute(href, language)]),
-      ),
-    },
-    openGraph: {
-      type: "article",
+    ...pageMetadata({
+      path: href,
+      locale,
       title: post.title,
       description: post.description,
-      publishedTime: post.date,
-      authors: [post.author],
-      ...(post.image && { images: [{ url: post.image, width: 1200, height: 630 }] }),
-    },
-    ...(post.draft && { robots: { index: false } }),
+      locales: languages,
+      index: !post.draft,
+      openGraph: {
+        type: "article",
+        publishedTime: post.date,
+        authors: [post.author],
+        ...(post.image && { images: [{ url: post.image, width: 1200, height: 630 }] }),
+      },
+    }),
+    authors: [{ name: post.author }],
   };
 }
 

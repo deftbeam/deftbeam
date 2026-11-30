@@ -4,10 +4,11 @@ import { Suspense } from "react";
 
 import { AuthCard } from "@/features/auth/components/auth-card";
 import { ResetPasswordForm } from "@/features/auth/components/reset-password-form";
+import { NOT_INDEXED } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("auth.resetPassword");
-  return { title: t("title") };
+  return { title: t("title"), robots: NOT_INDEXED };
 }
 
 export default async function ResetPasswordPage() {

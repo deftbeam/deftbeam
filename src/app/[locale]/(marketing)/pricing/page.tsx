@@ -1,13 +1,19 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 
 import { PricingPlans } from "@/features/billing/components/pricing-plans";
 import { publicStartLinks } from "@/features/billing/components/public-start-links";
 import { Faq } from "@/features/marketing/components/faq";
+import { pageMetadata } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("marketing.pricing");
-  return { title: t("title"), description: t("metaDescription") };
+  const [t, locale] = await Promise.all([getTranslations("marketing.pricing"), getLocale()]);
+  return pageMetadata({
+    path: "/pricing",
+    locale,
+    title: t("title"),
+    description: t("metaDescription"),
+  });
 }
 
 const FAQ = ["member", "cancel", "failed", "refunds"] as const;

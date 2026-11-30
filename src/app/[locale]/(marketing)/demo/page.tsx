@@ -7,7 +7,7 @@ import {
   UsersIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 import { buttonVariants } from "@/components/ui/button";
@@ -16,10 +16,16 @@ import { StartDemoButton } from "@/features/demo/components/start-demo-button";
 import { SANDBOX_HOURS } from "@/features/demo/limits";
 import { Link } from "@/i18n/navigation";
 import { env } from "@/lib/env";
+import { pageMetadata } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("demo.page");
-  return { title: t("metaTitle"), description: t("subtitle", { product: site.name }) };
+  const [t, locale] = await Promise.all([getTranslations("demo.page"), getLocale()]);
+  return pageMetadata({
+    path: "/demo",
+    locale,
+    title: t("metaTitle"),
+    description: t("subtitle", { product: site.name }),
+  });
 }
 
 const TOUR = [

@@ -316,13 +316,16 @@ What "easy to use" means here, so every feature looks and behaves the same:
 - Calls to action on public pages ("Get started", plan cards) go through `StartLink`
   (`features/marketing/components/start-link.tsx`) or `PricingPlans`, whose `/sign-up` link
   carries where signed-in visitors go ("User journeys" above). Never a plain link to `/sign-up`.
+- A public page's metadata comes from `pageMetadata()` (`src/lib/seo.ts`): its canonical
+  address, languages and share tags from its own title and description; forms use `NOT_INDEXED`.
 - New public pages go in `src/app/sitemap.ts` (it lists every language), or, for a feature's
   own pages, in `sitemapPages` in `src/features/extensions.ts` (as the blog does); new signed-in route
   prefixes go in `SIGNED_IN_ROUTES` in `src/lib/routes.ts` (and, under `(app)`, the sidebar),
   which `src/signed-in-routes.test.ts` checks. Signed-in layouts export
   `robots: { index: false }`.
-- The terms and privacy pages are marked as placeholders (`LegalPage placeholder`) until real
-  documents replace them; don't remove the marker without replacing the content.
+- The terms and privacy pages are placeholders (`PLACEHOLDER_LEGAL_PAGES`,
+  `features/marketing/legal.ts`: a notice, `noindex`, not in the sitemap) until real documents
+  replace them; don't take a page off that list without replacing its content.
 - Avoid `new Date()` in prerendered code (pages, sitemap): Cache Components treats it as
   request-time data.
 

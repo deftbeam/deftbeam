@@ -141,6 +141,62 @@ test("search engines get a sitemap, robots rules and share metadata", async ({ p
   await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
 });
 
+test("each public page shares its own title and one canonical address", async ({ page }) => {
+  // A query string (the demo's buy links, a campaign's utm_*) points at the same canonical page.
+  await page.goto("/pricing?utm_source=test");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    /^http:\/\/localhost:\d+\/pricing$/,
+  );
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+    "content",
+    `Pricing | ${site.name}`,
+  );
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", /\/pricing$/);
+  await expect(page.locator('meta[property="og:description"]')).toHaveAttribute(
+    "content",
+    /Simple plans/,
+  );
+  await expect(page.locator('link[rel="alternate"][hreflang="zh-CN"]')).toHaveAttribute(
+    "href",
+    /\/zh\/pricing$/,
+  );
+
+  await page.goto("/zh/pricing");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/zh\/pricing$/);
+  await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute("content", "zh_CN");
+});
+
+test("forms and template pages stay out of search results", async ({ page, request }) => {
+  for (const path of ["/sign-in", "/sign-up", "/terms", "/privacy"]) {
+    await page.goto(path);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  }
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  expect(sitemap).not.toContain("/sign-up");
+  // The kit's legal pages are placeholders (PLACEHOLDER_LEGAL_PAGES) until replaced.
+  expect(sitemap).not.toContain("/terms");
+  expect(sitemap).not.toContain("/privacy");
+});
+
+test("browsers and search engines find the icons, and /en is never the address", async ({
+  request,
+}) => {
+  for (const [path, type] of [
+    ["/icon.svg", /image\/svg\+xml/],
+    ["/favicon.ico", /image\/png/],
+    ["/apple-touch-icon.png", /image\/png/],
+  ] as const) {
+    const icon = await request.get(path);
+    expect(icon.status(), path).toBe(200);
+    expect(icon.headers()["content-type"]).toMatch(type);
+  }
+
+  const prefixed = await request.get("/en/pricing", { maxRedirects: 0 });
+  expect(prefixed.status()).toBe(308);
+  expect(prefixed.headers()["location"]).toMatch(/\/pricing$/);
+});
+
 test("signed-in pages ask search engines not to index them", async ({ page }) => {
   await signUpWithOrganization(
     page,

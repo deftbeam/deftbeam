@@ -7,15 +7,22 @@ import { getPosts } from "@/features/blog/posts";
 import { Link } from "@/i18n/navigation";
 import { localizedPath } from "@/i18n/paths";
 import { routing } from "@/i18n/routing";
+import { pageMetadata } from "@/lib/seo";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/blog">): Promise<Metadata> {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) return {};
   const t = await getTranslations({ locale, namespace: "blog" });
-  return {
+  const metadata = pageMetadata({
+    path: "/blog",
+    locale,
     title: t("title"),
     description: t("description"),
+  });
+  return {
+    ...metadata,
     alternates: {
+      ...metadata.alternates,
       types: { "application/rss+xml": localizedPath("/blog/feed", locale) },
     },
   };
