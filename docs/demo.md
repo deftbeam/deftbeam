@@ -16,6 +16,8 @@ All of it lives in `src/features/demo/`, plus `src/lib/auth/demo.ts` (the sandbo
    here, and the sign-in and sign-up pages offer the same button instead of their forms.
 2. **A sandbox**: an organization ("Acme Robotics") with the visitor as owner, a teammate, a
    pending invitation, two projects and a notification, in the language they were browsing in.
+   The people's and the company's names are the same in every language (proper names aren't
+   translated, `docs/i18n.md`); the projects and the rest are in the visitor's language.
    It stays inside the Free plan's limits (3 seats, 3 projects), so the first things they try
    lead to a limit and then to the upgrade.
 3. **Things to try**, on the dashboard: create a project up to the limit, upgrade with the test

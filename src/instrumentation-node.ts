@@ -3,6 +3,7 @@ import type { Instrumentation } from "next";
 import { parseEnv, type Env } from "./lib/env-schema";
 import { reportError } from "./lib/errors";
 import { createLogger } from "./lib/logger";
+import { requestLevel } from "./lib/monitoring/levels";
 
 const log = createLogger("jobs");
 
@@ -49,6 +50,8 @@ export async function reportRequestError(
     error,
     {
       source: "request",
+      // Fatal on a money path (a payment not recorded), so error services can alert at once.
+      level: requestLevel(request.path),
       request: {
         method: request.method,
         path: request.path,

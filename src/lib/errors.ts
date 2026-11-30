@@ -10,8 +10,11 @@ import { createLogger } from "./logger";
 export type ErrorContext = {
   /** Where it happened. */
   source: "request" | "job" | "browser";
-  /** `warning` for a failure that will be retried. Default `error`. */
-  level?: "error" | "warning";
+  /**
+   * `warning` for a failure that will be retried, `fatal` for one on a money path
+   * (lib/monitoring/levels.ts). Default `error`.
+   */
+  level?: "fatal" | "error" | "warning";
   request?: {
     method: string;
     /** The path with its query string, as requested. Reporters remove sensitive values. */

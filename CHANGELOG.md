@@ -252,6 +252,15 @@ one into your customized copy.
 
 ### Changed
 
+- **Error reports have levels you can filter and alert on:** a failed billing webhook (a payment
+  not yet recorded) is reported as `fatal`, and `ERROR_REPORTING_LEVEL` (default `warning`) sets
+  the least serious report sent: `error` keeps retried job attempts in the log only
+  (`src/lib/monitoring/levels.ts`). `docs/monitoring.md` shows the Sentry alert rule that
+  notifies you of a fatal error at once. Upgrade note: nothing to do; set
+  `ERROR_REPORTING_LEVEL=error` in production if warnings are noise.
+- **Sample names are the same in every language:** the demo's sandbox people and company ("Alex
+  Morgan", "Maya Chen", "Acme Robotics") no longer get Chinese names on Chinese pages; proper
+  names aren't translated (`docs/i18n.md`).
 - **Sign-in buttons show the provider's mark:** "Continue with Google" carries the four-color
   "G" and "Continue with GitHub" the GitHub mark (`provider-icons.tsx`); a provider without its
   own mark gets a plain sign-in icon. A feature that adds a provider gives its mark through

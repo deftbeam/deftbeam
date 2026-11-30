@@ -5,6 +5,7 @@ import type { Env } from "../env-schema";
 import type { ErrorListener } from "../errors";
 import { createLogger } from "../logger";
 
+import { reaches } from "./levels";
 import { buildReport, type ErrorReport } from "./report";
 import { sendToSentry } from "./sentry";
 
@@ -34,6 +35,8 @@ function settingsOf(env: Env) {
 export const reportToMonitoring: ErrorListener = async (error, context, env) => {
   // `console` (or unset, with SKIP_ENV_VALIDATION): the error is in the server's log already.
   if (env.ERROR_REPORTING !== "sentry" && env.ERROR_REPORTING !== "outbox") return;
+  // Below ERROR_REPORTING_LEVEL it stays in the server's log only.
+  if (!reaches(context.level ?? "error", env.ERROR_REPORTING_LEVEL ?? "warning")) return;
   const report = buildReport(error, context, settingsOf(env));
   if (env.ERROR_REPORTING === "outbox") return writeToOutbox(report);
   try {

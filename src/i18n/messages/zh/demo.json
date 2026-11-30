@@ -1,9 +1,9 @@
 {
   "demo": {
     "sample": {
-      "you": "林晓",
-      "teammate": "陈美雅",
-      "organization": "艾克米机器人",
+      "you": "Alex Morgan",
+      "teammate": "Maya Chen",
+      "organization": "Acme Robotics",
       "projects": {
         "robot": {
           "name": "仓储机器人二代",

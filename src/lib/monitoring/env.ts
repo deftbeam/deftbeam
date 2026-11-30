@@ -2,6 +2,8 @@ import { z } from "zod";
 
 import { envModule, isLocalUrl } from "../env-module";
 
+import { LEVELS } from "./levels";
+
 // Error reporting's variables (docs/monitoring.md). Relative imports only: env-schema.ts loads
 // this outside Next.js.
 export const monitoringEnv = envModule({
@@ -13,6 +15,9 @@ export const monitoringEnv = envModule({
     SENTRY_DSN: z
       .url({ protocol: /^https?$/, error: "must be the DSN from Sentry's project settings" })
       .optional(),
+    // The least serious report sent: `warning` (default, everything), `error` (skips failed job
+    // attempts that will be retried) or `fatal` (only money paths, lib/monitoring/levels.ts).
+    ERROR_REPORTING_LEVEL: z.enum(LEVELS).default("warning"),
     // Whether reports may include people's email addresses. Off: only user and organization IDs.
     ERROR_REPORTING_PII: z.stringbool({ error: "must be true or false" }).default(false),
     // The release reports are tagged with; on Vercel it defaults to the commit.

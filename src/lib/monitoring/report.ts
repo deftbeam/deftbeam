@@ -16,7 +16,7 @@ export type ErrorReport = {
   /** 32 lowercase hex characters, as Sentry requires. */
   id: string;
   time: Date;
-  level: "error" | "warning";
+  level: "fatal" | "error" | "warning";
   source: ErrorContext["source"];
   environment: string;
   release?: string;

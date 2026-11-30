@@ -46,6 +46,20 @@ describe("reportToMonitoring", () => {
       expect.objectContaining({ message: "Sentry answered 500" }),
     );
   });
+
+  it("keeps reports below ERROR_REPORTING_LEVEL in the log only", async () => {
+    const env = {
+      ERROR_REPORTING: "sentry",
+      SENTRY_DSN: "https://k@sentry.test/1",
+      ERROR_REPORTING_LEVEL: "error",
+    } as Env;
+    // A job attempt that will be retried: not sent.
+    await reportToMonitoring(new Error("x"), { source: "job", level: "warning" }, env);
+    expect(sent.calls).toBe(0);
+    await reportToMonitoring(new Error("x"), { source: "job" }, env);
+    await reportToMonitoring(new Error("x"), { source: "request", level: "fatal" }, env);
+    expect(sent.calls).toBe(2);
+  });
 });
 
 describe("error reporting's variables", () => {
