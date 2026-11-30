@@ -191,7 +191,33 @@ members when it runs (with a `dedupeKey`), and let the provider's webhook store 
 **A trial is once per organization.**
 Do: decide with `trialDaysFor()`; any past subscription, even a canceled one, rules out another.
 
+**A raw `sql` expression can't take a `Date`, and Postgres keeps finer times than JavaScript.**
+Symptom: a query comparing ``sql`date_trunc(...)` `` (or any raw expression) with a `Date` fails
+with "The "string" argument must be of type string ... Received an instance of Date"; or a "newer
+than the newest one seen" query keeps returning that same newest row. Cause: Drizzle converts a
+`Date` only when it's compared with a column it knows the type of; a raw expression has none, so
+the driver gets the object. And `timestamptz` keeps microseconds while a JavaScript `Date` (and
+`toISOString()`) keeps milliseconds, so the stored time is a little later than the one the
+browser was given back. Do: send the time as text with a cast (``sql`${date.toISOString()}::timestamptz` ``),
+and compare at the millisecond (``sql`date_trunc('milliseconds', ${table.createdAt})` ``).
+
 ## End-to-end tests
+
+**A page's markup change breaks other areas' tests, which the targeted gates don't run.**
+Symptom: weeks later, specs of other features fail on a page they only pass through: "element(s)
+not found" for a `list` that is now a `table`, a text match on what is now a `title` attribute,
+or a row that is now behind a tab. Cause: the change ran only its own area's spec, and other
+specs read the same page (a list checked after an action, a detail page opened from it).
+Do: before changing what a page renders (its roles, names, where text sits, tabs), search `e2e/`
+for its accessible names and its address (`grep -rn '"Members"\|/settings/members' e2e`) and run
+every spec that turns up; a table's rows are `getByRole("row")`, and a row's text starts with its
+first cell.
+
+**Opening a page in another language changes the language of the rest of the test.**
+Symptom: after a step on `/zh/...`, the next `page.goto("/pricing")` shows Chinese and an English
+locator times out. Cause: a visit to a prefixed page sets the language cookie, and the proxy then
+sends unprefixed addresses to that language. Do: put another language's steps last in a test, or
+in a test of their own (each test gets a fresh browser context).
 
 **A `.env` set up for the public demo turned the tests' server into one.**
 Symptom: nearly every test times out waiting for the sign-up form's "Name" field, while the
