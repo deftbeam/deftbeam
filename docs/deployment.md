@@ -204,13 +204,54 @@ purpose; deleting an organization in the app only waits 30 days before it's gone
 
 - **A managed database** (Neon, Supabase, RDS, ...): turn on its backups with point-in-time
   recovery. They're taken off the server for you, and restore to any minute in their window.
-- **The database in Docker Compose**: add `--profile backup` to the `up` command. The `backup`
-  service dumps the database at once and every 24 hours after into `BACKUP_DIR` (`./backups` by
-  default), keeping `BACKUP_DAYS` days (14), with `scripts/db-backup.sh`; its log says each one
-  (`docker compose $E logs backup`). Those files sit on the same server, so copy them elsewhere
-  as well (`rclone`, `rsync` or your provider's object storage, from cron).
+- **The database in Docker Compose**: add `--profile backup` to the `up` command. It starts
+  the services below; each catches what the one before misses.
 
-To restore one, stop the app so nothing writes meanwhile, then load it:
+| Service        | What it does                                                                       | What it covers              |
+| -------------- | ---------------------------------------------------------------------------------- | --------------------------- |
+| `backup`       | `pg_dump` at start and every 24 hours into `BACKUP_DIR`, kept `BACKUP_DAYS` days   | a bad migration, a slip     |
+| `offsite`      | hourly: new dumps copied, encrypted, to a bucket on another provider               | losing the server           |
+| `offsite`      | hourly: pings `BACKUP_PING_URL`, or its `/fail` when no dump is under 26 hours old | a backup failing quietly    |
+| `restore-test` | monthly: restores the newest copy into a throwaway database and counts the rows    | a backup that can't restore |
+
+`BACKUP_DIR` is `./backups` by default (14 days, `scripts/db-backup.sh`; `docker compose $E logs
+backup` shows each dump). A path you set needs its leading `./`: without it Compose takes it for
+a volume's name and refuses to start the profile. Without the `OFFSITE_*` settings, the
+`offsite` service only logs that the dumps stay on the server.
+
+**Set up the off-site copy and the alert** (`.env.example` explains each setting):
+
+1. A bucket at a provider other than your server's, such as Backblaze B2 or Cloudflare R2 (any
+   S3-compatible storage). Dumps of a young product are a few megabytes.
+2. A key for that bucket that can list, read and write but **not delete**, so someone who breaks
+   into the server can't remove the copies too: with B2, create it with the `b2` command-line
+   tool and only `listFiles,readFiles,writeFiles` (the web form's "Read and Write" includes
+   deleting); R2's tokens can always delete, so add a bucket lock rule (30 days) instead.
+3. A lifecycle rule on the bucket that removes copies after, say, 90 days: the server never
+   deletes them (B2: hide after 90 days, delete 1 day later; R2: delete after 90 days).
+4. Two checks at healthchecks.io or a similar service: one with a 1-hour period and a 2-hour
+   grace for `BACKUP_PING_URL`, one with a 31-day period for `RESTORE_PING_URL`.
+5. Fill in the `OFFSITE_*` settings and both URLs in the environment's settings file, with
+   `OFFSITE_PASSWORD` from `openssl rand -base64 32`. Store that password in your password
+   manager now: the copies can't be read without it.
+6. Start the profile again. Within five minutes `docker compose $E logs offsite` says
+   `copies up to date` and the check turns green.
+
+**Test a restore every month**, from the server's crontab (`crontab -e`, the repository's path
+in place of `/srv/app`):
+
+```bash
+0 4 1 * * cd /srv/app && E="--env-file deploy/.env.production" && docker compose $E run --rm offsite fetch && docker compose $E run --rm restore-test
+```
+
+`offsite fetch` downloads and decrypts the newest copy into `BACKUP_DIR/from-offsite/`, so the
+bucket, the key and the password are tested along with the dump. `restore-test` restores it
+inside its own container, prints each table's rows and pings `RESTORE_PING_URL` only when it
+worked; the live database is never touched. Without off-site copies it tests the newest local
+dump. Run both by hand once after setting up.
+
+**To restore** a dump, stop the app so nothing writes meanwhile, then load it (the file from
+`BACKUP_DIR`, or `BACKUP_DIR/from-offsite/` after `offsite fetch`):
 
 ```bash
 docker compose $E --profile app stop app
@@ -218,7 +259,14 @@ docker compose $E exec -T db pg_restore -U kitewell -d kitewell --clean --if-exi
 docker compose $E --profile app up -d --wait
 ```
 
-Try a restore once on staging, before you need one.
+**On a new server**, after losing one: everything but the data and the settings is in git, so
+keep a copy of each settings file (above all `OFFSITE_PASSWORD`, the providers' keys and
+`BETTER_AUTH_SECRET`, whose loss signs everyone out) in your password manager. Set the server
+up with them, start the database alone (`docker compose $E up -d --wait db`), fetch and restore
+the newest copy as above, then deploy and point the DNS at it. Payments between the dump and the
+loss were delivered to the old server and aren't sent again: replay their webhook events from
+the payment provider's dashboard; processing is idempotent, so replaying one already recorded
+changes nothing.
 
 - To run background jobs separately, set `JOBS_RUNNER=worker` in the settings file and add
   `--profile worker` to the command. Stopping a worker lets jobs in progress finish first

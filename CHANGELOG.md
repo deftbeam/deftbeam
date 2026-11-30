@@ -30,6 +30,14 @@ one into your customized copy.
   (`scripts/db-backup.sh`) that dumps the database daily into `BACKUP_DIR`, keeping `BACKUP_DAYS`
   days. `docs/deployment.md` has "Backups": managed databases' point-in-time recovery, this
   service, copying dumps off the server and restoring one.
+- **Backups that survive losing the server:** the backup profile's `offsite` service copies each
+  dump, encrypted with rclone, to an S3-compatible bucket on another provider (Backblaze B2,
+  Cloudflare R2) with a key that can't delete, and pings a check (`BACKUP_PING_URL`) hourly, or
+  its `/fail` when no dump is under 26 hours old or the copy failed. `restore-test` restores the
+  newest copy into a throwaway database and fails unless it has rows; `docs/deployment.md`,
+  "Backups", has the setup, a monthly cron line and moving to a new server. Upgrade note: the
+  optional settings are `OFFSITE_*`, `BACKUP_PING_URL` and `RESTORE_PING_URL` (`.env.example`);
+  without them the `offsite` service only logs that the dumps stay on the server.
 
 - **Toasts for quick results:** "Saved", "Invitation sent", "Password changed" and the like show
   at the top of the screen for 4 seconds, with a close button (`toast.success()` from
