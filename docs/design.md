@@ -170,8 +170,9 @@ Reach for these first; they already have the states, the accessible names and th
 | Other actions                   | `Button variant="outline"` (standalone), `"ghost"` (in toolbars, "View all"), `"secondary"` rarely                                                                                                                                              |
 | Brand logo mark                 | `BrandMark` (`src/components/brand-mark.tsx`): reads the active `primary` token; never inline a hand-drawn brand SVG or emoji                                                                                                                   |
 | A destructive action            | `ConfirmAction` (`src/components/confirm-action.tsx`) with a `destructive` button                                                                                                                                                               |
+| An action that gives access     | A confirmation before it happens, naming who gets what (a role, a plan, an invitation): one keystroke in an email shouldn't open the product to the wrong person                                                                                |
 | A link that looks like a button | `<Link className={buttonVariants(...)}>`; `<a>` for a download                                                                                                                                                                                  |
-| A form opened from the page     | `Dialog` from the page's primary button (`NewProjectDialog`)                                                                                                                                                                                    |
+| A form opened from the page     | `Dialog` from the page's primary button (`NewProjectDialog`); it ignores clicks outside, so a stray click keeps what was typed (`disablePointerDismissal={false}` only for a dialog with nothing to lose, such as an image preview)             |
 | A field and its error           | `TextField` + `useFieldErrorText()`; a form's result: `FormMessage`                                                                                                                                                                             |
 | A quick result                  | `toast.success(text)` (`src/components/ui/sonner.tsx`): "Saved", "Invitation sent"; top of the screen, gone in 4 s, with a close button                                                                                                         |
 | A long list                     | `<Pagination>` under it (`src/components/pagination.tsx`), the query reading one `pageWindow()` (`src/lib/paging.ts`), as on Projects                                                                                                           |
@@ -305,6 +306,8 @@ line and the primary button; then the list or its empty state.
   (`<Pagination compact anchor="section-id" ... />` inside `CardHeader`) with the full bottom
   `<Pagination anchor="section-id" ... />` (clickable page numbers + `Page X of Y`). Passing
   `anchor` scrolls directly to the list container (`scroll-mt-20`) instead of jumping to `y = 0`.
+  A plain GET search or filter form does the same with `action="#section-id"`: without it, each
+  search reloads at the page's top, above whatever sits over the list.
 - **Desktop bounded scroll, mobile natural flow.** Wrap long list rows in
   `min-w-0 lg:max-h-[calc(100vh-20rem)] lg:min-h-64 lg:overflow-y-auto lg:pr-1` so desktop keeps
   search, tabs, and pagination in view while phones keep native single-axis scrolling (never nested
@@ -321,6 +324,9 @@ welcome title, organization name, and the view's one primary button (`NewProject
 `outline` link to `/settings/billing` at the plan limit); setup steps with `bg-primary/10` progress
 pill and `text-success` completed rows (`fill-success/15` check icon, never dull gray
 `line-through`); a `grid gap-4 sm:grid-cols-3` of linked stat cards (`font-bold tabular-nums`,
+sized to the card, not the screen: `@container` on the card and `text-2xl @[13rem]:text-3xl
+whitespace-nowrap` on the figure, so "US$5,651.83" fits five to a row; round money to whole units
+there and put the exact amount in `title`,
 optional `bg-success/12 text-success` status pill, soft-duotone icon chips); then cards of recent
 items with semantic status dots and a `text-primary` "View all" link in the card header.
 
@@ -390,6 +396,9 @@ Every interactive element has all of these, and the shared components already do
 - **Done:** a result that needs no reading ("Saved", "Invitation sent", "Password changed") is a
   toast. One that must stay where it happened (check your inbox, a payment still being confirmed,
   a declined invitation) is a `FormMessage` in its tone: `success`, `info`, `warning` or `error`.
+  A toast is gone in seconds: anything the person may want afterwards (an email that arrived, a
+  file that's ready) also leaves a trace they can find again, such as a count on a link or an
+  entry in a list.
 - **Empty, view-only, at a limit:** said in words on the page (the projects page shows all three);
   a hidden button is never the only signal.
 - **Motion:** only `transition-colors` / `transition-shadow` and the primitives' own enter and exit
@@ -416,6 +425,16 @@ Every interactive element has all of these, and the shared components already do
 - [ ] `lucide-react` icons only (no emojis), `BrandMark` for brand identity, `tabular-nums` on
       metrics/counts/prices.
 - [ ] Hover, focus, pending, error and empty states all present.
+- [ ] Figures fit their card at the largest real value, with the cards as narrow as they get
+      (five to a row, 375px); form fields stand out from the surface under them.
+- [ ] Searches, filters and pagers keep the person at the results (an anchor), and nothing
+      unrelated sits above a list pushing it down: summaries get a page of their own.
+- [ ] The screen's main result (copy, download, export, buy) is reachable from every view of it,
+      not only one tab.
+- [ ] A picker or filter over people searches the server once there can be many; a list shows one
+      row per thing people recognize, machine values written as people write them.
+- [ ] Sample people and companies keep their names in every language; each label in `/zh` names
+      the same thing as in English.
 - [ ] If `src/config/theme.ts` or `src/app/palettes.css` changed, `pnpm test src/config/theme.test.ts`
       passes WCAG AA contrast for every palette.
 - [ ] Checked at 375px and desktop, light and dark, English and Chinese, signed out and signed in

@@ -116,9 +116,11 @@
     .map((el) => el.textContent.trim());
 
   // 6. Text that runs out of its own box: a button or badge whose words don't fit (they never
-  // wrap, so a long label in one language spills over its card). Text cut off on purpose, with an
-  // ellipsis, is fine.
-  const clippedText = [...document.querySelectorAll("button, a, [data-slot=badge], th, label")]
+  // wrap, so a long label in one language spills over its card), or a card's figure (a stat
+  // card's "US$5,651.83" five cards to a row). Text cut off on purpose, with an ellipsis, is fine.
+  const clippedText = [
+    ...document.querySelectorAll("button, a, [data-slot=badge], th, label, [data-slot=card-title]"),
+  ]
     .filter(visible)
     .filter((el) => {
       const style = getComputedStyle(el);

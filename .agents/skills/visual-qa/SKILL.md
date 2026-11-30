@@ -80,6 +80,8 @@ nothing); every hit is a candidate to open in the browser, not yet a finding.
 | a `grid` container (page root or `CardContent`) without `grid-cols-[minmax(0,1fr)]` that holds a list, card, tab row, or table | Long emails/URLs or wide children grow the track past 375px and clip the right edge on a phone                       |
 | `-(red                                                                                                                         | blue                                                                                                                 | green | indigo | emerald | orange | slate | gray | zinc)-[0-9]`or raw`#` hex in UI | Breaks light/dark mode and `src/config/theme.ts` palette switching (exceptions: `opengraph-image.tsx`, `theme.ts`) |
 | Inline emojis used as UI icons                                                                                                 | Replace with `lucide-react` icons or `BrandMark` per `docs/design.md`                                                |
+| `role="search"` or `method="get"` on a `<form>` without `action="#`                                                            | Each search reloads at the page's top, above whatever sits over the results (`docs/design.md`)                       |
+| `<select>` / `NativeSelect` whose options map over people, members or staff                                                    | Fine at ten, unusable at ten thousand: a search box that asks the server for the first matches                       |
 
 ## 3. The same checks on every page
 
@@ -97,15 +99,19 @@ For each row of the inventory:
    - `overflow`: anything wider than the screen. Missed before: a screenshot of the top of the
      page looked fine while the page was 720px wide on a 375px phone.
    - `unnamedControls`, `rawMessageKeys`, `englishLeft` (on `/zh`), `primaryButtons`.
-   - `clippedText`: a button, link, badge or label whose words run out of it. Missed before: "Try
-     Business free for 14 days" spilled out of its plan card in English only, at four cards side
-     by side; the pass had checked phone width and Chinese, where the text was shorter.
+   - `clippedText`: a button, link, badge, label or card figure whose words run out of it. Missed
+     before: "Try Business free for 14 days" spilled out of its plan card in English only, at four
+     cards side by side; the pass had checked phone width and Chinese, where the text was shorter.
+     And "US$5,651.83" ran out of a stat card five to a row: check with real-sized figures.
    - `dialogsWithoutClose`: run it again with each dialog open. Missed before: no dialog had a
      close button, and no check looked inside one.
 3. **Repeat at 375px** (then reload) and in **dark mode**, running the audit again; then go back
    to desktop width and light.
 4. **Repeat under `/zh`**. `englishLeft` lists English text; names, emails and other content
-   people typed are not findings, interface text is.
+   people typed are not findings, interface text is. The other way round, a sample person or
+   company with a Chinese name is a finding (proper names stay the same in every language,
+   `docs/i18n.md`), and so is a label whose Chinese names a different thing than its English
+   (the theme tab read 更换品牌, "rebrand"): read each label against what it does.
 5. **Look**: one screenshot per page and width, for what a script can't judge (overlapping,
    unreadable or misaligned things). Verify the active `theme.palette` tokens (`--primary`,
    `--cta`, `shadow-cta`, `shadow-card`) are applied (if a CSS token change is missing, delete
@@ -114,7 +120,11 @@ For each row of the inventory:
    canvas, lifted white cards), `BrandMark` and cards stay crisp in light and dark mode, and
    numbers/prices align cleanly (`tabular-nums`).
 6. **Act**: submit each form empty, invalid and valid; open each destructive action's
-   confirmation; follow each link to where "User journeys" says it should lead.
+   confirmation; follow each link to where "User journeys" says it should lead. In each dialog
+   with a form, type something and click outside it: it must stay open with what was typed
+   (missed before: a stray click lost a half-written project). Each action that gives access
+   (a role, a plan, an invitation) must ask first, naming who and what (missed before: an admin
+   role was given on the first click, a mistyped email one keystroke from the wrong person).
 7. **Look as someone new would.** The checks above test the project's rules; a person also
    expects things no rule names. Missed before: the owner found, by using the app, that a success
    message was grey and easy to miss and that a plan's price per member first appeared on the
@@ -126,6 +136,23 @@ For each row of the inventory:
      does the longest label in each language fit at the narrowest width where it shows?
    - Coming back a second time (already subscribed, already invited, already holding what the
      page sells), does the page offer what makes sense then?
+
+   Missed later, by the same owner, all with every check above passing:
+   - Is something announced only once (a toast, a notice) also findable after it's gone (a
+     count, a list)? A demo email's notice went by and left no way back to the email.
+   - Is the page's main result (copy, download, export, buy) reachable from where the person
+     is? A tool's copy and download buttons sat on its third tab only.
+   - Does a search, a filter or a page change keep the person at the results, with nothing
+     unrelated stacked above them? Summary figures above a user search pushed it down, and each
+     search jumped back to the top.
+   - Does a list show one row per thing the person recognizes, with machine values written as
+     people write them? One laptop showed as seven "Chrome · Windows" rows (one per sign-in), and
+     an address as `0000:0000:…`.
+   - Does a field stand out from the surface it sits on, in light and dark? A search box with no
+     background disappeared into a tinted page.
+   - Do public pages claim only what the docs say, and do screenshots and mock-ups show the
+     product as it is now? A card credited one payment provider with a method both offer; a
+     hero showed an old drawing of the app.
 
 Act through roles, labels and real clicks. Next.js keeps visited pages and streamed
 placeholders in the DOM, hidden, so a hand-written `querySelector` can hit an invisible copy; the
@@ -144,8 +171,8 @@ Judge against the project's rules, not taste. Each finding names the rule it bre
   `unnamedControls` or `rawMessageKeys`; interface text in `englishLeft`; more than one entry in
   `primaryButtons` (pricing-plan cards are the one accepted exception); no pending state on a
   submit; an error away from its field; a message that only says "Forbidden"; an empty list with
-  no next step; a destructive action without `ConfirmAction`; any `clippedText` or
-  `dialogsWithoutClose`.
+  no next step; a destructive or access-giving action without a confirmation; a form dialog that
+  closes on a click outside; any `clippedText` or `dialogsWithoutClose`.
 - **Expectations** (step 7): each one a finding, marked as such; one that changes what the product
   does is a question for the owner, not a fix.
 
