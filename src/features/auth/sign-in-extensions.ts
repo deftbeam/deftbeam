@@ -11,6 +11,8 @@ export type SignInExtension = {
    * result and the page to return to afterwards; null when it doesn't.
    */
   nextStep?: (result: unknown, callbackUrl: string) => string | null;
+  /** Marks for the "Continue with ..." buttons of providers the feature adds, by provider ID. */
+  providerIcons?: Record<string, ComponentType<{ className?: string }>>;
 };
 
 export const signInExtensions: SignInExtension[] = [];

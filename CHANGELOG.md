@@ -252,6 +252,13 @@ one into your customized copy.
 
 ### Changed
 
+- **Sign-in buttons show the provider's mark:** "Continue with Google" carries the four-color
+  "G" and "Continue with GitHub" the GitHub mark (`provider-icons.tsx`); a provider without its
+  own mark gets a plain sign-in icon. A feature that adds a provider gives its mark through
+  `providerIcons` in `features/auth/sign-in-extensions.ts`.
+- **Text fields stand out from the page:** `Input`, `Textarea` and `NativeSelect` have the page's
+  base background (`bg-background`) instead of none, so a search box on a tinted page area no
+  longer blends into it. Dark mode is unchanged.
 - **Public pages are fully prerendered, about 10× faster to serve:** the header and every
   `StartLink` no longer read the session cookie, which made the home and pricing pages render
   on every request (about 25–30 a second per app container; over 230 once static). Everyone sees

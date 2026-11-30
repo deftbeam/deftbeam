@@ -8,6 +8,8 @@ import { Spinner } from "@/components/ui/spinner";
 import { authClient } from "@/lib/auth/client";
 import type { SocialButton } from "@/lib/auth/providers";
 
+import { providerIcon } from "./provider-icons";
+
 export function SocialButtons({
   providers,
   callbackUrl,
@@ -33,19 +35,23 @@ export function SocialButtons({
 
   return (
     <div className="grid gap-2">
-      {providers.map((provider) => (
-        <Button
-          key={provider.id}
-          type="button"
-          variant="outline"
-          size="lg"
-          disabled={pending !== null}
-          onClick={() => signIn(provider)}
-        >
-          {pending === provider.id && <Spinner />}
-          {t("continueWith", { provider: provider.label })}
-        </Button>
-      ))}
+      {providers.map((provider) => {
+        const Icon = providerIcon(provider.id);
+        return (
+          <Button
+            key={provider.id}
+            type="button"
+            variant="outline"
+            size="lg"
+            disabled={pending !== null}
+            onClick={() => signIn(provider)}
+          >
+            {/* The spinner takes the mark's place while the provider opens. */}
+            {pending === provider.id ? <Spinner /> : <Icon className="size-4" />}
+            {t("continueWith", { provider: provider.label })}
+          </Button>
+        );
+      })}
     </div>
   );
 }
