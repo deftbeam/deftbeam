@@ -4,8 +4,9 @@ import { CheckIcon } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { SubmitButton } from "@/components/submit-button";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -227,8 +228,7 @@ export function PricingPlans(
                     <form action={startCheckout} className="w-full">
                       <input type="hidden" name="plan" value={plan.id} />
                       <input type="hidden" name="interval" value={interval} />
-                      <Button
-                        type="submit"
+                      <SubmitButton
                         variant={plan.id === nextPlanId && !otherInterval ? "default" : "outline"}
                         className={CARD_BUTTON}
                       >
@@ -239,7 +239,7 @@ export function PricingPlans(
                             : t(props.currentPlan === "free" ? "upgradeTo" : "switchTo", {
                                 plan: name,
                               })}
-                      </Button>
+                      </SubmitButton>
                     </form>
                   </CardFooter>
                 )}

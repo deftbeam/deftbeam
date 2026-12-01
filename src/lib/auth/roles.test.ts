@@ -3,7 +3,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import { setOrganizationRoles } from "./permissions";
 import {
   assignableRoles,
+  canAssignRoleChange,
   canManageMember,
+  findSoleOwnedOrganizations,
   hasRole,
   holdsRole,
   ownRoleLabel,
@@ -129,5 +131,78 @@ describe("an organization's own roles", () => {
     expect(ownRoleLabel("payer-q1")).toBe("Payer");
     expect(primaryRole("admin,billing")).toBe("admin");
     expect(ownRoleLabel("admin")).toBeNull();
+  });
+});
+
+describe("canAssignRoleChange", () => {
+  it("blocks self-escalation to rights the caller does not hold", () => {
+    expect(
+      canAssignRoleChange({
+        actorRole: "admin",
+        targetRole: "admin",
+        newRole: "admin,billing",
+        isSelf: true,
+      }),
+    ).toBe(false);
+    expect(
+      canAssignRoleChange({
+        actorRole: "owner",
+        targetRole: "owner",
+        newRole: "owner,billing",
+        isSelf: true,
+      }),
+    ).toBe(true);
+    expect(
+      canAssignRoleChange({
+        actorRole: "admin",
+        targetRole: "member",
+        newRole: "admin",
+        isSelf: false,
+      }),
+    ).toBe(true);
+    expect(
+      canAssignRoleChange({
+        actorRole: "admin",
+        targetRole: "owner",
+        newRole: "member",
+        isSelf: false,
+      }),
+    ).toBe(false);
+  });
+
+  it("blocks custom roles with member:update from escalating themselves to admin", () => {
+    setOrganizationRoles("org-a", [
+      {
+        organizationId: "org-a",
+        name: "hr",
+        label: "HR",
+        permissions: { member: ["update"] },
+      },
+    ]);
+    expect(
+      canAssignRoleChange({
+        actorRole: "hr",
+        targetRole: "hr",
+        newRole: "admin,billing",
+        isSelf: true,
+      }),
+    ).toBe(false);
+  });
+});
+
+describe("findSoleOwnedOrganizations", () => {
+  it("counts composite owner roles such as owner,billing", () => {
+    const map = new Map<string, readonly string[]>([
+      ["org-solo", ["owner,billing", "member"]],
+      ["org-two", ["owner,billing", "owner"]],
+    ]);
+    const blocked = findSoleOwnedOrganizations(
+      [
+        { organizationId: "org-solo", name: "Solo", role: "owner,billing" },
+        { organizationId: "org-two", name: "Two", role: "owner" },
+      ],
+      map,
+    );
+    expect(blocked).toEqual([{ organizationId: "org-solo", name: "Solo", role: "owner,billing" }]);
   });
 });

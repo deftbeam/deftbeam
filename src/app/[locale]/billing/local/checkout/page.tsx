@@ -4,7 +4,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { PageSkeleton } from "@/components/page-skeleton";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { SubmitButton } from "@/components/submit-button";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FormMessage } from "@/features/auth/components/form-message";
 import { payLocalCheckout, payLocalPurchase } from "@/features/billing/local-actions";
@@ -61,9 +62,7 @@ async function LocalCheckout({ searchParams }: PageProps<"/[locale]/billing/loca
           </dl>
           <form action={payLocalPurchase} className="grid gap-3">
             <input type="hidden" name="token" value={token as string} />
-            <Button type="submit" size="lg">
-              {t("pay")}
-            </Button>
+            <SubmitButton size="lg">{t("pay")}</SubmitButton>
             <Link href={purchase.cancelUrl} className={buttonVariants({ variant: "ghost" })}>
               {t("cancel")}
             </Link>
@@ -119,9 +118,7 @@ async function LocalCheckout({ searchParams }: PageProps<"/[locale]/billing/loca
         </dl>
         <form action={payLocalCheckout} className="grid gap-3">
           <input type="hidden" name="token" value={token as string} />
-          <Button type="submit" size="lg">
-            {t("pay")}
-          </Button>
+          <SubmitButton size="lg">{t("pay")}</SubmitButton>
           <Link href={checkout.cancelUrl} className={buttonVariants({ variant: "ghost" })}>
             {t("cancel")}
           </Link>

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { processBillingEvent, type BillingStore, type BillingStoreTx } from "./process-event";
+import {
+  processBillingEvent,
+  shouldOverwriteSubscription,
+  type BillingStore,
+  type BillingStoreTx,
+} from "./process-event";
 import type { BillingEvent, SubscriptionSnapshot } from "./types";
 
 type Account = { provider: string; customerId: string | null } & Partial<SubscriptionSnapshot>;
@@ -234,5 +239,31 @@ describe("processBillingEvent", () => {
       status: "ignored",
     });
     expect(state.purchases.size).toBe(0);
+  });
+});
+
+describe("shouldOverwriteSubscription", () => {
+  it("refuses a canceled snapshot for a different subscription while another has access", () => {
+    expect(
+      shouldOverwriteSubscription(
+        { subscriptionId: "sub_new", status: "active" },
+        { subscriptionId: "sub_old", status: "canceled" },
+      ),
+    ).toBe(false);
+    expect(
+      shouldOverwriteSubscription(
+        { subscriptionId: "sub_new", status: "active" },
+        { subscriptionId: "sub_new", status: "canceled" },
+      ),
+    ).toBe(true);
+    expect(
+      shouldOverwriteSubscription(
+        { subscriptionId: "sub_old", status: "canceled" },
+        { subscriptionId: "sub_new", status: "active" },
+      ),
+    ).toBe(true);
+    expect(
+      shouldOverwriteSubscription(null, { subscriptionId: "sub_new", status: "canceled" }),
+    ).toBe(true);
   });
 });

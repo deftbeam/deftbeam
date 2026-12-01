@@ -5,7 +5,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { magicLink, organization } from "better-auth/plugins";
-import { and, count, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { after } from "next/server";
 
 import { site } from "@/config/site";
@@ -35,7 +35,7 @@ import { authExtensionPlugins, authExtensions } from "./extensions";
 import { checkMemberRequest, checkSeatToJoin, memberLimitError } from "./member-rules";
 import { organizationEvent } from "./organization-events";
 import { organizationAccess } from "./permissions";
-import { takesSeat, topRole } from "./roles";
+import { findSoleOwnedOrganizations, takesSeat, topRole } from "./roles";
 import { builtInSocialProviders } from "./providers";
 
 const log = createLogger("notifications");
@@ -166,8 +166,12 @@ export const auth = betterAuth({
       // a subscription still charging. They must hand it over or delete it first; one whose
       // deletion is scheduled already is going anyway.
       beforeDelete: async (user) => {
-        const owned = await db
-          .select({ organizationId: schema.member.organizationId, name: schema.organization.name })
+        const ownedCandidates = await db
+          .select({
+            organizationId: schema.member.organizationId,
+            name: schema.organization.name,
+            role: schema.member.role,
+          })
           .from(schema.member)
           .innerJoin(schema.organization, eq(schema.member.organizationId, schema.organization.id))
           .leftJoin(
@@ -177,23 +181,34 @@ export const auth = betterAuth({
           .where(
             and(
               eq(schema.member.userId, user.id),
-              eq(schema.member.role, "owner"),
               isNull(schema.organizationDeletion.organizationId),
             ),
           );
 
-        for (const { organizationId, name } of owned) {
-          const [owners] = await db
-            .select({ value: count() })
+        if (ownedCandidates.length > 0) {
+          const allRoles = await db
+            .select({
+              organizationId: schema.member.organizationId,
+              role: schema.member.role,
+            })
             .from(schema.member)
             .where(
-              and(
-                eq(schema.member.organizationId, organizationId),
-                eq(schema.member.role, "owner"),
+              inArray(
+                schema.member.organizationId,
+                ownedCandidates.map((row) => row.organizationId),
               ),
             );
-          if ((owners?.value ?? 0) <= 1) {
-            throw await translatedError("BAD_REQUEST", user, "onlyOwner", { organization: name });
+          const rolesByOrg = new Map<string, string[]>();
+          for (const row of allRoles) {
+            const list = rolesByOrg.get(row.organizationId) ?? [];
+            list.push(row.role);
+            rolesByOrg.set(row.organizationId, list);
+          }
+          const soleOwned = findSoleOwnedOrganizations(ownedCandidates, rolesByOrg);
+          if (soleOwned[0]) {
+            throw await translatedError("BAD_REQUEST", user, "onlyOwner", {
+              organization: soleOwned[0].name,
+            });
           }
         }
         // Their memberships go with the account; read now because they're gone afterwards.

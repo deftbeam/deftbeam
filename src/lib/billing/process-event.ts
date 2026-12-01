@@ -1,4 +1,17 @@
+import { hasAccess } from "./entitlements";
 import type { BillingEvent, SubscriptionSnapshot } from "./types";
+
+/**
+ * Prevents a delayed or replayed webhook/checkout for an older canceled subscription from
+ * overwriting a different, currently active subscription for the same organization.
+ */
+export function shouldOverwriteSubscription(
+  existing: { subscriptionId: string | null; status: string | null } | null | undefined,
+  incoming: { subscriptionId: string; status: string },
+): boolean {
+  if (!existing?.subscriptionId || existing.subscriptionId === incoming.subscriptionId) return true;
+  return !(hasAccess(existing.status) && !hasAccess(incoming.status));
+}
 
 /** The writes event processing needs, run inside one database transaction. */
 export interface BillingStoreTx {

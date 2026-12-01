@@ -79,3 +79,38 @@ export function holdsRole(role: string, name: Role): boolean {
 export function takesSeat(role: string): boolean {
   return !names(role).every((name) => name === FREE_ROLE);
 }
+
+/**
+ * Whether `actorRole` may assign `newRole` to `targetRole` (or to themselves when `isSelf`).
+ * Updating yourself still requires holding every right of `newRole`, preventing self-escalation.
+ */
+export function canAssignRoleChange({
+  actorRole,
+  targetRole,
+  newRole,
+  isSelf,
+}: {
+  actorRole: string;
+  targetRole: string;
+  newRole: string;
+  isSelf: boolean;
+}): boolean {
+  if (!isSelf && !canManageMember(actorRole, targetRole)) return false;
+  return coversRole(actorRole, newRole);
+}
+
+/**
+ * Finds the organizations where a user holds `owner` (including composite roles like
+ * `"owner,billing"`) and is the sole owner remaining, so account deletion must be blocked.
+ */
+export function findSoleOwnedOrganizations(
+  memberships: readonly { organizationId: string; name: string; role: string }[],
+  orgRolesByOrgId: Map<string, readonly string[]>,
+): { organizationId: string; name: string }[] {
+  return memberships.filter((entry) => {
+    if (!holdsRole(entry.role, "owner")) return false;
+    const roles = orgRolesByOrgId.get(entry.organizationId) ?? [];
+    const ownerCount = roles.filter((role) => holdsRole(role, "owner")).length;
+    return ownerCount <= 1;
+  });
+}

@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { applyBillingEvent } from "@/features/billing/apply-event";
 import { requireOrg, requirePermission } from "@/lib/auth/organization";
+import { hasPermission } from "@/lib/auth/permissions";
 import { hasAccess, trialDaysFor } from "@/lib/billing/entitlements";
 import { decideChange } from "@/lib/billing/plan-change-policy";
 import { billableQuantity, INTERVALS, PAID_PLAN_IDS, PLANS } from "@/lib/billing/plans";
@@ -72,7 +73,7 @@ export async function startCheckout(formData: FormData) {
       log.warn("plan change failed", { organizationId: organization.id, plan, interval, error });
       redirect(`${changePage}&failed=1`);
     }
-    redirect(`${BILLING_PAGE}?changed=${plan}`);
+    redirect(`${BILLING_PAGE}?changed=${plan}&interval=${interval}`);
   }
   if (account?.customerId && hasAccess(account.status)) {
     const { url } = await provider.createPortal({
@@ -120,7 +121,8 @@ export async function openBillingPortal() {
  * Returns whether the plan was updated.
  */
 export async function confirmCheckout(checkoutId: string): Promise<boolean> {
-  const { organization } = await requireOrg();
+  const { organization, member } = await requireOrg();
+  if (!hasPermission(member, { billing: ["manage"] })) return false;
   const provider = billingProvider();
   if (!provider.readCheckout || !/^[\w-]{1,255}$/.test(checkoutId)) return false;
   let subscription;

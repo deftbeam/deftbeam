@@ -5,7 +5,7 @@ import { eq, isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { billingAccount, billingEvent, billingPurchase, organization } from "@/lib/db/schema";
 
-import type { BillingStore } from "./process-event";
+import { shouldOverwriteSubscription, type BillingStore } from "./process-event";
 
 export const billingStore: BillingStore = {
   transaction: (work) =>
@@ -30,6 +30,16 @@ export const billingStore: BillingStore = {
         },
 
         async saveSubscription(provider, s) {
+          const [existing] = await trx
+            .select({
+              subscriptionId: billingAccount.subscriptionId,
+              status: billingAccount.status,
+            })
+            .from(billingAccount)
+            .where(eq(billingAccount.organizationId, s.organizationId))
+            .for("update");
+          if (!shouldOverwriteSubscription(existing, s)) return;
+
           const values = {
             provider,
             customerId: s.customerId,

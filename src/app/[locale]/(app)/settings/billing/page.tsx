@@ -3,8 +3,8 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { PageSkeleton } from "@/components/page-skeleton";
+import { SubmitButton } from "@/components/submit-button";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { openBillingPortal } from "@/features/billing/actions";
 import { CheckoutPending } from "@/features/billing/components/checkout-pending";
@@ -40,13 +40,17 @@ export default function BillingPage(props: PageProps<"/[locale]/settings/billing
 
 async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">) {
   const { organization, member } = await requireOrg();
-  const [{ plan, account, grant }, seats, members, { checkout, changed, checkout_id: checkoutId }] =
-    await Promise.all([
-      getEntitlements(organization.id),
-      countSeats(organization.id),
-      countMembers(organization.id),
-      searchParams,
-    ]);
+  const [
+    { plan, account, grant },
+    seats,
+    members,
+    { checkout, changed, interval: changedInterval, checkout_id: checkoutId },
+  ] = await Promise.all([
+    getEntitlements(organization.id),
+    countSeats(organization.id),
+    countMembers(organization.id),
+    searchParams,
+  ]);
   const canManage = hasPermission(member, { billing: ["manage"] });
   // BILLING_PROVIDER=none: the plans are shown, but nothing can be bought.
   const canBuy = billingEnabled();
@@ -83,10 +87,11 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
         ) : (
           <CheckoutPending checkoutId={typeof checkoutId === "string" ? checkoutId : undefined} />
         ))}
-      {/* After a plan change made in the app (providers with `planChange`); the webhook brings
-          the new plan. */}
+      {/* After a plan or interval change made in the app (providers with `planChange`); the webhook
+          brings the new plan/interval. */}
       {typeof changed === "string" &&
-        (changed === plan.id ? (
+        (changed === plan.id &&
+        (typeof changedInterval !== "string" || changedInterval === account?.interval) ? (
           <FormMessage tone="success">{t("planChanged", { plan: planName })}</FormMessage>
         ) : (
           <CheckoutPending />
@@ -134,9 +139,7 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
           )}
           {canManage && account?.customerId && (
             <form action={openBillingPortal}>
-              <Button type="submit" variant="outline">
-                {t("manage")}
-              </Button>
+              <SubmitButton variant="outline">{t("manage")}</SubmitButton>
             </form>
           )}
           {canBuy && !canManage && (

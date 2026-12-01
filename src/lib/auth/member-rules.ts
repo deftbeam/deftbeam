@@ -13,7 +13,7 @@ import { member, user } from "@/lib/db/schema";
 import { translatedError } from "./extension";
 import { loadOrganizationRoles } from "./organization-roles";
 import { coversRole } from "./permissions";
-import { canManageMember, takesSeat } from "./roles";
+import { canAssignRoleChange, takesSeat } from "./roles";
 
 // The rules on who may give which role, and the seats roles take, that Better Auth's organization
 // plugin doesn't know: it checks that the caller may manage members at all, and that only owners
@@ -71,13 +71,16 @@ export async function checkMemberRequest(ctx: Context) {
         or(eq(member.id, targetKey), eq(user.email, targetKey.toLowerCase())),
       ),
     );
+  if (!target) return;
+  const isSelf = target.userId === session.user.id;
   // Leaving is removing yourself; Better Auth decides that (the last owner stays).
-  if (!target || target.userId === session.user.id) return;
-  if (!canManageMember(actor.role, target.role)) throw await refuse();
+  if (isSelf && path === "/organization/remove-member") return;
 
   if (path === "/organization/update-member-role") {
     const newRole = roleOf(body.role);
-    if (!coversRole(actor.role, newRole)) throw await refuse();
+    if (!canAssignRoleChange({ actorRole: actor.role, targetRole: target.role, newRole, isSelf })) {
+      throw await refuse();
+    }
     // A viewer given a role that takes a seat needs a free one, as an invitation would.
     if (!takesSeat(target.role) && takesSeat(newRole)) {
       const [{ plan }, seats] = await Promise.all([
@@ -86,6 +89,18 @@ export async function checkMemberRequest(ctx: Context) {
       ]);
       if (!can(plan, "members", seats)) throw await memberLimitError(session.user, plan);
     }
+    return;
+  }
+
+  if (
+    !canAssignRoleChange({
+      actorRole: actor.role,
+      targetRole: target.role,
+      newRole: target.role,
+      isSelf,
+    })
+  ) {
+    throw await refuse();
   }
 }
 
