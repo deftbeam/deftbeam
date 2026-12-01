@@ -116,6 +116,7 @@ test("an owner exports the organization, and the other owner is told", async ({
   await page.goto("/settings/members");
   const roleSaved = page.waitForResponse(/\/api\/auth\/organization\/update-member-role/);
   await page.getByLabel(`Role for ${ivy.name}`).selectOption({ label: "Owner" });
+  await page.getByRole("button", { name: "Change role" }).click();
   expect((await roleSaved).ok()).toBe(true);
 
   const exportedAt = new Date();

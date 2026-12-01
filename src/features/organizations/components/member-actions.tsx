@@ -5,15 +5,30 @@ import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 
 import { ConfirmAction } from "@/components/confirm-action";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Spinner } from "@/components/ui/spinner";
+import { FormMessage } from "@/features/auth/components/form-message";
 import { useAuthErrorText } from "@/features/auth/error-text";
 import { authClient } from "@/lib/auth/client";
 import { holdsRole } from "@/lib/auth/roles";
 
+type RoleChoice = { role: string; billing: boolean };
+
 // Role picker and remove button for one member row. Rendered only for members the current
 // user may manage; the server re-checks every change (Better Auth, and ./member-rules.ts).
 // An admin can also manage billing ("admin,billing"): a checkbox, offered by those who may give
-// the billing role, keeps the picker to one role per person.
+// the billing role, keeps the picker to one role per person. A new role takes effect at once,
+// so picking one (or ticking the box) asks first, naming the role before and after.
 export function MemberActions({
   memberId,
   memberName,
@@ -29,30 +44,39 @@ export function MemberActions({
   roles: { name: string; label: string }[];
 }) {
   const t = useTranslations("organizations.members");
+  const tConfirm = useTranslations("confirm");
   const errorText = useAuthErrorText();
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [proposed, setProposed] = useState<RoleChoice | null>(null);
   const billingId = useId();
-  // Shown ticked as soon as it's clicked; put back if the change fails.
-  const [managesBilling, setManagesBilling] = useState(
-    current === "admin" && holdsRole(role, "billing"),
-  );
+  const managesBilling = current === "admin" && holdsRole(role, "billing");
 
-  async function changeRole(next: string, billing = managesBilling) {
-    const before = managesBilling;
-    setManagesBilling(next === "admin" && billing);
+  const describe = ({ role: name, billing }: RoleChoice) => {
+    const label = roles.find((option) => option.name === name)?.label ?? name;
+    return name === "admin" && billing ? t("roleWithBilling", { role: label }) : label;
+  };
+
+  function propose(choice: RoleChoice) {
+    setError(null);
+    setProposed(choice);
+  }
+
+  async function changeRole(choice: RoleChoice) {
     setPending(true);
     setError(null);
     const result = await authClient.organization.updateMemberRole({
       memberId,
-      role: next === "admin" && billing ? ["admin", "billing"] : next,
+      role: choice.role === "admin" && choice.billing ? ["admin", "billing"] : choice.role,
     });
     setPending(false);
     if (result.error) {
-      setManagesBilling(before);
       setError(errorText(result.error, t("roleFailed")));
-    } else router.refresh();
+      return;
+    }
+    setProposed(null);
+    router.refresh();
   }
 
   async function remove() {
@@ -68,9 +92,15 @@ export function MemberActions({
         <NativeSelect
           size="sm"
           aria-label={t("roleFor", { name: memberName })}
+          // Stays on the current role until the change is confirmed and saved.
           value={current}
           disabled={pending}
-          onChange={(event) => changeRole(event.target.value)}
+          onChange={(event) =>
+            propose({
+              role: event.target.value,
+              billing: event.target.value === "admin" && managesBilling,
+            })
+          }
         >
           {roles.map((option) => (
             <NativeSelectOption key={option.name} value={option.name}>
@@ -94,14 +124,41 @@ export function MemberActions({
             type="checkbox"
             checked={managesBilling}
             disabled={pending}
-            onChange={(event) => changeRole("admin", event.target.checked)}
+            onChange={(event) => propose({ role: "admin", billing: event.target.checked })}
             className="size-4 accent-primary"
             aria-label={t("canManageBillingFor", { name: memberName })}
           />
           <label htmlFor={billingId}>{t("canManageBilling")}</label>
         </div>
       )}
-      {error && <p className="text-xs text-destructive">{error}</p>}
+
+      <AlertDialog
+        open={proposed !== null}
+        onOpenChange={(open) => {
+          if (!open && !pending) setProposed(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("changeRoleTitle", { name: memberName })}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {proposed &&
+                t("changeRoleDescription", {
+                  from: describe({ role: current, billing: managesBilling }),
+                  to: describe(proposed),
+                })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {error && <FormMessage tone="error">{error}</FormMessage>}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={pending}>{tConfirm("cancel")}</AlertDialogCancel>
+            <Button disabled={pending} onClick={() => proposed && changeRole(proposed)}>
+              {pending && <Spinner />}
+              {t("changeRoleConfirm")}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

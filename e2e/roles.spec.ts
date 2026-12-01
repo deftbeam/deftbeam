@@ -76,7 +76,11 @@ test("admins see the plan without buying, until an owner lets them manage billin
   // The owner ticks "Can manage billing": the admin buys.
   await page.goto("/settings/members");
   const saved = page.waitForResponse(/\/api\/auth\/organization\/update-member-role/);
-  await page.getByLabel(`Can manage billing: ${admin.name}`).check();
+  await page.getByLabel(`Can manage billing: ${admin.name}`).click();
+  await expect(page.getByRole("alertdialog")).toContainText(
+    "From Admin to Admin who can manage billing.",
+  );
+  await page.getByRole("button", { name: "Change role" }).click();
   expect((await saved).ok()).toBe(true);
   await page.reload();
   await expect(page.getByLabel(`Can manage billing: ${admin.name}`)).toBeChecked();
@@ -111,6 +115,7 @@ test("a viewer takes no seat, sees everything and changes nothing", async ({ pag
   // Making the viewer a member would take a seat the plan doesn't have.
   await page.goto("/settings/members");
   await page.getByLabel(`Role for ${viewer.name}`).selectOption({ label: "Member" });
+  await page.getByRole("button", { name: "Change role" }).click();
   await expect(page.getByText("The Free plan allows 3 members")).toBeVisible();
   await page.reload();
   await expect(page.getByLabel(`Role for ${viewer.name}`)).toHaveValue("viewer");
@@ -132,6 +137,7 @@ test("the server refuses a project from someone made a viewer", async ({ page, b
   await page.goto("/settings/members");
   const saved = page.waitForResponse(/\/api\/auth\/organization\/update-member-role/);
   await page.getByLabel(`Role for ${person.name}`).selectOption({ label: "Viewer" });
+  await page.getByRole("button", { name: "Change role" }).click();
   expect((await saved).ok()).toBe(true);
 
   await form.getByRole("button", { name: "Create project" }).click();

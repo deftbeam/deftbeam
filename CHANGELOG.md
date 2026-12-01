@@ -266,6 +266,10 @@ one into your customized copy.
 
 ### Changed
 
+- **Changing a member's role asks first:** picking a role in Settings > Members (or ticking "Can
+  manage billing") opens a confirmation naming the role before and after, since the change takes
+  effect at once; cancelling leaves the role as it was, and a refusal (a seat the plan doesn't
+  have) shows in the dialog. E2E tests that change roles click "Change role" after picking one.
 - **Error reports have levels you can filter and alert on:** a failed billing webhook (a payment
   not yet recorded) is reported as `fatal`, and `ERROR_REPORTING_LEVEL` (default `warning`) sets
   the least serious report sent: `error` keeps retried job attempts in the log only

@@ -60,9 +60,18 @@ test("invite a teammate, who signs up from the email and joins", async ({ page, 
   await expect(members).toContainText(invitee.email);
   await expect(pending).toHaveCount(0);
 
+  // Picking a role asks first, naming both roles; cancelling changes nothing.
   const roleSelect = page.getByLabel(`Role for ${invitee.name}`);
+  await roleSelect.selectOption({ label: "Admin" });
+  const confirmRole = page.getByRole("alertdialog");
+  await expect(confirmRole).toContainText(`Change ${invitee.name}'s role?`);
+  await expect(confirmRole).toContainText("From Member to Admin.");
+  await confirmRole.getByRole("button", { name: "Cancel" }).click();
+  await expect(roleSelect).toHaveValue("member");
+
   const roleSaved = page.waitForResponse(/\/api\/auth\/organization\/update-member-role/);
   await roleSelect.selectOption({ label: "Admin" });
+  await confirmRole.getByRole("button", { name: "Change role" }).click();
   expect((await roleSaved).ok()).toBe(true);
   await page.reload();
   await expect(roleSelect).toHaveValue("admin");
