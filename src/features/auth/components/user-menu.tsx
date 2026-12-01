@@ -79,19 +79,24 @@ export function UserMenu({
           <UserIcon />
           {t("accountSettings")}
         </DropdownMenuItem>
-        {links.map((link) => (
-          <DropdownMenuItem key={link.href} onClick={() => router.push(link.href)}>
-            {link.icon}
-            {link.label}
-          </DropdownMenuItem>
-        ))}
+        {links.length > 0 && (
+          <>
+            <DropdownMenuSeparator />
+            {links.map((link) => (
+              <DropdownMenuItem key={link.href} onClick={() => router.push(link.href)}>
+                {link.icon}
+                {link.label}
+              </DropdownMenuItem>
+            ))}
+          </>
+        )}
         {isMobile && phoneItems && (
           <>
             <DropdownMenuSeparator />
             {phoneItems}
-            <DropdownMenuSeparator />
           </>
         )}
+        <DropdownMenuSeparator />
         <DropdownMenuItem onClick={signOut}>
           <LogOutIcon />
           {t("signOut")}
