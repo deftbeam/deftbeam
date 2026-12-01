@@ -215,6 +215,10 @@ for the area you're changing. In short:
   what's withheld in this request; another person's role string for checks about them). Each role's permissions are defined once,
   in `lib/auth/permissions.ts`, which Better Auth's organization plugin also enforces; its test
   holds the whole table. Hiding a button is never the security check.
+- An organization-owned table whose rows outlive the organization (`set null`, not `cascade`)
+  decides what deleting it strands; something paid for or in use refuses the deletion
+  (`beforeDeleteOrganization`), with an e2e test, and is listed in
+  `lib/db/organization-deletion.ts`, whose test fails otherwise (`docs/organizations.md`, rule 4).
 - A session can point at an organization the user has since left or been removed from.
   `requireOrg()` redirects to `/organizations/new` in that case; keep that path working.
 

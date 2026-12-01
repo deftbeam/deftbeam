@@ -8,6 +8,13 @@ one into your customized copy.
 
 ### Added
 
+- **Every table that points at an organization decides what deleting it does:**
+  `src/lib/db/organization-deletion.test.ts` fails for a table whose foreign key to
+  `organization` doesn't cascade, or that holds an `organizationId` with no foreign key, unless
+  it's listed in `src/lib/db/organization-deletion.ts` with why it keeps its rows and what stops
+  the deletion from stranding something the organization paid for or still uses
+  (`docs/organizations.md`, rule 4). Upgrade note: if the test fails after updating, either give
+  the named table `onDelete: "cascade"` or list it there with its reason and guard.
 - **Hardened containers:** in `docker-compose.yml` the app and the worker run with a read-only
   filesystem, no Linux capabilities, no privilege escalation and a process cap (`x-hardened`);
   Next.js's cache, revalidated pages and temporary files go to `tmpfs`, and `migrate` drops

@@ -127,7 +127,14 @@ Rules:
 3. **Another organization's record is "not found"** (404), never "forbidden", so responses don't
    reveal that it exists.
 4. Every organization-owned table has an `organizationId` column with `onDelete: "cascade"`, so
-   deleting an organization removes its data.
+   deleting an organization removes its data. A table that must keep its rows instead
+   (`onDelete: "set null"`, such as a record of a payment) leaves them with no organization, so
+   nobody in it can reach them any more. Decide what that strands: if it's something the
+   organization paid for or still uses, refuse the deletion in `beforeDeleteOrganization` until
+   it's moved or ended, as the subscription check does, and add an e2e test that tries. List
+   such a table in `src/lib/db/organization-deletion.ts`, with why it keeps its rows and what
+   guards the deletion: its test fails for any table that points at `organization` without
+   `cascade`, or holds an `organizationId` with no foreign key, and isn't listed.
 
 `src/features/projects` follows all four rules, and `e2e/projects.spec.ts` tests them by opening
 one organization's project URL while another organization is active.
