@@ -8,6 +8,13 @@ one into your customized copy.
 
 ### Added
 
+- **Hardened containers:** in `docker-compose.yml` the app and the worker run with a read-only
+  filesystem, no Linux capabilities, no privilege escalation and a process cap (`x-hardened`);
+  Next.js's cache, revalidated pages and temporary files go to `tmpfs`, and `migrate` drops
+  capabilities too (`docs/security.md`, "Container hardening"). Upgrade note: if your project
+  writes files inside the container (local uploads, a cache of its own), give that folder a
+  volume or `tmpfs` in `docker-compose.yml` before deploying, or it fails with "Read-only file
+  system".
 - **Single-file theme configuration and refreshed SaaS UI:** `src/config/theme.ts` picks a
   WCAG-checked color palette (`datapulse` by default, plus `salespro`, `indigo`, `ocean`,
   `emerald` and `graphite` in `src/app/palettes.css`), a corner radius scale (`sharp`, `modern`,

@@ -110,6 +110,22 @@ Dependencies are covered separately: `pnpm audit --prod` and pnpm's supply-chain
 sub-dependencies), and Dependabot, which keeps the commit-pinned GitHub Actions current
 (`.github/dependabot.yml`).
 
+## Container hardening
+
+In `docker-compose.yml` the app and the worker run with a **read-only filesystem**, **no Linux
+capabilities** (`cap_drop: [ALL]`), **no way to gain privileges** (`no-new-privileges`) and a cap
+on processes (`pids_limit`), as an unprivileged user. A process that got into the app can't write
+to the image, install anything in it, or fork without limit. What Next.js must write goes to
+memory-backed folders (`tmpfs`: `/tmp`, `/app/.next/cache` and `/app/.next/server/route-cache`,
+where it keeps a page it has just revalidated); emails have their own volume. The `migrate`
+service drops capabilities too. The database container is left as the image ships it, since its
+entrypoint needs them.
+
+These settings were checked by running the image with exactly these flags, requesting every page
+in the sitemap, and starting the worker. A feature that makes the app write somewhere new (local
+file storage, say) fails with "Read-only file system": give that folder a volume (data that must
+last) or a `tmpfs` (scratch space) in `docker-compose.yml`, don't remove `read_only`.
+
 ## Not included
 
 Subresource Integrity (experimental in Next.js), Trusted Types, nonces, and a web application

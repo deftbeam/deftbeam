@@ -10,6 +10,17 @@
 # environment, nothing else to keep in step. Each environment is its own Compose project
 # (COMPOSE_PROJECT_NAME), with its own containers, image and database volume. See
 # docs/deployment.md, "Docker Compose".
+
+# What the app and the worker run with (docs/security.md, "Container hardening"): a read-only
+# image, no Linux capabilities, no way to gain privileges, a cap on the processes. Each adds its
+# own writable folders (`tmpfs`) below. If a change needs one of these relaxed, relax it there for
+# that service and say why.
+x-hardened: &hardened
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 512
+
 services:
   db:
     image: postgres:18-alpine
@@ -100,6 +111,9 @@ services:
     # An image built elsewhere (a deploy that builds in CI sets it); otherwise built here.
     image: ${MIGRATE_IMAGE:-${COMPOSE_PROJECT_NAME}-migrate}
     build: { context: ., target: migrate }
+    # Needs no extra rights either (the migrate image runs as `node`).
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
     env_file: ${ENV_FILE:-.env}
     # The database above, whatever DATABASE_URL says for `pnpm dev` on this computer.
     environment: &database
@@ -134,6 +148,15 @@ services:
       - ./.outbox:/app/.outbox
     # So one environment can't crowd out another on a shared server.
     mem_limit: ${APP_MEMORY:-2g}
+    # A process that got into the app can't write to the image, gain privileges or fork without
+    # limit. Next.js's cache and temporary files go to memory-backed folders; emails have their
+    # own volume above.
+    <<: *hardened
+    tmpfs:
+      - /tmp
+      - /app/.next/cache
+      # Where Next.js keeps a prerendered page it has just revalidated.
+      - /app/.next/server/route-cache
     restart: unless-stopped
     init: true
     # Next.js finishes requests in progress and pending after() work on SIGTERM; give it time.
@@ -153,6 +176,9 @@ services:
     environment:
       <<: *database
       JOBS_RUNNER: worker
+    <<: *hardened
+    tmpfs:
+      - /tmp
     restart: unless-stopped
     init: true
     stop_grace_period: 30s
