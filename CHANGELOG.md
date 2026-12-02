@@ -333,6 +333,14 @@ one into your customized copy.
 
 ### Fixed
 
+- **The member limit holds for requests sent at once:** Better Auth writes invitations and members
+  outside any transaction of ours, so the checks before those writes couldn't lock, and several
+  invitations (or acceptances, or a viewer given a seat-taking role) sent together all passed. Each
+  of those writes is now counted again after it, under a lock on the organization row, and a
+  request that went over takes its own row back and gets the member-limit message
+  (`keepWithinSeatLimit()` in `src/lib/auth/member-rules.ts`; `countSeats()` and
+  `countMembers()` take an optional transaction). An invitation canceled this way has already
+  been emailed: its link says it's no longer valid.
 - **An invitation stands only while its sender could still send it:** accepting one now checks
   that whoever sent it is still a member with a role that covers the one offered
   (`checkInviterStillAllowed()` in `src/lib/auth/member-rules.ts`). Before, an admin who was

@@ -8,7 +8,7 @@ import { localeOf } from "@/i18n/locale";
 import { can } from "@/lib/billing/entitlements";
 import { countMembers, countSeats, getEntitlements } from "@/lib/billing/server";
 import { db } from "@/lib/db";
-import { member, user } from "@/lib/db/schema";
+import { member, organization, user } from "@/lib/db/schema";
 
 import { translatedError } from "./extension";
 import { loadOrganizationRoles } from "./organization-roles";
@@ -129,6 +129,48 @@ export async function checkInviterStillAllowed(
   if (!inviter || !coversRole(inviter.role, invitation.role)) {
     throw await translatedError("FORBIDDEN", invitee, "invitationNoLongerValid");
   }
+}
+
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * The member limit, again, once Better Auth has written a row that takes a seat. Its endpoints
+ * write invitations and members outside any transaction of ours, so the check before the write
+ * (`beforeCreateInvitation`, `checkSeatToJoin`) can't lock, and requests sent at once all pass
+ * it. Here, under a lock on the organization row, the seats are counted again with the new row
+ * in them, and a request that went over takes its own row back (`undo`) and is refused. The
+ * checks run one at a time and each only withdraws its own row, so exactly as many requests as
+ * the plan has room for keep theirs.
+ */
+export async function keepWithinSeatLimit({
+  organizationId,
+  counted,
+  undo,
+  person,
+}: {
+  organizationId: string;
+  /** "seats": members and open invitations (after an invitation); "members" (after joining). */
+  counted: "seats" | "members";
+  undo: (tx: Transaction) => Promise<unknown>;
+  person: object;
+}) {
+  const { plan } = await getEntitlements(organizationId);
+  const over = await db.transaction(async (tx) => {
+    await tx
+      .select({ id: organization.id })
+      .from(organization)
+      .where(eq(organization.id, organizationId))
+      .for("update");
+    const used =
+      counted === "seats"
+        ? await countSeats(organizationId, tx)
+        : await countMembers(organizationId, tx);
+    // `can()` asks whether one more fits; the new row is already counted in `used`.
+    if (can(plan, "members", used - 1)) return false;
+    await undo(tx);
+    return true;
+  });
+  if (over) throw await memberLimitError(person, plan);
 }
 
 /** The plan's member limit, for an invitation or a role change that would take a seat. */

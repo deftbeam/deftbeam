@@ -36,6 +36,7 @@ import {
   checkInviterStillAllowed,
   checkMemberRequest,
   checkSeatToJoin,
+  keepWithinSeatLimit,
   memberLimitError,
 } from "./member-rules";
 import { organizationEvent } from "./organization-events";
@@ -342,12 +343,53 @@ export const auth = betterAuth({
           ]);
           if (!can(plan, "members", seats)) throw await memberLimitError(inviter, plan);
         },
+        // The checks before a write can't lock (Better Auth writes outside our transactions), so
+        // each write that takes a seat is checked again after it, under a lock, and the request
+        // that went over takes its row back (keepWithinSeatLimit, ./member-rules.ts). An
+        // invitation canceled this way has already been emailed; its link then says it's invalid.
+        afterCreateInvitation: async ({ invitation, inviter }) => {
+          if (!takesSeat(invitation.role)) return;
+          await keepWithinSeatLimit({
+            organizationId: invitation.organizationId,
+            counted: "seats",
+            undo: (tx) =>
+              tx
+                .update(schema.invitation)
+                .set({ status: "canceled" })
+                .where(eq(schema.invitation.id, invitation.id)),
+            person: inviter,
+          });
+        },
         beforeAcceptInvitation: async ({ invitation, user }) => {
           await checkInviterStillAllowed(invitation, user);
           await checkSeatToJoin(invitation.organizationId, invitation.role);
         },
         beforeAddMember: ({ member }) => checkSeatToJoin(member.organizationId, member.role),
-        afterAcceptInvitation: async ({ organization, user }) => {
+        afterAcceptInvitation: async ({ invitation, member, organization, user }) => {
+          if (takesSeat(member.role)) {
+            await keepWithinSeatLimit({
+              organizationId: organization.id,
+              counted: "members",
+              // Back to how it was: no membership, the invitation open, the session outside.
+              undo: async (tx) => {
+                await tx.delete(schema.member).where(eq(schema.member.id, member.id));
+                await tx
+                  .update(schema.invitation)
+                  .set({ status: "pending" })
+                  .where(eq(schema.invitation.id, invitation.id));
+                await tx
+                  .update(schema.session)
+                  .set({ activeOrganizationId: null })
+                  .where(
+                    and(
+                      eq(schema.session.userId, user.id),
+                      eq(schema.session.activeOrganizationId, organization.id),
+                    ),
+                  );
+              },
+              person: user,
+            });
+          }
           membersChanged(organization.id);
           notifyLater({
             type: "invitationAccepted",
@@ -357,9 +399,33 @@ export const auth = betterAuth({
             data: { name: user.name },
           });
         },
-        afterAddMember: async ({ organization }) => membersChanged(organization.id),
+        afterAddMember: async ({ member, organization, user }) => {
+          if (takesSeat(member.role)) {
+            await keepWithinSeatLimit({
+              organizationId: organization.id,
+              counted: "members",
+              undo: (tx) => tx.delete(schema.member).where(eq(schema.member.id, member.id)),
+              person: user,
+            });
+          }
+          membersChanged(organization.id);
+        },
         // A viewer given another role starts taking a seat, and the reverse frees one.
-        afterUpdateMemberRole: async ({ organization }) => membersChanged(organization.id),
+        afterUpdateMemberRole: async ({ member, previousRole, user, organization }) => {
+          if (!takesSeat(previousRole) && takesSeat(member.role)) {
+            await keepWithinSeatLimit({
+              organizationId: organization.id,
+              counted: "members",
+              undo: (tx) =>
+                tx
+                  .update(schema.member)
+                  .set({ role: previousRole })
+                  .where(eq(schema.member.id, member.id)),
+              person: user,
+            });
+          }
+          membersChanged(organization.id);
+        },
         afterRemoveMember: async ({ organization, user }) => {
           membersChanged(organization.id);
           notifyLater({

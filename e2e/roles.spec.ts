@@ -193,6 +193,26 @@ test("an admin demoted or removed since can't bring anyone in with an earlier in
   await expect(friendPage).toHaveURL(/\/organizations\/new$/);
 });
 
+test("invitations sent at once can't pass the member limit", async ({ page }) => {
+  // The Free plan allows 3 members; the owner takes one, so 2 invitations fit.
+  await newTeam(page, "Burst Invite Co");
+  const results = await page.evaluate(async (stamp) => {
+    const invite = (index: number) =>
+      fetch("/api/auth/organization/invite-member", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email: `burst-${stamp}-${index}@example.com`, role: "member" }),
+      }).then((response) => response.status);
+    const statuses = await Promise.all([0, 1, 2, 3, 4, 5].map(invite));
+    const pending = (await (await fetch("/api/auth/organization/list-invitations")).json()) as {
+      status: string;
+    }[];
+    return { statuses, pending: pending.filter((entry) => entry.status === "pending").length };
+  }, Date.now());
+  expect(results.statuses.filter((status) => status === 200)).toHaveLength(2);
+  expect(results.pending).toBe(2);
+});
+
 test("a viewer takes no seat, sees everything and changes nothing", async ({ page, browser }) => {
   const organization = await newTeam(page, "Viewer Co");
   // Free allows 3 seats: the owner and two pending invitations fill them, and a viewer still

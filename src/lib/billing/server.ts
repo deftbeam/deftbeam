@@ -67,8 +67,11 @@ export async function getEntitlements(organizationId: string) {
  * Members who take a seat: what per-member plans bill for (invitations and viewers aren't
  * billed).
  */
-export async function countMembers(organizationId: string): Promise<number> {
-  const [row] = await db
+/** What the counts read through: the app's database, or a transaction holding a lock. */
+type Reader = Pick<typeof db, "select">;
+
+export async function countMembers(organizationId: string, reader: Reader = db): Promise<number> {
+  const [row] = await reader
     .select({ value: count() })
     .from(member)
     .where(and(eq(member.organizationId, organizationId), ne(member.role, FREE_ROLE)));
@@ -76,10 +79,10 @@ export async function countMembers(organizationId: string): Promise<number> {
 }
 
 /** Seats in use: members plus invitations that can still be accepted, viewers left out. */
-export async function countSeats(organizationId: string): Promise<number> {
+export async function countSeats(organizationId: string, reader: Reader = db): Promise<number> {
   const [members, [invitations]] = await Promise.all([
-    countMembers(organizationId),
-    db
+    countMembers(organizationId, reader),
+    reader
       .select({ value: count() })
       .from(invitation)
       .where(
