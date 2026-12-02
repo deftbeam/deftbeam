@@ -13,8 +13,13 @@ export function safeCallbackUrl(value: string | null | undefined): string {
   // "//host" and "/\host" are protocol-relative URLs that browsers send off-site.
   if (value.startsWith("//") || value.startsWith("/\\")) return DEFAULT_SIGNED_IN_PATH;
   // URL parsing also drops tabs and newlines, so "/\t/host" ends up as "//host": resolve the value
-  // the way the redirect will, and keep it only if it stays on this site.
-  if (new URL(value, SAME_SITE).origin !== SAME_SITE) return DEFAULT_SIGNED_IN_PATH;
+  // the way the redirect will, and keep it only if it stays on this site. "/\t/ host" doesn't
+  // resolve at all (a space in the host), which throws: that's not a destination either.
+  try {
+    if (new URL(value, SAME_SITE).origin !== SAME_SITE) return DEFAULT_SIGNED_IN_PATH;
+  } catch {
+    return DEFAULT_SIGNED_IN_PATH;
+  }
   return value;
 }
 

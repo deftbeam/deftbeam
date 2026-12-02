@@ -10,8 +10,16 @@ import type { BillingEvent, SubscriptionSnapshot } from "./types";
 
 type Account = { provider: string; customerId: string | null } & Partial<SubscriptionSnapshot>;
 
-/** An in-memory store with real transaction semantics: a failed transaction leaves no trace. */
-function memoryStore(organizations: string[], options: { failSaves?: number } = {}) {
+/**
+ * An in-memory store with real transaction semantics: a failed transaction leaves no trace. Its
+ * writes behave like the database store's (./store.ts): a purchase is recorded once, its first
+ * refund stays, and a stale snapshot never replaces a subscription that has access.
+ * `failWrite`, when given, is asked before every write and fails the transaction when it says so.
+ */
+function memoryStore(
+  organizations: string[],
+  options: { failSaves?: number; failWrite?: () => boolean } = {},
+) {
   const state = {
     events: new Map<string, { type: string; provider: string }>(),
     accounts: new Map<string, Account>(),
@@ -29,8 +37,12 @@ function memoryStore(organizations: string[], options: { failSaves?: number } = 
         accounts: new Map(state.accounts),
         purchases: new Map(state.purchases),
       };
+      const write = () => {
+        if (options.failWrite?.()) throw new Error("database unavailable");
+      };
       const tx: BillingStoreTx = {
         async recordEvent({ id, type, provider }) {
+          write();
           if (draft.events.has(id)) return false;
           draft.events.set(id, { type, provider });
           return true;
@@ -39,22 +51,38 @@ function memoryStore(organizations: string[], options: { failSaves?: number } = 
           return organizations.includes(id);
         },
         async saveSubscription(provider, subscription) {
+          write();
           if (failuresLeft > 0) {
             failuresLeft -= 1;
             throw new Error("database unavailable");
           }
+          const existing = draft.accounts.get(subscription.organizationId);
+          if (
+            !shouldOverwriteSubscription(
+              existing && {
+                subscriptionId: existing.subscriptionId ?? null,
+                status: existing.status ?? null,
+              },
+              subscription,
+            )
+          ) {
+            return;
+          }
           draft.accounts.set(subscription.organizationId, { provider, ...subscription });
         },
         async saveCustomer(provider, organizationId, customerId) {
+          write();
           const existing = draft.accounts.get(organizationId);
           draft.accounts.set(organizationId, { ...existing, provider, customerId });
         },
         async recordPurchase({ purchaseId, organizationId, product, units }) {
+          write();
           if (!draft.purchases.has(purchaseId)) {
             draft.purchases.set(purchaseId, { organizationId, product, units });
           }
         },
         async refundPurchase({ purchaseId, organizationId, product, units, reason }) {
+          write();
           const existing = draft.purchases.get(purchaseId);
           if (existing?.refunded) return;
           draft.purchases.set(purchaseId, {
@@ -265,5 +293,116 @@ describe("shouldOverwriteSubscription", () => {
     expect(
       shouldOverwriteSubscription(null, { subscriptionId: "sub_new", status: "canceled" }),
     ).toBe(true);
+  });
+});
+
+/** A seeded random generator (mulberry32): a failing sequence is replayed from its seed. */
+function seeded(seed: number) {
+  let state = seed;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
+  };
+}
+
+describe("processBillingEvent over generated delivery sequences", () => {
+  // Providers deliver each event at least once, in any order, and retry what failed. Whatever the
+  // sequence, the end state must be the one where every event counted exactly once: purchases
+  // recorded once, a refund kept whenever it came, one notification per failed payment, and the
+  // organization's current subscription never replaced by an older one that was canceled.
+  it("reaches the same end state for 300 sequences of duplicates, reorderings and retries", async () => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const random = seeded(seed);
+      const pick = (n: number) => Math.floor(random() * n);
+
+      const events: BillingEvent[] = [];
+      const purchases = new Map<string, { units: number; refunded?: "refund" | "chargeback" }>();
+      for (let p = 0; p < 1 + pick(4); p++) {
+        const purchaseId = `cs_${p}`;
+        const units = 100 * (p + 1);
+        // Stripe can report one paid session in two events (completed, async payment succeeded).
+        for (let k = 0; k <= pick(2); k++) {
+          events.push({
+            id: `evt_paid_${p}_${k}`,
+            type: "purchase.completed",
+            purchaseId,
+            organizationId: "org_1",
+            customerId: "cus_1",
+            product: "credits",
+            units,
+          });
+        }
+        const reason = random() < 0.4 ? (random() < 0.5 ? "refund" : "chargeback") : undefined;
+        purchases.set(purchaseId, { units, refunded: reason });
+        if (reason) {
+          for (let k = 0; k <= pick(2); k++) {
+            events.push({
+              id: `evt_refund_${p}_${k}`,
+              type: "purchase.refunded",
+              purchaseId,
+              organizationId: "org_1",
+              product: "credits",
+              units,
+              reason,
+            });
+          }
+        }
+      }
+      const failedPayments = pick(3);
+      for (let k = 0; k < failedPayments; k++) {
+        events.push({ id: `evt_failed_${k}`, type: "payment.failed", organizationId: "org_1" });
+      }
+      // The organization moved from an old subscription, now canceled, to a new one. Providers
+      // re-read the current state, so every delivery about either says how it stands now.
+      for (let k = 0; k <= pick(2); k++) {
+        events.push(changed(`evt_old_${k}`, { subscriptionId: "sub_old", status: "canceled" }));
+      }
+      for (let k = 0; k <= pick(2); k++) {
+        events.push(changed(`evt_new_${k}`, { subscriptionId: "sub_new", status: "active" }));
+      }
+      events.push(changed("evt_gone", { organizationId: "org_gone" }));
+
+      // Every event once, in a random order, plus redeliveries anywhere in the queue.
+      const queue = [...events];
+      for (let i = queue.length - 1; i > 0; i--) {
+        const j = pick(i + 1);
+        [queue[i], queue[j]] = [queue[j]!, queue[i]!];
+      }
+      for (const event of events) {
+        for (let k = 0; k < pick(3); k++) queue.splice(pick(queue.length + 1), 0, event);
+      }
+
+      const { store, state } = memoryStore(["org_1"], { failWrite: () => random() < 0.15 });
+      let notifications = 0;
+      for (let step = 0; queue.length > 0; step++) {
+        if (step > 10_000) throw new Error(`seed ${seed}: retries never ended`);
+        const event = queue.shift()!;
+        try {
+          const result = await processBillingEvent(event, "stripe", store);
+          if (result.status === "processed" && result.notify) notifications += 1;
+        } catch {
+          queue.push(event); // The webhook answered 500; the provider sends it again later.
+        }
+      }
+
+      const context = `seed ${seed}`;
+      expect([...state.events.keys()].sort(), context).toEqual(
+        [...new Set(events.map((event) => event.id))].sort(),
+      );
+      expect(notifications, context).toBe(failedPayments);
+      expect(state.purchases.size, context).toBe(purchases.size);
+      for (const [purchaseId, expected] of purchases) {
+        const recorded = state.purchases.get(purchaseId);
+        expect(recorded?.units, context).toBe(expected.units);
+        expect(recorded?.refunded, context).toBe(expected.refunded);
+      }
+      expect(state.accounts.get("org_1"), context).toMatchObject({
+        subscriptionId: "sub_new",
+        status: "active",
+      });
+      expect(state.accounts.has("org_gone"), context).toBe(false);
+    }
   });
 });

@@ -36,6 +36,10 @@ describe("signedInDestination", () => {
     expect(signedInDestination(params("callbackUrl=%2F%09%2Fevil.example"))).toBe(
       DEFAULT_SIGNED_IN_PATH,
     );
+    // Resolves to "// evil.example", no valid host at all: it used to throw.
+    expect(signedInDestination(params("callbackUrl=%2F%09%2F%20evil.example"))).toBe(
+      DEFAULT_SIGNED_IN_PATH,
+    );
   });
 
   it("shows the form when the guards sent the visitor because their session ended", () => {

@@ -348,6 +348,18 @@ one into your customized copy.
 
 ### Fixed
 
+- **Two addresses that threw instead of being refused:** a sign-in link whose `callbackUrl`
+  resolves to no valid host (`/%09/%20evil.example`) showed an error page instead of going to
+  the dashboard (`safeCallbackUrl()`), and an error report from the browser with a path like
+  `// host?token=...` was lost (`scrubPath()`). Both now treat such input as what it is.
+  `src/lib/untrusted-input.test.ts` runs the helpers that read the address bar against a few
+  thousand generated inputs, and new rule tests fail when a Server Action stops checking the
+  session first or a provider's checkout opens without `goToProvider()`
+  (`src/server-actions.test.ts`), when a message sends people to Settings for a sidebar page
+  (`src/i18n/message-paths.test.ts`), or when billing events delivered twice, out of order or
+  after a failure end differently (`process-event.test.ts`). Upgrade note: if
+  `server-actions.test.ts` fails for one of your own actions, call the guard first, or list a
+  deliberately public action in `PUBLIC_ACTIONS` with the check that takes its place.
 - **A checkout the provider refuses comes back to Billing:** when Stripe or Paddle won't open its
   checkout or portal (a price whose product was archived in its dashboard, a key without access),
   the person sees "Checkout couldn't open, and nothing was charged" on Billing instead of an error

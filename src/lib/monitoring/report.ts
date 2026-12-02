@@ -43,7 +43,9 @@ const EMAIL = /[\w.+-]+@[\w-]+(\.[\w-]+)+/g;
 
 /** The path with the values of query parameters that may hold secrets replaced. */
 export function scrubPath(path: string): string {
-  const url = new URL(path, "http://x");
+  // Appended to an origin rather than resolved against one: a browser can report "//host ..."
+  // (/api/errors), which resolving reads as another host, and throws on when that host is invalid.
+  const url = new URL(`http://x${path.startsWith("/") ? "" : "/"}${path}`);
   for (const key of [...url.searchParams.keys()]) {
     if (SENSITIVE_PARAM.test(key)) url.searchParams.set(key, "[filtered]");
   }

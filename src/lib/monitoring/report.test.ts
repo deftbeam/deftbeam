@@ -14,6 +14,12 @@ describe("scrubPath", () => {
     );
     expect(scrubPath("/projects/p_1")).toBe("/projects/p_1");
   });
+
+  it("reads a path a browser sent as a path, even one that looks like another host", () => {
+    // It used to throw on this one (/api/errors), losing the report.
+    expect(scrubPath("// evil.example?token=s3cret")).toBe("//%20evil.example?token=[filtered]");
+    expect(scrubPath("//evil.example/x?code=1")).toBe("//evil.example/x?code=[filtered]");
+  });
 });
 
 describe("scrubText", () => {
