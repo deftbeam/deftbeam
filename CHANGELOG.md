@@ -348,6 +348,12 @@ one into your customized copy.
 
 ### Fixed
 
+- **A checkout the provider refuses comes back to Billing:** when Stripe or Paddle won't open its
+  checkout or portal (a price whose product was archived in its dashboard, a key without access),
+  the person sees "Checkout couldn't open, and nothing was charged" on Billing instead of an error
+  page, and the error is logged and reported (`goToProvider()` in
+  `src/features/billing/actions.ts`). Upgrade note: if you see it, check the `STRIPE_PRICE_*` (or
+  `PADDLE_PRICE_*`) values against the provider's active prices.
 - **Messages point to Billing where it is:** the project limit and the refusal to delete an
   organization with a subscription said "Settings > Billing", but Billing is in the sidebar, not
   under Settings; they now name the Billing page in the sidebar, in both languages.

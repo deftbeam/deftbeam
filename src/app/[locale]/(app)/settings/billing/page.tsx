@@ -87,6 +87,8 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
         ) : (
           <CheckoutPending checkoutId={typeof checkoutId === "string" ? checkoutId : undefined} />
         ))}
+      {/* The provider refused to open its checkout or portal (startCheckout reported why). */}
+      {checkout === "failed" && <FormMessage tone="error">{t("checkoutFailed")}</FormMessage>}
       {/* After a plan or interval change made in the app (providers with `planChange`); the webhook
           brings the new plan/interval. */}
       {typeof changed === "string" &&

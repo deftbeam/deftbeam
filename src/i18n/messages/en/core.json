@@ -609,6 +609,7 @@
     "membersUsage": "{used} of {limit}",
     "projectsLimit": "up to {limit}",
     "paymentFailed": "Your last payment failed. Update your payment details to keep your plan.",
+    "checkoutFailed": "Checkout couldn't open, and nothing was charged. Try again in a few minutes; if it keeps happening, contact us.",
     "manage": "Manage billing",
     "billingManagersOnly": "Only owners and billing managers can change the plan.",
     "notSetUp": "Paid plans aren't available yet; everyone is on the Free plan for now.",

@@ -18,6 +18,7 @@ import {
 } from "@/lib/billing/server";
 import { snapshotFromAccount } from "@/lib/billing/snapshot";
 import { env } from "@/lib/env";
+import { reportError } from "@/lib/errors";
 import { recordEvent } from "@/lib/events/server";
 import { createLogger } from "@/lib/logger";
 
@@ -76,26 +77,55 @@ export async function startCheckout(formData: FormData) {
     redirect(`${BILLING_PAGE}?changed=${plan}&interval=${interval}`);
   }
   if (account?.customerId && hasAccess(account.status)) {
-    const { url } = await provider.createPortal({
-      organizationId: organization.id,
-      customerId: account.customerId,
-      returnUrl: BILLING_PAGE,
-    });
-    redirect(url);
+    await goToProvider("portal", organization.id, () =>
+      provider.createPortal({
+        organizationId: organization.id,
+        customerId: account.customerId!,
+        returnUrl: BILLING_PAGE,
+      }),
+    );
   }
 
-  const { url } = await provider.createCheckout({
-    organizationId: organization.id,
-    email: user.email,
-    customerId: account?.customerId ?? null,
-    plan,
-    interval,
-    quantity,
-    trialDays: trialDaysFor(PLANS[plan], account),
-    locale: await getLocale(),
-    successUrl: `${BILLING_PAGE}?checkout=success`,
-    cancelUrl: BILLING_PAGE,
-  });
+  const locale = await getLocale();
+  await goToProvider("checkout", organization.id, () =>
+    provider.createCheckout({
+      organizationId: organization.id,
+      email: user.email,
+      customerId: account?.customerId ?? null,
+      plan,
+      interval,
+      quantity,
+      trialDays: trialDaysFor(PLANS[plan], account),
+      locale,
+      successUrl: `${BILLING_PAGE}?checkout=success`,
+      cancelUrl: BILLING_PAGE,
+    }),
+  );
+}
+
+/**
+ * Sends the person to the provider's checkout or portal. When the provider refuses to open it (a
+ * price archived in its dashboard, a key without access to it), they're sent back to Billing with
+ * a message that nothing was charged, and the error is reported for whoever runs the app, instead
+ * of an error page.
+ */
+async function goToProvider(
+  page: "checkout" | "portal",
+  organizationId: string,
+  open: () => Promise<{ url: string }>,
+): Promise<never> {
+  let url: string;
+  try {
+    ({ url } = await open());
+  } catch (error) {
+    log.error(`the payment provider didn't open its ${page}`, { organizationId, error });
+    await reportError(
+      error,
+      { source: "request", request: { method: "POST", path: "/settings/billing" } },
+      env,
+    );
+    redirect(`${BILLING_PAGE}?checkout=failed`);
+  }
   redirect(url);
 }
 
@@ -105,12 +135,14 @@ export async function openBillingPortal() {
   const account = await getBillingAccount(organization.id);
   if (!billingEnabled() || !account?.customerId) redirect("/settings/billing");
 
-  const { url } = await billingProvider().createPortal({
-    organizationId: organization.id,
-    customerId: account.customerId,
-    returnUrl: BILLING_PAGE,
-  });
-  redirect(url);
+  const customerId = account.customerId;
+  await goToProvider("portal", organization.id, () =>
+    billingProvider().createPortal({
+      organizationId: organization.id,
+      customerId,
+      returnUrl: BILLING_PAGE,
+    }),
+  );
 }
 
 /**

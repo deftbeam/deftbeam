@@ -609,6 +609,7 @@
     "membersUsage": "{used} / {limit}",
     "projectsLimit": "最多 {limit}",
     "paymentFailed": "你上次付款失败。请更新付款信息以保留当前套餐。",
+    "checkoutFailed": "无法打开付款页面，未产生任何扣款。请过几分钟再试；如果一直这样，请联系我们。",
     "manage": "管理计费",
     "billingManagersOnly": "只有所有者和账单管理员可以更改套餐。",
     "notSetUp": "暂时还不能购买付费套餐，目前所有人都使用免费版。",
