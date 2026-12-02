@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { applyBillingEvent } from "@/features/billing/apply-event";
+import { goToProvider } from "@/features/billing/go-to-provider";
 import { requireOrg, requirePermission } from "@/lib/auth/organization";
 import { hasPermission } from "@/lib/auth/permissions";
 import { hasAccess, trialDaysFor } from "@/lib/billing/entitlements";
@@ -18,7 +19,6 @@ import {
 } from "@/lib/billing/server";
 import { snapshotFromAccount } from "@/lib/billing/snapshot";
 import { env } from "@/lib/env";
-import { reportError } from "@/lib/errors";
 import { recordEvent } from "@/lib/events/server";
 import { createLogger } from "@/lib/logger";
 
@@ -77,56 +77,34 @@ export async function startCheckout(formData: FormData) {
     redirect(`${BILLING_PAGE}?changed=${plan}&interval=${interval}`);
   }
   if (account?.customerId && hasAccess(account.status)) {
-    await goToProvider("portal", organization.id, () =>
-      provider.createPortal({
-        organizationId: organization.id,
-        customerId: account.customerId!,
-        returnUrl: BILLING_PAGE,
-      }),
+    await goToProvider(
+      { page: "portal", organizationId: organization.id, back: BILLING_PAGE },
+      () =>
+        provider.createPortal({
+          organizationId: organization.id,
+          customerId: account.customerId!,
+          returnUrl: BILLING_PAGE,
+        }),
     );
   }
 
   const locale = await getLocale();
-  await goToProvider("checkout", organization.id, () =>
-    provider.createCheckout({
-      organizationId: organization.id,
-      email: user.email,
-      customerId: account?.customerId ?? null,
-      plan,
-      interval,
-      quantity,
-      trialDays: trialDaysFor(PLANS[plan], account),
-      locale,
-      successUrl: `${BILLING_PAGE}?checkout=success`,
-      cancelUrl: BILLING_PAGE,
-    }),
+  await goToProvider(
+    { page: "checkout", organizationId: organization.id, back: BILLING_PAGE },
+    () =>
+      provider.createCheckout({
+        organizationId: organization.id,
+        email: user.email,
+        customerId: account?.customerId ?? null,
+        plan,
+        interval,
+        quantity,
+        trialDays: trialDaysFor(PLANS[plan], account),
+        locale,
+        successUrl: `${BILLING_PAGE}?checkout=success`,
+        cancelUrl: BILLING_PAGE,
+      }),
   );
-}
-
-/**
- * Sends the person to the provider's checkout or portal. When the provider refuses to open it (a
- * price archived in its dashboard, a key without access to it), they're sent back to Billing with
- * a message that nothing was charged, and the error is reported for whoever runs the app, instead
- * of an error page.
- */
-async function goToProvider(
-  page: "checkout" | "portal",
-  organizationId: string,
-  open: () => Promise<{ url: string }>,
-): Promise<never> {
-  let url: string;
-  try {
-    ({ url } = await open());
-  } catch (error) {
-    log.error(`the payment provider didn't open its ${page}`, { organizationId, error });
-    await reportError(
-      error,
-      { source: "request", request: { method: "POST", path: "/settings/billing" } },
-      env,
-    );
-    redirect(`${BILLING_PAGE}?checkout=failed`);
-  }
-  redirect(url);
 }
 
 /** Opens the provider's customer portal: change plan, cancel, payment methods, invoices. */
@@ -136,7 +114,7 @@ export async function openBillingPortal() {
   if (!billingEnabled() || !account?.customerId) redirect("/settings/billing");
 
   const customerId = account.customerId;
-  await goToProvider("portal", organization.id, () =>
+  await goToProvider({ page: "portal", organizationId: organization.id, back: BILLING_PAGE }, () =>
     billingProvider().createPortal({
       organizationId: organization.id,
       customerId,
