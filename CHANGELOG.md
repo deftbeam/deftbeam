@@ -266,14 +266,6 @@ one into your customized copy.
 
 ### Changed
 
-- **Changing a member's role asks first:** picking a role in Settings > Members (or ticking "Can
-  manage billing") opens a confirmation naming the role before and after, since the change takes
-  effect at once; cancelling leaves the role as it was, and a refusal (a seat the plan doesn't
-  have) shows in the dialog. E2E tests that change roles click "Change role" after picking one.
-- **Error reports have levels you can filter and alert on:** a failed billing webhook (a payment
-  not yet recorded) is reported as `fatal`, and `ERROR_REPORTING_LEVEL` (default `warning`) sets
-  the least serious report sent: `error` keeps retried job attempts in the log only
-  (`src/lib/monitoring/levels.ts`). `docs/monitoring.md` shows the Sentry alert rule that
 - **Shared building blocks for lists, and form components out of the auth feature:**
   `SearchForm` (the page's filters given once, as `params`, for both the search and Clear),
   `FilterPills` (`value`, `options`, `href(value)`) and `EmptyState` (`src/components/`),
@@ -289,6 +281,14 @@ one into your customized copy.
   and `@/features/auth/components/form-message` with `@/components/form-message`, and
   `ConfirmPlanChangeButton` (removed) with `SubmitButton`; `pnpm typecheck` names each file that
   still uses an old one.
+- **Changing a member's role asks first:** picking a role in Settings > Members (or ticking "Can
+  manage billing") opens a confirmation naming the role before and after, since the change takes
+  effect at once; cancelling leaves the role as it was, and a refusal (a seat the plan doesn't
+  have) shows in the dialog. E2E tests that change roles click "Change role" after picking one.
+- **Error reports have levels you can filter and alert on:** a failed billing webhook (a payment
+  not yet recorded) is reported as `fatal`, and `ERROR_REPORTING_LEVEL` (default `warning`) sets
+  the least serious report sent: `error` keeps retried job attempts in the log only
+  (`src/lib/monitoring/levels.ts`). `docs/monitoring.md` shows the Sentry alert rule that
   notifies you of a fatal error at once. Upgrade note: nothing to do; set
   `ERROR_REPORTING_LEVEL=error` in production if warnings are noise.
 - **Sample names are the same in every language:** the demo's sandbox people and company ("Alex
