@@ -4,16 +4,15 @@ import { useTranslations } from "next-intl";
 import { useActionState, useEffect, useId } from "react";
 
 import { FormMessage } from "@/components/form-message";
+import { SubmitButton } from "@/components/submit-button";
 import { toast } from "@/components/ui/sonner";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 
 import { saveAnalyticsPreference, type AnalyticsPreferenceState } from "../actions";
 
 export function AnalyticsPreferenceForm({ include }: { include: boolean }) {
   const t = useTranslations("analytics");
   const id = useId();
-  const [state, formAction, pending] = useActionState(saveAnalyticsPreference, {
+  const [state, formAction] = useActionState(saveAnalyticsPreference, {
     status: "idle",
   } as AnalyticsPreferenceState);
 
@@ -38,10 +37,7 @@ export function AnalyticsPreferenceForm({ include }: { include: boolean }) {
           <span className="text-muted-foreground">{t("includeHint")}</span>
         </label>
       </div>
-      <Button type="submit" disabled={pending} className="justify-self-start">
-        {pending && <Spinner />}
-        {t("save")}
-      </Button>
+      <SubmitButton className="justify-self-start">{t("save")}</SubmitButton>
     </form>
   );
 }

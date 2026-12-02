@@ -4,9 +4,8 @@ import { useTranslations } from "next-intl";
 import { useActionState, useEffect } from "react";
 
 import { FormMessage } from "@/components/form-message";
+import { SubmitButton } from "@/components/submit-button";
 import { toast } from "@/components/ui/sonner";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import {
   NOTIFICATION_TYPE_IDS,
   NOTIFICATION_TYPES,
@@ -26,7 +25,7 @@ export function NotificationPreferences({
   preferences: Record<NotificationType, Channels>;
 }) {
   const t = useTranslations("notifications");
-  const [state, formAction, pending] = useActionState(savePreferences, {
+  const [state, formAction] = useActionState(savePreferences, {
     status: "idle",
   } as PreferencesState);
 
@@ -82,10 +81,7 @@ export function NotificationPreferences({
           })}
         </tbody>
       </table>
-      <Button type="submit" disabled={pending} className="justify-self-start">
-        {pending && <Spinner />}
-        {t("preferences.save")}
-      </Button>
+      <SubmitButton className="justify-self-start">{t("preferences.save")}</SubmitButton>
     </form>
   );
 }

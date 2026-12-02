@@ -3,13 +3,14 @@
 // the usual choice for lists a person reads. A list that can grow past a few thousand rows per
 // organization should page by cursor instead (the last row's date and ID).
 
+import { firstParam } from "./search-params";
+
 /** Rows per page, unless a list chooses its own. */
 export const PAGE_SIZE = 25;
 
 /** The page asked for in the URL: a whole number from 1, anything else is page 1. */
 export function pageFrom(value: string | string[] | undefined): number {
-  const raw = Array.isArray(value) ? value[0] : value;
-  const page = Number(raw);
+  const page = Number(firstParam(value));
   return Number.isInteger(page) && page >= 1 && page <= 1_000_000 ? page : 1;
 }
 

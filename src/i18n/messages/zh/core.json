@@ -116,6 +116,10 @@
     "loading": "加载中",
     "close": "关闭",
     "toasts": "消息",
+    "search": {
+      "search": "搜索",
+      "clear": "清除"
+    },
     "pagination": {
       "label": "分页",
       "previous": "上一页",

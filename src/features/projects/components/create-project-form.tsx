@@ -4,10 +4,9 @@ import { useTranslations } from "next-intl";
 import { useActionState, useEffect, useId, useRef } from "react";
 
 import { FormMessage } from "@/components/form-message";
+import { SubmitButton } from "@/components/submit-button";
 import { TextField, useFieldErrorText } from "@/components/text-field";
-import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 
 import { createProject } from "../actions";
@@ -30,7 +29,7 @@ export function CreateProjectForm({
   const descriptionId = useId();
   const form = useRef<HTMLFormElement>(null);
   const description = useRef<HTMLTextAreaElement>(null);
-  const [state, formAction, pending] = useActionState(createProject, { status: "idle" });
+  const [state, formAction] = useActionState(createProject, { status: "idle" });
   const errors = state.status === "error" ? state.fieldErrors : undefined;
   const values = state.status === "error" ? state.values : undefined;
 
@@ -75,10 +74,7 @@ export function CreateProjectForm({
       </Field>
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         {cancel}
-        <Button type="submit" disabled={pending}>
-          {pending && <Spinner />}
-          {t("create")}
-        </Button>
+        <SubmitButton>{t("create")}</SubmitButton>
       </div>
     </form>
   );

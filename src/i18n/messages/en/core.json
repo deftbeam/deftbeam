@@ -116,6 +116,10 @@
     "loading": "Loading",
     "close": "Close",
     "toasts": "Messages",
+    "search": {
+      "search": "Search",
+      "clear": "Clear"
+    },
     "pagination": {
       "label": "Pages",
       "previous": "Previous",

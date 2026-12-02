@@ -275,16 +275,20 @@ one into your customized copy.
   the least serious report sent: `error` keeps retried job attempts in the log only
   (`src/lib/monitoring/levels.ts`). `docs/monitoring.md` shows the Sentry alert rule that
 - **Shared building blocks for lists, and form components out of the auth feature:**
-  `SearchForm`, `FilterPills` and `EmptyState` (`src/components/`), `firstParam()` and
-  `buildHref()` (`src/lib/search-params.ts`) and `contains()` (`src/lib/db/search.ts`, a search
-  term with `%` and `_` matched literally) replace hand-written search forms, filter links, empty
-  states and query strings; `docs/design.md` ("Components") says when to use each. `TextField`,
-  `useFieldErrorText()` and `FormMessage` moved from `src/features/auth/components/` to
-  `src/components/text-field.tsx` and `src/components/form-message.tsx`, since every feature's
-  forms use them. Upgrade note: in your own code, replace
-  `@/features/auth/components/text-field` with `@/components/text-field` and
-  `@/features/auth/components/form-message` with `@/components/form-message`; `pnpm typecheck`
-  names each file that still imports the old path.
+  `SearchForm` (the page's filters given once, as `params`, for both the search and Clear),
+  `FilterPills` (`value`, `options`, `href(value)`) and `EmptyState` (`src/components/`),
+  `parseSearchParams()` (search params through a Zod schema), `firstParam()` and `buildHref()`
+  (`src/lib/search-params.ts`), and `contains()` (`src/lib/db/search.ts`, a search term with `%`
+  and `_` matched literally) replace hand-written search forms, filter links, empty states and
+  query strings; `docs/design.md` ("Components") says when to use each. `FormState`
+  (`src/lib/forms.ts`) is the state type of a form's Server Action, and `SubmitButton` replaces
+  the hand-made pending button in `<form action>` forms. `TextField`, `useFieldErrorText()` and
+  `FormMessage` moved from `src/features/auth/components/` to `src/components/text-field.tsx`
+  and `src/components/form-message.tsx`, since every feature's forms use them. Upgrade note: in
+  your own code, replace `@/features/auth/components/text-field` with `@/components/text-field`
+  and `@/features/auth/components/form-message` with `@/components/form-message`, and
+  `ConfirmPlanChangeButton` (removed) with `SubmitButton`; `pnpm typecheck` names each file that
+  still uses an old one.
   notifies you of a fatal error at once. Upgrade note: nothing to do; set
   `ERROR_REPORTING_LEVEL=error` in production if warnings are noise.
 - **Sample names are the same in every language:** the demo's sandbox people and company ("Alex

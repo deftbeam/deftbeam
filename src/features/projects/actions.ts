@@ -6,7 +6,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 
 import { recordDeleted } from "@/features/extensions";
-import { validate, type FieldErrors } from "@/lib/forms";
+import { validate, type FormState } from "@/lib/forms";
 import { requireOrg } from "@/lib/auth/organization";
 import { hasPermission } from "@/lib/auth/permissions";
 import { can, formatLimit } from "@/lib/billing/entitlements";
@@ -25,16 +25,7 @@ import { createProjectSchema } from "./schemas";
 // Then record what happened with recordEvent() (src/lib/events), for features such as an
 // activity log.
 
-export type CreateProjectState =
-  | { status: "idle" }
-  | { status: "success" }
-  | {
-      status: "error";
-      message?: string;
-      fieldErrors?: FieldErrors;
-      /** What the user typed, so the form can show it again. */
-      values?: Record<string, string>;
-    };
+export type CreateProjectState = FormState;
 
 export async function createProject(
   _previous: CreateProjectState,

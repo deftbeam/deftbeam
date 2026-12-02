@@ -4,12 +4,9 @@ import { getTranslations } from "next-intl/server";
 
 import { resetPasswordSchema } from "@/features/auth/schemas";
 import { requireUser, setFirstPassword } from "@/lib/auth/session";
-import { validate, type FieldErrors } from "@/lib/forms";
+import { validate, type FormState } from "@/lib/forms";
 
-export type SetPasswordState =
-  | { status: "idle" }
-  | { status: "success" }
-  | { status: "error"; message?: string; fieldErrors?: FieldErrors };
+export type SetPasswordState = FormState;
 
 /**
  * Adds a first password for someone who signs in with magic links or a sign-in provider, so they

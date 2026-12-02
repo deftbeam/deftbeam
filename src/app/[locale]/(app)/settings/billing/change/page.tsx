@@ -6,11 +6,11 @@ import { z } from "zod";
 
 import { FormMessage } from "@/components/form-message";
 import { PageSkeleton } from "@/components/page-skeleton";
+import { SubmitButton } from "@/components/submit-button";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { site } from "@/config/site";
 import { startCheckout } from "@/features/billing/actions";
-import { ConfirmPlanChangeButton } from "@/features/billing/components/confirm-plan-change-button";
 import { majorUnits, planChangeOutcome } from "@/features/billing/plan-change";
 import { Link } from "@/i18n/navigation";
 import { localizedPath } from "@/i18n/paths";
@@ -195,11 +195,11 @@ async function ChangePlan({ searchParams }: PageProps<"/[locale]/settings/billin
             <input type="hidden" name="plan" value={plan} />
             <input type="hidden" name="interval" value={interval} />
             <input type="hidden" name="confirmed" value="yes" />
-            <ConfirmPlanChangeButton>
+            <SubmitButton>
               {outcome.kind === "charge"
                 ? t("confirmPay", { amount: money(outcome.amount) })
                 : t("confirm")}
-            </ConfirmPlanChangeButton>
+            </SubmitButton>
           </form>
           {keep}
         </div>
