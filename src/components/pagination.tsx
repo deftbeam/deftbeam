@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { buttonVariants } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { pageNumbers } from "@/lib/paging";
+import { buildHref } from "@/lib/search-params";
 import { cn } from "@/lib/utils";
 
 /**
@@ -36,14 +37,8 @@ export async function Pagination({
 }) {
   if (pages <= 1) return null;
   const t = await getTranslations("common.pagination");
-  const href = (to: number) => {
-    const query = new URLSearchParams();
-    for (const [key, value] of Object.entries(params)) if (value) query.set(key, value);
-    if (to > 1) query.set(param, String(to));
-    const search = query.toString();
-    const base = search ? `${pathname}?${search}` : pathname;
-    return anchor ? `${base}#${anchor}` : base;
-  };
+  const href = (to: number) =>
+    buildHref(pathname, { ...params, [param]: to > 1 ? to : undefined }, anchor);
 
   if (compact) {
     const iconBtn = buttonVariants({ variant: "outline", size: "icon-sm" });

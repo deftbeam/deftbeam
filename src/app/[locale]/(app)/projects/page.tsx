@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
+import { EmptyState } from "@/components/empty-state";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { Pagination } from "@/components/pagination";
 import { buttonVariants } from "@/components/ui/button";
@@ -84,11 +85,12 @@ async function Projects({ searchParams }: PageProps<"/[locale]/projects">) {
       </div>
 
       {total === 0 ? (
-        <div className="grid justify-items-center gap-2 rounded-lg border border-dashed p-10 text-center">
-          <FolderKanbanIcon className="size-8 text-muted-foreground" />
-          <p className="font-medium">{t("empty")}</p>
-          {mayCreate && <p className="text-sm text-muted-foreground">{t("emptyHint")}</p>}
-        </div>
+        <EmptyState
+          variant="dashed"
+          icon={<FolderKanbanIcon className="size-8 text-muted-foreground" />}
+          title={t("empty")}
+          description={mayCreate ? t("emptyHint") : undefined}
+        />
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2" aria-label={t("listLabel")}>
           {projects.map((project) => (
