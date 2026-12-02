@@ -274,6 +274,17 @@ one into your customized copy.
   not yet recorded) is reported as `fatal`, and `ERROR_REPORTING_LEVEL` (default `warning`) sets
   the least serious report sent: `error` keeps retried job attempts in the log only
   (`src/lib/monitoring/levels.ts`). `docs/monitoring.md` shows the Sentry alert rule that
+- **Shared building blocks for lists, and form components out of the auth feature:**
+  `SearchForm`, `FilterPills` and `EmptyState` (`src/components/`), `firstParam()` and
+  `buildHref()` (`src/lib/search-params.ts`) and `contains()` (`src/lib/db/search.ts`, a search
+  term with `%` and `_` matched literally) replace hand-written search forms, filter links, empty
+  states and query strings; `docs/design.md` ("Components") says when to use each. `TextField`,
+  `useFieldErrorText()` and `FormMessage` moved from `src/features/auth/components/` to
+  `src/components/text-field.tsx` and `src/components/form-message.tsx`, since every feature's
+  forms use them. Upgrade note: in your own code, replace
+  `@/features/auth/components/text-field` with `@/components/text-field` and
+  `@/features/auth/components/form-message` with `@/components/form-message`; `pnpm typecheck`
+  names each file that still imports the old path.
   notifies you of a fatal error at once. Upgrade note: nothing to do; set
   `ERROR_REPORTING_LEVEL=error` in production if warnings are noise.
 - **Sample names are the same in every language:** the demo's sandbox people and company ("Alex

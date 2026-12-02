@@ -4,9 +4,9 @@ import { ChevronRightIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { FormMessage } from "@/components/form-message";
 import { Spinner } from "@/components/ui/spinner";
 import { useAuthErrorText } from "@/features/auth/error-text";
-import { FormMessage } from "@/features/auth/components/form-message";
 import { authClient } from "@/lib/auth/client";
 import { navigateWithFullReload } from "@/lib/navigation";
 

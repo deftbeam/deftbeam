@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
+import { FormMessage } from "@/components/form-message";
 import { AuthCard } from "@/features/auth/components/auth-card";
-import { FormMessage } from "@/features/auth/components/form-message";
 import { UnsubscribeForm } from "@/features/notifications/components/unsubscribe-form";
 import { env } from "@/lib/env";
 import { readUnsubscribeToken } from "@/lib/notifications/unsubscribe";

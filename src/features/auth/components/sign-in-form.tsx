@@ -4,6 +4,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
+import { FormMessage } from "@/components/form-message";
+import { TextField } from "@/components/text-field";
 import { Button } from "@/components/ui/button";
 import { FieldGroup, FieldSeparator } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
@@ -19,9 +21,7 @@ import { useAuthErrorText } from "../error-text";
 import { magicLinkSchema, signInSchema } from "../schemas";
 import { signInExtensions } from "../sign-in-extensions";
 import { useCaptcha } from "./captcha";
-import { FormMessage } from "./form-message";
 import { SocialButtons } from "./social-buttons";
-import { TextField } from "./text-field";
 
 type Mode = "password" | "magic-link";
 

@@ -3,10 +3,10 @@
 import { useTranslations } from "next-intl";
 import { useActionState, useEffect, useState, useTransition } from "react";
 
+import { FormMessage } from "@/components/form-message";
+import { TextField } from "@/components/text-field";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { FormMessage } from "@/features/auth/components/form-message";
-import { TextField } from "@/features/auth/components/text-field";
 import { resetPasswordSchema } from "@/features/auth/schemas";
 import { validate, type FieldErrors } from "@/lib/forms";
 import { navigateWithFullReload } from "@/lib/navigation";

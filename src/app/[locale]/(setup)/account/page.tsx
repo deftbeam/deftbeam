@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
+import { FormMessage } from "@/components/form-message";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,7 +12,6 @@ import { ChangePasswordForm } from "@/features/account/components/change-passwor
 import { DeleteAccountButton } from "@/features/account/components/delete-account-button";
 import { ProfileForm } from "@/features/account/components/profile-form";
 import { SetPasswordForm } from "@/features/account/components/set-password-form";
-import { FormMessage } from "@/features/auth/components/form-message";
 import { accountProfileFields, accountSections } from "@/features/extensions";
 import { NotificationPreferences } from "@/features/notifications/components/notification-preferences";
 import { getPreferences } from "@/features/notifications/queries";

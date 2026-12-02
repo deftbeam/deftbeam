@@ -5,7 +5,7 @@ export type FieldErrors = Partial<Record<string, string>>;
 /**
  * Validates form data and returns either the parsed values or one message per field. Schemas
  * use keys of the "validation" messages as their messages; `useFieldErrorText()` in
- * src/features/auth/components/text-field.tsx translates them.
+ * src/components/text-field.tsx translates them.
  */
 export function validate<T extends z.ZodType>(
   schema: T,

@@ -3,10 +3,10 @@
 import { useTranslations } from "next-intl";
 import { useActionState, useEffect, useId } from "react";
 
+import { FormMessage } from "@/components/form-message";
 import { toast } from "@/components/ui/sonner";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { FormMessage } from "@/features/auth/components/form-message";
 
 import { saveAnalyticsPreference, type AnalyticsPreferenceState } from "../actions";
 

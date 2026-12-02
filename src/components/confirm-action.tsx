@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { FormMessage } from "@/components/form-message";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,7 +19,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
-import { FormMessage } from "@/features/auth/components/form-message";
 
 /**
  * A button that asks for confirmation before running a destructive action. With

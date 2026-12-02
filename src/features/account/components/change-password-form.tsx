@@ -3,11 +3,11 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { FormMessage } from "@/components/form-message";
+import { TextField } from "@/components/text-field";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
 import { Spinner } from "@/components/ui/spinner";
-import { FormMessage } from "@/features/auth/components/form-message";
-import { TextField } from "@/features/auth/components/text-field";
 import { useAuthErrorText } from "@/features/auth/error-text";
 import { changePasswordSchema } from "@/features/auth/schemas";
 import { authClient } from "@/lib/auth/client";

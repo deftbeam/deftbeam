@@ -3,11 +3,11 @@ import { getLocale, getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { FormMessage } from "@/components/form-message";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { SubmitButton } from "@/components/submit-button";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { FormMessage } from "@/features/auth/components/form-message";
 import { payLocalCheckout, payLocalPurchase } from "@/features/billing/local-actions";
 import { requireUser } from "@/lib/auth/session";
 import { formatPrice, PLANS } from "@/lib/billing/plans";

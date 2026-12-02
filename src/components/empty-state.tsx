@@ -38,11 +38,12 @@ export function EmptyState({
     );
   }
 
+  // A <div>, not a <p>: an action can be a form or a dialog trigger, which a paragraph can't hold.
   return (
-    <p className={cn("text-sm text-muted-foreground", className)}>
+    <div className={cn("text-sm text-muted-foreground", className)}>
       {title}
       {description && <> {description}</>}
       {action && <> {action}</>}
-    </p>
+    </div>
   );
 }

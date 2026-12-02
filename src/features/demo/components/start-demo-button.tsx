@@ -4,9 +4,9 @@ import { PlayIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 
+import { FormMessage } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { FormMessage } from "@/features/auth/components/form-message";
 
 import { startDemo } from "../actions";
 

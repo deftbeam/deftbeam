@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 
 import { ConfirmAction } from "@/components/confirm-action";
+import { FormMessage } from "@/components/form-message";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -17,7 +18,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Spinner } from "@/components/ui/spinner";
-import { FormMessage } from "@/features/auth/components/form-message";
 import { useAuthErrorText } from "@/features/auth/error-text";
 import { authClient } from "@/lib/auth/client";
 import { holdsRole } from "@/lib/auth/roles";

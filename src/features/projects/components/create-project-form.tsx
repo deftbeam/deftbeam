@@ -3,12 +3,12 @@
 import { useTranslations } from "next-intl";
 import { useActionState, useEffect, useId, useRef } from "react";
 
+import { FormMessage } from "@/components/form-message";
+import { TextField, useFieldErrorText } from "@/components/text-field";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
-import { FormMessage } from "@/features/auth/components/form-message";
-import { TextField, useFieldErrorText } from "@/features/auth/components/text-field";
 
 import { createProject } from "../actions";
 import { projectDescriptionTools } from "../form-extensions";

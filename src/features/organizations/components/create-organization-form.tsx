@@ -3,12 +3,12 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { FormMessage } from "@/components/form-message";
+import { TextField } from "@/components/text-field";
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
-import { FormMessage } from "@/features/auth/components/form-message";
 import { useAuthErrorText } from "@/features/auth/error-text";
-import { TextField } from "@/features/auth/components/text-field";
 import { validate, type FieldErrors } from "@/lib/forms";
 import { authClient } from "@/lib/auth/client";
 import { navigateWithFullReload } from "@/lib/navigation";

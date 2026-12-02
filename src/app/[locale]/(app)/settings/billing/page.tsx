@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
+import { FormMessage } from "@/components/form-message";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { SubmitButton } from "@/components/submit-button";
 import { Badge } from "@/components/ui/badge";
@@ -9,7 +10,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { openBillingPortal } from "@/features/billing/actions";
 import { CheckoutPending } from "@/features/billing/components/checkout-pending";
 import { PricingPlans } from "@/features/billing/components/pricing-plans";
-import { FormMessage } from "@/features/auth/components/form-message";
 import { billingNotices, billingUsage } from "@/features/extensions";
 import { requireOrg } from "@/lib/auth/organization";
 import { hasPermission } from "@/lib/auth/permissions";

@@ -3,6 +3,8 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { FormMessage } from "@/components/form-message";
+import { TextField } from "@/components/text-field";
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
@@ -14,8 +16,6 @@ import { validate, type FieldErrors } from "@/lib/forms";
 import { useAuthErrorText } from "../error-text";
 import { forgotPasswordSchema } from "../schemas";
 import { useCaptcha } from "./captcha";
-import { FormMessage } from "./form-message";
-import { TextField } from "./text-field";
 
 export function ForgotPasswordForm({ captcha: captchaWidget }: { captcha: CaptchaWidget | null }) {
   const t = useTranslations("auth");

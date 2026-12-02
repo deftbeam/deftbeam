@@ -4,14 +4,14 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 
+import { FormMessage } from "@/components/form-message";
+import { TextField } from "@/components/text-field";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { toast } from "@/components/ui/sonner";
 import { Spinner } from "@/components/ui/spinner";
-import { FormMessage } from "@/features/auth/components/form-message";
 import { useAuthErrorText } from "@/features/auth/error-text";
-import { TextField } from "@/features/auth/components/text-field";
 import { validate, type FieldErrors } from "@/lib/forms";
 import type { Role } from "@/lib/auth/roles";
 import { authClient } from "@/lib/auth/client";

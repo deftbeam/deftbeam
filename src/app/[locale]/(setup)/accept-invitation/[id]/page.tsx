@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
+import { FormMessage } from "@/components/form-message";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { FormMessage } from "@/features/auth/components/form-message";
 import { InvitationActions } from "@/features/organizations/components/invitation-actions";
 import { Link } from "@/i18n/navigation";
 import { getInvitationForCurrentUser } from "@/lib/auth/invitations";

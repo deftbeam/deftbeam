@@ -267,7 +267,9 @@ What "easy to use" means here, so every feature looks and behaves the same:
 - Design system, theme (`src/config/theme.ts`, `src/app/palettes.css`) and templates:
   [`docs/design.md`](docs/design.md); copy a template and its tokens.
 - Reuse `src/components/` and Projects first: `BrandMark`, `ConfirmAction`, `Dialog`, `TextField` +
-  `useFieldErrorText()`, `FormMessage`, `StartLink`, `PricingPlans`, `navigateWithFullReload()`.
+  `useFieldErrorText()`, `FormMessage`, `StartLink`, `PricingPlans`, `navigateWithFullReload()`;
+  for lists `SearchForm`, `FilterPills`, `EmptyState`, `Pagination`, `buildHref()` and
+  `contains()` (`docs/design.md`, "Components").
   Add a shared component only when a second feature needs it (principle 1).
 - Destructive or hard-to-undo actions (delete, revoke, disconnect, turn off) use `ConfirmAction`,
   saying what happens and what stays.

@@ -4,7 +4,7 @@ import { useId } from "react";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 
-import { MIN_PASSWORD_LENGTH } from "../schemas";
+import { MIN_PASSWORD_LENGTH } from "@/features/auth/schemas";
 
 /**
  * Turns a field error into text: schemas and actions report keys of the "validation" messages,

@@ -4,6 +4,8 @@ import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
+import { FormMessage } from "@/components/form-message";
+import { TextField } from "@/components/text-field";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
@@ -13,8 +15,6 @@ import { validate, type FieldErrors } from "@/lib/forms";
 
 import { useAuthErrorText } from "../error-text";
 import { resetPasswordSchema } from "../schemas";
-import { FormMessage } from "./form-message";
-import { TextField } from "./text-field";
 
 export function ResetPasswordForm() {
   const t = useTranslations("auth");

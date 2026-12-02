@@ -4,11 +4,11 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 
+import { FormMessage } from "@/components/form-message";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { site } from "@/config/site";
-import { FormMessage } from "@/features/auth/components/form-message";
 import { startCheckout } from "@/features/billing/actions";
 import { ConfirmPlanChangeButton } from "@/features/billing/components/confirm-plan-change-button";
 import { majorUnits, planChangeOutcome } from "@/features/billing/plan-change";
