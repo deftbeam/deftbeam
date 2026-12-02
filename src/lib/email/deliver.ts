@@ -15,6 +15,11 @@ export type EmailMessage = {
   subject: string;
   react: React.ReactElement;
   headers?: Record<string, string>;
+  /**
+   * The signed-in account whose action sent it, when that isn't the recipient (a code sent to a
+   * new address). A public demo keeps such an email in that account's sandbox inbox.
+   */
+  requestedBy?: string;
 };
 
 export type EmailEnv = SmtpEnv &

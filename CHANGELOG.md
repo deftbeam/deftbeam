@@ -348,6 +348,14 @@ one into your customized copy.
 
 ### Fixed
 
+- **Messages point to Billing where it is:** the project limit and the refusal to delete an
+  organization with a subscription said "Settings > Billing", but Billing is in the sidebar, not
+  under Settings; they now name the Billing page in the sidebar, in both languages.
+- **A public demo keeps an email an account asked for:** an email to an address that belongs to no
+  sandbox is still dropped, unless the signed-in account whose action sent it is one of a
+  sandbox's (`EmailMessage.requestedBy`, `src/lib/email/demo.ts`); then it lands in that
+  sandbox's inbox. A module that sends to an address other than the account's own (a code for a
+  new email address) sets `requestedBy`.
 - **The member limit holds for requests sent at once:** Better Auth writes invitations and members
   outside any transaction of ours, so the checks before those writes couldn't lock, and several
   invitations (or acceptances, or a viewer given a seat-taking role) sent together all passed. Each

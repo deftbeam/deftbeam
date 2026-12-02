@@ -11,18 +11,25 @@ import type { RenderedEmail } from "./outbox";
 const log = createLogger("email");
 
 // The public demo's inbox (DEMO_MODE, src/features/demo): instead of sending, an email is kept for
-// the sandbox it belongs to, which shows it at /inbox. That's an email to one of its accounts, or
-// to an address it invited. Any other email is dropped, so the demo never sends to anyone.
+// the sandbox it belongs to, which shows it at /inbox. That's an email to one of its accounts, to
+// an address it invited, or one of its accounts asked for (a code sent to the new address when
+// it changes its email). Any other email is dropped, so the demo never sends to anyone.
 
-/** The sandbox an address belongs to, and the invitation when it's an invited address. */
-async function sandboxFor(address: string) {
+/** The sandbox whose account has this address. */
+async function accountSandbox(address: string) {
   const [account] = await db
     .select({ organizationId: demoSandbox.organizationId })
     .from(user)
     .innerJoin(demoSandbox, sql`${user.id} = any(${demoSandbox.userIds})`)
     .where(eq(user.email, address))
     .limit(1);
-  if (account) return { organizationId: account.organizationId, invitationId: null };
+  return account ? { organizationId: account.organizationId, invitationId: null } : null;
+}
+
+/** The sandbox an address belongs to, and the invitation when it's an invited address. */
+async function sandboxFor(address: string) {
+  const account = await accountSandbox(address);
+  if (account) return account;
 
   // The newest pending invitation: the one whose email this is, sent a moment ago.
   const [invited] = await db
@@ -35,9 +42,14 @@ async function sandboxFor(address: string) {
   return invited ?? null;
 }
 
-/** Keeps a rendered email in its sandbox's inbox, or drops it when it belongs to none. */
-export async function keepDemoEmail(email: RenderedEmail): Promise<void> {
-  const sandbox = await sandboxFor(email.to.toLowerCase());
+/**
+ * Keeps a rendered email in its sandbox's inbox, or drops it when it belongs to none.
+ * `requestedBy` (`EmailMessage.requestedBy`) is the account whose action sent it.
+ */
+export async function keepDemoEmail(email: RenderedEmail, requestedBy?: string): Promise<void> {
+  const sandbox =
+    (await sandboxFor(email.to.toLowerCase())) ??
+    (requestedBy ? await accountSandbox(requestedBy.toLowerCase()) : null);
   if (!sandbox) {
     log.info("demo: not sending", { subject: email.subject, to: email.to });
     return;
