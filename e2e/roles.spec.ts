@@ -1,8 +1,15 @@
 import type { Page } from "@playwright/test";
 
 import { currentPlan, planCard, subscribe, usage } from "./support/billing";
-import { expect, formError, newPerson, signUpWithOrganization, test } from "./support/fixtures";
-import { uniqueEmail } from "./support/outbox";
+import {
+  expect,
+  formError,
+  newPerson,
+  signUpWithOrganization,
+  submitSignUp,
+  test,
+} from "./support/fixtures";
+import { latestEmailLink, uniqueEmail } from "./support/outbox";
 import { acceptAsNewUser, invite, openInvite } from "./support/team";
 
 // The narrower roles (src/lib/auth/permissions.ts): billing managers pay and do nothing else,
@@ -127,6 +134,63 @@ test("an admin can't get past the role rules with an empty organization ID", asy
 
   await adminPage.goto("/settings/billing");
   await expect(currentPlan(adminPage)).toContainText(BILLING_MANAGERS_ONLY);
+});
+
+test("an admin demoted or removed since can't bring anyone in with an earlier invitation", async ({
+  page,
+  browser,
+}) => {
+  const organization = await newTeam(page, "Revoked Inviter Co");
+  const admin = { name: "Ada Admin", email: uniqueEmail("admin-inviter") };
+  await invite(page, admin.email, "Admin");
+  const adminPage = await newPerson(browser);
+  await acceptAsNewUser(adminPage, admin, organization);
+  const friend = { name: "Fay Friend", email: uniqueEmail("admin-friend") };
+  await invite(adminPage, friend.email, "Admin");
+
+  const asOwner = (path: string, body: object) =>
+    page.evaluate(
+      async ({ path, body }) => {
+        const response = await fetch(`/api/auth/organization/${path}`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        return response.status;
+      },
+      { path, body },
+    );
+
+  // Demoted to member: the admin role they gave is no longer theirs to give.
+  const adminMember = await adminPage.evaluate(async () => {
+    const response = await fetch("/api/auth/organization/get-active-member");
+    return ((await response.json()) as { id: string }).id;
+  });
+  expect(await asOwner("update-member-role", { memberId: adminMember, role: "member" })).toBe(200);
+
+  const friendPage = await newPerson(browser);
+  const link = await latestEmailLink(friend.email, new RegExp(`invited you to ${organization}`));
+  const invitationId = new URL(link).pathname.split("/").pop()!;
+  await friendPage.goto(link);
+  await friendPage.getByRole("link", { name: "Sign up" }).click();
+  await submitSignUp(friendPage, friend);
+  await friendPage.goto(await latestEmailLink(friend.email, /Confirm your email/));
+  await friendPage.getByRole("button", { name: "Accept" }).click();
+  await expect(friendPage.getByText("This invitation is no longer valid")).toBeVisible();
+
+  // Removed: the page already says the invitation is invalid, and accepting it directly is refused.
+  expect(await asOwner("remove-member", { memberIdOrEmail: admin.email })).toBe(200);
+  const accepted = await friendPage.evaluate(async (id) => {
+    const response = await fetch("/api/auth/organization/accept-invitation", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ invitationId: id }),
+    });
+    return response.status;
+  }, invitationId);
+  expect(accepted).toBe(403);
+  await friendPage.goto("/dashboard");
+  await expect(friendPage).toHaveURL(/\/organizations\/new$/);
 });
 
 test("a viewer takes no seat, sees everything and changes nothing", async ({ page, browser }) => {

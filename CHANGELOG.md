@@ -333,6 +333,12 @@ one into your customized copy.
 
 ### Fixed
 
+- **An invitation stands only while its sender could still send it:** accepting one now checks
+  that whoever sent it is still a member with a role that covers the one offered
+  (`checkInviterStillAllowed()` in `src/lib/auth/member-rules.ts`). Before, an admin who was
+  demoted kept their pending invitations, and Better Auth's `accept-invitation` took one even
+  after its sender was removed, so they could come back, or bring someone in, with the role they
+  gave.
 - **Member rules hold for an empty organization ID:** Better Auth treats `organizationId: ""` on
   invite-member, update-member-role and remove-member as the active organization, but the rules
   in `src/lib/auth/member-rules.ts` returned early on it, so an admin could give roles beyond

@@ -32,7 +32,12 @@ import { captchaPlugins } from "./captcha";
 import { authCookiePrefix } from "./cookie-prefix";
 import { appUrl, queueEmail, translatedError, type AuthExtension } from "./extension";
 import { authExtensionPlugins, authExtensions } from "./extensions";
-import { checkMemberRequest, checkSeatToJoin, memberLimitError } from "./member-rules";
+import {
+  checkInviterStillAllowed,
+  checkMemberRequest,
+  checkSeatToJoin,
+  memberLimitError,
+} from "./member-rules";
 import { organizationEvent } from "./organization-events";
 import { organizationAccess } from "./permissions";
 import { findSoleOwnedOrganizations, takesSeat, topRole } from "./roles";
@@ -337,8 +342,10 @@ export const auth = betterAuth({
           ]);
           if (!can(plan, "members", seats)) throw await memberLimitError(inviter, plan);
         },
-        beforeAcceptInvitation: ({ invitation }) =>
-          checkSeatToJoin(invitation.organizationId, invitation.role),
+        beforeAcceptInvitation: async ({ invitation, user }) => {
+          await checkInviterStillAllowed(invitation, user);
+          await checkSeatToJoin(invitation.organizationId, invitation.role);
+        },
         beforeAddMember: ({ member }) => checkSeatToJoin(member.organizationId, member.role),
         afterAcceptInvitation: async ({ organization, user }) => {
           membersChanged(organization.id);

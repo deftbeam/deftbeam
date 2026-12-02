@@ -779,6 +779,7 @@
     "memberLimit": "The {plan} plan allows {limit} members, including pending invitations. Upgrade to invite more.",
     "onlyOwner": "You're the only owner of {organization}. Make someone else an owner, or delete the organization, before deleting your account.",
     "roleNotAllowed": "You can't give this role, or change this person's: it has rights you don't have. Ask an owner.",
+    "invitationNoLongerValid": "This invitation is no longer valid: whoever sent it can't give this role anymore. Ask the organization for a new one.",
     "deleteFromSettings": "Organizations are deleted from Settings > Organization, 30 days after an owner chooses it."
   }
 }

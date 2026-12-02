@@ -106,6 +106,31 @@ export async function checkMemberRequest(ctx: Context) {
   }
 }
 
+/**
+ * An invitation still stands only while whoever sent it could send it now: still a member, with
+ * a role that covers the one offered. Otherwise an admin who was removed or demoted could come
+ * back, or bring someone in, with the role their earlier invitation gave. Better Auth's
+ * `get-invitation` refuses an inviter who left, but `accept-invitation` checks neither.
+ */
+export async function checkInviterStillAllowed(
+  invitation: { organizationId: string; inviterId: string; role: string },
+  invitee: object,
+) {
+  const [inviter] = await db
+    .select({ role: member.role })
+    .from(member)
+    .where(
+      and(
+        eq(member.organizationId, invitation.organizationId),
+        eq(member.userId, invitation.inviterId),
+      ),
+    );
+  await loadOrganizationRoles(db, invitation.organizationId);
+  if (!inviter || !coversRole(inviter.role, invitation.role)) {
+    throw await translatedError("FORBIDDEN", invitee, "invitationNoLongerValid");
+  }
+}
+
 /** The plan's member limit, for an invitation or a role change that would take a seat. */
 export async function memberLimitError(
   person: object,
