@@ -333,6 +333,15 @@ one into your customized copy.
 
 ### Fixed
 
+- **Member rules hold for an empty organization ID:** Better Auth treats `organizationId: ""` on
+  invite-member, update-member-role and remove-member as the active organization, but the rules
+  in `src/lib/auth/member-rules.ts` returned early on it, so an admin could give roles beyond
+  their own (billing management, say) or remove a billing manager. The rules now read the
+  organization as Better Auth does (`organizationOfRequest()` in `src/lib/auth/roles.ts`).
+- **Callback URLs can't leave the site through a tab or newline:** `safeCallbackUrl()` refused
+  `//host` and `/\host` but passed `/%09/host`, which URL parsing reads as `//host`, so a
+  signed-in visitor opening `/sign-in?callbackUrl=/%09/evil.example` was redirected off-site. It
+  now resolves the value and keeps it only when it stays on this origin.
 - **A click outside a dialog no longer throws away what was typed in it:** `Dialog`
   (`src/components/ui/dialog.tsx`) now ignores clicks on the backdrop, so New project and Invite
   member close only from their close button, Cancel or Escape. A dialog with nothing to lose can

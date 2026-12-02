@@ -8,11 +8,31 @@ import {
   findSoleOwnedOrganizations,
   hasRole,
   holdsRole,
+  organizationOfRequest,
   ownRoleLabel,
   primaryRole,
   takesSeat,
   topRole,
 } from "./roles";
+
+describe("organizationOfRequest", () => {
+  // The member rules must check the organization Better Auth acts on, which reads
+  // `body.organizationId || activeOrganizationId`.
+  it("takes the organization the request names", () => {
+    expect(organizationOfRequest("org_b", "org_a")).toBe("org_b");
+  });
+
+  it("falls back to the active organization when the request names none, an empty ID included", () => {
+    expect(organizationOfRequest(undefined, "org_a")).toBe("org_a");
+    expect(organizationOfRequest("", "org_a")).toBe("org_a");
+    expect(organizationOfRequest(null, "org_a")).toBe("org_a");
+  });
+
+  it("is null when there's neither", () => {
+    expect(organizationOfRequest("", null)).toBeNull();
+    expect(organizationOfRequest(undefined, undefined)).toBeNull();
+  });
+});
 
 describe("hasRole", () => {
   it("ranks owner above admin above member", () => {

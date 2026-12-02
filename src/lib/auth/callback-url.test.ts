@@ -33,6 +33,9 @@ describe("signedInDestination", () => {
       DEFAULT_SIGNED_IN_PATH,
     );
     expect(signedInDestination(params("signedIn=%2F%2Fevil.example"))).toBe(DEFAULT_SIGNED_IN_PATH);
+    expect(signedInDestination(params("callbackUrl=%2F%09%2Fevil.example"))).toBe(
+      DEFAULT_SIGNED_IN_PATH,
+    );
   });
 
   it("shows the form when the guards sent the visitor because their session ended", () => {
@@ -68,7 +71,12 @@ describe("safeCallbackUrl", () => {
     "/\\evil.example",
     "javascript:alert(1)",
     "dashboard",
-  ])("rejects %s", (value) => {
+    // URL parsing drops tabs and newlines, so these read as "//evil.example" in the end.
+    "/\t/evil.example",
+    "/\n/evil.example",
+    "/\r/evil.example",
+    "/\t\\evil.example",
+  ])("rejects %j", (value) => {
     expect(safeCallbackUrl(value)).toBe(DEFAULT_SIGNED_IN_PATH);
   });
 });

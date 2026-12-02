@@ -13,7 +13,7 @@ import { member, user } from "@/lib/db/schema";
 import { translatedError } from "./extension";
 import { loadOrganizationRoles } from "./organization-roles";
 import { coversRole } from "./permissions";
-import { canAssignRoleChange, takesSeat } from "./roles";
+import { canAssignRoleChange, organizationOfRequest, takesSeat } from "./roles";
 
 // The rules on who may give which role, and the seats roles take, that Better Auth's organization
 // plugin doesn't know: it checks that the caller may manage members at all, and that only owners
@@ -40,11 +40,13 @@ export async function checkMemberRequest(ctx: Context) {
     return;
   }
   const session = await getSessionFromCtx(ctx);
-  // No session, or no organization: Better Auth refuses those itself.
-  const organizationId =
-    typeof body.organizationId === "string"
-      ? body.organizationId
-      : session?.session.activeOrganizationId;
+  // No session, or no organization: Better Auth refuses those itself. The organization is read as
+  // Better Auth reads it: an empty ID means the active one, not "none" (which skipped every rule
+  // below while Better Auth went ahead in the active organization).
+  const organizationId = organizationOfRequest(
+    body.organizationId,
+    session?.session.activeOrganizationId,
+  );
   if (!session || !organizationId) return;
   const [actor] = await db
     .select({ role: member.role })

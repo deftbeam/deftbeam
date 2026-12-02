@@ -75,6 +75,20 @@ export function holdsRole(role: string, name: Role): boolean {
   return names(role).includes(name);
 }
 
+/**
+ * The organization a Better Auth member endpoint (invite, change a role, remove) acts on, read the
+ * way Better Auth reads it: `body.organizationId || activeOrganizationId`, so an empty ID means
+ * the active organization. A rule that read it differently would check one organization, or none,
+ * while Better Auth changes another.
+ */
+export function organizationOfRequest(
+  requested: unknown,
+  activeOrganizationId: string | null | undefined,
+): string | null {
+  if (typeof requested === "string" && requested) return requested;
+  return activeOrganizationId || null;
+}
+
 /** Whether a member or invitation with this role takes a seat (everyone but viewers does). */
 export function takesSeat(role: string): boolean {
   return !names(role).every((name) => name === FREE_ROLE);

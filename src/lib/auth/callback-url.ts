@@ -1,5 +1,8 @@
 export const DEFAULT_SIGNED_IN_PATH = "/dashboard";
 
+/** Any origin works as the base for resolving a callback URL: only whether it leaves matters. */
+const SAME_SITE = "http://same-site.invalid";
+
 /**
  * Returns `value` if it is a same-site path, otherwise the default. Callback URLs come from the
  * query string, so without this check `?callbackUrl=https://evil.example` would turn the
@@ -9,6 +12,9 @@ export function safeCallbackUrl(value: string | null | undefined): string {
   if (!value || !value.startsWith("/")) return DEFAULT_SIGNED_IN_PATH;
   // "//host" and "/\host" are protocol-relative URLs that browsers send off-site.
   if (value.startsWith("//") || value.startsWith("/\\")) return DEFAULT_SIGNED_IN_PATH;
+  // URL parsing also drops tabs and newlines, so "/\t/host" ends up as "//host": resolve the value
+  // the way the redirect will, and keep it only if it stays on this site.
+  if (new URL(value, SAME_SITE).origin !== SAME_SITE) return DEFAULT_SIGNED_IN_PATH;
   return value;
 }
 
