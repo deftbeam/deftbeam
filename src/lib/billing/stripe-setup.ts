@@ -7,14 +7,15 @@ import { STRIPE_WEBHOOK_EVENTS } from "./stripe-events";
 // Stripe's part of `pnpm billing:setup`: finds each catalog price by its lookup key, or creates
 // it (with its product, found by metadata or created), checks the prices the environment names,
 // sets up the customer portal and the webhook endpoint. Safe to run again: nothing is created
-// twice.
+// twice. A price under a product archived in the Dashboard can't be bought, so it's replaced and,
+// when the environment names it, reported as unusable.
 
 /** The parts of the Stripe client the setup uses (a fake one in the tests). */
 export type StripeSetupClient = {
   prices: {
     list(params: Stripe.PriceListParams): PromiseLike<{ data: Stripe.Price[] }>;
     create(params: Stripe.PriceCreateParams): PromiseLike<Stripe.Price>;
-    retrieve(id: string): PromiseLike<Stripe.Price>;
+    retrieve(id: string, params?: Stripe.PriceRetrieveParams): PromiseLike<Stripe.Price>;
   };
   billingPortal: {
     configurations: {
@@ -112,6 +113,31 @@ function describeStripePrice(price: Stripe.Price) {
   return `${amount}${price.recurring ? ` / ${price.recurring.interval_count > 1 ? `${price.recurring.interval_count} ` : ""}${price.recurring.interval}` : " once"}`;
 }
 
+/**
+ * Why Stripe's checkout would refuse a price (read with its product expanded), or null. Archiving
+ * a product in the Dashboard leaves its prices active and holding their lookup keys, yet nothing
+ * under it can be bought ("its product is not active").
+ */
+function whyRefused(price: Stripe.Price): string | null {
+  if (!price.active) return "the price is archived";
+  const product = price.product;
+  if (typeof product === "string") return null;
+  if ("deleted" in product && product.deleted) return "its product was deleted";
+  if (!product.active) return "its product is archived";
+  return null;
+}
+
+/** A price the environment names, with its product; null when this account has no such price. */
+async function retrieveNamed(client: StripeSetupClient, id: string) {
+  try {
+    return await client.prices.retrieve(id, { expand: ["product"] });
+  } catch (error) {
+    // Another account's price, or a test-mode price under live keys.
+    if ((error as { code?: string }).code === "resource_missing") return null;
+    throw error;
+  }
+}
+
 async function findPrices(client: StripeSetupClient, keys: string[]) {
   const found = new Map<string, Stripe.Price>();
   // Stripe takes up to 10 lookup keys per request.
@@ -120,6 +146,7 @@ async function findPrices(client: StripeSetupClient, keys: string[]) {
       lookup_keys: keys.slice(i, i + 10),
       active: true,
       limit: 100,
+      expand: ["data.product"],
     });
     for (const price of data) if (price.lookup_key) found.set(price.lookup_key, price);
   }
@@ -177,7 +204,7 @@ export async function setUpStripe(
   catalog: CatalogPrice[],
   { replace, webhookUrl, configured = {} }: SetupOptions,
 ): Promise<SetupResult> {
-  const result: SetupResult = { prices: [], differences: [] };
+  const result: SetupResult = { prices: [], differences: [], unusable: [] };
   const existing = await findPrices(
     client,
     catalog.map((price) => price.key),
@@ -187,69 +214,100 @@ export async function setUpStripe(
   for (const wanted of catalog) {
     const variable = `STRIPE_PRICE_${wanted.variable}`;
     const found = existing.get(wanted.key);
-    const replacing = found && !sameAsCatalog(found, wanted) && replace.includes(wanted.key);
-    // The price the environment names is what the app charges: checked against plans.ts too,
-    // since one made by hand can have any amount.
     const configuredId = configured[variable];
-    const inUse =
+    // The price the environment names is what the app charges, whatever the lookup key finds.
+    const named =
       configuredId && configuredId !== found?.id
-        ? await client.prices.retrieve(configuredId)
-        : null;
-    if (inUse && !sameAsCatalog(inUse, wanted)) {
+        ? await retrieveNamed(client, configuredId)
+        : found;
+    const id = await priceFor(client, products, result, wanted, variable, found, replace);
+
+    if (!configuredId) continue;
+    const refused = named ? whyRefused(named) : "it isn't in this Stripe account";
+    if (refused) {
+      if (configuredId !== id) {
+        result.unusable.push({ variable, id: configuredId, reason: refused, replacement: id });
+      }
+    } else if (named && named.id !== found?.id && !sameAsCatalog(named, wanted)) {
+      // One made by hand can have any amount.
       result.differences.push({
         price: wanted,
         variable,
-        id: inUse.id,
-        provider: describeStripePrice(inUse),
+        id: named.id,
+        provider: describeStripePrice(named),
         configured: true,
       });
     }
-    if (found && !replacing) {
-      result.prices.push({ price: wanted, variable, id: found.id, status: "found" });
-      if (!sameAsCatalog(found, wanted)) {
-        result.differences.push({
-          price: wanted,
-          variable,
-          id: found.id,
-          provider: describeStripePrice(found),
-        });
-      }
-      continue;
-    }
-
-    let productId =
-      products.get(wanted.product.key) ??
-      (typeof found?.product === "string" ? found.product : found?.product.id);
-    if (!productId) {
-      const product = await client.products.create({
-        name: wanted.product.name,
-        ...(wanted.product.description ? { description: wanted.product.description } : {}),
-        metadata: { [PRODUCT_KEY]: wanted.product.key },
-      });
-      productId = product.id;
-      products.set(wanted.product.key, productId);
-    }
-    const created = await client.prices.create({
-      product: productId,
-      currency: "usd",
-      unit_amount: wanted.amountCents,
-      ...(wanted.interval ? { recurring: { interval: wanted.interval } } : {}),
-      lookup_key: wanted.key,
-      // A replacement takes the lookup key over from the old price, which keeps its subscribers.
-      ...(replacing ? { transfer_lookup_key: true } : {}),
-      nickname: `${wanted.product.name}, ${describePrice(wanted.amountCents, wanted.interval)}`,
-    });
-    result.prices.push({
-      price: wanted,
-      variable,
-      id: created.id,
-      status: replacing ? "replaced" : "created",
-    });
   }
 
   result.portal = await setUpPortal(client);
   if (webhookUrl) result.webhook = await setUpWebhook(client, webhookUrl);
   return result;
+}
+
+/**
+ * The catalog price's ID: the one its lookup key finds, or a new one (also when the found one's
+ * product is archived, or when asked to replace one whose amount differs from plans.ts).
+ */
+async function priceFor(
+  client: StripeSetupClient,
+  products: Map<string, string>,
+  result: SetupResult,
+  wanted: CatalogPrice,
+  variable: string,
+  found: Stripe.Price | undefined,
+  replace: string[],
+) {
+  const refused = found ? whyRefused(found) : null;
+  const replacing =
+    found && (refused !== null || (!sameAsCatalog(found, wanted) && replace.includes(wanted.key)));
+  if (found && !replacing) {
+    result.prices.push({ price: wanted, variable, id: found.id, status: "found" });
+    if (!sameAsCatalog(found, wanted)) {
+      result.differences.push({
+        price: wanted,
+        variable,
+        id: found.id,
+        provider: describeStripePrice(found),
+      });
+    }
+    return found.id;
+  }
+
+  // Only active products are listed (findProducts), so an archived one is never reused.
+  let productId =
+    products.get(wanted.product.key) ??
+    (found && !refused
+      ? typeof found.product === "string"
+        ? found.product
+        : found.product.id
+      : undefined);
+  if (!productId) {
+    const product = await client.products.create({
+      name: wanted.product.name,
+      ...(wanted.product.description ? { description: wanted.product.description } : {}),
+      metadata: { [PRODUCT_KEY]: wanted.product.key },
+    });
+    productId = product.id;
+    products.set(wanted.product.key, productId);
+  }
+  const created = await client.prices.create({
+    product: productId,
+    currency: "usd",
+    unit_amount: wanted.amountCents,
+    ...(wanted.interval ? { recurring: { interval: wanted.interval } } : {}),
+    lookup_key: wanted.key,
+    // A replacement takes the lookup key over from the old price, which keeps its subscribers.
+    ...(replacing ? { transfer_lookup_key: true } : {}),
+    nickname: `${wanted.product.name}, ${describePrice(wanted.amountCents, wanted.interval)}`,
+  });
+  result.prices.push({
+    price: wanted,
+    variable,
+    id: created.id,
+    status: replacing ? "replaced" : "created",
+  });
+  return created.id;
 }
 
 export const stripeSetup: ProviderSetup = {

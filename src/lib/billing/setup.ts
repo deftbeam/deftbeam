@@ -34,6 +34,12 @@ export type SetupResult = {
     provider: string;
     configured?: boolean;
   }[];
+  /**
+   * Prices the environment names that checkout refuses: archived, under an archived or deleted
+   * product, or not in this account. `replacement` is the price this run found or created for the
+   * same plan; `--write` puts it in place of the unusable one.
+   */
+  unusable: { variable: string; id: string; reason: string; replacement: string }[];
   /** The provider's customer portal, set up for what the app leaves to it: its ID goes in `variable`. */
   portal?: { status: "created" | "updated"; id: string; variable: string };
   webhook?:

@@ -3,7 +3,8 @@
 // Safe to run again. Exits with an error when a price the app would charge differs from
 // plans.ts, so a mismatch isn't missed. docs/billing.md, "Setting up the prices".
 //
-//   --write            add the variables to .env (never changes one that already has a value)
+//   --write            add the variables to .env (never changes one that already has a value,
+//                      except a price checkout refuses: archived, or under an archived product)
 //   --webhook <url>    also create the webhook endpoint, e.g. https://app.example.com/api/billing/webhook
 //   --provider <name>  stripe (default: BILLING_PROVIDER)
 //   --replace <key>    replace a price whose amount differs from plans.ts (repeatable)
@@ -110,6 +111,15 @@ if (result.differences.length) {
   );
 }
 
+// Checkout refuses these, whatever plans.ts says: the app's buy buttons fail until they change.
+if (result.unusable.length) {
+  console.log(`\n${result.unusable.length} price(s) in your environment can't be bought:`);
+  for (const { variable, id, reason, replacement } of result.unusable) {
+    console.log(`  ${variable}=${id}: ${reason}. Use ${replacement}.`);
+  }
+  if (!args.write) console.log(`\n  Run again with --write to put these in .env.`);
+}
+
 const variables: Record<string, string> = Object.fromEntries(
   result.prices.map(({ variable, id }) => [variable, id]),
 );
@@ -142,7 +152,11 @@ if (!args.write) {
 } else {
   const file = ".env";
   const before = existsSync(file) ? readFileSync(file, "utf8") : "";
-  const changes = withVariables(before, variables);
+  const changes = withVariables(
+    before,
+    variables,
+    result.unusable.map((price) => price.variable),
+  );
   if (changes.written.length) writeFileSync(file, changes.text);
   console.log(
     `\n${file}: ${changes.written.length ? `set ${changes.written.join(", ")}` : "nothing to add"}.`,
@@ -154,6 +168,9 @@ if (!args.write) {
 }
 
 // After printing and writing everything else, so a mismatch is the last thing said.
+if (result.unusable.length && !args.write) {
+  stop(`Checkout refuses the prices your environment names (above).`);
+}
 if (result.differences.length) {
   stop(`Prices differ from plans.ts (above): customers would be charged what the provider says.`);
 }

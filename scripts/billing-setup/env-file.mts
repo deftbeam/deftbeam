@@ -1,5 +1,6 @@
 // `pnpm billing:setup --write`: adds variables to .env without changing any that already has a
-// value.
+// value, except the ones named in `overwrite` (prices the provider refuses: keeping them only
+// keeps checkout broken).
 
 export type EnvChanges = {
   text: string;
@@ -17,7 +18,11 @@ function valueOf(raw: string) {
   return /^(["']).*\1$/.test(value) ? value.slice(1, -1) : value;
 }
 
-export function withVariables(text: string, values: Record<string, string>): EnvChanges {
+export function withVariables(
+  text: string,
+  values: Record<string, string>,
+  overwrite: string[] = [],
+): EnvChanges {
   const lines = text.split("\n");
   const seen = new Set<string>();
   const written: string[] = [];
@@ -30,7 +35,7 @@ export function withVariables(text: string, values: Record<string, string>): Env
     if (!(name! in values) || seen.has(name!)) continue;
     seen.add(name!);
     const current = valueOf(raw!);
-    if (current === "") {
+    if (current === "" || (current !== values[name!] && overwrite.includes(name!))) {
       lines[index] = `${name}=${values[name!]}`;
       written.push(name!);
     } else if (current !== values[name!]) {

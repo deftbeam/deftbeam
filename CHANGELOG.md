@@ -348,6 +348,26 @@ one into your customized copy.
 
 ### Fixed
 
+- **A Stripe price whose product was archived kept checkout broken, and the setup said nothing:**
+  archiving a product in Stripe's Dashboard leaves its prices active and holding their lookup
+  keys, but checkout refuses them ("its product is not active"). `pnpm billing:setup` found such
+  a price and reported it as fine, and `--write` never changed a variable that already had a
+  value, so running it again didn't help. It now replaces a found price whose product is archived
+  (a new product and price, the lookup key moved), names every price the environment sets that
+  checkout refuses (archived, under an archived or deleted product, or not in this Stripe
+  account) beside the one to use, and exits with an error; `--write` replaces just those. When
+  checkout refuses a price anyway, the error says which price and to run `pnpm billing:setup`.
+  Upgrade note: if buying a plan comes back with "nothing was charged", run
+  `pnpm billing:setup --write`.
+- **An error page with no way out but "Try again":** a page that kept failing left the person on
+  a bare page whose one button retried it, and an account, organization or sign-in page lost
+  its header (and so the menu that signs out) because its route group had no error boundary of
+  its own. Every error page now also links out with a full page load, to the dashboard in the
+  signed-in areas and the home page elsewhere (the root layout's failure page too); `(setup)`
+  and `(auth)` have their own boundaries; and `src/app/error-boundaries.test.ts` fails when a
+  route group with a layout has none. The panel is no longer a second `<main>` inside the
+  layouts' own. Upgrade note: a route group you added with its own layout needs an `error.tsx`
+  (copy `(setup)/error.tsx`); the `errorPage` messages gain `home` and `dashboard`.
 - **Two addresses that threw instead of being refused:** a sign-in link whose `callbackUrl`
   resolves to no valid host (`/%09/%20evil.example`) showed an error page instead of going to
   the dashboard (`safeCallbackUrl()`), and an error report from the browser with a path like

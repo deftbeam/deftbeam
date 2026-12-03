@@ -37,6 +37,21 @@ STRIPE_PRICE_BUSINESS_MONTHLY=price_3
     expect(kept).toEqual([]);
   });
 
+  it("replaces a value only when told to, keeping the rest of the file", () => {
+    const { text, written, kept } = withVariables(
+      env,
+      { STRIPE_PRICE_PRO_YEARLY: "price_2", STRIPE_SECRET_KEY: "sk_test_2" },
+      ["STRIPE_PRICE_PRO_YEARLY"],
+    );
+    expect(text).toBe(
+      env.replace('STRIPE_PRICE_PRO_YEARLY="price_old"', "STRIPE_PRICE_PRO_YEARLY=price_2"),
+    );
+    expect(written).toEqual(["STRIPE_PRICE_PRO_YEARLY"]);
+    expect(kept).toEqual([
+      { name: "STRIPE_SECRET_KEY", current: "sk_test_1", wanted: "sk_test_2" },
+    ]);
+  });
+
   it("starts a file that doesn't exist yet", () => {
     expect(withVariables("", { A_B: "1" }).text).toBe("\n# Added by pnpm billing:setup\nA_B=1\n");
   });

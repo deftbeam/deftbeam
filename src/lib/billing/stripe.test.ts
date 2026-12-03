@@ -473,6 +473,51 @@ describe("Stripe trials and quantities", () => {
     );
   });
 
+  it("says which price Stripe refused and what to run, keeping Stripe's error as the cause", async () => {
+    const { provider, stripe } = setup();
+    const refusal = Object.assign(
+      new Error(
+        "Price `price_biz_m` is not available to be purchased because its product is not active.",
+      ),
+      { type: "StripeInvalidRequestError", param: "line_items[0][price]" },
+    );
+    vi.spyOn(stripe.checkout.sessions, "create").mockRejectedValue(refusal);
+    const checkout = provider.createCheckout({
+      organizationId: "org_1",
+      email: "owner@example.com",
+      customerId: null,
+      plan: "business",
+      interval: "monthly",
+      locale: "en",
+      quantity: 1,
+      trialDays: 0,
+      successUrl: "https://app.example.com/settings/billing?checkout=success",
+      cancelUrl: "https://app.example.com/settings/billing",
+    });
+    await expect(checkout).rejects.toThrow(
+      /^Stripe refused the price price_biz_m: Price .* not active\. Run pnpm billing:setup/,
+    );
+    await expect(checkout).rejects.toMatchObject({ cause: refusal });
+
+    // Anything else (a network error, a bad key) arrives as Stripe said it.
+    const outage = new Error("connect ETIMEDOUT");
+    vi.spyOn(stripe.checkout.sessions, "create").mockRejectedValue(outage);
+    await expect(
+      provider.createCheckout({
+        organizationId: "org_1",
+        email: "owner@example.com",
+        customerId: null,
+        plan: "pro",
+        interval: "monthly",
+        locale: "en",
+        quantity: 1,
+        trialDays: 0,
+        successUrl: "https://app.example.com/settings/billing",
+        cancelUrl: "https://app.example.com/settings/billing",
+      }),
+    ).rejects.toBe(outage);
+  });
+
   it("returns from checkout with the checkout's ID, for reading it back", async () => {
     const { provider, stripe } = setup();
     const create = vi

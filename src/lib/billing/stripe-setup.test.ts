@@ -13,11 +13,20 @@ function fakeStripe() {
   const portals: Stripe.BillingPortal.Configuration[] = [];
   const created: string[] = [];
   let next = 1;
+  // Stripe returns the product's ID unless asked to expand it.
+  const expanded = (price: Stripe.Price, expand: string[] | undefined) => {
+    const product = products.find((p) => p.id === price.product);
+    return expand?.some((path) => path.endsWith("product")) && product
+      ? { ...price, product: { ...product } }
+      : price;
+  };
 
   const client: StripeSetupClient = {
     prices: {
-      list: async ({ lookup_keys = [] }) => ({
-        data: prices.filter((p) => p.active && p.lookup_key && lookup_keys.includes(p.lookup_key)),
+      list: async ({ lookup_keys = [], expand }) => ({
+        data: prices
+          .filter((p) => p.active && p.lookup_key && lookup_keys.includes(p.lookup_key))
+          .map((p) => expanded(p, expand)),
       }),
       create: async (params) => {
         if (params.lookup_key) {
@@ -40,10 +49,12 @@ function fakeStripe() {
         created.push(`price ${params.lookup_key}`);
         return price;
       },
-      retrieve: async (id) => {
+      retrieve: async (id, params) => {
         const price = prices.find((p) => p.id === id);
-        if (!price) throw new Error(`No such price: ${id}`);
-        return price;
+        if (!price) {
+          throw Object.assign(new Error(`No such price: '${id}'`), { code: "resource_missing" });
+        }
+        return expanded(price, params?.expand);
       },
     },
     billingPortal: {
@@ -67,10 +78,14 @@ function fakeStripe() {
       },
     },
     products: {
-      list: async () => ({ data: products, has_more: false }),
+      list: async ({ active }) => ({
+        data: products.filter((p) => active === undefined || p.active === active),
+        has_more: false,
+      }),
       create: async (params) => {
         const product = {
           id: `prod_${next++}`,
+          active: true,
           name: params.name,
           metadata: params.metadata ?? {},
         } as Stripe.Product;
@@ -94,7 +109,14 @@ function fakeStripe() {
       },
     },
   };
-  return { client, prices, portals, created };
+  return { client, prices, products, portals, created };
+}
+
+/** Archives a product as the Dashboard does: its prices stay active and keep their lookup keys. */
+function archiveProductOf(stripe: ReturnType<typeof fakeStripe>, lookupKey: string) {
+  const price = stripe.prices.find((p) => p.lookup_key === lookupKey)!;
+  stripe.products.find((p) => p.id === price.product)!.active = false;
+  return price;
 }
 
 const catalog = planPrices();
@@ -224,6 +246,96 @@ describe("setUpStripe", () => {
     ]);
     // The portal offers no prices, so it's kept up to date either way.
     expect(result.portal).toMatchObject({ status: "updated" });
+  });
+
+  it("replaces the prices of an archived product and names the ones the environment still uses", async () => {
+    const stripe = fakeStripe();
+    await setUpStripe(stripe.client, catalog, none);
+    // The case behind "price ... is not available ... because its product is not active".
+    const monthly = archiveProductOf(stripe, "kitewell_pro_monthly");
+    const yearly = stripe.prices.find((p) => p.lookup_key === "kitewell_pro_yearly")!;
+    stripe.created.length = 0;
+
+    const result = await setUpStripe(stripe.client, catalog, {
+      replace: [],
+      configured: { STRIPE_PRICE_PRO_MONTHLY: monthly.id, STRIPE_PRICE_PRO_YEARLY: yearly.id },
+    });
+    // A new product, since the archived one can't sell; Business is untouched.
+    expect(stripe.created).toEqual([
+      "product Kitewell Pro",
+      "price kitewell_pro_monthly",
+      "price kitewell_pro_yearly",
+    ]);
+    const now = (variable: string) => result.prices.find((p) => p.variable === variable)!;
+    expect(now("STRIPE_PRICE_PRO_MONTHLY").status).toBe("replaced");
+    expect(now("STRIPE_PRICE_BUSINESS_MONTHLY").status).toBe("found");
+    expect(result.unusable).toEqual([
+      {
+        variable: "STRIPE_PRICE_PRO_MONTHLY",
+        id: monthly.id,
+        reason: "its product is archived",
+        replacement: now("STRIPE_PRICE_PRO_MONTHLY").id,
+      },
+      {
+        variable: "STRIPE_PRICE_PRO_YEARLY",
+        id: yearly.id,
+        reason: "its product is archived",
+        replacement: now("STRIPE_PRICE_PRO_YEARLY").id,
+      },
+    ]);
+    // The old prices keep their subscribers; the keys moved to the new ones.
+    expect(monthly.lookup_key).toBeNull();
+
+    // Once the environment names the new prices, a run finds everything and reports nothing.
+    stripe.created.length = 0;
+    const again = await setUpStripe(stripe.client, catalog, {
+      replace: [],
+      configured: {
+        STRIPE_PRICE_PRO_MONTHLY: now("STRIPE_PRICE_PRO_MONTHLY").id,
+        STRIPE_PRICE_PRO_YEARLY: now("STRIPE_PRICE_PRO_YEARLY").id,
+      },
+    });
+    expect(stripe.created).toEqual([]);
+    expect(again.unusable).toEqual([]);
+  });
+
+  it("names a configured price that's archived or isn't in this account, beside the one to use", async () => {
+    const stripe = fakeStripe();
+    const first = await setUpStripe(stripe.client, catalog, none);
+    const idOf = (variable: string) => first.prices.find((p) => p.variable === variable)!.id;
+    // An older price of the right amount, archived in the Dashboard.
+    const archived = await stripe.client.prices.create({
+      product: stripe.products[0]!.id,
+      currency: "usd",
+      unit_amount: 1900,
+      recurring: { interval: "month" },
+    });
+    archived.active = false;
+
+    const result = await setUpStripe(stripe.client, catalog, {
+      replace: [],
+      configured: {
+        STRIPE_PRICE_PRO_MONTHLY: archived.id,
+        // From another Stripe account, or test mode's under live keys.
+        STRIPE_PRICE_PRO_YEARLY: "price_elsewhere",
+        STRIPE_PRICE_BUSINESS_MONTHLY: idOf("STRIPE_PRICE_BUSINESS_MONTHLY"),
+      },
+    });
+    expect(result.unusable).toEqual([
+      {
+        variable: "STRIPE_PRICE_PRO_MONTHLY",
+        id: archived.id,
+        reason: "the price is archived",
+        replacement: idOf("STRIPE_PRICE_PRO_MONTHLY"),
+      },
+      {
+        variable: "STRIPE_PRICE_PRO_YEARLY",
+        id: "price_elsewhere",
+        reason: "it isn't in this Stripe account",
+        replacement: idOf("STRIPE_PRICE_PRO_YEARLY"),
+      },
+    ]);
+    expect(result.differences).toEqual([]);
   });
 
   it("asks Stripe for at most 10 lookup keys at a time", async () => {

@@ -27,13 +27,22 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
               <p className="max-w-sm text-muted-foreground">{MESSAGES[locale].body}</p>
             </section>
           ))}
-          <button
-            type="button"
-            onClick={() => retry()}
-            className="h-9 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
-          >
-            {locales.map((locale) => MESSAGES[locale].retry).join(" · ")}
-          </button>
+          <div className="flex flex-wrap justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => retry()}
+              className="h-9 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
+            >
+              {locales.map((locale) => MESSAGES[locale].retry).join(" · ")}
+            </button>
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a full load on purpose: the root layout failed, so nothing of it should come along */}
+            <a
+              href="/"
+              className="inline-flex h-9 items-center rounded-md border px-4 text-sm font-medium"
+            >
+              {locales.map((locale) => MESSAGES[locale].home).join(" · ")}
+            </a>
+          </div>
           {digest && (
             <p className="font-mono text-xs text-muted-foreground">
               {MESSAGES.en.reference.replace("{digest}", digest)}

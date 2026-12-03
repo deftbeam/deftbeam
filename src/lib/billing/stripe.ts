@@ -11,6 +11,25 @@ import {
   type SubscriptionSnapshot,
 } from "./types";
 
+/**
+ * Stripe's refusal of a checkout's price (archived, under an archived product, from another
+ * account), with what to do about it: alone, Stripe's message names the price but not the
+ * variable or the fix. Other errors pass through unchanged.
+ */
+export function explainPriceRefusal(error: unknown, price: string): unknown {
+  const { type, param, message } = (error ?? {}) as {
+    type?: string;
+    param?: string;
+    message?: string;
+  };
+  if (type !== "StripeInvalidRequestError" || !param?.startsWith("line_items")) return error;
+  return new Error(
+    `Stripe refused the price ${price}: ${message} Run pnpm billing:setup to check the prices ` +
+      `the environment names (with --write it replaces the ones checkout refuses).`,
+    { cause: error },
+  );
+}
+
 /** Stripe's proration behavior for each way the change policy bills a change. */
 const PRORATION: Record<ChangeBilling, Stripe.SubscriptionUpdateParams.ProrationBehavior> = {
   now: "always_invoice",
@@ -240,27 +259,32 @@ export function createStripeProvider({
     },
 
     async createCheckout(input) {
-      const session = await stripe.checkout.sessions.create({
-        mode: "subscription",
-        line_items: [{ price: prices[input.plan][input.interval], quantity: input.quantity }],
-        ...(input.customerId ? { customer: input.customerId } : { customer_email: input.email }),
-        client_reference_id: input.organizationId,
-        metadata: { organizationId: input.organizationId },
-        subscription_data: {
+      const price = prices[input.plan][input.interval];
+      const session = await stripe.checkout.sessions
+        .create({
+          mode: "subscription",
+          line_items: [{ price, quantity: input.quantity }],
+          ...(input.customerId ? { customer: input.customerId } : { customer_email: input.email }),
+          client_reference_id: input.organizationId,
           metadata: { organizationId: input.organizationId },
-          // Checkout still collects a card, so the subscription converts when the trial ends
-          // unless it's canceled. docs/billing.md shows how to start trials without one.
-          ...(input.trialDays > 0 ? { trial_period_days: input.trialDays } : {}),
-        },
-        allow_promotion_codes: true,
-        ...taxOptions(Boolean(input.customerId)),
-        // Stripe Checkout speaks every language the app ships with (en, zh); check its list of
-        // locales when adding one.
-        locale: input.locale as Stripe.Checkout.SessionCreateParams.Locale,
-        // Stripe fills in {CHECKOUT_SESSION_ID} (unencoded, so not through URL): readCheckout.
-        success_url: `${input.successUrl}${input.successUrl.includes("?") ? "&" : "?"}checkout_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: input.cancelUrl,
-      });
+          subscription_data: {
+            metadata: { organizationId: input.organizationId },
+            // Checkout still collects a card, so the subscription converts when the trial ends
+            // unless it's canceled. docs/billing.md shows how to start trials without one.
+            ...(input.trialDays > 0 ? { trial_period_days: input.trialDays } : {}),
+          },
+          allow_promotion_codes: true,
+          ...taxOptions(Boolean(input.customerId)),
+          // Stripe Checkout speaks every language the app ships with (en, zh); check its list of
+          // locales when adding one.
+          locale: input.locale as Stripe.Checkout.SessionCreateParams.Locale,
+          // Stripe fills in {CHECKOUT_SESSION_ID} (unencoded, so not through URL): readCheckout.
+          success_url: `${input.successUrl}${input.successUrl.includes("?") ? "&" : "?"}checkout_id={CHECKOUT_SESSION_ID}`,
+          cancel_url: input.cancelUrl,
+        })
+        .catch((error: unknown) => {
+          throw explainPriceRefusal(error, price);
+        });
       if (!session.url) throw new Error("Stripe returned a checkout session without a URL");
       return { url: session.url };
     },
@@ -270,24 +294,28 @@ export function createStripeProvider({
       if (!price) {
         throw new Error(`No Stripe price is configured for the product ${input.product.id}`);
       }
-      const session = await stripe.checkout.sessions.create({
-        mode: "payment",
-        line_items: [{ price, quantity: 1 }],
-        ...(input.customerId
-          ? { customer: input.customerId }
-          : { customer_email: input.email, customer_creation: "always" }),
-        client_reference_id: input.organizationId,
-        // Read back when the payment completes; set here, server-side, never by the browser.
-        metadata: {
-          organizationId: input.organizationId,
-          product: input.product.id,
-          units: String(input.product.units),
-        },
-        ...taxOptions(Boolean(input.customerId)),
-        locale: input.locale as Stripe.Checkout.SessionCreateParams.Locale,
-        success_url: input.successUrl,
-        cancel_url: input.cancelUrl,
-      });
+      const session = await stripe.checkout.sessions
+        .create({
+          mode: "payment",
+          line_items: [{ price, quantity: 1 }],
+          ...(input.customerId
+            ? { customer: input.customerId }
+            : { customer_email: input.email, customer_creation: "always" }),
+          client_reference_id: input.organizationId,
+          // Read back when the payment completes; set here, server-side, never by the browser.
+          metadata: {
+            organizationId: input.organizationId,
+            product: input.product.id,
+            units: String(input.product.units),
+          },
+          ...taxOptions(Boolean(input.customerId)),
+          locale: input.locale as Stripe.Checkout.SessionCreateParams.Locale,
+          success_url: input.successUrl,
+          cancel_url: input.cancelUrl,
+        })
+        .catch((error: unknown) => {
+          throw explainPriceRefusal(error, price);
+        });
       if (!session.url) throw new Error("Stripe returned a checkout session without a URL");
       return { url: session.url };
     },

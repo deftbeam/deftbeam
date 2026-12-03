@@ -153,7 +153,10 @@ One command creates the products and prices from `plans.ts` in your Stripe accou
    the amounts in `plans.ts`, sets up the Customer Portal (payment methods, invoices, canceling at the period end; no plan
    switching), and adds
    `STRIPE_PRICE_*` and `STRIPE_PORTAL_CONFIGURATION` to `.env`. Without `--write` it prints the
-   variables instead. It never changes a variable that already has a value.
+   variables instead. It never changes a variable that already has a value, except one naming a
+   price checkout refuses: archived, under a product archived in the Dashboard (its prices stay
+   "active" there, yet checkout says "its product is not active"), or not in this account.
+   Without `--write` the script names those beside the price to use and exits with an error.
 
 3. Once the app has its public address, add the webhook endpoint the same way:
 
