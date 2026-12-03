@@ -71,7 +71,10 @@ running anything against the database:
    button's text. Delete the copied `form-extensions.ts` unless the feature's form needs tools
    (it's the Projects form's extension point), and its import. Follow `docs/design.md`: reuse
    `Card` (with `shadow-card` and `ring-border/80`), `Badge`, `TextField`, `FormMessage` and
-   `ConfirmAction`; use semantic tokens only (`bg-cta` with `shadow-cta` for the primary button,
+   `ConfirmAction`; every non-search `<form>` sets `noValidate`, shows field-level errors via
+   `TextField` (or `<Field data-invalid>` + `aria-invalid` + `<FieldError>` for `Textarea`/selects,
+   never raw `<Label>` + `<p className="text-destructive">`), and reserves `<FormMessage tone="error">`
+   strictly for form-level/server errors; use semantic tokens only (`bg-cta` with `shadow-cta` for the primary button,
    `bg-primary/10 text-primary` with `fill-primary/15` soft-duotone icons for accent chips,
    `text-success` for completed steps and status dots, `text-primary` for card-header "View all"
    links, `text-muted-foreground` for secondary text — never raw palette colors or hex); use
@@ -135,3 +138,6 @@ Anything the page loads from another origin needs that origin in
 - Raw Tailwind palette colors (`bg-blue-600`), hex literals, or emoji icons break light/dark mode
   and theme switching: use semantic tokens (`bg-cta`, `bg-primary`, `shadow-card`) and `lucide-react`
   icons per `docs/design.md`.
+- Hand-rolled field errors (`<Label>` + `<Input>` + `<p className="text-destructive">`), missing
+  `noValidate` on a `<form>`, or putting a single field's validation error in a top `<FormMessage>`
+  banner break visual and locale consistency: follow `docs/design.md` ("Forms and validation").

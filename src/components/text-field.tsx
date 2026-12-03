@@ -1,8 +1,9 @@
 import { useTranslations } from "next-intl";
 import { useId } from "react";
 
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 
 import { MIN_PASSWORD_LENGTH } from "@/features/auth/schemas";
 
@@ -16,17 +17,19 @@ export function useFieldErrorText() {
     error && (t.has(error) ? t(error, { min: MIN_PASSWORD_LENGTH }) : error);
 }
 
-// Label + input + error message, wired together for screen readers.
+// Label + input + optional description + error message, wired together for screen readers.
 export function TextField({
   name,
   label,
   error,
+  description,
   labelAction,
   ...inputProps
 }: {
   name: string;
   label: string;
   error?: string;
+  description?: React.ReactNode;
   /** Optional element shown at the end of the label row, e.g. a "Forgot password?" link. */
   labelAction?: React.ReactNode;
 } & Omit<React.ComponentProps<typeof Input>, "name" | "id">) {
@@ -34,8 +37,12 @@ export function TextField({
   // "password" or "name" field (the account page does), and duplicate ids would point each
   // label at the wrong input.
   const id = `${useId()}-${name}`;
+  const descriptionId = `${id}-description`;
   const errorId = `${id}-error`;
   const errorText = useFieldErrorText()(error);
+  const describedBy =
+    [description ? descriptionId : null, errorText ? errorId : null].filter(Boolean).join(" ") ||
+    undefined;
 
   return (
     <Field data-invalid={error ? true : undefined}>
@@ -47,9 +54,52 @@ export function TextField({
         id={id}
         name={name}
         aria-invalid={error ? true : undefined}
-        aria-describedby={error ? errorId : undefined}
+        aria-describedby={describedBy}
         {...inputProps}
       />
+      {description && <FieldDescription id={descriptionId}>{description}</FieldDescription>}
+      {errorText && <FieldError id={errorId}>{errorText}</FieldError>}
+    </Field>
+  );
+}
+
+// Label + textarea + optional description + error message, matching TextField's invalid state.
+export function TextareaField({
+  name,
+  label,
+  error,
+  description,
+  labelAction,
+  ...textareaProps
+}: {
+  name: string;
+  label: string;
+  error?: string;
+  description?: React.ReactNode;
+  labelAction?: React.ReactNode;
+} & Omit<React.ComponentProps<typeof Textarea>, "name" | "id">) {
+  const id = `${useId()}-${name}`;
+  const descriptionId = `${id}-description`;
+  const errorId = `${id}-error`;
+  const errorText = useFieldErrorText()(error);
+  const describedBy =
+    [description ? descriptionId : null, errorText ? errorId : null].filter(Boolean).join(" ") ||
+    undefined;
+
+  return (
+    <Field data-invalid={error ? true : undefined}>
+      <div className="flex items-center justify-between">
+        <FieldLabel htmlFor={id}>{label}</FieldLabel>
+        {labelAction}
+      </div>
+      <Textarea
+        id={id}
+        name={name}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy}
+        {...textareaProps}
+      />
+      {description && <FieldDescription id={descriptionId}>{description}</FieldDescription>}
       {errorText && <FieldError id={errorId}>{errorText}</FieldError>}
     </Field>
   );

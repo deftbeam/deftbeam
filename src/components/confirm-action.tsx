@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { FormMessage } from "@/components/form-message";
 import {
@@ -16,15 +16,25 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
+
+export type ConfirmActionResult =
+  | string
+  | null
+  | {
+      message?: string;
+      fieldErrors?: Record<string, string>;
+    };
 
 /**
  * A button that asks for confirmation before running a destructive action. With
  * `confirmText`, the user must type that text first (used for deleting an organization).
- * `fields` adds inputs to the dialog (e.g. a password); `onConfirm` receives them as FormData and
- * returns an error message to show, or null on success.
+ * `fields` adds inputs to the dialog (e.g. a password or reason); pass a render function
+ * `(fieldErrors) => ...` when fields show inline validation errors. `onConfirm` receives the
+ * submitted FormData and returns null on success, a form-level error string, or
+ * `{ message, fieldErrors }`.
  */
 export function ConfirmAction({
   triggerLabel,
@@ -45,26 +55,38 @@ export function ConfirmAction({
   description: React.ReactNode;
   confirmLabel: string;
   confirmText?: string;
-  onConfirm: (formData: FormData) => Promise<string | null>;
-  fields?: React.ReactNode;
+  onConfirm: (formData: FormData) => Promise<ConfirmActionResult>;
+  fields?: React.ReactNode | ((fieldErrors: Record<string, string>) => React.ReactNode);
   size?: "default" | "sm";
   /** "outline" for an action that's hard to undo but harms no one else, such as leaving. */
   triggerVariant?: "destructive" | "outline";
 }) {
   const t = useTranslations("confirm");
+  const confirmInputId = useId();
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   async function confirm(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setPending(true);
     setError(null);
-    const message = await onConfirm(new FormData(event.currentTarget));
+    setFieldErrors({});
+    const result = await onConfirm(new FormData(event.currentTarget));
     setPending(false);
-    if (message) setError(message);
-    else setOpen(false);
+    if (typeof result === "string") {
+      setError(result);
+    } else if (
+      result &&
+      (result.message || (result.fieldErrors && Object.keys(result.fieldErrors).length > 0))
+    ) {
+      setError(result.message ?? null);
+      setFieldErrors(result.fieldErrors ?? {});
+    } else {
+      setOpen(false);
+    }
   }
 
   return (
@@ -75,6 +97,7 @@ export function ConfirmAction({
         if (!next) {
           setTyped("");
           setError(null);
+          setFieldErrors({});
         }
       }}
     >
@@ -90,22 +113,22 @@ export function ConfirmAction({
         </AlertDialogHeader>
         <form onSubmit={confirm} noValidate className="grid gap-4">
           {error && <FormMessage tone="error">{error}</FormMessage>}
-          {fields}
+          {typeof fields === "function" ? fields(fieldErrors) : fields}
           {confirmText && (
-            <div className="grid gap-2">
-              <Label htmlFor="confirm-text">
+            <Field>
+              <FieldLabel htmlFor={confirmInputId}>
                 {t.rich("typeToConfirm", {
                   text: confirmText,
                   strong: (chunks) => <strong>{chunks}</strong>,
                 })}
-              </Label>
+              </FieldLabel>
               <Input
-                id="confirm-text"
+                id={confirmInputId}
                 value={typed}
                 onChange={(event) => setTyped(event.target.value)}
                 autoComplete="off"
               />
-            </div>
+            </Field>
           )}
           <AlertDialogFooter>
             <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>

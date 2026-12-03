@@ -3,8 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { ConfirmAction } from "@/components/confirm-action";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { TextField } from "@/components/text-field";
 import { useAuthErrorText } from "@/features/auth/error-text";
 import { authClient } from "@/lib/auth/client";
 import { navigateWithFullReload } from "@/lib/navigation";
@@ -35,15 +34,12 @@ export function DeleteAccountButton({ hasPassword }: { hasPassword: boolean }) {
       onConfirm={remove}
       fields={
         hasPassword && (
-          <div className="grid gap-2">
-            <Label htmlFor="delete-password">{tFields("password")}</Label>
-            <Input
-              id="delete-password"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-            />
-          </div>
+          <TextField
+            name="password"
+            label={tFields("password")}
+            type="password"
+            autoComplete="current-password"
+          />
         )
       }
     />
