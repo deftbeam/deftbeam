@@ -88,7 +88,7 @@ export function ConfirmAction({
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
-        <form onSubmit={confirm} className="grid gap-4">
+        <form onSubmit={confirm} noValidate className="grid gap-4">
           {error && <FormMessage tone="error">{error}</FormMessage>}
           {fields}
           {confirmText && (
