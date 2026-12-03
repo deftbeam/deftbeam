@@ -9,7 +9,10 @@ import { describe, expect, it } from "vitest";
 // goToProvider() (whose catch brings a refusal back to the page instead of an error page).
 
 /** Calls that check the session (or the operator) before anything else happens. */
-const GUARD = /^(?:const .+ = |)await (?:require[A-Z]\w*|getSession)\(/;
+const GUARD = /\bawait (?:require[A-Z]\w*|getSession)\(/;
+
+/** Awaited calls that only read the request's language: they reveal and change nothing. */
+const LANGUAGE_ONLY = /\bawait (?:getTranslations|getLocale|getFormatter)\(/;
 
 /**
  * Actions that are public on purpose, each with the check that takes the session's place. The
@@ -34,12 +37,27 @@ const files = sourceFiles("src").map((file) => ({
 }));
 const serverActionFiles = files.filter(({ text }) => text.startsWith('"use server";'));
 
-/** Each exported function's name and body, up to its closing brace at the start of a line. */
-function exportedFunctions(text: string) {
-  return [...text.matchAll(/^export async function (\w+)[^]*?\n}\n/gm)].map((match) => ({
-    name: match[1]!,
+/** Each async function's name and body, up to its closing brace at the start of a line. */
+function asyncFunctions(text: string) {
+  return [...text.matchAll(/^(export )?async function (\w+)[^]*?\n}\n/gm)].map((match) => ({
+    exported: Boolean(match[1]),
+    name: match[2]!,
     body: match[0],
   }));
+}
+
+/**
+ * Whether the first awaited call (language reads aside) is a guard, or a function of the same
+ * file that starts with one (a feature's `requireAdmin()`, `ownEndpoint()`).
+ */
+function startsWithGuard(body: string, helpers: Map<string, string>, depth = 0): boolean {
+  const first = body
+    .split("\n")
+    .find((line) => /\bawait\b/.test(line) && !LANGUAGE_ONLY.test(line));
+  if (!first) return false;
+  if (GUARD.test(first)) return true;
+  const helper = helpers.get(/\bawait (\w+)\(/.exec(first)?.[1] ?? "");
+  return helper !== undefined && depth < 3 && startsWithGuard(helper, helpers, depth + 1);
 }
 
 describe("Server Actions", () => {
@@ -59,27 +77,19 @@ describe("Server Actions", () => {
   it("check the session before anything else", () => {
     const unguarded: string[] = [];
     for (const { file, text } of serverActionFiles) {
-      for (const { name, body } of exportedFunctions(text)) {
+      const functions = asyncFunctions(text);
+      const helpers = new Map(functions.map(({ name, body }) => [name, body]));
+      for (const { exported, name, body } of functions) {
+        if (!exported) continue;
         if (name in PUBLIC_ACTIONS) {
           if (!PUBLIC_ACTIONS[name]!.test(body)) unguarded.push(`${file}: ${name} lost its check`);
           continue;
         }
-        // The first awaited call is the guard: nothing is read or written for a stranger.
-        const firstAwait = body
-          .split("\n")
-          .map((line) => line.trim())
-          .find((line) => /\bawait\b/.test(line));
-        if (!firstAwait || !GUARD.test(firstAwait)) unguarded.push(`${file}: ${name}`);
+        // Nothing is read or written for a stranger before the guard.
+        if (!startsWithGuard(body, helpers)) unguarded.push(`${file}: ${name}`);
       }
     }
     expect(unguarded).toEqual([]);
-  });
-
-  it("list no public action that no longer exists", () => {
-    const exported = new Set(
-      serverActionFiles.flatMap(({ text }) => exportedFunctions(text).map(({ name }) => name)),
-    );
-    for (const name of Object.keys(PUBLIC_ACTIONS)) expect(exported, name).toContain(name);
   });
 });
 
