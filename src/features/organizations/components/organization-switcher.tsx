@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckIcon, ChevronsUpDownIcon, PlusIcon } from "lucide-react";
+import { Building2Icon, CheckIcon, ChevronsUpDownIcon, PlusIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -47,12 +47,14 @@ export function OrganizationSwitcher({
         // pushing the header's icons off a phone screen.
         render={
           <Button
-            variant="ghost"
+            variant="outline"
+            size="sm"
             className="max-w-56 min-w-0 shrink gap-2"
             aria-label={t("switchOrganization")}
           />
         }
       >
+        <Building2Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
         <span className="truncate">{active?.name ?? t("selectOrganization")}</span>
         {unreadElsewhere && (
           <span aria-hidden className="size-2 shrink-0 rounded-full bg-primary" />
