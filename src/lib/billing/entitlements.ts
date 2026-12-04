@@ -57,6 +57,20 @@ export function trialDaysFor(
   return account?.subscriptionId ? 0 : plan.trialDays;
 }
 
+/**
+ * The billing account if `providerId` (the configured provider) stored it, null otherwise. After
+ * BILLING_PROVIDER changes (the local provider in development, then Stripe on the same
+ * database), an account the previous provider stored still counts for the plan and for the
+ * trial already used, but its customer and subscription IDs mean nothing to the new provider:
+ * code that sends them to it (checkout, the portal, plan changes) reads them through this.
+ */
+export function accountAtProvider<Account extends { provider: string }>(
+  account: Account | null | undefined,
+  providerId: string,
+): Account | null {
+  return account?.provider === providerId ? account : null;
+}
+
 /** Whole days left until `trialEnd`, rounded up; 0 once it has passed. */
 export function trialDaysLeft(trialEnd: Date, now = new Date()): number {
   return Math.max(0, Math.ceil((trialEnd.getTime() - now.getTime()) / 86_400_000));

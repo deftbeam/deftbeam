@@ -161,6 +161,13 @@ export interface BillingProvider {
    */
   chargeOnNextInvoice?(charge: InvoiceCharge): Promise<void>;
   /**
+   * True when `chargeOnNextInvoice` called twice with one `idempotencyKey` adds the charge once,
+   * so a call that failed (a timeout the provider may still have acted on) can be retried. Left
+   * out, a failed charge is marked failed for a person to check instead of retried, since a
+   * retry could charge the customer twice.
+   */
+  readonly idempotentCharges?: boolean;
+  /**
    * Plan changes made in the app, for providers whose customer portal can't change plans.
    * Without it, plan changes happen in the portal, which shows the price itself. With it,
    * Settings > Billing shows `preview` first and calls `apply` only once the person confirms,

@@ -162,7 +162,8 @@ export function createLocalBilling({ secret, appUrl }: { secret: string; appUrl:
     },
 
     // The test provider has no invoices; the caller still records the charge, which is what the
-    // app shows.
+    // app shows. Doing nothing twice is safe, so a failed call may be retried.
+    idempotentCharges: true,
     async chargeOnNextInvoice() {},
 
     async createPortal({ organizationId, customerId, returnUrl }) {

@@ -348,6 +348,19 @@ one into your customized copy.
 
 ### Fixed
 
+- **Switching `BILLING_PROVIDER` on a database the previous provider wrote to:** checkout, the
+  customer portal and in-app plan changes sent the previous provider's customer and
+  subscription IDs to the new one (the local provider in development, then Stripe: "No such
+  customer"). They now read the account through `accountAtProvider()`
+  (`src/lib/billing/entitlements.ts`): an account the previous provider stored keeps its plan and
+  its used trial, its next checkout starts a new subscription, and Manage billing stays hidden
+  until then (`docs/billing.md`, "Switching providers"). Also: `idempotentCharges` on
+  `BillingProvider` says whether a failed `chargeOnNextInvoice` may be retried (Stripe and the
+  local provider: yes). Upgrade note: a provider of your own with `chargeOnNextInvoice` that
+  accepts an idempotency key sets `idempotentCharges: true`; code of your own that passes
+  `account.customerId` or `account.subscriptionId` to the provider reads them through
+  `accountAtProvider()`.
+
 - **A Stripe price whose product was archived kept checkout broken, and the setup said nothing:**
   archiving a product in Stripe's Dashboard leaves its prices active and holding their lookup
   keys, but checkout refuses them ("its product is not active"). `pnpm billing:setup` found such

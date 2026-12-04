@@ -31,7 +31,9 @@ order. Only `src/lib/billing/` imports the provider's library.
    - checkout and the customer portal; `planChange` (`preview` and `apply`, never billing a free
      trial) if the provider's portal can't switch plans;
      `updateQuantity` for per-member plans; `createPurchaseCheckout` and `chargeOnNextInvoice`
-     only if one-time purchases or invoice charges are wanted;
+     only if one-time purchases or invoice charges are wanted, with `idempotentCharges: true`
+     only if the provider adds a charge sent twice with one idempotency key once (left out, a
+     failed charge isn't retried);
    - `parseWebhook`: verify the signature and throw `WebhookSignatureError` when it fails (the
      route answers 400 for that alone; any other error is a 500 and the provider retries), then
      translate the event into one of the five `BillingEvent` types, `ignored` for everything
@@ -84,7 +86,9 @@ Use recorded payloads, not the network.
 - `src/lib/billing/<name>.test.ts`, copying `src/lib/billing/stripe.test.ts`: a bad or missing
   signature is refused; each event type maps to the right `BillingEvent`; a stale event still
   produces the API's current state; an unknown price and a missing `organizationId` fail loudly;
-  trials, quantity and cancellation; `updateQuantity`.
+  trials, quantity and cancellation; `updateQuantity`; `idempotentCharges` if it's set. A
+  configuration the provider can't serve (plans with trials it can't start) is refused by its
+  env module's `check()`, with a test.
 - The setup adapter, copying `src/lib/billing/stripe-setup.test.ts`: a fake client, a second run
   that creates nothing, the webhook's events.
 - `src/lib/billing/process-event.test.ts` doesn't depend on the provider and already covers

@@ -14,6 +14,7 @@ import { billingNotices, billingUsage } from "@/features/extensions";
 import { requireOrg } from "@/lib/auth/organization";
 import { hasPermission } from "@/lib/auth/permissions";
 import {
+  accountAtProvider,
   effectivePlan,
   formatLimit,
   hasAccess,
@@ -21,7 +22,13 @@ import {
   trialDaysLeft,
 } from "@/lib/billing/entitlements";
 import { INTERVALS, PLANS, type Interval } from "@/lib/billing/plans";
-import { billingEnabled, countMembers, countSeats, getEntitlements } from "@/lib/billing/server";
+import {
+  billingEnabled,
+  billingProvider,
+  countMembers,
+  countSeats,
+  getEntitlements,
+} from "@/lib/billing/server";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("billing");
@@ -139,7 +146,7 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
           {account?.status === "past_due" && (
             <FormMessage tone="error">{t("paymentFailed")}</FormMessage>
           )}
-          {canManage && account?.customerId && (
+          {canManage && accountAtProvider(account, billingProvider().id)?.customerId && (
             <form action={openBillingPortal}>
               <SubmitButton variant="outline">{t("manage")}</SubmitButton>
             </form>

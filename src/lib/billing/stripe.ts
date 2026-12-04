@@ -322,6 +322,7 @@ export function createStripeProvider({
 
     // An invoice item on the subscription is billed with its next invoice. Stripe's idempotency
     // key makes a repeated call (a retried job) add it once.
+    idempotentCharges: true,
     async chargeOnNextInvoice(charge) {
       await stripe.invoiceItems.create(
         {

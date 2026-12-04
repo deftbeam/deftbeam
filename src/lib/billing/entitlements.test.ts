@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  accountAtProvider,
   blocksDeletion,
   can,
   canStore,
@@ -127,6 +128,19 @@ describe("trials", () => {
     expect(trialDaysLeft(new Date("2026-11-12T12:00:00Z"), now)).toBe(14);
     expect(trialDaysLeft(new Date("2026-10-30T09:00:00Z"), now)).toBe(1);
     expect(trialDaysLeft(new Date("2026-10-28T12:00:00Z"), now)).toBe(0);
+  });
+});
+
+describe("accountAtProvider", () => {
+  const local = { provider: "local", customerId: "cus_local_1", subscriptionId: "sub_local_1" };
+
+  it("gives the account to the provider that stored it, and nothing to another one", () => {
+    expect(accountAtProvider(local, "local")).toBe(local);
+    // Switched to Stripe on the same database: the local IDs never reach Stripe.
+    expect(accountAtProvider(local, "stripe")).toBeNull();
+    expect(accountAtProvider(null, "stripe")).toBeNull();
+    // The trial was still used, whichever provider stored the subscription.
+    expect(trialDaysFor(withTrial, local)).toBe(0);
   });
 });
 

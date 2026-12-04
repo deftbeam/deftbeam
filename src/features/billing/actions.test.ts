@@ -6,7 +6,7 @@ import { openBillingPortal, startCheckout } from "./actions";
 // in its dashboard): back to Billing with a message, and the error reported, not an error page.
 
 const mocks = vi.hoisted(() => ({
-  provider: { createCheckout: vi.fn(), createPortal: vi.fn() },
+  provider: { id: "stripe", createCheckout: vi.fn(), createPortal: vi.fn() },
   account: null as null | Record<string, unknown>,
   reportError: vi.fn(),
   logError: vi.fn(),
@@ -80,11 +80,43 @@ describe("opening the provider's checkout or portal", () => {
   });
 
   it("does the same for the customer portal", async () => {
-    mocks.account = { customerId: "cus_1", status: "active" };
+    mocks.account = { provider: "stripe", customerId: "cus_1", status: "active" };
     mocks.provider.createPortal.mockRejectedValue(new Error("No configuration provided"));
     await expect(openBillingPortal()).rejects.toThrow(
       "redirect http://localhost:3000/settings/billing?checkout=failed",
     );
     expect(mocks.reportError).toHaveBeenCalledTimes(1);
+  });
+});
+
+// BILLING_PROVIDER switched (the local provider in development, then Stripe on the same
+// database): the account the local provider stored has IDs Stripe has never seen.
+describe("after switching providers", () => {
+  const localAccount = {
+    provider: "local",
+    customerId: "cus_local_1",
+    subscriptionId: "sub_local_1",
+    status: "active",
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.account = localAccount;
+  });
+
+  it("starts a new checkout without the other provider's customer", async () => {
+    mocks.provider.createCheckout.mockResolvedValue({ url: "https://checkout.test/cs_2" });
+    await expect(startCheckout(checkoutForm())).rejects.toThrow(
+      "redirect https://checkout.test/cs_2",
+    );
+    expect(mocks.provider.createPortal).not.toHaveBeenCalled();
+    expect(mocks.provider.createCheckout).toHaveBeenCalledWith(
+      expect.objectContaining({ customerId: null }),
+    );
+  });
+
+  it("doesn't open the new provider's portal for the other provider's customer", async () => {
+    await expect(openBillingPortal()).rejects.toThrow("redirect /settings/billing");
+    expect(mocks.provider.createPortal).not.toHaveBeenCalled();
   });
 });

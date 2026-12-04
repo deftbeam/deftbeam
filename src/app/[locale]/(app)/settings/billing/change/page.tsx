@@ -17,7 +17,7 @@ import { localizedPath } from "@/i18n/paths";
 import type { Locale } from "@/i18n/routing";
 import { requireOrg } from "@/lib/auth/organization";
 import { hasPermission } from "@/lib/auth/permissions";
-import { hasAccess } from "@/lib/billing/entitlements";
+import { accountAtProvider, hasAccess } from "@/lib/billing/entitlements";
 import { decideChange } from "@/lib/billing/plan-change-policy";
 import { billableQuantity, INTERVALS, PAID_PLAN_IDS, PLANS } from "@/lib/billing/plans";
 import { billingProvider, countMembers, getBillingAccount } from "@/lib/billing/server";
@@ -63,9 +63,10 @@ async function ChangePlan({ searchParams }: PageProps<"/[locale]/settings/billin
     countMembers(organization.id),
   ]);
   const parsed = changeSchema.safeParse(params);
-  const current = account ? snapshotFromAccount(account) : null;
-  // Anything else (no subscription, a provider without in-app changes, the plan it's already
-  // on) belongs on the billing page, which offers what's possible.
+  const own = accountAtProvider(account, provider.id);
+  const current = own ? snapshotFromAccount(own) : null;
+  // Anything else (no subscription, one another provider stored, a provider without in-app
+  // changes, the plan it's already on) belongs on the billing page, which offers what's possible.
   if (!parsed.success || !provider.planChange || !current || !hasAccess(current.status)) {
     redirect(billingPage);
   }

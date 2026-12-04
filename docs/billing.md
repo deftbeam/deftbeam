@@ -324,4 +324,26 @@ handle) and reading the subscription's current state, with its quantity and tria
 API. Add its variables in an env module (see `src/lib/env-module.ts`), listed in `ENV_MODULES`
 in `src/lib/env-schema.ts` with its name in `billingProviders`, and its factory to `PROVIDERS`
 in `provider.ts`. `stripe.test.ts` shows the tests to write: signatures, out-of-order events and
-each event type.
+each event type. The `add-billing-provider` skill (`.agents/skills/`) has every step.
+
+What the app does when a provider leaves out an optional member:
+
+| Member                   | Without it                                                                      |
+| ------------------------ | ------------------------------------------------------------------------------- |
+| `planChange`             | Plans change in the provider's customer portal, which shows the price itself    |
+| `createPurchaseCheckout` | One-time purchases aren't offered                                               |
+| `chargeOnNextInvoice`    | Charges on the next invoice aren't made                                         |
+| `idempotentCharges`      | A charge that failed is marked failed for a person to check, never retried      |
+| `readSubscription`       | No repair from the provider's current state; the webhook alone keeps it in step |
+| `readCheckout`           | The plan shows when the webhook arrives, not as soon as the buyer is back       |
+
+### Switching providers
+
+Set `BILLING_PROVIDER` and the new provider's variables, then run `pnpm billing:setup --write`.
+On a database the previous provider already wrote to (the local provider in development, then
+Stripe), its organizations keep the plan it stored, and their trial counts as used, but its
+customer and subscription IDs are never sent to the new provider (`accountAtProvider()` in
+`src/lib/billing/entitlements.ts`): their next checkout starts a new subscription, and Manage
+billing stays hidden until they have one. For a clean test of the new provider, start from a
+new database. Customers who pay through the previous provider can't be moved automatically
+(their cards and subscriptions are kept there): that's a migration you plan with them.

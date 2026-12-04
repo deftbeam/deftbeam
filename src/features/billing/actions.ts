@@ -8,7 +8,7 @@ import { applyBillingEvent } from "@/features/billing/apply-event";
 import { goToProvider } from "@/features/billing/go-to-provider";
 import { requireOrg, requirePermission } from "@/lib/auth/organization";
 import { hasPermission } from "@/lib/auth/permissions";
-import { hasAccess, trialDaysFor } from "@/lib/billing/entitlements";
+import { accountAtProvider, hasAccess, trialDaysFor } from "@/lib/billing/entitlements";
 import { decideChange } from "@/lib/billing/plan-change-policy";
 import { billableQuantity, INTERVALS, PAID_PLAN_IDS, PLANS } from "@/lib/billing/plans";
 import {
@@ -53,16 +53,19 @@ export async function startCheckout(formData: FormData) {
   // confirmation page) and made only when that page sends it back confirmed, and only when the
   // change policy says it's made now (docs/billing.md, "Changing plans").
   const provider = billingProvider();
-  if (account?.subscriptionId && hasAccess(account.status) && provider.planChange) {
+  // Another provider's account (BILLING_PROVIDER was switched) starts a new checkout here; the
+  // full account still decides the trial below.
+  const own = accountAtProvider(account, provider.id);
+  if (own?.subscriptionId && hasAccess(own.status) && provider.planChange) {
     const changePage = `${BILLING_PAGE}/change?${new URLSearchParams({ plan, interval })}`;
     if (formData.get("confirmed") !== "yes") redirect(changePage);
-    const current = snapshotFromAccount(account);
+    const current = snapshotFromAccount(own);
     const decision = current ? decideChange(current, { plan, interval }) : null;
     // Refused (a payment due) or at the renewal (support makes it): the page says which.
     if (!decision || !("when" in decision) || decision.when !== "now") redirect(changePage);
     try {
       await provider.planChange.apply({
-        subscriptionId: account.subscriptionId,
+        subscriptionId: own.subscriptionId,
         plan,
         interval,
         quantity,
@@ -76,13 +79,14 @@ export async function startCheckout(formData: FormData) {
     }
     redirect(`${BILLING_PAGE}?changed=${plan}&interval=${interval}`);
   }
-  if (account?.customerId && hasAccess(account.status)) {
+  if (own?.customerId && hasAccess(own.status)) {
+    const customerId = own.customerId;
     await goToProvider(
       { page: "portal", organizationId: organization.id, back: BILLING_PAGE },
       () =>
         provider.createPortal({
           organizationId: organization.id,
-          customerId: account.customerId!,
+          customerId,
           returnUrl: BILLING_PAGE,
         }),
     );
@@ -95,7 +99,7 @@ export async function startCheckout(formData: FormData) {
       provider.createCheckout({
         organizationId: organization.id,
         email: user.email,
-        customerId: account?.customerId ?? null,
+        customerId: own?.customerId ?? null,
         plan,
         interval,
         quantity,
@@ -110,12 +114,13 @@ export async function startCheckout(formData: FormData) {
 /** Opens the provider's customer portal: change plan, cancel, payment methods, invoices. */
 export async function openBillingPortal() {
   const { organization } = await requirePermission({ billing: ["manage"] });
-  const account = await getBillingAccount(organization.id);
-  if (!billingEnabled() || !account?.customerId) redirect("/settings/billing");
+  const provider = billingProvider();
+  const own = accountAtProvider(await getBillingAccount(organization.id), provider.id);
+  if (!billingEnabled() || !own?.customerId) redirect("/settings/billing");
 
-  const customerId = account.customerId;
+  const customerId = own.customerId;
   await goToProvider({ page: "portal", organizationId: organization.id, back: BILLING_PAGE }, () =>
-    billingProvider().createPortal({
+    provider.createPortal({
       organizationId: organization.id,
       customerId,
       returnUrl: BILLING_PAGE,

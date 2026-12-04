@@ -328,6 +328,8 @@ describe("Stripe webhooks", () => {
 
   it("adds a charge to the subscription's next invoice, once per key", async () => {
     const { provider, stripe } = setup();
+    // What lets a failed charge be retried (BillingProvider.idempotentCharges).
+    expect(provider.idempotentCharges).toBe(true);
     const create = vi
       .spyOn(stripe.invoiceItems, "create")
       .mockResolvedValue({} as Stripe.Response<Stripe.InvoiceItem>);
