@@ -14,6 +14,7 @@ import { authClient } from "@/lib/auth/client";
 import { validate, type FieldErrors } from "@/lib/forms";
 
 import { useAuthErrorText } from "../error-text";
+import { useResetWhenHidden } from "../use-reset-when-hidden";
 import { forgotPasswordSchema } from "../schemas";
 import { useCaptcha } from "./captcha";
 
@@ -26,6 +27,12 @@ export function ForgotPasswordForm({ captcha: captchaWidget }: { captcha: Captch
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  // Coming back to this page later starts a new one, not the last "check your email".
+  const resetWhenHidden = useResetWhenHidden(() => {
+    setSentTo(null);
+    setError(null);
+    setFieldErrors({});
+  });
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -45,7 +52,10 @@ export function ForgotPasswordForm({ captcha: captchaWidget }: { captcha: Captch
       });
       captcha.done();
       if (result.error) setError(errorText(result.error, t("forgotPassword.failed")));
-      else setSentTo(data.email);
+      else {
+        setSentTo(data.email);
+        resetWhenHidden();
+      }
     } finally {
       setPending(false);
     }

@@ -18,6 +18,7 @@ import type { SocialButton } from "@/lib/auth/providers";
 import { validate, type FieldErrors } from "@/lib/forms";
 
 import { useAuthErrorText } from "../error-text";
+import { useResetWhenHidden } from "../use-reset-when-hidden";
 import { magicLinkSchema, signInSchema } from "../schemas";
 import { signInExtensions } from "../sign-in-extensions";
 import { useCaptcha } from "./captcha";
@@ -49,6 +50,11 @@ export function SignInForm({
   const [message, setMessage] = useState<{ tone: "error" | "success"; text: string } | null>(
     passwordWasReset ? { tone: "success", text: t("signIn.passwordReset") } : null,
   );
+  // Coming back to this page later doesn't show the last attempt's error or "link sent".
+  const resetWhenHidden = useResetWhenHidden(() => {
+    setMessage(null);
+    setFieldErrors({});
+  });
 
   async function signInWithPassword(formData: FormData) {
     const { data, errors } = validate(signInSchema, formData);
@@ -101,6 +107,7 @@ export function SignInForm({
     setFieldErrors({});
     setMessage(null);
     setPending(true);
+    resetWhenHidden();
     const formData = new FormData(event.currentTarget);
     try {
       await (mode === "password" ? signInWithPassword(formData) : sendMagicLink(formData));

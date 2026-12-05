@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import { useId } from "react";
 
+import { PasswordInput } from "@/components/password-input";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -24,6 +25,7 @@ export function TextField({
   error,
   description,
   labelAction,
+  type,
   ...inputProps
 }: {
   name: string;
@@ -50,13 +52,25 @@ export function TextField({
         <FieldLabel htmlFor={id}>{label}</FieldLabel>
         {labelAction}
       </div>
-      <Input
-        id={id}
-        name={name}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy}
-        {...inputProps}
-      />
+      {/* Password fields get a button that shows what was typed (PasswordInput). */}
+      {type === "password" ? (
+        <PasswordInput
+          id={id}
+          name={name}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy}
+          {...inputProps}
+        />
+      ) : (
+        <Input
+          id={id}
+          name={name}
+          type={type}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy}
+          {...inputProps}
+        />
+      )}
       {description && <FieldDescription id={descriptionId}>{description}</FieldDescription>}
       {errorText && <FieldError id={errorId}>{errorText}</FieldError>}
     </Field>

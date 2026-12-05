@@ -41,7 +41,19 @@ nothing to show, such as a bare redirect, belongs in `next.config.ts` `redirects
 Symptom: a returning visitor finds a form disabled; a test locator matches two "Email" fields.
 Cause: Next.js keeps earlier pages in an Activity boundary for back-navigation, with their React
 state and DOM. Do: reset pending state before navigating away; use `navigateWithFullReload()`
-when the user's context changes; in tests, filter locators with `{ visible: true }`.
+when the user's context changes; in tests, filter locators with `{ visible: true }`. A form that
+stays put and shows a result ("Check your inbox") keeps it too: someone who signed up, left and
+came back to `/sign-up` found the last address instead of the form (2026-12-05). Call
+`useResetWhenHidden()` (`src/features/auth/use-reset-when-hidden.ts`) when the result is set; it
+clears it as the page is hidden.
+
+**A link opened in a new tab from a sandboxed frame inherits the sandbox.**
+Symptom: in the demo inbox, an email's link opened with Ctrl-click showed the app without styles
+or scripts; a plain click worked, and a test with Playwright's Ctrl-click passed with or without
+a fix. Cause: an `<iframe sandbox>` without `allow-popups-to-escape-sandbox` gives every tab it
+opens its own restrictions. Do: add that token when links from the frame should open normal
+pages. In a test, give the link `target="_blank"` and click it (Playwright's Ctrl-click doesn't
+take Chrome's path), then check something only a working page has (`"next" in window`).
 
 **Two fields with the same `name` on one page share an `id`.**
 Symptom: a label points at the wrong input; Playwright fills the wrong field. Do: generate ids

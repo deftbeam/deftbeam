@@ -36,7 +36,8 @@ import { startCheckout } from "../actions";
  * from the plan's limits, so they can't drift from what the app enforces.
  *   - "public":  each card shows the start button it's given (publicStartLinks in
  *                ./public-start-links.tsx): sign-up, or into the app for signed-in visitors.
- *   - "billing": owners and admins get checkout buttons; the current plan is marked.
+ *   - "billing": owners and admins get checkout buttons; the plan in use is marked (a granted one
+ *                over the subscription's, which is still marked as the subscription).
  * Plans sold by your sales team (SALES_PLAN_IDS) show "Contact sales" instead of a price.
  */
 /**
@@ -54,7 +55,14 @@ export function PricingPlans(
       }
     | {
         mode: "billing";
+        /** The subscription's plan ("free" without one): what checkout changes from. */
         currentPlan: PlanId;
+        /**
+         * A plan given by hand that applies over the subscription until it ends, or null. Its card
+         * is the one marked current; the subscription's card keeps its buttons, so the plan can
+         * be bought to keep it once the grant ends.
+         */
+        grantedPlan: PlanId | null;
         /** The paid plan's billing interval; the other interval of that plan can be switched to. */
         currentInterval: Interval | null;
         /** Those with `billing: manage` (owners, billing managers) can buy. */ canManage: boolean;
@@ -138,7 +146,19 @@ export function PricingPlans(
       <div className={cn("grid gap-4 md:grid-cols-3", plans.length > 3 && "lg:grid-cols-4")}>
         {plans.map((plan) => {
           const sales = isSalesPlan(plan.id);
+          // The subscription's plan: checkout offers every other one (and its other interval).
           const isCurrent = props.mode === "billing" && plan.id === props.currentPlan;
+          // The plan the organization uses now, which the page's first card also names.
+          const inUse =
+            props.mode === "billing" && plan.id === (props.grantedPlan ?? props.currentPlan);
+          const granted = props.mode === "billing" && plan.id === props.grantedPlan;
+          // Under a grant, a paid subscription goes on underneath it; the free plan isn't one.
+          const subscriptionUnderGrant =
+            props.mode === "billing" &&
+            props.grantedPlan !== null &&
+            isCurrent &&
+            !granted &&
+            plan.price !== null;
           const otherInterval =
             props.mode === "billing" &&
             isCurrent &&
@@ -152,14 +172,17 @@ export function PricingPlans(
               aria-label={t("regionLabel", { plan: name })}
               className={cn(
                 // Card draws its edge with a ring, not a border, so the current plan is marked with one.
-                isCurrent && "ring-2 ring-primary",
+                inUse && "ring-2 ring-primary",
                 plan.id === nextPlanId && "max-md:order-first",
               )}
             >
               <CardHeader>
                 <CardTitle className="flex items-center justify-between">
                   {name}
-                  {isCurrent && <Badge>{t("currentPlan")}</Badge>}
+                  {inUse && <Badge>{t(granted ? "grantedPlan" : "currentPlan")}</Badge>}
+                  {subscriptionUnderGrant && (
+                    <Badge variant="secondary">{t("subscribedPlan")}</Badge>
+                  )}
                 </CardTitle>
                 <CardDescription>{t(`${plan.id}.description`)}</CardDescription>
               </CardHeader>

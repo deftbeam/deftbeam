@@ -169,8 +169,10 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
       <PricingPlans
         key={`${plan.id}-${currentInterval}`}
         mode="billing"
-        // With a granted plan, the cards offer that plan too, to keep it once the grant ends.
+        // With a granted plan, the cards mark it as the one in use and still offer it, to keep it
+        // once the grant ends: checkout starts from the subscription's plan.
         currentPlan={grant ? effectivePlan(account).id : plan.id}
+        grantedPlan={grant ? plan.id : null}
         currentInterval={currentInterval}
         canManage={canManage && canBuy}
         trialEligible={trialDaysFor(PLANS.pro, account) > 0}

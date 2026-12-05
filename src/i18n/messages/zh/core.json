@@ -115,6 +115,7 @@
     "toggleTheme": "切换深色模式",
     "loading": "加载中",
     "close": "关闭",
+    "showPassword": "显示密码",
     "toasts": "消息",
     "search": {
       "search": "搜索",
@@ -314,6 +315,8 @@
     "contactSales": "联系销售",
     "contactSalesSubject": "{plan}方案",
     "currentPlan": "当前套餐",
+    "grantedPlan": "当前套餐（赠予）",
+    "subscribedPlan": "你的订阅",
     "members": "最多 {count} 名成员",
     "unlimitedMembers": "不限成员数",
     "projects": "{count} 个项目",
@@ -785,6 +788,7 @@
     "onlyOwner": "你是 {organization} 唯一的所有者。删除账户前，请先将其他成员设为所有者或删除该组织。",
     "roleNotAllowed": "你不能授予这个角色，也不能更改此人的角色：它拥有你没有的权限。请联系所有者。",
     "invitationNoLongerValid": "此邀请已失效：发送邀请的人已无法再授予该角色。请向该组织索取新的邀请。",
-    "deleteFromSettings": "组织需要在“设置 > 组织”中删除，所有者选择删除 30 天后才会真正删除。"
+    "deleteFromSettings": "组织需要在“设置 > 组织”中删除，所有者选择删除 30 天后才会真正删除。",
+    "demoAddressOnly": "这是在线演示：请使用以 @example.com 结尾的虚构地址。不会发送任何邮件，邮件会出现在演示的收件箱中。"
   }
 }

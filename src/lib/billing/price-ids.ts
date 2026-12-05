@@ -16,11 +16,15 @@ export function planForPrice(prices: PriceIds, priceId: string) {
   return null;
 }
 
-/** The prices of plans sold by your sales team, each mapped to its plan (SALES_PLAN_IDS). */
+/**
+ * The prices of plans sold by your sales team, each mapped to its plan (SALES_PLAN_IDS). A key is a
+ * price ID or a product ID: one product can hold every customer's negotiated price.
+ */
 export type SalesPrices = Partial<Record<string, SalesPlanId>>;
 
 /**
- * Reads a sales prices variable: `price_123=enterprise,price_456=enterprise`. Returns null when
+ * Reads a sales prices variable: `price_123=enterprise,price_456=enterprise`, or a product for all
+ * its prices: `prod_123=enterprise` (Stripe), `pro_123=enterprise` (Paddle). Returns null when
  * an entry is malformed or names a plan that isn't in SALES_PLAN_IDS, so the environment check
  * refuses it at startup instead of a webhook failing later.
  */
@@ -35,8 +39,17 @@ export function parseSalesPrices(value: string | undefined): SalesPrices | null 
   return prices;
 }
 
-/** The sales-led plan a price belongs to, with the interval the provider bills it at. */
-export function salesPlanForPrice(prices: SalesPrices, priceId: string, interval: Interval) {
-  const plan = prices[priceId];
+/**
+ * The sales-led plan a price belongs to, with the interval the provider bills it at: its own entry,
+ * else its product's, so a new deal's price on an existing Enterprise product needs no settings
+ * change and no restart.
+ */
+export function salesPlanForPrice(
+  prices: SalesPrices,
+  priceId: string,
+  interval: Interval,
+  productId?: string | null,
+) {
+  const plan = prices[priceId] ?? (productId ? prices[productId] : undefined);
   return plan ? { plan, interval } : null;
 }

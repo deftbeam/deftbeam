@@ -30,7 +30,7 @@ test("sign up, verify email, sign out, sign back in", async ({ page }) => {
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/sign-in\?callbackUrl=%2Fdashboard$/);
   await page.getByLabel("Email").fill(user.email);
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByRole("heading", { name: "Welcome, Ada Lovelace" })).toBeVisible();
@@ -183,4 +183,20 @@ test("a wrong password says how someone without one gets in", async ({ page }) =
 
   await signIn(page, email, "a guessed password");
   await expect(formError(page)).toContainText("If you signed up with a sign-in link");
+});
+
+test("coming back to sign-up after signing up shows the form again, not the last address", async ({
+  page,
+}) => {
+  const user = { name: "Signs Up Twice Over", email: uniqueEmail("backagain") };
+  await signUp(page, user);
+
+  // Next.js keeps the page mounted while it's hidden: leaving by a link and coming back with the
+  // browser's back button (the owner's report) used to show "Check your inbox" for this address.
+  await page.getByRole("link", { name: "Deftbeam", exact: true }).first().click();
+  await expect(page).not.toHaveURL(/\/sign-up/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/sign-up$/);
+  await expect(page.getByRole("button", { name: "Create account" })).toBeVisible();
+  await expect(page.getByText(user.email)).toHaveCount(0);
 });

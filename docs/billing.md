@@ -271,10 +271,12 @@ limits it unlocks. Its card on the pricing page and in Settings > Billing shows 
 
 To put an organization on it:
 
-1. In Stripe, create a recurring price for the deal (on a product of its own) and list it in
-   `STRIPE_SALES_PRICES` as `price_id=plan`, comma-separated for several:
-   `STRIPE_SALES_PRICES=price_123=enterprise`. The environment check refuses a plan that isn't in
-   `SALES_PLAN_IDS`.
+1. In Stripe, create one product for the plan (say "Enterprise") and list it once in
+   `STRIPE_SALES_PRICES` as `product_id=plan`: `STRIPE_SALES_PRICES=prod_123=enterprise`. Each
+   deal is then a recurring price you add to that product, at whatever amount and interval was
+   agreed, with no settings change or restart. A single price can be listed instead
+   (`price_456=enterprise`), and entries are comma-separated; a price's own entry wins over its
+   product's. The environment check refuses a plan that isn't in `SALES_PLAN_IDS`.
 2. Create the subscription on that price for the organization's customer (or a new one), with
    the organization's ID in the subscription's metadata as `organizationId`, the way checkout
    does.

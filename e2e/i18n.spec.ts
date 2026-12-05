@@ -18,7 +18,7 @@ async function signUpInChinese(page: Page, name: string, email: string, organiza
   await page.goto("/zh/sign-up");
   await page.getByLabel("姓名").fill(name);
   await page.getByLabel("电子邮件").fill(email);
-  await page.getByLabel("密码").fill(PASSWORD);
+  await page.getByLabel("密码", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "创建账户" }).click();
   await expect(formMessage(page)).toContainText("请查收邮件");
 

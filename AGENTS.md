@@ -393,6 +393,9 @@ section for the area you're changing before you start.
   rebuilds the root in the browser, where React warns about it. See `theme-provider.tsx`.
 - After a change, leave for a page showing that data with a full load (`<a>`), not a prefetched
   `<Link>`.
+- A form that shows its result in place ("Check your inbox") clears it with
+  `useResetWhenHidden()`, or a visitor coming back finds the last one. Links a sandboxed
+  `<iframe>` opens in a new tab need `allow-popups-to-escape-sandbox`.
 - Nothing appears only after hydration above something clickable: it moves the page under the
   person's tap. The server renders what most browsers will show.
 - Auth modules other than `server.ts` load `lib/auth/extensions.ts` where they use it

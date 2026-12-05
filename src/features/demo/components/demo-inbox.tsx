@@ -101,11 +101,13 @@ export async function DemoInbox({ selectedId }: { selectedId: string | undefined
                 </div>
               )}
               {/* The email exactly as rendered, isolated from the page: no scripts, and its links
-                  open in the whole window. */}
+                  open in the whole window. A link opened in a new tab (Ctrl-click, middle click)
+                  leaves the sandbox; otherwise the tab inherits it and the app's page loads with
+                  no scripts or styles. */}
               <iframe
                 title={email.subject}
                 srcDoc={`<base target="_top">${email.html}`}
-                sandbox="allow-top-navigation-by-user-activation allow-popups"
+                sandbox="allow-top-navigation-by-user-activation allow-popups allow-popups-to-escape-sandbox"
                 className="h-[640px] w-full rounded-lg border"
               />
             </section>

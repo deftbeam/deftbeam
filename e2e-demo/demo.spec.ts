@@ -65,6 +65,10 @@ test("an invitation lands in the inbox and is accepted as the invitee", async ({
 
   const invitee = `sam.lee+${Date.now()}@example.com`;
   const dialog = await openInvite(page);
+  // Only made-up addresses: a real one would be kept in the sandbox (bug list 2026-12-05).
+  await dialog.getByLabel("Email").fill("someone@gmail.com");
+  await dialog.getByRole("button", { name: "Send invite" }).click();
+  await expect(dialog).toContainText("use a made-up address ending in @example.com");
   await dialog.getByLabel("Email").fill(invitee);
   await dialog.getByRole("button", { name: "Send invite" }).click();
   await expect(toastWith(page, `Invitation sent to ${invitee}`)).toBeVisible();
@@ -88,6 +92,20 @@ test("an invitation lands in the inbox and is accepted as the invitee", async ({
     .getByRole("list", { name: "Emails" })
     .getByRole("link", { name: /invited you to Acme Robotics/ })
     .click();
+
+  // The email's link opened in a new tab is the whole app, not a page stuck in the email's
+  // sandbox with its scripts blocked (an unstyled page, bug list 2026-12-05). Chrome opens a
+  // middle or Ctrl-click's tab that way; in Playwright's Chromium only a link that opens a new tab
+  // itself does, so the link gets a target.
+  const email = page.frameLocator('iframe[title*="invited you to Acme Robotics"]');
+  const accept = email.getByRole("link", { name: "Accept invitation" });
+  await accept.evaluate((anchor) => anchor.setAttribute("target", "_blank"));
+  const [tab] = await Promise.all([page.context().waitForEvent("page"), accept.click()]);
+  await expect(tab).toHaveURL(/\/accept-invitation\//);
+  await expect(tab.getByRole("region", { name: "Live demo" })).toBeVisible();
+  // Next.js's client runtime started: the tab runs scripts.
+  expect(await tab.evaluate(() => "next" in window)).toBe(true);
+  await tab.close();
 
   await page.getByRole("button", { name: `Open as ${invitee}` }).click();
   await expect(page).toHaveURL(/\/accept-invitation\//);

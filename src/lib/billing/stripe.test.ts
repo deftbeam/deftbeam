@@ -110,6 +110,25 @@ describe("Stripe webhooks", () => {
     });
   });
 
+  it("maps any price of a product listed for a plan sold by sales", async () => {
+    // A new deal is a new price on the Enterprise product, not a new settings entry.
+    const salesPrices = { prod_ent: "enterprise" } as unknown as SalesPrices;
+    const item = {
+      id: "si_1",
+      price: { id: "price_new_deal", product: "prod_ent", recurring: { interval: "month" } },
+      quantity: 1,
+      current_period_end: periodEnd,
+    };
+    const { deliver } = setup(
+      subscription({ items: { data: [item] } as unknown as Stripe.Subscription["items"] }),
+      salesPrices,
+    );
+    const event = await deliver("customer.subscription.updated", { id: "sub_1" });
+    expect(event).toMatchObject({
+      subscription: { plan: "enterprise", interval: "monthly" },
+    });
+  });
+
   it("fails loudly on a price that belongs to no plan", async () => {
     const { deliver } = setup(
       subscription({

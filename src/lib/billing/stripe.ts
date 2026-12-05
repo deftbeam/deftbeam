@@ -90,6 +90,7 @@ export function toSnapshot(
         salesPrices,
         item.price.id,
         item.price.recurring?.interval === "year" ? "yearly" : "monthly",
+        typeof item.price.product === "string" ? item.price.product : item.price.product?.id,
       ))
     : null;
   if (!item || !match) {

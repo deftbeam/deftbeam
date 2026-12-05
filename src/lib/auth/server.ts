@@ -30,6 +30,7 @@ import { notify, type NotifyOptions } from "@/lib/notifications/server";
 
 import { captchaPlugins } from "./captcha";
 import { authCookiePrefix } from "./cookie-prefix";
+import { isDemoAddress } from "./demo-address";
 import { appUrl, queueEmail, translatedError, type AuthExtension } from "./extension";
 import { authExtensionPlugins, authExtensions } from "./extensions";
 import {
@@ -335,6 +336,11 @@ export const auth = betterAuth({
           }
         },
         beforeCreateInvitation: async ({ invitation, inviter }) => {
+          // A public demo sends nothing, but an address typed into it is kept in a sandbox and
+          // becomes a demo account when opened: only made-up ones (bug list 2026-12-05).
+          if (env.DEMO_MODE && !isDemoAddress(invitation.email)) {
+            throw await translatedError("BAD_REQUEST", inviter, "demoAddressOnly");
+          }
           // Viewers take no seat, so they can be invited past the limit.
           if (!takesSeat(invitation.role)) return;
           const [{ plan }, seats] = await Promise.all([

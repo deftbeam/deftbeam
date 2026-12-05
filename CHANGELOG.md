@@ -8,6 +8,17 @@ one into your customized copy.
 
 ### Added
 
+- **Show password:** every password field (`TextField` with `type="password"`) has a button that
+  shows what was typed (`src/components/password-input.tsx`, message `common.showPassword`), a
+  toggle button whose name stays "Show password". Upgrade note: that name contains "Password", so
+  a Playwright `getByLabel("Password")` now finds two elements; add `{ exact: true }`.
+- **Sales-led plans by product:** `STRIPE_SALES_PRICES` takes a product ID
+  (`prod_123=enterprise`) as well as single prices, so each new deal is just a price added to
+  that product, with no settings change or restart (`docs/billing.md`, "Plans sold by your sales
+  team"). A price's own entry wins over its product's.
+- **The demo accepts only made-up addresses:** with `DEMO_MODE`, invitations go only to addresses
+  ending in `@example.com` (`src/lib/auth/demo-address.ts`), refused next to the field otherwise;
+  nothing was ever sent, but a real address in a public sandbox invites mistakes (`docs/demo.md`).
 - **Every table that points at an organization decides what deleting it does:**
   `src/lib/db/organization-deletion.test.ts` fails for a table whose foreign key to
   `organization` doesn't cascade, or that holds an `organizationId` with no foreign key, unless
@@ -360,6 +371,17 @@ one into your customized copy.
 
 ### Fixed
 
+- **Coming back to sign-up showed "Check your inbox" for the last address** instead of the form:
+  Next.js keeps a visited page mounted while hidden, state included. `useResetWhenHidden`
+  (`src/features/auth/use-reset-when-hidden.ts`) clears a submitted result when the page is left;
+  the sign-in link and forgot-password forms use it too.
+- **A plan given to an organization** (`grantedPlan` in `src/lib/billing/extensions.ts`) showed in
+  Settings > Billing with the Free card marked "Current plan"; the granted plan's card now says
+  "Current plan (granted)", and the plan the subscription pays for, if different, "Your
+  subscription".
+- **Demo inbox: a link opened from an email in a new tab** (Ctrl-click, middle click) loaded the
+  page without running its scripts, unstyled: the tab inherited the email frame's sandbox. The
+  frame now lets such tabs leave it (`allow-popups-to-escape-sandbox`).
 - **Switching `BILLING_PROVIDER` on a database the previous provider wrote to:** checkout, the
   customer portal and in-app plan changes sent the previous provider's customer and
   subscription IDs to the new one (the local provider in development, then Stripe: "No such

@@ -18,6 +18,7 @@ import type { SocialButton } from "@/lib/auth/providers";
 import { validate, type FieldErrors } from "@/lib/forms";
 
 import { useAuthErrorText } from "../error-text";
+import { useResetWhenHidden } from "../use-reset-when-hidden";
 import { MIN_PASSWORD_LENGTH, signUpSchema } from "../schemas";
 import { useCaptcha } from "./captcha";
 import { SocialButtons } from "./social-buttons";
@@ -48,6 +49,12 @@ export function SignUpForm({
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  // Coming back to this page later starts a new one, not the last "check your email".
+  const resetWhenHidden = useResetWhenHidden(() => {
+    setSentTo(null);
+    setError(null);
+    setFieldErrors({});
+  });
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -69,7 +76,10 @@ export function SignUpForm({
       });
       captcha.done();
       if (result.error) setError(errorText(result.error, t("signUp.failed")));
-      else setSentTo(data.email);
+      else {
+        setSentTo(data.email);
+        resetWhenHidden();
+      }
     } finally {
       setPending(false);
     }

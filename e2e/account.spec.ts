@@ -60,7 +60,7 @@ test("the only owner of an organization can't delete their account until it's ha
     await page.goto("/account");
     await page.getByRole("button", { name: "Delete account" }).click();
     const dialog = page.getByRole("alertdialog");
-    await dialog.getByLabel("Password").fill(PASSWORD);
+    await dialog.getByLabel("Password", { exact: true }).fill(PASSWORD);
     await dialog.getByLabel("Type delete my account to confirm").fill("delete my account");
     await dialog.getByRole("button", { name: "Delete my account" }).click();
     return dialog;

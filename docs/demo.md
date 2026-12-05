@@ -71,6 +71,9 @@ with its own database, then:
   to real people, and no sign-in provider is offered. An email is kept only for the sandbox it
   belongs to: to one of its accounts, or to an address it invited (the newest pending invitation
   to that address).
+- **Made-up addresses only.** Invitations take only addresses ending in `@example.com`
+  (`src/lib/auth/demo-address.ts`): what a visitor types is kept in their sandbox and becomes a demo
+  account when opened, so a real person's address has no place there.
 - **No accounts to take over.** Sign-up, magic-link sign-up and sign-in providers are off. A
   sandbox's accounts have no password anyone knows: each switch sets a new random one and signs
   in with it at once, so the session is the only way in, and signing out ends the visit. Opening
