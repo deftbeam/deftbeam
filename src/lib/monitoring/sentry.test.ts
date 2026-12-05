@@ -33,7 +33,7 @@ afterEach(() => resetSentryRateLimit());
 describe("envelopeUrl", () => {
   it("builds the envelope endpoint from a DSN, with the key in the query", () => {
     expect(envelopeUrl(DSN)).toBe(
-      "https://o1.ingest.sentry.io/api/4507/envelope/?sentry_version=7&sentry_key=abc123&sentry_client=kitewell%2F1",
+      "https://o1.ingest.sentry.io/api/4507/envelope/?sentry_version=7&sentry_key=abc123&sentry_client=deftbeam%2F1",
     );
   });
 

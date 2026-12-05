@@ -5,7 +5,7 @@ import type { ErrorReport } from "./report";
 // SDK brings OpenTelemetry and its bundler plugins with it. Any service that accepts Sentry's
 // protocol (GlitchTip, Bugsink, self-hosted Sentry) works the same.
 
-const CLIENT = "kitewell/1";
+const CLIENT = "deftbeam/1";
 
 /** Where a DSN's envelopes go, with the key in the query string (Sentry's API version 7). */
 export function envelopeUrl(dsn: string): string {

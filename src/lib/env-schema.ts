@@ -66,7 +66,7 @@ export const envSchema = z
 
     // Email
     EMAIL_TRANSPORT: z.enum(["outbox", "smtp", "resend"]).default("outbox"),
-    EMAIL_FROM: z.string().default("Kitewell <noreply@example.com>"),
+    EMAIL_FROM: z.string().default("Deftbeam <noreply@example.com>"),
     RESEND_API_KEY: z.string().optional(),
     SMTP_SERVICE: z.string().optional(),
     SMTP_HOST: z.string().optional(),

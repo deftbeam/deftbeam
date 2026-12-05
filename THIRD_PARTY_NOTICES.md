@@ -1,6 +1,6 @@
 # Third-party notices
 
-Kitewell's own code is licensed under the MIT license (see `LICENSE`). It is built on the
+Deftbeam's own code is licensed under the MIT license (see `LICENSE`). It is built on the
 open-source software below, which keeps its own licenses. All of it permits commercial use.
 
 ## Source code included in this repository

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { parseEnv } from "../env-schema";
 
 const valid = {
-  DATABASE_URL: "postgres://kitewell:kitewell@127.0.0.1:5432/kitewell",
+  DATABASE_URL: "postgres://deftbeam:deftbeam@127.0.0.1:5432/deftbeam",
   NEXT_PUBLIC_APP_URL: "http://localhost:3000",
   BETTER_AUTH_SECRET: "a".repeat(32),
 };

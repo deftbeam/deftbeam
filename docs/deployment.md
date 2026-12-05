@@ -1,6 +1,6 @@
 # Deployment
 
-Kitewell is a standard Next.js app with a PostgreSQL database. It runs on
+Deftbeam is a standard Next.js app with a PostgreSQL database. It runs on
 [Vercel](#vercel) or anywhere that runs a [Docker](#docker) container.
 
 ## Deploy in five minutes
@@ -190,7 +190,7 @@ Every `docker compose` command takes the same `--env-file`, so it acts on that e
 ```bash
 E="--env-file deploy/.env.production"
 docker compose $E logs -f app                                  # follow the app's log
-docker compose $E exec -T db pg_dump -U kitewell -Fc kitewell > backup.dump   # a backup
+docker compose $E exec -T db pg_dump -U deftbeam -Fc deftbeam > backup.dump   # a backup
 docker compose $E --profile app down                           # stop (the data stays)
 ```
 
@@ -255,7 +255,7 @@ dump. Run both by hand once after setting up.
 
 ```bash
 docker compose $E --profile app stop app
-docker compose $E exec -T db pg_restore -U kitewell -d kitewell --clean --if-exists < backups/<file>.dump
+docker compose $E exec -T db pg_restore -U deftbeam -d deftbeam --clean --if-exists < backups/<file>.dump
 docker compose $E --profile app up -d --wait
 ```
 

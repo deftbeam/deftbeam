@@ -1,6 +1,6 @@
 # Authentication
 
-Kitewell uses [Better Auth](https://www.better-auth.com). All of its configuration is in
+Deftbeam uses [Better Auth](https://www.better-auth.com). All of its configuration is in
 `src/lib/auth/server.ts`; the rest of the app reaches it only through the helpers in
 `src/lib/auth/`.
 

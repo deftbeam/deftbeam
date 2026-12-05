@@ -70,7 +70,7 @@ test("a Chinese account gets Chinese emails and server messages", async ({ page 
   await signUpInChinese(page, "李雷", email, `测试公司 ${Date.now()}`);
 
   // Welcome email in the saved language.
-  await latestEmailLink(email, /^欢迎使用 Kitewell$/);
+  await latestEmailLink(email, /^欢迎使用 Deftbeam$/);
 
   // Validation messages come from the "validation" messages.
   const openNewProject = async (tab: Page) => {

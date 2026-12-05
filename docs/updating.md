@@ -1,4 +1,4 @@
-# Updating to a new Kitewell version
+# Updating to a new Deftbeam version
 
 New versions bring fixes, security updates and features. This page explains how to bring one into
 your customized copy. [`CHANGELOG.md`](../CHANGELOG.md) lists what each version changes and its
@@ -55,58 +55,58 @@ your edits by hand on each update.
 
 ## Bringing in a new version
 
-Keep the untouched kit on a branch of its own, `kitewell`, and merge it into your work. Git then
+Keep the untouched kit on a branch of its own, `deftbeam`, and merge it into your work. Git then
 knows what you changed and what the kit changed, and asks you only about real conflicts.
 
-**If your repository started as a clone of the Kitewell repository**, add it as a remote once and
+**If your repository started as a clone of the Deftbeam repository**, add it as a remote once and
 merge the new version's tag:
 
 ```bash
-git remote add kitewell <the Kitewell repository URL>
+git remote add deftbeam <the Deftbeam repository URL>
 ```
 
 ```bash
-git fetch kitewell --tags
+git fetch deftbeam --tags
 ```
 
 ```bash
 git merge v1.1.0
 ```
 
-**If you started from a downloaded zip**, create the `kitewell` branch once, at the commit where
+**If you started from a downloaded zip**, create the `deftbeam` branch once, at the commit where
 you added the kit before changing anything (often your first commit):
 
 ```bash
-git branch kitewell <that commit>
+git branch deftbeam <that commit>
 ```
 
 Then, for each new version, replace the branch's files with the new version and merge it. The
-zip unpacks into one folder (`kitewell/` below; use the name yours has); these commands copy its
+zip unpacks into one folder (`deftbeam/` below; use the name yours has); these commands copy its
 contents over the repository. `git rm` removes only files git tracks, so your `.env` and
 `node_modules` stay put.
 
 ```bash
-git switch kitewell
+git switch deftbeam
 ```
 
 ```bash
-git rm -rq . && unzip -q ~/Downloads/kitewell-v1.1.0.zip -d ../kitewell-new
+git rm -rq . && unzip -q ~/Downloads/deftbeam-v1.1.0.zip -d ../deftbeam-new
 ```
 
 ```bash
-cp -R ../kitewell-new/kitewell/. . && rm -rf ../kitewell-new
+cp -R ../deftbeam-new/deftbeam/. . && rm -rf ../deftbeam-new
 ```
 
 ```bash
-git add -A && git commit -m "Kitewell v1.1.0"
+git add -A && git commit -m "Deftbeam v1.1.0"
 ```
 
 ```bash
-git switch main && git merge kitewell
+git switch main && git merge deftbeam
 ```
 
 On Windows, run these in Git Bash, or unpack the zip with Explorer and copy the contents of its
-`kitewell` folder over the repository after `git rm -rq .`.
+`deftbeam` folder over the repository after `git rm -rq .`.
 
 ## After merging
 

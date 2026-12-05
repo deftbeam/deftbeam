@@ -27,7 +27,7 @@ export function createBoss(env: Pick<Env, "DATABASE_URL">, role: Role) {
   const boss = new PgBoss({
     connectionString: env.DATABASE_URL,
     schema: JOBS_SCHEMA,
-    application_name: `kitewell-jobs-${role}`,
+    application_name: `deftbeam-jobs-${role}`,
     instanceName: role,
     max: processes ? 4 : 2,
     // Long-running processes do pg-boss's upkeep and fire daily jobs; with JOBS_RUNNER=cron the

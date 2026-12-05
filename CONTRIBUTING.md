@@ -1,6 +1,6 @@
-# Contributing to Kitewell
+# Contributing to Deftbeam
 
-Thanks for helping improve Kitewell. Bug reports, fixes, documentation and focused improvements
+Thanks for helping improve Deftbeam. Bug reports, fixes, documentation and focused improvements
 are all welcome.
 
 ## Set up
@@ -44,11 +44,11 @@ The same checks run on GitHub Actions for every pull request.
 - Add or update tests with the change: unit tests next to the code (`*.test.ts`), end-to-end
   tests in `e2e/`.
 - Update the docs page and the "Unreleased" section of [CHANGELOG.md](CHANGELOG.md) when the
-  change is visible to people using Kitewell.
+  change is visible to people using Deftbeam.
 - Every text a user sees goes in every language's messages file in `src/i18n/messages/`.
 
 ## Licensing of contributions
 
-Kitewell is MIT licensed (see [LICENSE](LICENSE)). By submitting a contribution, you agree that it
+Deftbeam is MIT licensed (see [LICENSE](LICENSE)). By submitting a contribution, you agree that it
 is licensed under the same MIT license (inbound = outbound); there is no contributor agreement to
-sign. Contributions may also be included in Kitewell Pro, the commercial edition of Kitewell.
+sign. Contributions may also be included in Deftbeam Pro, the commercial edition of Deftbeam.

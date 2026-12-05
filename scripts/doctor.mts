@@ -273,16 +273,16 @@ function checkProduction(file: string) {
   // the database it runs, whatever DATABASE_URL says, so check what the app will get.
   const forCompose = variables.ENV_FILE !== undefined;
   if (forCompose) {
-    const password = variables.POSTGRES_PASSWORD || "kitewell";
-    if (password === "kitewell") {
+    const password = variables.POSTGRES_PASSWORD || "deftbeam";
+    if (password === "deftbeam") {
       fail(
         "POSTGRES_PASSWORD is the development one",
         "Set a new one (openssl rand -hex 24); the database takes it when it next starts.",
       );
     }
     variables.DATABASE_URL =
-      `postgres://${variables.POSTGRES_USER || "kitewell"}:${password}` +
-      `@db:5432/${variables.POSTGRES_DB || "kitewell"}`;
+      `postgres://${variables.POSTGRES_USER || "deftbeam"}:${password}` +
+      `@db:5432/${variables.POSTGRES_DB || "deftbeam"}`;
   }
   let env: Env;
   try {
@@ -359,7 +359,7 @@ if (productionFlag !== -1) {
   process.exit(0);
 }
 
-console.log("Checking your Kitewell setup...\n");
+console.log("Checking your Deftbeam setup...\n");
 checkNode();
 checkPnpm();
 const env = checkEnv();

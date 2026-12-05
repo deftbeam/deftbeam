@@ -1,6 +1,6 @@
 ---
 name: visual-qa
-description: Test every page of the running app (Kitewell or Kitewell Pro) in a visible browser as each kind of visitor, at desktop and phone width, light and dark, English and Chinese, reached both by URL and by clicking through the navigation; run the same audit script on every page, fix what breaks the project's rules at the root, and report a coverage table with no gaps. Use when asked to test the app visually, do a QA pass, smoke-test the UI, or find and fix UI bugs. Does not test sign-up.
+description: Test every page of the running app (Deftbeam or Deftbeam Pro) in a visible browser as each kind of visitor, at desktop and phone width, light and dark, English and Chinese, reached both by URL and by clicking through the navigation; run the same audit script on every page, fix what breaks the project's rules at the root, and report a coverage table with no gaps. Use when asked to test the app visually, do a QA pass, smoke-test the UI, or find and fix UI bugs. Does not test sign-up.
 ---
 
 # Visual QA pass
@@ -15,7 +15,7 @@ prevents; don't drop one because it seems slow.
 
 ## 0. Which product, which checkout
 
-Missed before: a pass tested the open-source checkout while the user was looking at Kitewell Pro,
+Missed before: a pass tested the open-source checkout while the user was looking at Deftbeam Pro,
 whose extra pages (activity, API keys, webhooks, single sign-on) were never opened.
 
 - Name the checkout you're testing and why in your first message. If the user has more than one
@@ -24,7 +24,7 @@ whose extra pages (activity, API keys, webhooks, single sign-on) were never open
 - If a dev server for that checkout is already running (often the user's own on port 3000), use
   it: Next.js refuses a second `next dev` in the same folder, and restarting someone else's server
   is their call. Otherwise start one ("Tools" below).
-- Never copy files between Kitewell and Kitewell Pro. A fix to shared code is written in each
+- Never copy files between Deftbeam and Deftbeam Pro. A fix to shared code is written in each
   checkout by hand, with identical lines so the later merge is clean.
 
 ## Tools

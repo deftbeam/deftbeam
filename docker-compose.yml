@@ -26,9 +26,9 @@ services:
     image: postgres:18-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-kitewell}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kitewell}
-      POSTGRES_DB: ${POSTGRES_DB:-kitewell}
+      POSTGRES_USER: ${POSTGRES_USER:-deftbeam}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-deftbeam}
+      POSTGRES_DB: ${POSTGRES_DB:-deftbeam}
     # This computer only: other machines reach the database through the app, never directly.
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
@@ -56,9 +56,9 @@ services:
         condition: service_healthy
     environment:
       PGHOST: db
-      PGUSER: ${POSTGRES_USER:-kitewell}
-      PGPASSWORD: ${POSTGRES_PASSWORD:-kitewell}
-      PGDATABASE: ${POSTGRES_DB:-kitewell}
+      PGUSER: ${POSTGRES_USER:-deftbeam}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-deftbeam}
+      PGDATABASE: ${POSTGRES_DB:-deftbeam}
       BACKUP_DAYS: ${BACKUP_DAYS:-14}
     volumes:
       - ${BACKUP_DIR:-./backups}:/backups
@@ -117,7 +117,7 @@ services:
     env_file: ${ENV_FILE:-.env}
     # The database above, whatever DATABASE_URL says for `pnpm dev` on this computer.
     environment: &database
-      DATABASE_URL: postgres://${POSTGRES_USER:-kitewell}:${POSTGRES_PASSWORD:-kitewell}@db:5432/${POSTGRES_DB:-kitewell}
+      DATABASE_URL: postgres://${POSTGRES_USER:-deftbeam}:${POSTGRES_PASSWORD:-deftbeam}@db:5432/${POSTGRES_DB:-deftbeam}
       DATABASE_URL_UNPOOLED: ""
     depends_on:
       db: { condition: service_healthy }

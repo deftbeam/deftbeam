@@ -168,12 +168,12 @@ One command creates the products and prices from `plans.ts` in your Stripe accou
    `STRIPE_WEBHOOK_SECRET` (Stripe shows it only when the endpoint is created). Locally, use
    `stripe listen` instead (below).
 
-Running it again is safe: each price is found by its lookup key (`kitewell_pro_monthly`, from
+Running it again is safe: each price is found by its lookup key (`deftbeam_pro_monthly`, from
 `site.name` in `src/config/site.ts`), nothing is created twice, and the portal is kept up to
 date. It also checks the prices your `.env` names, which are what customers are charged: one
 made by hand in the Dashboard can have any amount, while the app shows the `plans.ts` one. When
 any price differs from `plans.ts`, it says which and exits with an error. A Stripe price can't be changed, so
-`--replace kitewell_pro_monthly` creates a new one and moves the lookup key to it; put its ID in
+`--replace deftbeam_pro_monthly` creates a new one and moves the lookup key to it; put its ID in
 `STRIPE_PRICE_PRO_MONTHLY`. Existing subscribers stay on the old price until you move them in the
 Dashboard. Live keys work only with `--live`, after the command lists what it will create and
 you confirm.
@@ -267,7 +267,7 @@ TypeScript flags any place that still needs the new plan.
 A plan you sell through conversations rather than at checkout (an Enterprise plan with a
 negotiated price) goes in `SALES_PLAN_IDS` instead of `PAID_PLAN_IDS`, with `price: null` and the
 limits it unlocks. Its card on the pricing page and in Settings > Billing shows "Custom" and a
-"Contact sales" link to `site.supportEmail`; no checkout is offered. Kitewell has none by default.
+"Contact sales" link to `site.supportEmail`; no checkout is offered. Deftbeam has none by default.
 
 To put an organization on it:
 
@@ -305,7 +305,7 @@ what the organization has.
 
 What a purchase's units mean is up to the feature that sells it, which reads `billing_purchase`
 for its organization and counts only rows without `refundedAt`. The local provider's test checkout supports purchases, so the flow works
-without an account. Kitewell itself sells nothing this way; the table stays empty until you add a
+without an account. Deftbeam itself sells nothing this way; the table stays empty until you add a
 product.
 
 ## Charges on the next invoice

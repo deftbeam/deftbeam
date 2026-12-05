@@ -1,6 +1,6 @@
 # Changelog
 
-What each Kitewell version changes, and what to do when you update to it. Read the **upgrade
+What each Deftbeam version changes, and what to do when you update to it. Read the **upgrade
 notes** before merging a new version; [docs/updating.md](docs/updating.md) explains how to bring
 one into your customized copy.
 
@@ -266,6 +266,18 @@ one into your customized copy.
 
 ### Changed
 
+- **Kitewell is now Deftbeam:** the product name in `src/config/site.ts` (so the interface,
+  emails, metadata and share image), the README, `docs/`, the license notice and the examples
+  now say Deftbeam, and the repository lives at `github.com/deftbeam/deftbeam`. Names built from
+  the product name follow it: Stripe and Paddle lookup keys (`deftbeam_pro_monthly`, ...), the
+  data export format (`deftbeam-export`) and file name, the Docker image names in the examples,
+  the local database defaults (`deftbeam` / `deftbeam` / `deftbeam`, `COMPOSE_PROJECT_NAME=deftbeam`)
+  and the branch and remote names in `docs/updating.md`. Upgrade note: if you kept the kit's
+  name in `site.ts`, run `pnpm billing:setup` once so the prices are found under the
+  new lookup keys; if your `.env` doesn't set `POSTGRES_USER`, `POSTGRES_PASSWORD` and
+  `POSTGRES_DB`, set them to `kitewell` to keep your local database, or recreate it with
+  `pnpm db:up` and `pnpm db:seed`. A project that renamed itself in `site.ts` is unaffected.
+
 - **Shared building blocks for lists, and form components out of the auth feature:**
   `SearchForm` (the page's filters given once, as `params`, for both the search and Clear),
   `FilterPills` (`value`, `options`, `href(value)`) and `EmptyState` (`src/components/`),
@@ -523,7 +535,7 @@ one into your customized copy.
   changelog, `docs/changelog.md`) when you update.
 - **Billing setup:** nothing to change. Prices you created by hand keep working; the command
   doesn't know them (they have no lookup key), so it creates its own unless you give your prices
-  the lookup keys it uses (`kitewell_pro_monthly`, ..., from `site.name`) in the Dashboard first.
+  the lookup keys it uses (`deftbeam_pro_monthly`, ..., from `site.name`) in the Dashboard first.
   The Stripe webhook should also send `checkout.session.async_payment_succeeded` if you sell
   one-time purchases (it was in `docs/billing.md`, "One-time purchases", but not in the list).
 - **Security headers:** anything your own code loads from another site (a script, an embed, an

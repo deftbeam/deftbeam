@@ -12,7 +12,7 @@ async function read(stream: ReadableStream<Uint8Array>) {
 }
 
 const header = {
-  format: "kitewell-export",
+  format: "deftbeam-export",
   kind: "account" as const,
   exportedAt: new Date("2026-11-11T08:00:00Z"),
 };
@@ -29,7 +29,7 @@ describe("exportStream", () => {
       ),
     );
     expect(JSON.parse(text)).toEqual({
-      format: "kitewell-export",
+      format: "deftbeam-export",
       version: 1,
       kind: "account",
       exportedAt: "2026-11-11T08:00:00.000Z",
@@ -91,9 +91,9 @@ describe("exportResponse", () => {
   });
 
   it("leaves the name out of a person's file", () => {
-    const response = exportResponse("Kitewell", "account", sectionsFor([], "user-1"));
+    const response = exportResponse("Deftbeam", "account", sectionsFor([], "user-1"));
     expect(response.headers.get("content-disposition")).toMatch(
-      /filename="kitewell-account-\d{4}-\d{2}-\d{2}\.json"/,
+      /filename="deftbeam-account-\d{4}-\d{2}-\d{2}\.json"/,
     );
   });
 });

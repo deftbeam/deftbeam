@@ -100,7 +100,7 @@ export type OrganizationRole = {
 
 // The organizations' own roles loaded so far, by name. Names are unique across organizations, so
 // one map serves every request; each request reloads its organization's before checking
-// (requireOrg(), and the other callers of loadOrganizationRoles()). Empty in Kitewell.
+// (requireOrg(), and the other callers of loadOrganizationRoles()). Empty in Deftbeam.
 const organizationRoles = new Map<
   string,
   { role: OrganizationRole; access: ReturnType<typeof ac.newRole> }

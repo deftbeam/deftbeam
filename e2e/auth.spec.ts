@@ -19,7 +19,7 @@ test("sign up, verify email, sign out, sign back in", async ({ page }) => {
   const user = { name: "Ada Lovelace", email: uniqueEmail("signup") };
 
   await signUpAndVerify(page, user);
-  await expect.poll(() => hasEmail(user.email, /Welcome to Kitewell/)).toBe(true);
+  await expect.poll(() => hasEmail(user.email, /Welcome to Deftbeam/)).toBe(true);
   await createOrganization(page, "Analytical Engines");
   await expect(page.getByRole("heading", { name: "Welcome, Ada Lovelace" })).toBeVisible();
 
@@ -122,7 +122,7 @@ test("magic link signs in a new user", async ({ page }) => {
   await page.goto(await latestEmailLink(email, /Your sign-in link/));
   await expect(page).toHaveURL(/\/organizations\/new$/);
   await expect(page.getByRole("button", { name: "Account menu" })).toBeVisible();
-  await expect.poll(() => hasEmail(email, /Welcome to Kitewell/)).toBe(true);
+  await expect.poll(() => hasEmail(email, /Welcome to Deftbeam/)).toBe(true);
 });
 
 /** Signs in or up by email link, from the sign-in page, with the link just sent (not an older one). */

@@ -15,7 +15,7 @@ const TOKEN_TTL_MS = 60 * 60 * 1000;
 
 function keyFrom(secret: string) {
   // Derived from the auth secret so local billing needs no extra configuration.
-  return createHash("sha256").update(`kitewell-local-billing:${secret}`).digest();
+  return createHash("sha256").update(`deftbeam-local-billing:${secret}`).digest();
 }
 
 function sign(key: Buffer, data: string) {

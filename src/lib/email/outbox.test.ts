@@ -22,7 +22,7 @@ describe("writeToOutbox", () => {
   let dir: string;
 
   beforeEach(async () => {
-    dir = await mkdtemp(path.join(tmpdir(), "kitewell-outbox-"));
+    dir = await mkdtemp(path.join(tmpdir(), "deftbeam-outbox-"));
     vi.spyOn(console, "info").mockImplementation(() => {});
   });
 

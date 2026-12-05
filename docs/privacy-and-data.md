@@ -16,7 +16,7 @@ One JSON file, `<product>-account-<date>.json`:
 
 ```json
 {
-  "format": "kitewell-export",
+  "format": "deftbeam-export",
   "version": 1,
   "kind": "account",
   "exportedAt": "2026-11-11T08:00:00.000Z",

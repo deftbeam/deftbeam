@@ -1,7 +1,7 @@
 # Error reporting and logs
 
 When something fails in production you want to hear about it, with enough context to fix it,
-before a customer writes in. Kitewell reports every unexpected error to the service you choose,
+before a customer writes in. Deftbeam reports every unexpected error to the service you choose,
 and writes its server log as structured lines you can search.
 
 ## Turning it on

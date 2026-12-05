@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { parseEnv, withVercelAddress } from "./env-schema";
 
 const valid = {
-  DATABASE_URL: "postgres://kitewell:kitewell@localhost:5432/kitewell",
+  DATABASE_URL: "postgres://deftbeam:deftbeam@localhost:5432/deftbeam",
   NEXT_PUBLIC_APP_URL: "http://localhost:3000",
   BETTER_AUTH_SECRET: "a".repeat(32),
 };
@@ -15,7 +15,7 @@ describe("parseEnv", () => {
       ...valid,
       NODE_ENV: "development",
       EMAIL_TRANSPORT: "outbox",
-      EMAIL_FROM: "Kitewell <noreply@example.com>",
+      EMAIL_FROM: "Deftbeam <noreply@example.com>",
       BILLING_PROVIDER: "local",
       JOBS_RUNNER: "app",
     });

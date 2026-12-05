@@ -1,12 +1,12 @@
 # Production image. With Docker Compose, docker-compose.yml builds and runs all of this
 # (docs/deployment.md, "Docker Compose"). By hand:
 #
-#   docker build --build-arg NEXT_PUBLIC_APP_URL=https://app.example.com -t kitewell .
-#   docker build --target migrate -t kitewell-migrate .
-#   docker run --rm --env-file .env.production kitewell-migrate      # apply migrations first
-#   docker run -p 3000:3000 --env-file .env.production kitewell
-#   docker build --target worker -t kitewell-worker .                # optional: background jobs
-#   docker run --env-file .env.production kitewell-worker            # with JOBS_RUNNER=worker
+#   docker build --build-arg NEXT_PUBLIC_APP_URL=https://app.example.com -t deftbeam .
+#   docker build --target migrate -t deftbeam-migrate .
+#   docker run --rm --env-file .env.production deftbeam-migrate      # apply migrations first
+#   docker run -p 3000:3000 --env-file .env.production deftbeam
+#   docker build --target worker -t deftbeam-worker .                # optional: background jobs
+#   docker run --env-file .env.production deftbeam-worker            # with JOBS_RUNNER=worker
 #
 # NEXT_PUBLIC_APP_URL is baked into the browser code at build time, so it's a build argument.
 # Every other variable is read at runtime from the environment you start the container with.

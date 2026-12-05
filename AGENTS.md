@@ -10,7 +10,7 @@ tool goes in that tool's own file (`CLAUDE.md` for Claude Code).
 
 ## What this repo is
 
-A multi-tenant SaaS application built on the Kitewell starter kit: Next.js with sign-in,
+A multi-tenant SaaS application built on the Deftbeam starter kit: Next.js with sign-in,
 organizations (teams), subscription billing, transactional email, a dashboard and a marketing
 site. Product features live in `src/features/`, and `src/features/projects` is the reference
 feature that new ones copy.
@@ -457,6 +457,6 @@ section for the area you're changing before you start.
 - Commits, tags and pull requests are made as the repository's own git user (its configured
   `user.name` and `user.email`), with no AI attribution: no `Co-Authored-By` trailer naming an AI
   assistant and no "Generated with" line, in messages or descriptions.
-- When merging a new Kitewell version, follow `docs/updating.md` and the version's upgrade notes
+- When merging a new Deftbeam version, follow `docs/updating.md` and the version's upgrade notes
   in `CHANGELOG.md`. Above all, once the project has migrations of its own, never take the kit's
   migration files: regenerate with `pnpm db:generate`, or the kit's migration is silently skipped.

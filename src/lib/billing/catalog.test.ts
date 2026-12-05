@@ -12,9 +12,9 @@ describe("the billing catalog", () => {
     const prices = planPrices();
     expect(prices).toHaveLength(PAID_PLAN_IDS.length * 2);
     expect(prices[0]).toMatchObject({
-      key: "kitewell_pro_monthly",
+      key: "deftbeam_pro_monthly",
       variable: "PRO_MONTHLY",
-      product: { key: "kitewell_pro", name: "Kitewell Pro" },
+      product: { key: "deftbeam_pro", name: "Deftbeam Pro" },
       amountCents: PLANS.pro.price!.monthly,
       interval: "month",
     });
@@ -22,14 +22,14 @@ describe("the billing catalog", () => {
 
   it("adds features' prices, for the providers they're meant for", () => {
     const pack = {
-      key: "kitewell_credits",
+      key: "deftbeam_credits",
       variable: "CREDITS",
-      product: { key: "kitewell_credits", name: "Credits" },
+      product: { key: "deftbeam_credits", name: "Credits" },
       amountCents: 1000,
       interval: null,
     };
     catalogExtensions.push(() => [pack, { ...pack, key: "only_paddle", providers: ["paddle"] }]);
-    expect(billingCatalog("stripe").map((p) => p.key)).toContain("kitewell_credits");
+    expect(billingCatalog("stripe").map((p) => p.key)).toContain("deftbeam_credits");
     expect(billingCatalog("stripe").map((p) => p.key)).not.toContain("only_paddle");
     expect(billingCatalog("paddle").map((p) => p.key)).toContain("only_paddle");
   });
