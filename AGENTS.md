@@ -384,6 +384,8 @@ section for the area you're changing before you start.
   Send users straight to the page they'll end up on.
 - A cookie or session read anywhere on a public page, even in a small Suspense hole, renders the
   whole page on every request. Tell visitors apart in `src/proxy.ts` instead.
+- A route handler at the root of `src/app` needs a dot in its name (`favicon.ico`): the proxy
+  gives every other path a language prefix.
 - Build input ids with `useId()`, never from the field name: one page can hold two forms.
 - The catch-all 404 page sets its own title and `instant = false`; `not-found.tsx` metadata
   doesn't stick on the client.
@@ -413,6 +415,7 @@ section for the area you're changing before you start.
   They use their own database (`<name>_e2e`); a `pnpm dev` on their port is reused, so stop it.
   A test that needs more than the 60-second timeout is split, not given more time. Locally the
   configs run a quarter of the cores: more workers overload the machine and time tests out.
+  A step on a `/zh` page sets the language for the rest of the test: put it last.
 
 ## Code conventions
 

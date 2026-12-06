@@ -21,9 +21,17 @@ no database work at all; a page without request data served over 400. Cause: the
 page is only partly prerendered (`◐` in `next build`'s route list), and at request time Next.js
 renders all of it again, not just the hole. Do: show everyone the same links, and tell signed-in
 visitors apart in `src/proxy.ts`, which sends them from `/sign-in` and `/sign-up` into the app.
-Check that public pages build as `○` (static) or keep only deliberate holes. The proxy can't tell
-an ended session from a live one, so the guards send that case to `/sign-in?session=ended`,
-which the proxy leaves alone; without the marker the two would loop.
+Check that public pages build as `○` (static) or keep only deliberate holes; after a build,
+`.next/server/app/<locale>/<page>.meta` contains `postponed` for a page that renders per request.
+The proxy can't tell an ended session from a live one, so the guards send that case to
+`/sign-in?session=ended`, which the proxy leaves alone; without the marker the two would loop.
+
+**A file route at the app's root gets a language prefix unless its name has a dot.**
+Cause: `src/proxy.ts` runs on every path except API routes, Next.js internals and anything with a
+dot in it (its `matcher`), and next-intl rewrites the rest to `/en/...`, where no such route exists.
+So `/icon.svg`, `/favicon.ico` and `/apple-touch-icon.png` (route handlers in `src/app`) are
+served, while a route named `/apple-icon` would answer 404. Do: give such routes a file name with
+its extension, or put them under `src/app/api/`.
 
 **Instant navigation: a page that reads the session needs a boundary of its own.**
 Symptom: in `pnpm dev`, every signed-in page logs `Error: Route "/[locale]/dashboard": Next.js
@@ -193,6 +201,17 @@ in which `server.ts` runs before the lists exist. It shows only once an extensio
 something that leads back to `server.ts`, so it can pass in one project and fail in another.
 Do: in auth modules other than `server.ts`, load the lists where they're used
 (`await import("./extensions")`), as `withheldPermissions()` in `organization.ts` does.
+
+**A refusal in a Better Auth `before…` hook can come after the endpoint has changed things.**
+Symptom: deleting an organization was refused with a clear message, yet the next page was
+`/organizations/new`, the organization still listed there. Cause: Better Auth's
+`/organization/delete` sets the session's active organization to null before it calls
+`beforeDeleteOrganization`, so throwing there leaves the session pointing nowhere and
+`requireOrg()` redirects. (This kit refuses that endpoint for everyone, in favor of the 30-day
+deletion; an API call to it still loses the caller's active organization.) Do: a refusal that
+must leave everything as it was goes in `hooks.before`, matched on the endpoint's path, as
+`checkMemberRequest()` (`lib/auth/member-rules.ts`) does for roles; read the endpoint's code in
+`node_modules/better-auth` before relying on one of its `before…` hooks to refuse cleanly.
 
 ## Billing
 
