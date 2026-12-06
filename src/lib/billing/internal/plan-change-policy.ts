@@ -1,4 +1,4 @@
-import { PLANS, type Interval, type PaidPlanId, type SubscriptionPlanId } from "./plans";
+import { PLANS, type Interval, type PaidPlanId, type SubscriptionPlanId } from "../plans";
 
 // When a plan change takes effect and how it's billed (docs/billing.md, "Changing plans"). Plan
 // changes made in the app (providers with `planChange`) follow it; Stripe's customer portal is set

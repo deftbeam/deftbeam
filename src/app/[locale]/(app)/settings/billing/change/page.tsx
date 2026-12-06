@@ -18,14 +18,14 @@ import type { Locale } from "@/i18n/routing";
 import { requireOrg } from "@/lib/auth/organization";
 import { hasPermission } from "@/lib/auth/permissions";
 import { accountAtProvider, hasAccess } from "@/lib/billing/entitlements";
-import { decideChange } from "@/lib/billing/plan-change-policy";
+import { decideChange } from "@/lib/billing/internal/plan-change-policy";
 import { billableQuantity, INTERVALS, PAID_PLAN_IDS, PLANS } from "@/lib/billing/plans";
 import { billingProvider, countMembers, getBillingAccount } from "@/lib/billing/server";
-import { snapshotFromAccount } from "@/lib/billing/snapshot";
+import { snapshotFromAccount } from "@/lib/billing/internal/snapshot";
 
 // Confirms a plan change made in the app (providers with `planChange`: Stripe, Paddle) before it
 // happens: the price the provider works out, then one button that makes the change, as the change
-// policy says (decideChange() in lib/billing/plan-change-policy.ts). A change the policy puts at
+// policy says (decideChange() in lib/billing/internal/plan-change-policy.ts). A change the policy puts at
 // the renewal isn't made here: the page says so and points to support.
 
 export async function generateMetadata(): Promise<Metadata> {

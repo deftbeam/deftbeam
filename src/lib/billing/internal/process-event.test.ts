@@ -6,7 +6,7 @@ import {
   type BillingStore,
   type BillingStoreTx,
 } from "./process-event";
-import type { BillingEvent, SubscriptionSnapshot } from "./types";
+import type { BillingEvent, SubscriptionSnapshot } from "../types";
 
 type Account = { provider: string; customerId: string | null } & Partial<SubscriptionSnapshot>;
 

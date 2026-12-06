@@ -1,4 +1,4 @@
-import type { ChangeBilling } from "./plan-change-policy";
+import type { ChangeBilling } from "./internal/plan-change-policy";
 import type { Interval, PaidPlanId, SubscriptionPlanId } from "./plans";
 
 /** A subscription's current state, as reported by the payment provider. */

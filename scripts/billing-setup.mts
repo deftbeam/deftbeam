@@ -15,7 +15,7 @@ import { parseArgs } from "node:util";
 
 import nextEnv from "@next/env";
 
-import { billingCatalog, describePrice } from "../src/lib/billing/catalog";
+import { billingCatalog, describePrice } from "../src/lib/billing/internal/catalog";
 import { SETUP_PROVIDERS } from "../src/lib/billing/setup-providers";
 
 import { withVariables } from "./billing-setup/env-file.mjs";

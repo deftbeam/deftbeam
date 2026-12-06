@@ -4,8 +4,8 @@ import type { Env } from "@/lib/env-schema";
 
 import { createLocalBilling } from "./local";
 import { createNoBilling } from "./none";
-import { parseSalesPrices } from "./price-ids";
-import { createStripeProvider } from "./stripe";
+import { parseSalesPrices } from "./internal/price-ids";
+import { createStripeProvider } from "./stripe/stripe";
 import type { BillingProvider } from "./types";
 
 // Builds the configured provider from an environment. Not `server-only`, so background jobs

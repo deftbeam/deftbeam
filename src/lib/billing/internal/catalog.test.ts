@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import { billingCatalog, catalogExtensions, describePrice, planPrices } from "./catalog";
-import { PAID_PLAN_IDS, PLANS } from "./plans";
+import { PAID_PLAN_IDS, PLANS } from "../plans";
 
 afterEach(() => {
   catalogExtensions.length = 0;

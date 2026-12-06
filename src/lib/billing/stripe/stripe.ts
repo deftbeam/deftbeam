@@ -1,8 +1,13 @@
 import type Stripe from "stripe";
 
-import { planForPrice, salesPlanForPrice, type PriceIds, type SalesPrices } from "./price-ids";
-import type { ChangeBilling } from "./plan-change-policy";
-import { CURRENCY } from "./plans";
+import {
+  planForPrice,
+  salesPlanForPrice,
+  type PriceIds,
+  type SalesPrices,
+} from "../internal/price-ids";
+import type { ChangeBilling } from "../internal/plan-change-policy";
+import { CURRENCY } from "../plans";
 import {
   WebhookSignatureError,
   type BillingEvent,
@@ -10,7 +15,7 @@ import {
   type PlanChangeInput,
   type PlanChangePreview,
   type SubscriptionSnapshot,
-} from "./types";
+} from "../types";
 
 /**
  * Stripe's refusal of a checkout's price (archived, under an archived product, from another

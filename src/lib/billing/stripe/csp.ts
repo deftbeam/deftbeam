@@ -1,4 +1,4 @@
-import type { CspSource } from "../security/csp";
+import type { CspSource } from "../../security/csp";
 
 // Stripe's part of the Content Security Policy. Checkout and the customer portal are Stripe's own
 // pages, reached by navigating there; a form that posts without JavaScript is redirected there,

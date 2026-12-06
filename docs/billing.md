@@ -51,7 +51,7 @@ Members.
 ## Changing plans
 
 One policy decides when a change takes effect and how it's billed, whichever provider you use
-(`decideChange()` in `src/lib/billing/plan-change-policy.ts`). The provider works out the amounts;
+(`decideChange()` in `src/lib/billing/internal/plan-change-policy.ts`). The provider works out the amounts;
 the app never calculates money itself.
 
 | Change                                                      | Takes effect                  | Billed                                                                           |
@@ -183,7 +183,7 @@ running the command: pages, the prices it creates and usage charges all read it.
 already exists in another currency counts as different, so replace it as above.
 
 Features that sell something of their own add their prices to `catalogExtensions` in
-`src/lib/billing/catalog.ts`, and the command sets them up too.
+`src/lib/billing/internal/catalog.ts`, and the command sets them up too.
 
 ### Taxes with Stripe
 
@@ -222,7 +222,7 @@ the merchant of record and handles tax itself.
    `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
    `customer.subscription.created`, `customer.subscription.updated`,
    `customer.subscription.deleted`, `invoice.payment_failed`, `charge.refunded`,
-   `charge.dispute.closed` (`STRIPE_WEBHOOK_EVENTS` in `src/lib/billing/stripe-events.ts`).
+   `charge.dispute.closed` (`STRIPE_WEBHOOK_EVENTS` in `src/lib/billing/stripe/events.ts`).
 4. **Set the environment:**
 
    ```bash
@@ -323,7 +323,7 @@ without billing anything. Whoever calls it records what was charged, so it isn't
 
 ## Adding another provider
 
-Everything provider-specific is in `src/lib/billing/stripe.ts`, behind the `BillingProvider`
+Everything provider-specific is in `src/lib/billing/stripe/stripe.ts`, behind the `BillingProvider`
 interface in `types.ts`. To add another provider, implement that interface (including
 `updateQuantity`, for per-member plans), translating its webhooks into the five `BillingEvent` types (`ignored` for any it doesn't
 handle) and reading the subscription's current state, with its quantity and trial end, from its

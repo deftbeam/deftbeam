@@ -1,9 +1,9 @@
 import Stripe from "stripe";
 
-import { describePrice, type CatalogPrice } from "./catalog";
-import { CURRENCY } from "./plans";
-import type { ProviderSetup, SetupOptions, SetupResult } from "./setup";
-import { STRIPE_WEBHOOK_EVENTS } from "./stripe-events";
+import { describePrice, type CatalogPrice } from "../internal/catalog";
+import { CURRENCY } from "../plans";
+import type { ProviderSetup, SetupOptions, SetupResult } from "../internal/setup";
+import { STRIPE_WEBHOOK_EVENTS } from "./events";
 
 // Stripe's part of `pnpm billing:setup`: finds each catalog price by its lookup key, or creates
 // it (with its product, found by metadata or created), checks the prices the environment names,
@@ -56,7 +56,7 @@ const PORTAL_VALUE = "billing-setup";
 /**
  * The customer portal's features: payment methods, invoices, billing details, and canceling at
  * the period end. Not plan switching: plans change in the app (the provider's `planChange`),
- * which follows the change policy (src/lib/billing/plan-change-policy.ts). The portal decides
+ * which follows the change policy (src/lib/billing/internal/plan-change-policy.ts). The portal decides
  * upgrade or downgrade by price at the current quantity, so it would put off a per-member plan
  * for a few members as a downgrade and price it for one.
  */

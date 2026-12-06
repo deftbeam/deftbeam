@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import { requireUser } from "@/lib/auth/session";
 import { billingExtensions } from "@/lib/billing/extensions";
-import { snapshotFromAccount } from "@/lib/billing/snapshot";
+import { snapshotFromAccount } from "@/lib/billing/internal/snapshot";
 import { localId } from "@/lib/billing/local";
 import { INTERVALS, SUBSCRIPTION_PLAN_IDS, type Interval } from "@/lib/billing/plans";
 import { getBillingAccount, localBillingTools } from "@/lib/billing/server";

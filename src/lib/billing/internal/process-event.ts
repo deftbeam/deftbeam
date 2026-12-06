@@ -1,5 +1,5 @@
-import { hasAccess } from "./entitlements";
-import type { BillingEvent, SubscriptionSnapshot } from "./types";
+import { hasAccess } from "../entitlements";
+import type { BillingEvent, SubscriptionSnapshot } from "../types";
 
 /**
  * Prevents a delayed or replayed webhook/checkout for an older canceled subscription from

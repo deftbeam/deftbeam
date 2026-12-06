@@ -1,4 +1,4 @@
-import { isSalesPlan, type Interval, type PaidPlanId, type SalesPlanId } from "./plans";
+import { isSalesPlan, type Interval, type PaidPlanId, type SalesPlanId } from "../plans";
 
 /** The provider's price ID for each paid plan and interval (from the provider's price variables). */
 export type PriceIds = Record<PaidPlanId, Record<Interval, string>>;

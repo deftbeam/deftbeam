@@ -4,8 +4,8 @@ import { after } from "next/server";
 
 import { notifyPaymentFailed } from "@/features/billing/notifications";
 import { billingExtensions } from "@/lib/billing/extensions";
-import { processBillingEvent } from "@/lib/billing/process-event";
-import { billingStore } from "@/lib/billing/store";
+import { processBillingEvent } from "@/lib/billing/internal/process-event";
+import { billingStore } from "@/lib/billing/internal/store";
 import type { BillingEvent } from "@/lib/billing/types";
 import { recordEvent } from "@/lib/events/server";
 

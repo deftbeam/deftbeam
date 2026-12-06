@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { decideChange } from "./plan-change-policy";
-import { PLANS, type Interval, type PaidPlanId } from "./plans";
+import { PLANS, type Interval, type PaidPlanId } from "../plans";
 
 const on = (plan: PaidPlanId, interval: Interval, status = "active") => ({
   plan,

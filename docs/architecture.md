@@ -50,9 +50,10 @@ src/
 │                         providers.ts (sign-in providers from env), captcha.ts (bot protection)
 ├─ lib/billing/           the only place that imports Stripe: plans.ts (limits, display
 │                         prices), entitlements.ts (can), types.ts (provider interface),
-│                         stripe.ts, local.ts, price-ids.ts, process-event.ts (idempotent),
 │                         server.ts (provider, lookups), provider.ts (providers by name),
-│                         extension.ts + extensions.ts (billing modules)
+│                         local.ts, extension.ts + extensions.ts (billing modules),
+│                         stripe/ (the Stripe provider), internal/ (price IDs, the
+│                         idempotent event processing, plan changes, the catalog)
 ├─ lib/db/                schema.ts, auth-schema.ts (generated), billing-schema.ts,
 │                         notification-schema.ts, app-schema.ts (product tables), demo-schema.ts,
 │                         index.ts (client)

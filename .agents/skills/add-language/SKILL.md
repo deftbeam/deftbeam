@@ -47,7 +47,7 @@ Follow "Adding a language" in `docs/i18n.md`:
      first other language, and `demo.json` says "both languages");
    - text naming the languages: `docs/i18n.md`'s first line, `AGENTS.md`'s tech stack, your
      marketing copy;
-   - providers that receive the language: Stripe Checkout and the portal (`src/lib/billing/stripe.ts`)
+   - providers that receive the language: Stripe Checkout and the portal (`src/lib/billing/stripe/stripe.ts`)
      and Turnstile (`src/features/auth/components/captcha.tsx`). Check each one's list of
      supported languages; an unsupported one falls back or fails.
 5. Content outside messages: the blog and changelog are written per language

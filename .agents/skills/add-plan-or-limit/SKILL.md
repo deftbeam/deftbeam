@@ -51,8 +51,8 @@ Follow the six steps in `docs/billing.md`, "A new paid plan":
 
 TypeScript flags most places that still need the plan, but not all. Also update:
 
-- the `PriceIds` fixture in `src/lib/billing/stripe.test.ts` (a type error) and the expected
-  products and prices in `src/lib/billing/stripe-setup.test.ts` (fails only when run);
+- the `PriceIds` fixture in `src/lib/billing/stripe/stripe.test.ts` (a type error) and the expected
+  products and prices in `src/lib/billing/stripe/setup.test.ts` (fails only when run);
 - the price variables listed in `docs/billing.md` ("By hand") and `docs/deployment.md`;
 - `subscribe()` in `e2e/support/billing.ts`, whose plan names are a fixed list, and an e2e case
   in `e2e/billing.spec.ts` that buys the new plan;

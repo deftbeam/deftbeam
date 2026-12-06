@@ -1,9 +1,14 @@
 import Stripe from "stripe";
 import { describe, expect, it, vi } from "vitest";
 
-import { parseSalesPrices, planForPrice, type PriceIds, type SalesPrices } from "./price-ids";
+import {
+  parseSalesPrices,
+  planForPrice,
+  type PriceIds,
+  type SalesPrices,
+} from "../internal/price-ids";
 import { createStripeProvider, previewFigures } from "./stripe";
-import { WebhookSignatureError } from "./types";
+import { WebhookSignatureError } from "../types";
 
 const prices: PriceIds = {
   pro: { monthly: "price_pro_m", yearly: "price_pro_y" },

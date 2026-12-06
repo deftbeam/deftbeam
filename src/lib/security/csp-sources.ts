@@ -1,5 +1,5 @@
 import { captchaCsp } from "../auth/csp";
-import { stripeCsp } from "../billing/csp";
+import { stripeCsp } from "../billing/stripe/csp";
 import { monitoringCsp } from "../monitoring/csp";
 
 import type { CspSource } from "./csp";

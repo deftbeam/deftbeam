@@ -9,7 +9,7 @@ import { goToProvider } from "@/features/billing/go-to-provider";
 import { requireOrg, requirePermission } from "@/lib/auth/organization";
 import { hasPermission } from "@/lib/auth/permissions";
 import { accountAtProvider, hasAccess, trialDaysFor } from "@/lib/billing/entitlements";
-import { decideChange } from "@/lib/billing/plan-change-policy";
+import { decideChange } from "@/lib/billing/internal/plan-change-policy";
 import { billableQuantity, INTERVALS, PAID_PLAN_IDS, PLANS } from "@/lib/billing/plans";
 import {
   billingEnabled,
@@ -17,7 +17,7 @@ import {
   countMembers,
   getBillingAccount,
 } from "@/lib/billing/server";
-import { snapshotFromAccount } from "@/lib/billing/snapshot";
+import { snapshotFromAccount } from "@/lib/billing/internal/snapshot";
 import { env } from "@/lib/env";
 import { recordEvent } from "@/lib/events/server";
 import { createLogger } from "@/lib/logger";

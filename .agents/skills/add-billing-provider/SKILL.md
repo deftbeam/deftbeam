@@ -15,8 +15,8 @@ order. Only `src/lib/billing/` imports the provider's library.
 
 - Read `docs/billing.md` ("How it works", "Adding another provider") and `AGENTS.md` ("Billing
   (non-negotiable)", "Dependencies").
-- Read `src/lib/billing/types.ts` (the interface), `src/lib/billing/stripe.ts` (the reference
-  implementation) and `src/lib/billing/process-event.ts` (what happens with each event).
+- Read `src/lib/billing/types.ts` (the interface), `src/lib/billing/stripe/stripe.ts` (the reference
+  implementation) and `src/lib/billing/internal/process-event.ts` (what happens with each event).
 - Check the provider's current API docs and, if you use its SDK, that the SDK meets
   `docs/dependencies.md` (stable, maintained, no high advisories, permissive license). Without
   one, its HTTP API over `fetch` is fine.
@@ -43,7 +43,7 @@ order. Only `src/lib/billing/` imports the provider's library.
      `canceled`; `ACCESS_STATUSES` in `src/lib/billing/entitlements.ts` decides access). Map
      the provider's own statuses onto these; one passed through as-is cuts customers off.
    - **The plan** from the price with `planForPrice` / `salesPlanForPrice`
-     (`src/lib/billing/price-ids.ts`), throwing on an unknown price so the webhook fails and is
+     (`src/lib/billing/internal/price-ids.ts`), throwing on an unknown price so the webhook fails and is
      retried, as Stripe's does.
    - **The organization:** checkout stores `organizationId` on the provider's subscription
      (metadata or custom data); the snapshot reads it back and throws when it's missing.
@@ -60,14 +60,14 @@ order. Only `src/lib/billing/` imports the provider's library.
    validator, and every variable in `.env.example`, including the `BILLING_PROVIDER` comment.
 3. **Register it:** its factory in `PROVIDERS` in `src/lib/billing/provider.ts`. No new webhook
    route: the existing one uses whichever provider is configured.
-4. **Its origins:** a CSP entry beside `src/lib/billing/csp.ts`, listed in
+4. **Its origins:** a CSP entry beside `src/lib/billing/stripe/csp.ts`, listed in
    `src/lib/security/csp-sources.ts`, whenever checkout or the portal is reached by a redirect
    (`form-action`, as Stripe's hosted pages need) or loads a script or frame. Copy its test in
    `src/lib/security/csp.test.ts`.
-5. **Setup:** an adapter implementing `ProviderSetup` (`src/lib/billing/setup.ts`) beside
-   `src/lib/billing/stripe-setup.ts`, listed in `src/lib/billing/setup-providers.ts`. It finds
+5. **Setup:** an adapter implementing `ProviderSetup` (`src/lib/billing/internal/setup.ts`) beside
+   `src/lib/billing/stripe/setup.ts`, listed in `src/lib/billing/setup-providers.ts`. It finds
    prices again by each `CatalogPrice` key (so a second run creates nothing), creates the webhook
-   endpoint for `--webhook` with its event list (mirror `src/lib/billing/stripe-events.ts`), and
+   endpoint for `--webhook` with its event list (mirror `src/lib/billing/stripe/events.ts`), and
    uses relative imports only (the script runs outside Next.js).
 6. **Text that names Stripe:** the "not set up" messages in every language's `core.json`, the
    provider's line in `pnpm dev:doctor` (a `DoctorModule` with `billingProviders` in
@@ -83,15 +83,15 @@ check in `src/lib/env-schema.ts`.
 
 Use recorded payloads, not the network.
 
-- `src/lib/billing/<name>.test.ts`, copying `src/lib/billing/stripe.test.ts`: a bad or missing
+- `src/lib/billing/<name>.test.ts`, copying `src/lib/billing/stripe/stripe.test.ts`: a bad or missing
   signature is refused; each event type maps to the right `BillingEvent`; a stale event still
   produces the API's current state; an unknown price and a missing `organizationId` fail loudly;
   trials, quantity and cancellation; `updateQuantity`; `idempotentCharges` if it's set. A
   configuration the provider can't serve (plans with trials it can't start) is refused by its
   env module's `check()`, with a test.
-- The setup adapter, copying `src/lib/billing/stripe-setup.test.ts`: a fake client, a second run
+- The setup adapter, copying `src/lib/billing/stripe/setup.test.ts`: a fake client, a second run
   that creates nothing, the webhook's events.
-- `src/lib/billing/process-event.test.ts` doesn't depend on the provider and already covers
+- `src/lib/billing/internal/process-event.test.ts` doesn't depend on the provider and already covers
   duplicates and rollbacks; it must keep passing, with no new cases needed.
 
 ## Done when

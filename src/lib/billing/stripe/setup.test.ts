@@ -1,9 +1,9 @@
 import type Stripe from "stripe";
 import { describe, expect, it } from "vitest";
 
-import { planPrices } from "./catalog";
-import { STRIPE_WEBHOOK_EVENTS } from "./stripe-events";
-import { setUpStripe, type StripeSetupClient } from "./stripe-setup";
+import { planPrices } from "../internal/catalog";
+import { STRIPE_WEBHOOK_EVENTS } from "./events";
+import { setUpStripe, type StripeSetupClient } from "./setup";
 
 /** An in-memory Stripe account with just what the setup uses, recording what it creates. */
 function fakeStripe() {

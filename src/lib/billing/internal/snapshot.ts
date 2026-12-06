@@ -1,7 +1,7 @@
 import type { billingAccount } from "@/lib/db/schema";
 
-import type { Interval, SubscriptionPlanId } from "./plans";
-import type { SubscriptionSnapshot } from "./types";
+import type { Interval, SubscriptionPlanId } from "../plans";
+import type { SubscriptionSnapshot } from "../types";
 
 type Account = typeof billingAccount.$inferSelect;
 
