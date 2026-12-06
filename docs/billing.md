@@ -48,11 +48,30 @@ Members.
 | Delete organization   | Refused while the subscription renews; cancel it first                                                             |
 | Purchase refunded     | A one-time purchase refunded in full, or a lost chargeback, is marked refunded and what it gave is taken back      |
 
+## Using billing from a feature
+
+A feature needs four files of `src/lib/billing/`:
+
+| File              | What it gives                                                                                            |
+| ----------------- | -------------------------------------------------------------------------------------------------------- |
+| `plans.ts`        | the plans and their limits (`PLANS`, `Limits`, `CURRENCY`); safe in client components                    |
+| `entitlements.ts` | what a plan allows: `can()`, `canStore()`, `hasAccess()`, `planInEffect()`, `formatLimit()`              |
+| `server.ts`       | server only: `getEntitlements(organization.id)`, `getBillingAccount()`, `countMembers()`, `countSeats()` |
+| `types.ts`        | the provider interface and the subscription types                                                        |
+
+The rest is how billing works inside: `stripe/` (the Stripe provider), `internal/` (event
+processing, the stored subscription, the price catalog and IDs, the plan change policy), the
+lists a billing module adds itself to (`provider.ts`, `setup-providers.ts`, `extensions.ts`) and
+the local and no-billing providers (`local.ts`, `none.ts`). Only billing itself, its pages and
+actions (`src/features/billing/`, Settings > Billing), `pnpm billing:setup` and the environment
+check (`src/lib/env-schema.ts`) import from `internal/`: ESLint refuses it anywhere else
+(`eslint.config.mjs`).
+
 ## Changing plans
 
 One policy decides when a change takes effect and how it's billed, whichever provider you use
-(`decideChange()` in `src/lib/billing/internal/plan-change-policy.ts`). The provider works out the amounts;
-the app never calculates money itself.
+(`decideChange()` in `src/lib/billing/internal/plan-change-policy.ts`). The provider works out
+the amounts; the app never calculates money itself.
 
 | Change                                                      | Takes effect                  | Billed                                                                           |
 | ----------------------------------------------------------- | ----------------------------- | -------------------------------------------------------------------------------- |

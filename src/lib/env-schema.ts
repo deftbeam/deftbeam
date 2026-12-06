@@ -29,7 +29,7 @@ const PAYMENT_PROVIDERS = [
 // fresh deploy before payments are set up).
 const BILLING_PROVIDERS = ["local", "none", ...PAYMENT_PROVIDERS];
 
-/** A sales prices variable (parseSalesPrices in ./billing/price-ids). Exported for env modules. */
+/** A sales prices variable (parseSalesPrices in ./billing/internal/price-ids). Exported for env modules. */
 export const salesPrices = z
   .string()
   .optional()

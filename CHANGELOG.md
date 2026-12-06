@@ -277,6 +277,17 @@ one into your customized copy.
 
 ### Changed
 
+- **Billing files grouped:** `src/lib/billing/` keeps what features use (`plans.ts`,
+  `entitlements.ts`, `server.ts`, `types.ts`) on top, with the Stripe provider in `stripe/` and
+  billing's own machinery in `internal/` (`docs/billing.md`, "Using billing from a feature").
+  ESLint refuses imports from `internal/` outside billing, its pages, `pnpm billing:setup` and
+  the environment check. Upgrade note: git carries your edits to the moved files over; code of
+  your own that imported one by its old path fails `pnpm typecheck` until it uses the new one:
+  `stripe.ts`, `stripe-events.ts`, `stripe-setup.ts` and `csp.ts` are now `stripe/stripe.ts`,
+  `stripe/events.ts`, `stripe/setup.ts` and `stripe/csp.ts`; `process-event.ts`, `store.ts`,
+  `snapshot.ts`, `catalog.ts`, `price-ids.ts`, `plan-change-policy.ts` and `setup.ts` are in
+  `internal/`. A feature that imported from `internal/` uses what `server.ts` and
+  `entitlements.ts` offer instead.
 - **Email sender, currency and editor setup for a rebranded copy:** with `EMAIL_FROM` unset (now
   empty in `.env.example`), emails come from your product's name in `src/config/site.ts`
   instead of "Deftbeam", and `pnpm dev:doctor --production` warns while the sender is still an
