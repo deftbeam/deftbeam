@@ -30,7 +30,7 @@ The business concepts every feature is built from, and where each one lives:
   accepted; pending ones count toward the member limit, except viewers, who take no seat.
 - **Plan and subscription**: one subscription per organization, mirrored in `billing_account` by
   the webhook only. Its status gives the effective plan, whose `Limits` (members, projects,
-  storageMb) are checked with `can()` (`lib/billing/plans.ts`). The plan model also supports
+  storageMb) are checked with `can()` (`config/plans.ts`). The plan model also supports
   per-member pricing and a free trial once per organization; the default plans use neither.
 - **Feature records**: product data such as `project`, owned by an organization.
 - **Jobs**: background work that must not be lost or block a request: email retries and a daily
@@ -148,8 +148,9 @@ for the area you're changing. In short:
   notifications, monitoring, analytics, security, content), each the only importer of its library.
 - `src/components/ui/`: shadcn/ui primitives only; `src/components/`: shared composed components.
 - `src/i18n/`: languages, routing and `messages/<locale>/<area>.json` (all interface text).
-- `src/config/site.ts`: product name, company, support email; `src/lib/env/schema.ts`: every
-  environment variable; `src/proxy.ts`: language prefixes and the optimistic sign-in redirect.
+- `src/config/`: what an owner edits first (`site.ts` name and company, `theme.ts`, `plans.ts`
+  prices and limits, `navigation.ts` the sidebar); `src/lib/env/schema.ts`: every environment
+  variable; `src/proxy.ts`: language prefixes and the optimistic sign-in redirect.
 - `e2e/`: Playwright tests (unit tests: `__tests__/` beside the code); `drizzle/`: migrations;
   `scripts/`: the `pnpm` scripts; `docs/`: one page per area; `.agents/skills/`: step-by-step
   procedures.
@@ -234,7 +235,7 @@ for the area you're changing. In short:
 - Verify the webhook signature. Processing is **idempotent**: processed event IDs are stored in
   the same transaction as their effects.
 - Code checks **entitlements**, never plan names: `can(plan, "projects", used)` with `plan` from
-  `getEntitlements(organization.id)`. All limits are defined once, in `lib/billing/plans.ts`.
+  `getEntitlements(organization.id)`. All limits are defined once, in `config/plans.ts`.
 - If a plan gets a trial, it starts once per organization (`trialDaysFor()`), and trial state
   comes from the webhook like every other status. A per-member plan's quantity is set at
   checkout; nothing here changes it when members change, and it's never set from a request.
@@ -318,7 +319,7 @@ What "easy to use" means here, so every feature looks and behaves the same:
   `src/config/site.ts`, so rebranding stays a one-file change. The tagline and description are
   messages (`site.*`), so they can be translated.
 - Prices on public pages come from `PricingPlans` (shared with Settings > Billing), which reads
-  `src/lib/billing/plans.ts`. Don't duplicate plan data in marketing copy.
+  `src/config/plans.ts`. Don't duplicate plan data in marketing copy.
 - Marketing pages must stay fully prerendered: no session or cookie reads, not even inside
   Suspense (a request-time read makes the whole page render per request, about 10× slower).
   Signed-in visitors are told apart by `src/proxy.ts` on `/sign-in` and `/sign-up`; only a public

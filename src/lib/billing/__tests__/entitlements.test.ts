@@ -107,7 +107,7 @@ describe("helpers", () => {
 });
 
 // Trials, per-member pricing and storage limits are tested on plans made for the test, so the
-// tests hold whatever values src/lib/billing/plans.ts gives the real plans.
+// tests hold whatever values src/config/plans.ts gives the real plans.
 const withTrial: Plan = { ...PLANS.pro, trialDays: 14 };
 const withoutTrial: Plan = { ...PLANS.pro, trialDays: 0 };
 const perMember: Plan = { ...PLANS.business, pricing: "perMember" };

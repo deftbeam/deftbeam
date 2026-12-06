@@ -18,7 +18,7 @@ your edits by hand on each update.
 - `src/app/[locale]/(auth)/`, `src/app/[locale]/(setup)/`, `src/app/[locale]/(app)/settings/`,
   `src/app/[locale]/billing/`, `src/app/api/`
 - `src/i18n/` except the messages files
-- `src/features/` `auth`, `account`, `organizations`, `billing` and `shell`, except the sidebar
+- `src/features/` `auth`, `account`, `organizations`, `billing` and `shell`
 - `scripts/`, `e2e/support/` and the kit's end-to-end tests
 - `docs/`, `.github/workflows/ci.yml`, `.github/actions/`, `Dockerfile`, `docker-compose.yml`, the tool configs
   (`next.config.ts`, `tsconfig.json`, `eslint.config.mjs`, `vitest.config.mts`,
@@ -29,14 +29,12 @@ your edits by hand on each update.
 **Shared: both of you edit these.** Conflicts are normal; keep both sides.
 
 - `src/lib/env/schema.ts` and `.env.example`: your variables and the kit's
-- `src/lib/billing/plans.ts`: your plans, prices and limits
 - `src/lib/db/app-schema.ts` and `src/lib/db/schema.ts`: your tables
 - `drizzle/`: see [Database migrations](#database-migrations) below
 - `src/lib/routes.ts`, `src/proxy.ts`, `src/app/robots.ts`, `src/app/sitemap.ts`: your routes
 - `src/i18n/messages/<locale>/*.json`: your texts and the kit's. Updates add keys and seldom change
   existing ones; keep your wording where it conflicts, and run `pnpm test`, which reports keys
   missing from any language
-- `src/features/shell/components/app-sidebar.tsx`: your navigation
 - `package.json` and `pnpm-lock.yaml`: merge `package.json`, then let `pnpm install` rewrite the
   lockfile; never merge the lockfile by hand
 - `AGENTS.md` (the rules every coding agent reads; `CLAUDE.md` imports it): your rules and the
@@ -44,9 +42,12 @@ your edits by hand on each update.
 
 **Yours: updates leave these alone**, or the changelog calls out the change.
 
+- Your settings, all of `src/config/`: `site.ts` (name, company, support email), `theme.ts`
+  (look), `plans.ts` (plans, prices, limits) and `navigation.ts` (the sidebar's pages). When an
+  update needs a change here, such as a field every plan must have, the changelog says so and
+  `pnpm typecheck` points at the line.
 - Your features: `src/features/<name>/`, their pages and end-to-end tests
-- Branding and copy: `src/config/site.ts`, `src/config/theme.ts`, `src/app/globals.css`,
-  `src/app/palettes.css`, `src/app/icon.svg/`, `src/app/opengraph-image.tsx`,
+- Branding and copy: `src/app/globals.css`, `src/app/palettes.css`, `src/app/icon.svg/`, `src/app/opengraph-image.tsx`,
   `src/app/[locale]/(marketing)/`, `src/features/marketing/`, `src/lib/email/templates/`,
   `src/app/[locale]/(app)/dashboard/`
 - The Projects example (`src/features/projects/` and its pages and test): updates may improve it,

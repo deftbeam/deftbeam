@@ -248,7 +248,7 @@ export async function setUpStripe(
 
 /**
  * The catalog price's ID: the one its lookup key finds, or a new one (also when the found one's
- * product is archived, or when asked to replace one whose amount differs from plans.ts).
+ * product is archived, or when asked to replace one whose amount differs from config/plans.ts).
  */
 async function priceFor(
   client: StripeSetupClient,

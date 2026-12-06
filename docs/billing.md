@@ -6,7 +6,7 @@ Members.
 
 ## How it works
 
-- **Plans** are defined once in `src/lib/billing/plans.ts`: limits, display prices, support
+- **Plans** are defined once in `src/config/plans.ts`: limits, display prices, support
   level, pricing model (`flat` or `perMember`) and free trial length. Names and descriptions are
   translated, under `plans` in `src/i18n/messages/`. The pricing page, billing page and limit
   checks all read it.
@@ -52,12 +52,12 @@ Members.
 
 A feature needs four files of `src/lib/billing/`:
 
-| File              | What it gives                                                                                            |
-| ----------------- | -------------------------------------------------------------------------------------------------------- |
-| `plans.ts`        | the plans and their limits (`PLANS`, `Limits`, `CURRENCY`); safe in client components                    |
-| `entitlements.ts` | what a plan allows: `can()`, `canStore()`, `hasAccess()`, `planInEffect()`, `formatLimit()`              |
-| `server.ts`       | server only: `getEntitlements(organization.id)`, `getBillingAccount()`, `countMembers()`, `countSeats()` |
-| `types.ts`        | the provider interface and the subscription types                                                        |
+| File              | What it gives                                                                                                                        |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `plans.ts`        | the plans (`PLANS`, `Limits`, `CURRENCY`, from `src/config/plans.ts`) and their helpers (`formatPrice()`); safe in client components |
+| `entitlements.ts` | what a plan allows: `can()`, `canStore()`, `hasAccess()`, `planInEffect()`, `formatLimit()`                                          |
+| `server.ts`       | server only: `getEntitlements(organization.id)`, `getBillingAccount()`, `countMembers()`, `countSeats()`                             |
+| `types.ts`        | the provider interface and the subscription types                                                                                    |
 
 The rest is how billing works inside: `stripe/` (the Stripe provider), `internal/` (event
 processing, the stored subscription, the price catalog and IDs, the plan change policy), the
@@ -83,7 +83,7 @@ the amounts; the app never calculates money itself.
 | Any change during a free trial                              | Now; the trial continues      | Nothing until the trial ends                                                     |
 | Any change while a payment is due                           | —                             | Refused until the payment method is updated                                      |
 
-"Higher" is each plan's `rank` in `plans.ts`, not its price: a per-member plan for one member can
+"Higher" is each plan's `rank` in `config/plans.ts`, not its price: a per-member plan for one member can
 cost less than a flat plan below it and still be an upgrade. A credit worth months (a yearly
 plan's downgrade) is what the period end avoids: it would wait up to a year to be used, and a
 cancellation would leave it stranded.
@@ -127,7 +127,7 @@ viewer can be invited past the limit. Giving a viewer another role checks the li
 
 **Per-member pricing.** A plan with `pricing: "perMember"` is billed for each member (viewers
 are free): its price
-in `plans.ts` and at the provider is the price of one member, and checkout starts with the
+in `config/plans.ts` and at the provider is the price of one member, and checkout starts with the
 current member count (`billableQuantity()`). Settings > Billing shows the quantity as "Billed
 for". Keeping the quantity in step when members join or leave is not included: it would be a
 background job that counts members when it runs and calls the provider's `updateQuantity()`,
@@ -158,7 +158,7 @@ organizations simply start on Free.
 
 ### Setting up the prices
 
-One command creates the products and prices from `plans.ts` in your Stripe account:
+One command creates the products and prices from `config/plans.ts` in your Stripe account:
 
 1. Put the **test mode** secret key (Dashboard > Developers > API keys) in `.env` as
    `STRIPE_SECRET_KEY`, and set `BILLING_PROVIDER=stripe`.
@@ -169,7 +169,7 @@ One command creates the products and prices from `plans.ts` in your Stripe accou
    ```
 
    It creates a product per plan (Pro, Business) and a monthly and a yearly price for each, with
-   the amounts in `plans.ts`, sets up the Customer Portal (payment methods, invoices, canceling at the period end; no plan
+   the amounts in `config/plans.ts`, sets up the Customer Portal (payment methods, invoices, canceling at the period end; no plan
    switching), and adds
    `STRIPE_PRICE_*` and `STRIPE_PORTAL_CONFIGURATION` to `.env`. Without `--write` it prints the
    variables instead. It never changes a variable that already has a value, except one naming a
@@ -190,14 +190,14 @@ One command creates the products and prices from `plans.ts` in your Stripe accou
 Running it again is safe: each price is found by its lookup key (`deftbeam_pro_monthly`, from
 `site.name` in `src/config/site.ts`), nothing is created twice, and the portal is kept up to
 date. It also checks the prices your `.env` names, which are what customers are charged: one
-made by hand in the Dashboard can have any amount, while the app shows the `plans.ts` one. When
-any price differs from `plans.ts`, it says which and exits with an error. A Stripe price can't be changed, so
+made by hand in the Dashboard can have any amount, while the app shows the `config/plans.ts` one. When
+any price differs from `config/plans.ts`, it says which and exits with an error. A Stripe price can't be changed, so
 `--replace deftbeam_pro_monthly` creates a new one and moves the lookup key to it; put its ID in
 `STRIPE_PRICE_PRO_MONTHLY`. Existing subscribers stay on the old price until you move them in the
 Dashboard. Live keys work only with `--live`, after the command lists what it will create and
 you confirm.
 
-Prices are in US dollars. To sell in another currency, change `CURRENCY` in `plans.ts` before
+Prices are in US dollars. To sell in another currency, change `CURRENCY` in `config/plans.ts` before
 running the command: pages, the prices it creates and usage charges all read it. A price that
 already exists in another currency counts as different, so replace it as above.
 
@@ -233,7 +233,7 @@ the merchant of record and handles tax itself.
 
 1. **Create the prices.** In the Stripe Dashboard (test mode), create two products, Pro and
    Business, each with a monthly and a yearly recurring price. Match the amounts in
-   `plans.ts`, or change `plans.ts` to match.
+   `config/plans.ts`, or change `config/plans.ts` to match.
 2. **Configure the Customer Portal** (Settings > Billing > Customer portal): allow updating
    payment methods, viewing invoices and canceling at the end of the period; leave plan
    switching off (plans change in the app, "Changing plans", above).
@@ -268,12 +268,12 @@ signing secret.
 
 ## Adding a limit or a plan
 
-**A new limit** (say, reports): add it to `Limits` and to every plan in `plans.ts`, then check
+**A new limit** (say, reports): add it to `Limits` and to every plan in `config/plans.ts`, then check
 it with `can(plan, "reports", used)` wherever usage grows.
 
 **A new paid plan** (say, Enterprise):
 
-1. `plans.ts`: add it to `PAID_PLAN_IDS` and `PLANS`, with its `pricing` and `trialDays`.
+1. `config/plans.ts`: add it to `PAID_PLAN_IDS` and `PLANS`, with its `pricing` and `trialDays`.
 2. `src/lib/env/schema.ts`: add `STRIPE_PRICE_ENTERPRISE_MONTHLY` and `_YEARLY` to the schema
    and to `STRIPE_KEYS`.
 3. `src/lib/billing/provider.ts`: add the two prices to Stripe's `prices` map.

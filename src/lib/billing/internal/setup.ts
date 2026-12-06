@@ -4,7 +4,7 @@
 import type { CatalogPrice } from "./catalog";
 
 export type SetupOptions = {
-  /** Catalog keys whose provider price differs from plans.ts and should be replaced. */
+  /** Catalog keys whose provider price differs from config/plans.ts and should be replaced. */
   replace: string[];
   /** Where to send webhooks; set up only when given. */
   webhookUrl?: string;
@@ -24,7 +24,7 @@ export type SetupResult = {
     status: "found" | "created" | "replaced";
   }[];
   /**
-   * Prices with another amount or interval than plans.ts; left as they are. `configured`: the
+   * Prices with another amount or interval than config/plans.ts; left as they are. `configured`: the
    * price the environment names, which the app charges.
    */
   differences: {

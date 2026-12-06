@@ -67,7 +67,7 @@ export function insertAfterLine(
 }
 
 /**
- * Adds the feature's limit to src/lib/billing/plans.ts, starting from the Projects values on
+ * Adds the feature's limit to src/config/plans.ts, starting from the Projects values on
  * every plan. Undefined when the file no longer has the Projects limit to copy.
  */
 export function addPlanLimit(text: string, names: FeatureNames): string | undefined {

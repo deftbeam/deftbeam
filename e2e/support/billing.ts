@@ -7,7 +7,7 @@ import { uniqueEmail } from "./outbox";
 // Billing steps against BILLING_PROVIDER=local: checkout and the customer portal are pages in the
 // app that deliver signed webhooks to /api/billing/webhook, the same route Stripe calls.
 
-/** The Pro plan's free trial in days (0: none), from src/lib/billing/plans.ts like the app. */
+/** The Pro plan's free trial in days (0: none), from src/config/plans.ts like the app. */
 export const PRO_TRIAL_DAYS = PLANS.pro.trialDays;
 
 export const currentPlan = (page: Page) => page.getByRole("region", { name: "Current plan" });

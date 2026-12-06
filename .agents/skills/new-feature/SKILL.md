@@ -29,7 +29,7 @@ pnpm new:feature reports
 
 It copies the table, queries, actions, pages, components and e2e test, adds the route to
 `SIGNED_IN_ROUTES` in `src/lib/routes.ts` and the sidebar, its `.created` and `.deleted` events
-to `src/lib/events/types.ts`, a limit named after it to `src/lib/billing/plans.ts`, and the
+to `src/lib/events/types.ts`, a limit named after it to `src/config/plans.ts`, and the
 messages to every language. Read what it printed: anything under "couldn't be done
 automatically" is yours to do by hand. Below, `<name>` is the feature's name (`reports`).
 
@@ -94,13 +94,13 @@ running anything against the database:
    the async part that reads the session and data. The list comes first; the form opens in a
    `Dialog` from the page's one primary button (`bg-cta`); an empty list says so and points to the
    next step; destructive actions go through `ConfirmAction`. Pick the feature's own `lucide-react`
-   icon for the empty state and the sidebar entry (`src/features/shell/components/app-sidebar.tsx`);
+   icon for the empty state and the sidebar entry (`NAV` in `src/config/navigation.ts`);
    both start as the Projects icon. If adding a sidebar count badge, place it in `SidebarMenuBadge`
    outside the `<Link>` and return `null` when zero.
 7. **Text** in `src/i18n/messages/<locale>/core.json` for every language. The copies in languages
    other than English still talk about projects: translate them. Read the copied texts for ones
    that no longer fit (a "name" message on a field called title). Keys never contain dots.
-8. **The limit** in `src/lib/billing/plans.ts`: set it per plan (the copy starts from the
+8. **The limit** in `src/config/plans.ts`: set it per plan (the copy starts from the
    Projects values). To show it on the pricing cards, add a line to `highlights` in
    `src/features/billing/components/pricing-plans.tsx`. Settings > Billing and the dashboard show
    only the kit's own limits; add the new one there only if the requirement asks.

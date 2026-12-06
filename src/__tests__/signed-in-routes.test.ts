@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
-import { NAV } from "@/features/shell/components/app-sidebar";
+import { NAV } from "@/config/navigation";
 import { SIGNED_IN_ROUTES } from "@/lib/routes";
 
 import robots from "../app/robots";

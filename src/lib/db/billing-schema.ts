@@ -14,7 +14,7 @@ export const billingAccount = pgTable("billing_account", {
   // organizations is the same customer in both.
   customerId: text(),
   subscriptionId: text().unique(),
-  /** A PlanId from src/lib/billing/plans.ts. */
+  /** A PlanId from src/config/plans.ts. */
   plan: text().notNull().default("free"),
   interval: text(),
   /** The provider's subscription status: active, trialing, past_due, canceled, ... */

@@ -159,7 +159,7 @@ describe("setUpStripe", () => {
     expect(second.prices.map((p) => p.id)).toEqual(first.prices.map((p) => p.id));
   });
 
-  it("reports a price that differs from plans.ts, and replaces it only when asked", async () => {
+  it("reports a price that differs from config/plans.ts, and replaces it only when asked", async () => {
     const stripe = fakeStripe();
     await setUpStripe(stripe.client, catalog, none);
     const old = stripe.prices.find((p) => p.lookup_key === "deftbeam_pro_monthly")!;
@@ -224,7 +224,7 @@ describe("setUpStripe", () => {
   it("checks the price the environment names, which the app charges", async () => {
     const stripe = fakeStripe();
     await setUpStripe(stripe.client, catalog, none);
-    // A price made by hand, as in a Dashboard: $12 a month where plans.ts says $19.
+    // A price made by hand, as in a Dashboard: $12 a month where config/plans.ts says $19.
     const handMade = await stripe.client.prices.create({
       product: "prod_hand",
       currency: "usd",

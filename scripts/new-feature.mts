@@ -124,14 +124,14 @@ edit(
   `Add "${plural}" to SIGNED_IN_ROUTES in src/lib/routes.ts.`,
 );
 edit(
-  "src/features/shell/components/app-sidebar.tsx",
+  "src/config/navigation.ts",
   (text) =>
     insertAfterLine(
       text,
       /^\s*\{ href: "\/projects",/,
       `{ href: "/${plural}", label: "${plural}", icon: FolderKanbanIcon },`,
     ),
-  `Add /${plural} to NAV in src/features/shell/components/app-sidebar.tsx.`,
+  `Add /${plural} to NAV in src/config/navigation.ts.`,
 );
 // One folder per language; the Projects text being copied is in each one's core.json.
 for (const locale of readdirSync("src/i18n/messages")) {
@@ -158,9 +158,9 @@ edit(
   `Add "${singular}.created" and "${singular}.deleted" to EVENT_TYPES, and "${singular}" to the target types, in src/lib/events/types.ts.`,
 );
 edit(
-  "src/lib/billing/plans.ts",
+  "src/config/plans.ts",
   (text) => addPlanLimit(text, names),
-  `Add a "${plural}" limit to Limits and to every plan in src/lib/billing/plans.ts.`,
+  `Add a "${plural}" limit to Limits and to every plan in src/config/plans.ts.`,
 );
 
 // Longer names can push lines past the print width; let Prettier settle them.
@@ -180,7 +180,7 @@ console.log(`
 Next:
   1. Make it yours: the columns in ${SCHEMA} and src/features/${plural}/schemas.ts, the
      form in src/features/${plural}/components/, the pages in src/app/[locale]/(app)/${plural}/,
-     who may delete, the sidebar icon, and the "${plural}" limit in src/lib/billing/plans.ts (to
+     who may delete, the sidebar icon, and the "${plural}" limit in src/config/plans.ts (to
      show it on the pricing cards, add a line to \`highlights\` in
      src/features/billing/components/pricing-plans.tsx)
   2. Create the table once the columns are final: pnpm db:generate, then pnpm db:migrate

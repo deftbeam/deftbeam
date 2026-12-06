@@ -1,11 +1,11 @@
 ---
 name: add-plan-or-limit
-description: Add a plan limit (members, projects, a new feature's records) or a new paid plan, defined once in `src/lib/billing/plans.ts` and checked with `can()`, with its prices created by `pnpm billing:setup`. Use when asked to change what plans include, add a limit, add or rename a plan, or change prices.
+description: Add a plan limit (members, projects, a new feature's records) or a new paid plan, defined once in `src/config/plans.ts` and checked with `can()`, with its prices created by `pnpm billing:setup`. Use when asked to change what plans include, add a limit, add or rename a plan, or change prices.
 ---
 
 # Add a limit or a plan
 
-Plans and their limits are defined once, in `src/lib/billing/plans.ts`. Code checks
+Plans and their limits are defined once, in `src/config/plans.ts`. Code checks
 **entitlements**, never plan names: `can(plan, "reports", used)` with `plan` from
 `getEntitlements(organization.id)`. Subscription state comes only from the billing webhook. This
 skill keeps both true.
@@ -19,7 +19,7 @@ skill keeps both true.
 
 ## A new limit
 
-1. Add it to `Limits` and give it a value in every plan in `src/lib/billing/plans.ts`
+1. Add it to `Limits` and give it a value in every plan in `src/config/plans.ts`
    (`Infinity` for no limit; `formatLimit()` shows it as "unlimited"). TypeScript flags any plan
    you missed.
 2. Check it in every action where usage grows, inside the transaction that locks the
@@ -39,7 +39,7 @@ skill keeps both true.
 
 Follow the six steps in `docs/billing.md`, "A new paid plan":
 
-1. The plan in `PAID_PLAN_IDS` and `PLANS` in `src/lib/billing/plans.ts`, with its `price`,
+1. The plan in `PAID_PLAN_IDS` and `PLANS` in `src/config/plans.ts`, with its `price`,
    `pricing`, `trialDays`, `support` and limits.
 2. Its two price variables (`STRIPE_PRICE_<PLAN>_MONTHLY`, `_YEARLY`) in the schema and
    `STRIPE_KEYS` in `src/lib/env/schema.ts`.
@@ -63,7 +63,7 @@ TypeScript flags most places that still need the plan, but not all. Also update:
 
 ## Changing prices
 
-Change the plan's `price` (cents per interval) in `plans.ts`, then run `pnpm billing:setup`: it says which prices differ, and
+Change the plan's `price` (cents per interval) in `config/plans.ts`, then run `pnpm billing:setup`: it says which prices differ, and
 `--replace <key>` creates a new one (providers don't edit a price in place). Existing subscribers
 keep their price until moved in the provider's dashboard.
 
@@ -75,7 +75,7 @@ keep their price until moved in the provider's dashboard.
 - `pnpm test:e2e e2e/billing.spec.ts` passes: the money path (subscribe, webhook, entitlement,
   cancel) uses the local provider and must stay green, and for a new plan it now buys that plan.
 - The pricing page and Settings > Billing were looked at, signed out and signed in, in each
-  language: both read `plans.ts`, so neither needs editing.
+  language: both read `config/plans.ts`, so neither needs editing.
 - Report what you ran and its output.
 
 ## Mistakes to avoid

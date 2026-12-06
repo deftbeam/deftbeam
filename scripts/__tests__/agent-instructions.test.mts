@@ -9,6 +9,30 @@ import { describe, expect, it } from "vitest";
 const root = path.resolve(import.meta.dirname, "../..");
 const read = (file: string) => readFileSync(path.join(root, file), "utf8");
 
+const scripts = Object.keys(
+  (JSON.parse(read("package.json")) as { scripts: Record<string, string> }).scripts,
+);
+
+/** Fails for a repository path or `pnpm` script that `text` (from `file`) names but doesn't exist. */
+function expectNamesExist(file: string, text: string) {
+  const code = [...text.matchAll(/`([^`\n]+)`/g)].map((match) => match[1]!);
+  // A repository path, with no placeholder (`<name>`) or pattern in it; a line number or
+  // trailing slash is dropped.
+  const paths = code
+    .filter((span) => /^(src|docs|e2e|scripts|drizzle|\.agents|\.claude)\//.test(span))
+    .filter((span) => !/[<*{ ]/.test(span))
+    .map((span) => span.replace(/:\d+$/, "").replace(/\/$/, ""));
+  for (const target of paths) {
+    expect(existsSync(path.join(root, target)), `${file} names ${target}`).toBe(true);
+  }
+  // `pnpm <script>` at the start of a code span or block; built-in commands are skipped.
+  const commands = [...text.matchAll(/(?:^|`)pnpm ([a-z][\w:-]*)/gm)].map((m) => m[1]!);
+  const builtIn = new Set(["install", "add", "exec", "dlx", "audit", "licenses"]);
+  for (const command of commands.filter((name) => !builtIn.has(name))) {
+    expect(scripts, `${file} runs pnpm ${command}`).toContain(command);
+  }
+}
+
 /** A SKILL.md's `name` and `description`, from its frontmatter. */
 function frontmatter(file: string) {
   const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(read(file));
@@ -56,28 +80,19 @@ describe("agent instructions", () => {
   });
 
   it("name only files and pnpm scripts that exist in each skill", () => {
-    const scripts = Object.keys(
-      (JSON.parse(read("package.json")) as { scripts: Record<string, string> }).scripts,
-    );
     for (const skill of readdirSync(path.join(root, ".agents/skills"))) {
       const file = `.agents/skills/${skill}/SKILL.md`;
-      const code = [...read(file).matchAll(/`([^`\n]+)`/g)].map((match) => match[1]!);
-      // A repository path, with no placeholder (`<name>`) or pattern in it; a line number or
-      // trailing slash is dropped.
-      const paths = code
-        .filter((text) => /^(src|docs|e2e|scripts|drizzle|\.agents|\.claude)\//.test(text))
-        .filter((text) => !/[<*{ ]/.test(text))
-        .map((text) => text.replace(/:\d+$/, "").replace(/\/$/, ""));
-      for (const target of paths) {
-        expect(existsSync(path.join(root, target)), `${file} names ${target}`).toBe(true);
-      }
-      // `pnpm <script>` at the start of a code span or block; built-in commands are skipped.
-      const commands = [...read(file).matchAll(/(?:^|`)pnpm ([a-z][\w:-]*)/gm)].map((m) => m[1]!);
-      const builtIn = new Set(["install", "add", "exec", "dlx", "audit", "licenses"]);
-      for (const command of commands.filter((name) => !builtIn.has(name))) {
-        expect(scripts, `${file} runs pnpm ${command}`).toContain(command);
-      }
+      expectNamesExist(file, read(file));
     }
+  });
+
+  // The table of where each change goes is the first thing an owner reads: a renamed file would
+  // send them nowhere. Only up to the first subsection, whose walkthrough names files to create.
+  it('name only files and pnpm scripts that exist in README\'s "Make it yours"', () => {
+    const section = /\n## Make it yours\n([\s\S]*?)\n#{2,3} /.exec(read("README.md"))?.[1];
+    expect(section, 'README.md has "## Make it yours"').toBeDefined();
+    expect(section).toContain("src/config/plans.ts");
+    expectNamesExist("README.md", section!);
   });
 
   it("point only at files that exist", () => {

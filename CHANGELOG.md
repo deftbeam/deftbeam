@@ -285,6 +285,18 @@ one into your customized copy.
 
 ### Changed
 
+- **What you edit first is in `src/config/`:** the plans (prices, limits, trials, currency) moved
+  from `src/lib/billing/plans.ts` to `src/config/plans.ts`, and the sidebar's pages (`NAV`) from
+  `src/features/shell/components/app-sidebar.tsx` to `src/config/navigation.ts`, beside
+  `site.ts` and `theme.ts`. `docs/updating.md` now counts all of `src/config/` as yours, so
+  updates leave your prices and pages alone. `@/lib/billing/plans` still exports everything
+  (the plans and their helpers), so imports don't change. README's "Make it yours" starts with a
+  table of where each change goes, and a test fails when it names a file that doesn't exist.
+  Upgrade note: if you changed your plans, git reports a conflict in `src/lib/billing/plans.ts`
+  (it sees the kit's file shrink to the helpers, not a move): copy your `PLANS`, `Limits`,
+  `PAID_PLAN_IDS`, `SALES_PLAN_IDS` and `CURRENCY` into `src/config/plans.ts` over the kit's
+  sample values, then take the kit's `src/lib/billing/plans.ts`. Move your own `NAV` entries to
+  `src/config/navigation.ts` the same way; `pnpm typecheck` names anything left behind.
 - **Unit tests in `__tests__/` folders:** every `x.test.ts` moved from beside `x.ts` into a
   `__tests__/` folder in the same place (`lib/billing/__tests__/entitlements.test.ts` tests
   `lib/billing/entitlements.ts`), so a folder lists its own code once, in any editor;

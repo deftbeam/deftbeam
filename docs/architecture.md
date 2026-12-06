@@ -37,7 +37,10 @@ src/
 │                         <date>-<words>.mdx, all on /changelog (docs/changelog.md)
 ├─ content/blog/          blog posts, one MDX file per post and language
 ├─ content/changelog/     changelog entries, one MDX file per change and language
-├─ config/site.ts         product name, company, support email (the tagline is in messages)
+├─ config/                what you change first, all of it yours: site.ts (product name, company,
+│                         support email; the tagline is in messages), theme.ts (colors, corners,
+│                         hero), plans.ts (prices, limits, trials, currency), navigation.ts (the
+│                         sidebar's pages)
 ├─ i18n/                  locales.ts (languages), routing.ts, navigation.ts (Link, useRouter,
 │                         getPathname), request.ts, locale.ts (user and request language),
 │                         translator.ts (getTranslator for emails), paths.ts (localizedPath),
@@ -50,8 +53,8 @@ src/
 │                         providers.ts (sign-in providers from env), captcha/ (bot protection),
 │                         demo/ (the public demo's accounts), internal/ (member rules,
 │                         organization events, the cookie prefix)
-├─ lib/billing/           the only place that imports Stripe: plans.ts (limits, display
-│                         prices), entitlements.ts (can), types.ts (provider interface),
+├─ lib/billing/           the only place that imports Stripe: plans.ts (config/plans.ts with
+│                         its helpers), entitlements.ts (can), types.ts (provider interface),
 │                         server.ts (provider, lookups), provider.ts (providers by name),
 │                         local.ts, extension.ts + extensions.ts (billing modules),
 │                         stripe/ (the Stripe provider), internal/ (price IDs, the

@@ -73,11 +73,11 @@ describe("insertAfterLine", () => {
 describe("against the real template files", () => {
   it("adds the limit to the type and every plan, wherever projects sits", () => {
     const widgets = { plural: "testwidgets", singular: "testwidget" };
-    const source = readFileSync("src/lib/billing/plans.ts", "utf8");
+    const source = readFileSync("src/config/plans.ts", "utf8");
     const plans = addPlanLimit(source, widgets) ?? "";
     expect(plans).toContain("  testwidgets: number;");
     const limits = [...plans.matchAll(/limits: \{([^}]*)\}/g)].map((match) => match[1]);
-    // One per plan, however many plans.ts has.
+    // One per plan, however many config/plans.ts has.
     expect(limits).toHaveLength([...source.matchAll(/^ {4}id: "/gm)].length);
     for (const entry of limits) {
       const projects = entry.match(/projects: ([^,\s]+)/)?.[1];

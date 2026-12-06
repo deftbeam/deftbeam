@@ -3,7 +3,7 @@ import messages from "../../../i18n/messages/en/core.json";
 
 import { INTERVALS, PAID_PLAN_IDS, PLANS, type Interval } from "../plans";
 
-// Every price the app needs from the payment provider, built from plans.ts: what
+// Every price the app needs from the payment provider, built from config/plans.ts: what
 // `pnpm billing:setup` creates or finds (docs/billing.md, "Setting up the prices"). Plain
 // TypeScript with relative imports, for the script.
 

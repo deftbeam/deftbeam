@@ -130,11 +130,11 @@ src/
 │  └─ api/               auth endpoints, billing webhook, health check, jobs cron route
 ├─ features/<name>/      product logic: actions.ts, queries.ts, components/
 ├─ components/ui/        shadcn/ui components (yours to edit)
-├─ config/site.ts        product name, company, support email
+├─ config/              yours first: site.ts (name), theme.ts (look), plans.ts, navigation.ts
 ├─ i18n/                 languages, and messages/<language>/core.json with every text
 └─ lib/
    ├─ auth/              Better Auth setup, session and organization helpers
-   ├─ billing/           plans, entitlements, Stripe and local providers, webhooks
+   ├─ billing/           entitlements, Stripe and local providers, webhooks
    ├─ db/                Drizzle schema and client
    ├─ email/             sending and templates
    ├─ jobs/              background jobs: the queue, email retries, daily cleanup
@@ -177,6 +177,31 @@ Each vendor is imported in exactly one folder (`lib/auth`, `lib/billing`, `lib/e
 
 ## Make it yours
 
+Where each change goes. "Whose" says what an update does to the file
+([docs/updating.md](docs/updating.md#which-files-are-whose)): yours are left alone, shared ones
+may conflict (keep both sides), kit code takes updates as they are.
+
+| To change                                  | Edit                                                                           | Whose  |
+| ------------------------------------------ | ------------------------------------------------------------------------------ | ------ |
+| Product name, company, support email       | `src/config/site.ts`                                                           | Yours  |
+| Colors, corner radius, hero layout         | `src/config/theme.ts`                                                          | Yours  |
+| Plans: prices, limits, trials, currency    | `src/config/plans.ts`, then `pnpm billing:setup`                               | Yours  |
+| The sidebar's pages                        | `src/config/navigation.ts`                                                     | Yours  |
+| Landing page layout                        | `src/app/[locale]/(marketing)/page.tsx`                                        | Yours  |
+| Terms and privacy                          | `src/app/[locale]/(marketing)/terms` and `privacy`, texts in `marketing.legal` | Yours  |
+| Email templates                            | `src/lib/email/templates/`                                                     | Yours  |
+| The dashboard                              | `src/app/[locale]/(app)/dashboard/`                                            | Yours  |
+| Tagline, landing copy, any text people see | `src/i18n/messages/<locale>/core.json`, in every language                      | Shared |
+| A feature of your own                      | `pnpm new:feature <name>`, which copies `src/features/projects/`               | Yours  |
+| A table                                    | `src/lib/db/app-schema.ts`, then `pnpm db:generate`                            | Shared |
+| A signed-in route                          | `src/lib/routes.ts` (`pnpm new:feature` adds its own)                          | Shared |
+| An environment variable                    | `src/lib/env/schema.ts` and `.env.example`                                     | Shared |
+| A language                                 | `.agents/skills/add-language/SKILL.md`, step by step                           | Shared |
+| A background job                           | `src/lib/jobs/registry.ts`; `.agents/skills/add-job/SKILL.md`                  | Kit    |
+| A limit or a plan                          | `.agents/skills/add-plan-or-limit/SKILL.md`                                    | Yours  |
+
+In that order, the first day:
+
 1. **Rebrand**: edit `src/config/site.ts` (name, company, support email), `src/config/theme.ts`
    (color palette, corner radius and hero layout), and the tagline and description (`site` in each
    language's `src/i18n/messages/<locale>/core.json`). Dark mode, `/icon.svg`, emails, page titles
@@ -213,7 +238,7 @@ To build one by hand instead, say "Reports":
    `src/features/projects/actions.ts`: who (`requireOrg()`), what (Zod), allowed (role and
    `can()`), write (scoped to `organization.id`).
 4. **Pages**: `src/app/[locale]/(app)/reports/page.tsx`, and add the link to `NAV` in
-   `src/features/shell/components/app-sidebar.tsx`.
+   `src/config/navigation.ts`.
 5. **Texts**: a `reports` group and a `shell.nav.reports` label in each language's
    `src/i18n/messages/<locale>/core.json`; see [docs/i18n.md](docs/i18n.md).
 6. **Routing**: add `reports` to `SIGNED_IN_ROUTES` in `src/lib/routes.ts`; the proxy and
@@ -227,7 +252,7 @@ Never read an organization ID from the browser: always use the one `requireOrg()
 
 ### Add or change a plan
 
-Plans live in `src/lib/billing/plans.ts`: limits, display prices and support level; their names
+Plans live in `src/config/plans.ts`: limits, display prices and support level; their names
 and descriptions are under `plans` in the messages files. The pricing page, billing page and
 limit checks all read from there. To add a limit, add it to `Limits` and check it with
 `can(plan, "yourLimit", used)`. To add a paid plan, also add its Stripe price IDs;

@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  CreditCardIcon,
-  FolderKanbanIcon,
-  LayoutDashboardIcon,
-  SettingsIcon as SettingsGearIcon,
-  UsersIcon,
-} from "lucide-react";
+import { CreditCardIcon, UsersIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Suspense } from "react";
 
@@ -25,25 +19,12 @@ import {
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { NAV } from "@/config/navigation";
 import { site } from "@/config/site";
 import { Link, usePathname } from "@/i18n/navigation";
 
 import { sidebarFooterItems } from "../sidebar-extensions";
 import { SettingsIcon, type SettingsLink } from "./settings-nav";
-
-// The app's main navigation. Add your product's pages here, with their label under
-// "shell.nav" in the messages files; src/__tests__/signed-in-routes.test.ts checks that every page
-// under src/app/[locale]/(app) has an entry.
-export const NAV = [
-  { href: "/dashboard", label: "dashboard", icon: LayoutDashboardIcon },
-  { href: "/projects", label: "projects", icon: FolderKanbanIcon },
-  {
-    href: "/settings/organization",
-    label: "settings",
-    icon: SettingsGearIcon,
-    section: "/settings",
-  },
-];
 
 export type SidebarPlatformLink = { href: string; label: string; icon?: React.ReactNode };
 

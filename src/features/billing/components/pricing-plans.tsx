@@ -32,7 +32,7 @@ import { startCheckout } from "../actions";
 
 /**
  * The plan cards, shared by the public pricing page and Settings > Billing so both always show
- * the same plans and prices (all from src/lib/billing/plans.ts). Each card's highlights come
+ * the same plans and prices (all from src/config/plans.ts). Each card's highlights come
  * from the plan's limits, so they can't drift from what the app enforces.
  *   - "public":  each card shows the start button it's given (publicStartLinks in
  *                ./public-start-links.tsx): sign-up, or into the app for signed-in visitors.

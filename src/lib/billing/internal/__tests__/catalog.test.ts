@@ -8,7 +8,7 @@ afterEach(() => {
 });
 
 describe("the billing catalog", () => {
-  it("has a monthly and a yearly price per paid plan, with plans.ts's amounts", () => {
+  it("has a monthly and a yearly price per paid plan, with config/plans.ts's amounts", () => {
     const prices = planPrices();
     expect(prices).toHaveLength(PAID_PLAN_IDS.length * 2);
     expect(prices[0]).toMatchObject({

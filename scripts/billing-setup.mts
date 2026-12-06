@@ -1,13 +1,13 @@
-// Creates or finds the payment provider's products and prices from src/lib/billing/plans.ts, sets
+// Creates or finds the payment provider's products and prices from src/config/plans.ts, sets
 // up its customer portal where it has one, and prints the variables to set: `pnpm billing:setup`.
 // Safe to run again. Exits with an error when a price the app would charge differs from
-// plans.ts, so a mismatch isn't missed. docs/billing.md, "Setting up the prices".
+// config/plans.ts, so a mismatch isn't missed. docs/billing.md, "Setting up the prices".
 //
 //   --write            add the variables to .env (never changes one that already has a value,
 //                      except a price checkout refuses: archived, or under an archived product)
 //   --webhook <url>    also create the webhook endpoint, e.g. https://app.example.com/api/billing/webhook
 //   --provider <name>  stripe (default: BILLING_PROVIDER)
-//   --replace <key>    replace a price whose amount differs from plans.ts (repeatable)
+//   --replace <key>    replace a price whose amount differs from config/plans.ts (repeatable)
 //   --live             allow live keys (real money), after confirming
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
@@ -88,30 +88,30 @@ for (const { price, id, status } of result.prices) {
 }
 
 if (result.differences.length) {
-  console.log(`\n${result.differences.length} price(s) differ from plans.ts:`);
+  console.log(`\n${result.differences.length} price(s) differ from config/plans.ts:`);
   for (const { price, provider: actual, id, configured, variable } of result.differences) {
     const which = configured ? `the price ${variable} names` : `${providerName}'s ${price.key}`;
     console.log(
-      `  ${which} is ${actual} (${id}); plans.ts says ${describePrice(price.amountCents, price.interval)}`,
+      `  ${which} is ${actual} (${id}); config/plans.ts says ${describePrice(price.amountCents, price.interval)}`,
     );
   }
   if (result.differences.some((difference) => difference.configured)) {
     console.log(
-      `\n  The app charges the prices in your environment and shows the plans.ts amounts. Point` +
+      `\n  The app charges the prices in your environment and shows the config/plans.ts amounts. Point` +
         `\n  each variable above at the price this run found (or remove it and run again with` +
-        `\n  --write), or change plans.ts to match.`,
+        `\n  --write), or change config/plans.ts to match.`,
     );
   }
   console.log(
-    `\n  A price can't be changed once created. To charge the plans.ts amount, run again with` +
+    `\n  A price can't be changed once created. To charge the config/plans.ts amount, run again with` +
       `\n  --replace <key> for each one: it creates a new price and moves the key to it. Existing` +
       `\n  subscribers stay on the old price until you move them (in ${providerName}'s dashboard, or by` +
       `\n  changing their subscription's price); new checkouts use the new one once its variable is set.` +
-      `\n  Or change plans.ts to match ${providerName}.`,
+      `\n  Or change config/plans.ts to match ${providerName}.`,
   );
 }
 
-// Checkout refuses these, whatever plans.ts says: the app's buy buttons fail until they change.
+// Checkout refuses these, whatever config/plans.ts says: the app's buy buttons fail until they change.
 if (result.unusable.length) {
   console.log(`\n${result.unusable.length} price(s) in your environment can't be bought:`);
   for (const { variable, id, reason, replacement } of result.unusable) {
@@ -172,5 +172,7 @@ if (result.unusable.length && !args.write) {
   stop(`Checkout refuses the prices your environment names (above).`);
 }
 if (result.differences.length) {
-  stop(`Prices differ from plans.ts (above): customers would be charged what the provider says.`);
+  stop(
+    `Prices differ from config/plans.ts (above): customers would be charged what the provider says.`,
+  );
 }

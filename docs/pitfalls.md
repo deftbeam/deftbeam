@@ -141,6 +141,15 @@ where there is no active organization, and `requireOrg()` redirects those to
 with `getSession()`, looks up only what it needs, and renders nothing when it doesn't apply, as
 `DeletionBanner` does. Guards that redirect belong to layouts and pages.
 
+**`@/` in a file `next.config.ts` loads fails the build.**
+Symptom: `pnpm build` and `pnpm typecheck` (its `next typegen` step) stop with "Unexpected error
+while generating route types ... Cannot find module './src/...'", while `tsc`, `pnpm dev` and the
+unit tests pass. Cause: `next.config.ts` imports the env schema, which imports billing's price IDs
+and the plans; Next's config loader doesn't resolve the `@/` alias the rest of the app uses. Do:
+in `src/lib/env/` and everything it imports (`src/lib/billing/internal/price-ids.ts`,
+`src/lib/billing/plans.ts`), import with relative paths, and run `pnpm typecheck` (not just `tsc`)
+after adding an import there.
+
 ## Languages (next-intl)
 
 **Dots in a message key mean nesting.**
