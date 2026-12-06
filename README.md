@@ -217,8 +217,8 @@ To build one by hand instead, say "Reports":
 5. **Texts**: a `reports` group and a `shell.nav.reports` label in each language's
    `src/i18n/messages/<locale>/core.json`; see [docs/i18n.md](docs/i18n.md).
 6. **Routing**: add `reports` to `SIGNED_IN_ROUTES` in `src/lib/routes.ts`; the proxy and
-   robots.txt read it. `src/signed-in-routes.test.ts` fails if a signed-in route is missing from
-   that list or from the sidebar.
+   robots.txt read it. `src/__tests__/signed-in-routes.test.ts` fails if a signed-in route is
+   missing from that list or from the sidebar.
 7. **Tests**: copy `e2e/projects.spec.ts`, including the "another organization's project is not
    found" test.
 

@@ -285,6 +285,15 @@ one into your customized copy.
 
 ### Changed
 
+- **Unit tests in `__tests__/` folders:** every `x.test.ts` moved from beside `x.ts` into a
+  `__tests__/` folder in the same place (`lib/billing/__tests__/entitlements.test.ts` tests
+  `lib/billing/entitlements.ts`), so a folder lists its own code once, in any editor;
+  `.vscode/settings.json`, which only folded tests under their files, is gone.
+  `scripts/__tests__/test-layout.test.mts` fails for a unit test outside a `__tests__/` folder
+  and for a `vi.mock()` path that names no module (such a mock stops mocking without an error).
+  Upgrade note: git carries your edits to the moved tests over; a test of your own next to its
+  code fails `pnpm test` until it moves into `__tests__/` with one more `../` in each relative
+  import and mock path.
 - **Loose `src/lib/` files grouped:** the environment in `env/` (`env.ts` is now
   `env/index.ts`, so `@/lib/env` stays the same; `env-schema.ts` and `env-module.ts` are
   `env/schema.ts` and `env/module.ts`), error reporting in `errors/` (`errors.ts` is

@@ -1,7 +1,7 @@
 // Where every table's data goes in the data exports (docs/privacy-and-data.md). Every table in
 // src/lib/db/schema.ts has exactly one line here: which exports include it, or why none does.
-// ./tables.test.ts fails for a table without one, so a new table can't leave data out of the
-// exports, or put it in, without someone deciding. Plain TypeScript, for that test.
+// ./__tests__/tables.test.ts fails for a table without one, so a new table can't leave data out of
+// the exports, or put it in, without someone deciding. Plain TypeScript, for that test.
 
 import { analyticsTables } from "../analytics/export-tables";
 import type { TableExport } from "./types";

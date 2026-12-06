@@ -31,7 +31,7 @@ skill keeps both true.
    while the action still checks the limit itself. Messages go in every language.
 4. To show it on the pricing cards, add a line to `highlights` in
    `src/features/billing/components/pricing-plans.tsx`.
-5. Extend `src/lib/billing/entitlements.test.ts` for the new limit, at and over it.
+5. Extend `src/lib/billing/__tests__/entitlements.test.ts` for the new limit, at and over it.
 
 `pnpm new:feature` already does steps 1 and 4 for a new feature's records.
 
@@ -52,8 +52,9 @@ Follow the six steps in `docs/billing.md`, "A new paid plan":
 
 TypeScript flags most places that still need the plan, but not all. Also update:
 
-- the `PriceIds` fixture in `src/lib/billing/stripe/stripe.test.ts` (a type error) and the expected
-  products and prices in `src/lib/billing/stripe/setup.test.ts` (fails only when run);
+- the `PriceIds` fixture in `src/lib/billing/stripe/__tests__/stripe.test.ts` (a type error) and the
+  expected products and prices in `src/lib/billing/stripe/__tests__/setup.test.ts` (fails only when
+  run);
 - the price variables listed in `docs/billing.md` ("By hand") and `docs/deployment.md`;
 - `subscribe()` in `e2e/support/billing.ts`, whose plan names are a fixed list, and an e2e case
   in `e2e/billing.spec.ts` that buys the new plan;

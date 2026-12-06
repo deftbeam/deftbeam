@@ -79,9 +79,9 @@ the person allows them, and the service's own tools answer requests for the even
 
 `src/lib/data-export/tables.ts` has one line for every table in `src/lib/db/schema.ts`: which
 exports include it (`"account"`, `"organization"`, or both), or why none does.
-`src/lib/data-export/tables.test.ts` fails for a table without a line, so adding a table means
-deciding where its data goes. `pnpm new:feature` adds the line for a generated feature's table,
-decided like the Projects table.
+`src/lib/data-export/__tests__/tables.test.ts` fails for a table without a line, so adding a table
+means deciding where its data goes. `pnpm new:feature` adds the line for a generated feature's
+table, decided like the Projects table.
 
 ## Adding a feature's data
 

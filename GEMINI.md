@@ -8,7 +8,7 @@ change them there, not here. This file adds only what's particular to Gemini age
   bytes, and `AGENTS.md` is longer (it's kept under the 32 KiB Codex reads), so its last part
   doesn't reach you on its own: part of the rules, then "Pitfalls", "Code conventions", "Quality
   gates" and "How to work here". Open the file and read it from "## Rules" to the end;
-  `scripts/agent-instructions.test.mts` checks that the cut comes after that heading.
+  `scripts/__tests__/agent-instructions.test.mts` checks that the cut comes after that heading.
 - **Before you've read it**, these from its end still apply: ask when a requirement is ambiguous;
   read `CLAUDE.local.md` (machine notes, gitignored) when it exists, and what it points to;
   commits, tags and pull requests are the repository's git user's, with no AI attribution (no

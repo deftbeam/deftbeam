@@ -2,7 +2,7 @@ import type { ExportRow } from "@/lib/data-export/types";
 
 // The fields a person's export takes from each account table, chosen one by one: anything not
 // named here (tokens, password hashes, internal IDs) never leaves the database. Plain functions of
-// the rows, so ./export-rows.test.ts checks them without a database.
+// the rows, so ./__tests__/export-rows.test.ts checks them without a database.
 
 type UserRow = {
   name: string;

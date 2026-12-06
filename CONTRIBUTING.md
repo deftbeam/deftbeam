@@ -41,8 +41,8 @@ The same checks run on GitHub Actions for every pull request.
 ## Pull requests
 
 - Keep each pull request small and focused on one change; open an issue first for larger ones.
-- Add or update tests with the change: unit tests next to the code (`*.test.ts`), end-to-end
-  tests in `e2e/`.
+- Add or update tests with the change: unit tests in a `__tests__/` folder beside the code
+  (`*.test.ts`), end-to-end tests in `e2e/`.
 - Update the docs page and the "Unreleased" section of [CHANGELOG.md](CHANGELOG.md) when the
   change is visible to people using Deftbeam.
 - Every text a user sees goes in every language's messages file in `src/i18n/messages/`.

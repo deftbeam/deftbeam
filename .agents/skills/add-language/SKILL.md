@@ -6,7 +6,7 @@ description: Add an interface language (pages, emails, dates and prices) or add 
 # Add a language or text
 
 Every string a person sees is a message key in **every** language's folder in
-`src/i18n/messages/`, and `src/i18n/messages.test.ts` fails when languages differ in keys,
+`src/i18n/messages/`, and `src/i18n/__tests__/messages.test.ts` fails when languages differ in keys,
 placeholders or tags. English is at plain paths, other languages under a prefix (`/zh`).
 
 ## 0. Before you start

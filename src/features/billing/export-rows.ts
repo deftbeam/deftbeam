@@ -3,7 +3,7 @@ import type { ExportRow } from "@/lib/data-export/types";
 // The fields an organization's export takes from its billing: the plan, its state and dates,
 // and one-time purchases with their refunds. Never the payment provider's IDs for the customer,
 // subscription or purchase. Invoices and payment history are in the provider's portal
-// (Settings > Billing). Plain functions, tested in ./export-rows.test.ts.
+// (Settings > Billing). Plain functions, tested in ./__tests__/export-rows.test.ts.
 
 export function subscriptionRows(
   account: {

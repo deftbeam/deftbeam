@@ -32,8 +32,8 @@ import { sidebarFooterItems } from "../sidebar-extensions";
 import { SettingsIcon, type SettingsLink } from "./settings-nav";
 
 // The app's main navigation. Add your product's pages here, with their label under
-// "shell.nav" in the messages files; src/signed-in-routes.test.ts checks that every page under
-// src/app/[locale]/(app) has an entry.
+// "shell.nav" in the messages files; src/__tests__/signed-in-routes.test.ts checks that every page
+// under src/app/[locale]/(app) has an entry.
 export const NAV = [
   { href: "/dashboard", label: "dashboard", icon: LayoutDashboardIcon },
   { href: "/projects", label: "projects", icon: FolderKanbanIcon },

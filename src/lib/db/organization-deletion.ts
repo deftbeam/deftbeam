@@ -1,6 +1,6 @@
 // What deleting an organization does to the tables that point at it (docs/organizations.md,
 // "Every query is scoped to the organization", rule 4). Plain TypeScript, for
-// ./organization-deletion.test.ts, which fails for a table that doesn't follow it.
+// ./__tests__/organization-deletion.test.ts, which fails for a table that doesn't follow it.
 //
 // The default needs no line here: an `organizationId` column with a foreign key to `organization`
 // and `onDelete: "cascade"`, so the organization's data goes with it. A table whose rows must

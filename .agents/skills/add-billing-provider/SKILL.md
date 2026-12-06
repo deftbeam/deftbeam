@@ -63,7 +63,7 @@ order. Only `src/lib/billing/` imports the provider's library.
 4. **Its origins:** a CSP entry beside `src/lib/billing/stripe/csp.ts`, listed in
    `src/lib/security/csp-sources.ts`, whenever checkout or the portal is reached by a redirect
    (`form-action`, as Stripe's hosted pages need) or loads a script or frame. Copy its test in
-   `src/lib/security/csp.test.ts`.
+   `src/lib/security/__tests__/csp.test.ts`.
 5. **Setup:** an adapter implementing `ProviderSetup` (`src/lib/billing/internal/setup.ts`) beside
    `src/lib/billing/stripe/setup.ts`, listed in `src/lib/billing/setup-providers.ts`. It finds
    prices again by each `CatalogPrice` key (so a second run creates nothing), creates the webhook
@@ -83,16 +83,16 @@ check in `src/lib/env/schema.ts`.
 
 Use recorded payloads, not the network.
 
-- `src/lib/billing/<name>.test.ts`, copying `src/lib/billing/stripe/stripe.test.ts`: a bad or missing
-  signature is refused; each event type maps to the right `BillingEvent`; a stale event still
-  produces the API's current state; an unknown price and a missing `organizationId` fail loudly;
-  trials, quantity and cancellation; `updateQuantity`; `idempotentCharges` if it's set. A
-  configuration the provider can't serve (plans with trials it can't start) is refused by its
-  env module's `check()`, with a test.
-- The setup adapter, copying `src/lib/billing/stripe/setup.test.ts`: a fake client, a second run
-  that creates nothing, the webhook's events.
-- `src/lib/billing/internal/process-event.test.ts` doesn't depend on the provider and already covers
-  duplicates and rollbacks; it must keep passing, with no new cases needed.
+- `src/lib/billing/__tests__/<name>.test.ts`, copying
+  `src/lib/billing/stripe/__tests__/stripe.test.ts`: a bad or missing signature is refused; each
+  event type maps to the right `BillingEvent`; a stale event still produces the API's current state;
+  an unknown price and a missing `organizationId` fail loudly; trials, quantity and cancellation;
+  `updateQuantity`; `idempotentCharges` if it's set. A configuration the provider can't serve (plans
+  with trials it can't start) is refused by its env module's `check()`, with a test.
+- The setup adapter, copying `src/lib/billing/stripe/__tests__/setup.test.ts`: a fake client, a
+  second run that creates nothing, the webhook's events.
+- `src/lib/billing/internal/__tests__/process-event.test.ts` doesn't depend on the provider and
+  already covers duplicates and rollbacks; it must keep passing, with no new cases needed.
 
 ## Done when
 

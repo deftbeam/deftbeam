@@ -57,8 +57,8 @@ action color (`cta`) for the primary button. Single-color palettes (`indigo`, `o
 
 Contrast: text/background pairs in every palette meet WCAG AA (4.5:1) in both light and dark mode,
 and bold filled CTA buttons meet WCAG 1.4.11 UI-control contrast (≥ 3.0:1 light, ≥ 4.5:1 dark);
-[`src/config/theme.test.ts`](../src/config/theme.test.ts) checks all ten palettes on every
-`pnpm test` run.
+[`src/config/__tests__/theme.test.ts`](../src/config/__tests__/theme.test.ts) checks all ten
+palettes on every `pnpm test` run.
 
 ### Switching or adding a palette
 
@@ -454,7 +454,7 @@ Every interactive element has all of these, and the shared components already do
       row per thing people recognize, machine values written as people write them.
 - [ ] Sample people and companies keep their names in every language; each label in `/zh` names
       the same thing as in English.
-- [ ] If `src/config/theme.ts` or `src/app/palettes.css` changed, `pnpm test src/config/theme.test.ts`
-      passes WCAG AA contrast for every palette.
+- [ ] If `src/config/theme.ts` or `src/app/palettes.css` changed,
+      `pnpm test src/config/__tests__/theme.test.ts` passes WCAG AA contrast for every palette.
 - [ ] Checked at 375px and desktop, light and dark, English and Chinese, signed out and signed in
       where both can reach it (the `visual-qa` skill does the full pass).

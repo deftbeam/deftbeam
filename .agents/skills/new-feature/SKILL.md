@@ -115,7 +115,8 @@ Anything the page loads from another origin needs that origin in
   sees no delete button. The copied limit test counts to the Projects limits; with a higher
   limit, create the records in the database first rather than through the form, so the test
   stays within 60 seconds.
-- Add unit tests beside the code for any logic beyond plain reads and writes.
+- Add unit tests, in a `__tests__/` folder beside the code, for any logic beyond plain reads and
+  writes.
 - E2E locators find elements by role and name: every control needs an accessible name.
 
 ## 4. Done when

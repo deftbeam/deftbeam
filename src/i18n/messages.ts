@@ -46,6 +46,6 @@ export async function loadMessages(locale: Locale): Promise<AppMessages> {
       async (area) => (await import(`./messages/${locale}/${area}.json`)).default as Messages,
     ),
   );
-  // The test in ./messages.test.ts checks that every language has exactly these keys.
+  // The test in ./__tests__/messages.test.ts checks that every language has exactly these keys.
   return mergeMessages(areas) as AppMessages;
 }

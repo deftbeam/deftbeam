@@ -13,7 +13,7 @@ import {
 //
 // Better Auth's own statements (organization, member, invitation, team, ac) keep its defaults,
 // so its endpoints behave as before; the app adds its own below. Not `server-only`: pages and
-// client components read it too. ./permissions.test.ts holds the whole table.
+// client components read it too. ./__tests__/permissions.test.ts holds the whole table.
 
 export const statements = {
   ...defaultStatements,

@@ -1,5 +1,5 @@
 // Pure helpers for `pnpm new:feature`, kept apart from the file system work so they can be
-// unit-tested (feature-names.test.ts).
+// unit-tested (__tests__/feature-names.test.ts).
 
 export type FeatureNames = {
   /** Lowercase plural: the route, folder and limit name ("reports"). */

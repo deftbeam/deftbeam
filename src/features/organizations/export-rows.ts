@@ -2,7 +2,7 @@ import type { ExportRow } from "@/lib/data-export/types";
 
 // The fields an organization's export takes from the organization's own tables, chosen one by
 // one: members' sessions, notifications and other organizations never come into it. Plain
-// functions of the rows, so ./export-rows.test.ts checks them without a database.
+// functions of the rows, so ./__tests__/export-rows.test.ts checks them without a database.
 
 export function organizationRows(organization: {
   name: string;

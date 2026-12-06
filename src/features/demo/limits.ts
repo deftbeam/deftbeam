@@ -1,5 +1,5 @@
 // How the public demo keeps one visitor, or a bot, from filling the database. Plain values and a
-// pure check, so they're unit-tested without a database (limits.test.ts).
+// pure check, so they're unit-tested without a database (__tests__/limits.test.ts).
 
 /** How long a sandbox lives; the daily cleanup deletes it after that. */
 export const SANDBOX_HOURS = 24;

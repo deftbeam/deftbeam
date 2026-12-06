@@ -95,7 +95,7 @@ src/
 │                         when JOBS_RUNNER=app
 └─ proxy.ts               language detection and prefixes (next-intl), and the optimistic
                           redirect to /sign-in for SIGNED_IN_ROUTES
-e2e/                      Playwright tests (unit tests sit next to the code as *.test.ts)
+e2e/                      Playwright tests (unit tests: __tests__/ beside the code they test)
 .github/workflows/ci.yml  the quality gates on GitHub Actions, each e2e suite in its own job
 .github/actions/setup/    what every CI job starts with: pnpm, Node.js, dependencies, browser
 drizzle/                  SQL migrations written by `pnpm db:generate`; commit them
@@ -105,6 +105,6 @@ scripts/                  setup, doctor, new feature, email test and OAuth, jobs
 
 Pages in `app/` stay thin and call into `features/`.
 
-Unit tests sit beside the file they test, so a folder lists each file twice. `.vscode/settings.json`
-folds every `x.test.ts` under its `x.ts` in VS Code's explorer (and in editors built on it, such
-as Cursor); in JetBrains IDEs, turn on file nesting in the Project view's options.
+Unit tests sit in a `__tests__/` folder beside the code they test (`lib/billing/entitlements.ts`
+is tested by `lib/billing/__tests__/entitlements.test.ts`), so a folder lists its own files once,
+in any editor.

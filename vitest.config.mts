@@ -5,7 +5,8 @@ export default defineConfig({
   plugins: [react()],
   resolve: { tsconfigPaths: true },
   test: {
-    // Unit tests live next to the code they test. Browser flows live in e2e/ (Playwright).
+    // Unit tests live in a __tests__/ folder beside the code they test. Browser flows live in
+    // e2e/ (Playwright).
     include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.{ts,mts}"],
     // Node: the tests are logic, and setting up a browser-like document for each file was over 90%
     // of their time. A test that renders components opts in with `// @vitest-environment jsdom` on

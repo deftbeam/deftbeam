@@ -348,8 +348,9 @@ interface in `types.ts`. To add another provider, implement that interface (incl
 handle) and reading the subscription's current state, with its quantity and trial end, from its
 API. Add its variables in an env module (see `src/lib/env/module.ts`), listed in `ENV_MODULES`
 in `src/lib/env/schema.ts` with its name in `billingProviders`, and its factory to `PROVIDERS`
-in `provider.ts`. `stripe.test.ts` shows the tests to write: signatures, out-of-order events and
-each event type. The `add-billing-provider` skill (`.agents/skills/`) has every step.
+in `provider.ts`. `stripe/__tests__/stripe.test.ts` shows the tests to write: signatures,
+out-of-order events and each event type. The `add-billing-provider` skill (`.agents/skills/`) has
+every step.
 
 What the app does when a provider leaves out an optional member:
 

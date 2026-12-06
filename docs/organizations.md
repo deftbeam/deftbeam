@@ -59,8 +59,8 @@ there:
 - **Better Auth** enforces the same definition on its own endpoints (invite, remove, change role,
   ...): it's passed to its organization plugin.
 - **A feature's records** use the `records` statement, as Projects does; a feature with needs of
-  its own adds a statement. `src/lib/auth/permissions.test.ts` holds the whole table, so a change
-  to a role's rights shows up there.
+  its own adds a statement. `src/lib/auth/__tests__/permissions.test.ts` holds the whole table, so a
+  change to a role's rights shows up there.
 
 **Roles an organization defines for itself** (custom roles) plug in without changing the checks:
 a feature lists a loader in `organizationRoleSources` (`src/lib/auth/organization-roles.ts`),

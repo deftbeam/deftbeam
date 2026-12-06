@@ -4,9 +4,10 @@ Standing rules for changing this repository, for people and AI coding agents ali
 Code and others read this file). Setup, scripts and how-tos are in [`README.md`](README.md); each
 area has a page in [`docs/`](docs/).
 
-Keep this file under 32 KiB: Codex stops reading there (`scripts/agent-instructions.test.mts`
-checks it). Long reference material goes in `docs/` with a pointer here, and what concerns one
-tool goes in that tool's own file (`CLAUDE.md` for Claude Code).
+Keep this file under 32 KiB: Codex stops reading there
+(`scripts/__tests__/agent-instructions.test.mts` checks it). Long reference material goes in `docs/`
+with a pointer here, and what concerns one tool goes in that tool's own file (`CLAUDE.md` for Claude
+Code).
 
 ## What this repo is
 
@@ -149,8 +150,9 @@ for the area you're changing. In short:
 - `src/i18n/`: languages, routing and `messages/<locale>/<area>.json` (all interface text).
 - `src/config/site.ts`: product name, company, support email; `src/lib/env/schema.ts`: every
   environment variable; `src/proxy.ts`: language prefixes and the optimistic sign-in redirect.
-- `e2e/`: Playwright tests (unit tests sit beside the code); `drizzle/`: migrations; `scripts/`:
-  the `pnpm` scripts; `docs/`: one page per area; `.agents/skills/`: step-by-step procedures.
+- `e2e/`: Playwright tests (unit tests: `__tests__/` beside the code); `drizzle/`: migrations;
+  `scripts/`: the `pnpm` scripts; `docs/`: one page per area; `.agents/skills/`: step-by-step
+  procedures.
 
 ## Rules
 
@@ -299,8 +301,8 @@ What "easy to use" means here, so every feature looks and behaves the same:
 
 - No interface text in code: every string a user sees (labels, errors, emails, page titles) is a
   key in **every** language's folder in `src/i18n/messages/` (areas merged by `messages.ts`).
-  `src/i18n/messages.test.ts` fails when languages differ in keys, placeholders or tags. See
-  `docs/i18n.md`.
+  `src/i18n/__tests__/messages.test.ts` fails when languages differ in keys, placeholders or tags.
+  See `docs/i18n.md`.
 - Zod messages are keys in the `validation` messages; Server Actions return text translated with
   `getTranslations()`. Better Auth errors are translated by code (`useAuthErrorText()`).
 - Emails use the recipient's saved language (`user.locale`, via `getTranslator(localeOf(user))`);
@@ -329,7 +331,7 @@ What "easy to use" means here, so every feature looks and behaves the same:
 - New public pages go in `src/app/sitemap.ts` (it lists every language), or, for a feature's
   own pages, in `sitemapPages` in `src/features/extensions.ts` (as the blog does); new signed-in route
   prefixes go in `SIGNED_IN_ROUTES` in `src/lib/routes.ts` (and, under `(app)`, the sidebar),
-  which `src/signed-in-routes.test.ts` checks. Signed-in layouts export
+  which `src/__tests__/signed-in-routes.test.ts` checks. Signed-in layouts export
   `robots: { index: false }`.
 - The terms and privacy pages are placeholders (`PLACEHOLDER_LEGAL_PAGES`,
   `features/marketing/legal.ts`: a notice, `noindex`, not in the sitemap) until real documents
@@ -461,7 +463,7 @@ section for the area you're changing before you start.
   one's description, follow it. `new-feature` (an organization-owned feature), `add-plan-or-limit`,
   `add-language` (and any user-visible text), `add-job`, `add-billing-provider`, and `visual-qa`
   (a browser pass over every page). A new skill names only files and `pnpm` scripts that exist;
-  `scripts/agent-instructions.test.mts` checks it.
+  `scripts/__tests__/agent-instructions.test.mts` checks it.
 - Commits, tags and pull requests are made as the repository's own git user (its configured
   `user.name` and `user.email`), with no AI attribution: no `Co-Authored-By` trailer naming an AI
   assistant and no "Generated with" line, in messages or descriptions.

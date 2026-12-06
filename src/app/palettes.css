@@ -5,9 +5,10 @@
  * accent (hovered menu items) and the charts. Neutrals, borders and the destructive red are shared
  * and live in globals.css, as does "ocean", the kit's original palette, which needs no block here.
  *
- * Every block has a light and a dark half that set the same variables. src/config/theme.test.ts
- * checks that each text pair meets WCAG AA (4.5:1) and that the hex values in theme.ts match.
- * The selectors carry `html` so they win over globals.css's `:root` and `.dark`.
+ * Every block has a light and a dark half that set the same variables.
+ * src/config/__tests__/theme.test.ts checks that each text pair meets WCAG AA (4.5:1) and that the
+ * hex values in theme.ts match. The selectors carry `html` so they win over globals.css's `:root`
+ * and `.dark`.
  */
 
 html[data-palette="datapulse"] {

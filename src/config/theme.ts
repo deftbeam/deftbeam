@@ -1,7 +1,8 @@
 // The app's look: one color palette, corner style and hero layout for every page, email, icon and
 // share image. Change a value here and rebuild; nothing else needs editing. Each palette's CSS
-// tokens (light and dark) are in src/app/palettes.css; src/config/theme.test.ts checks that the
-// hex values below match them and that every text color meets WCAG AA contrast (docs/design.md).
+// tokens (light and dark) are in src/app/palettes.css; src/config/__tests__/theme.test.ts checks
+// that the hex values below match them and that every text color meets WCAG AA contrast
+// (docs/design.md).
 export interface ThemeConfig {
   readonly palette: PaletteId;
   readonly radius: RadiusId;
