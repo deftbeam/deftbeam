@@ -33,6 +33,14 @@ one into your customized copy.
   writes files inside the container (local uploads, a cache of its own), give that folder a
   volume or `tmpfs` in `docker-compose.yml` before deploying, or it fails with "Read-only file
   system".
+- **Volume data for local development:** `pnpm db:seed` (and so `pnpm dev:setup`) now also adds
+  "Northwind Labs" with 65 members in every role, 250 projects, 35 invitations and 150
+  notifications, an empty organization, and 220 other customer organizations with 300 people
+  (`scripts/seed-volume.mjs`), so paging, filters and empty states are tried locally.
+  Deterministic and idempotent, in batches (well under a second); local only, behind the same
+  localhost check as the demo accounts. `pnpm db:seed --minimal` skips it. A feature adds its own
+  volume data with a file in `scripts/seed-volume/` (see the comment at the top of
+  `seed-volume.mjs`). Upgrade note: nothing to do; run `pnpm db:seed` once to get the data.
 - **Single-file theme configuration and refreshed SaaS UI:** `src/config/theme.ts` picks a
   WCAG-checked color palette (`datapulse` by default, plus `salespro`, `indigo`, `ocean`,
   `emerald` and `graphite` in `src/app/palettes.css`), a corner radius scale (`sharp`, `modern`,

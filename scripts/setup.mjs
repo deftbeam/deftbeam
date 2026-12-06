@@ -2,7 +2,7 @@
 //   1. checks Node.js
 //   2. creates .env from .env.example, with a freshly generated BETTER_AUTH_SECRET
 //   3. uses the database in DATABASE_URL if it's reachable, otherwise starts Postgres in Docker
-//   4. applies migrations and adds a demo account
+//   4. applies migrations and adds the demo accounts and volume data (scripts/seed.mjs)
 // When something fails, `pnpm dev:doctor` checks the whole setup and says how to fix each problem.
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -110,7 +110,7 @@ if (await databaseIsReachable(process.env.DATABASE_URL)) {
 step("Applying database migrations");
 run("pnpm db:migrate");
 
-step("Adding the demo accounts");
+step("Adding the demo accounts and volume data");
 run("pnpm db:seed");
 
 console.log(`
@@ -120,5 +120,6 @@ console.log(`
 
 Then open ${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"} and sign in as demo@example.com / demo-password,
 or as admin@, billing@, member@ or viewer@example.com with the same password to see each role,
+switch to Northwind Labs for long lists (or Empty Studio for empty ones),
 or create your own account (confirmation emails land in .outbox/).
 `);

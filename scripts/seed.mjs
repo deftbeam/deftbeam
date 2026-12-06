@@ -7,6 +7,10 @@
 //     viewer@example.com
 //
 // So everyone working on the app can sign in as each role at once, without inviting anyone.
+//
+// Then volume data (scripts/seed-volume.mjs): "Northwind Labs" with 65 members and 250
+// projects, an empty organization and a few hundred other tenants' rows, so lists page and
+// filter as they will in production. `pnpm db:seed --minimal` leaves it out.
 // Writes straight to the database (not through the app) so it works before the app has ever
 // started. Passwords are hashed with Better Auth's own function, so normal sign-in works.
 import { randomUUID } from "node:crypto";
@@ -15,7 +19,17 @@ import nextEnv from "@next/env";
 import { hashPassword } from "better-auth/crypto";
 import postgres from "postgres";
 
+import { seedVolume, VOLUME_ORGANIZATION } from "./seed-volume.mjs";
+
 nextEnv.loadEnvConfig(process.cwd());
+
+const args = process.argv.slice(2);
+const unknown = args.filter((arg) => arg !== "--minimal");
+if (unknown.length > 0) {
+  console.error(`Unknown argument: ${unknown.join(" ")}. Usage: pnpm db:seed [--minimal]`);
+  process.exit(1);
+}
+const withVolume = !args.includes("--minimal");
 
 const PASSWORD = "demo-password";
 const ORGANIZATION = "Demo Organization";
@@ -45,6 +59,8 @@ const sql = postgres(process.env.DATABASE_URL, { onnotice: () => {} });
 
 try {
   const passwordHash = await hashPassword(PASSWORD);
+  /** The demo accounts' user IDs by role, for the volume data. */
+  const accounts = {};
   await sql.begin(async (tx) => {
     const [owner] = PEOPLE;
     const ownerId = await ensureUser(tx, owner, passwordHash);
@@ -66,6 +82,7 @@ try {
     }
     for (const person of PEOPLE) {
       const userId = person === owner ? ownerId : await ensureUser(tx, person, passwordHash);
+      accounts[person.role] = userId;
       const [membership] = await tx`
         select id from member where organization_id = ${organization.id} and user_id = ${userId}`;
       if (!membership) {
@@ -76,6 +93,18 @@ try {
   });
   console.log(`  Demo accounts in "${ORGANIZATION}", password ${PASSWORD}:`);
   for (const person of PEOPLE) console.log(`    ${person.email.padEnd(22)} ${person.role}`);
+
+  if (withVolume) {
+    const started = Date.now();
+    const plan = await sql.begin((tx) => seedVolume(tx, { accounts, passwordHash }));
+    const seconds = ((Date.now() - started) / 1000).toFixed(1);
+    console.log(
+      `  Volume data (${seconds}s; --minimal skips it): "${VOLUME_ORGANIZATION}" with ` +
+        `${plan.members.filter((row) => row.organizationId === plan.organizations[0].id).length} members ` +
+        `and ${plan.projects.filter((row) => row.organizationId === plan.organizations[0].id).length} projects; ` +
+        `${plan.organizations.length} organizations and ${plan.people.length} more people in all, same password`,
+    );
+  }
 } finally {
   await sql.end();
 }

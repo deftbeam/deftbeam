@@ -58,6 +58,16 @@ Open http://localhost:3000 and sign in as **demo@example.com** / **demo-password
 `admin@`, `billing@`, `member@` or `viewer@example.com` with the same password: `pnpm db:seed`
 adds them, locally only. No external accounts are needed to try everything:
 
+- **Volume data:** the seed also fills the database the way a busy production one looks, so
+  paging, filters, long lists and empty states show up while you build, not after launch.
+  Switch to **Northwind Labs** (65 members in every role, 250 projects, 35 invitations, some
+  expired, and 150 notifications for demo@) or **Empty Studio** (nothing in it); 220 other
+  customer organizations hold rows you should never see. Everyone in it signs in with the same
+  password (addresses end in `@volume.example.com`). It's deterministic and safe to rerun;
+  `pnpm db:seed --minimal` adds only the demo accounts. Northwind Labs is on the Free plan, so
+  it's over its limits, like an organization that downgraded: subscribe it in Settings > Billing
+  to create more.
+
 - **Emails** (confirmation, password reset, magic links, invitations) are written to `.outbox/`
   and their links are printed in the terminal running `pnpm dev`.
 - **Billing** uses a built-in test checkout and customer portal (`BILLING_PROVIDER=local`): in
@@ -158,7 +168,7 @@ Each vendor is imported in exactly one folder (`lib/auth`, `lib/billing`, `lib/e
 | `pnpm db:generate`              | Write a migration from schema changes                             |
 | `pnpm db:migrate`               | Apply pending migrations                                          |
 | `pnpm db:migrate:deploy`        | Apply migrations in production (what the `migrate` image runs)    |
-| `pnpm db:seed`                  | Add the demo accounts, one per role (local only)                  |
+| `pnpm db:seed [--minimal]`      | Add demo accounts per role and volume data (local only)           |
 | `pnpm db:studio`                | Browse the database in Drizzle Studio                             |
 | `pnpm auth:generate`            | Regenerate the auth tables after changing auth plugins            |
 | `pnpm email:test <to>`          | Send a test email with the configured transport                   |
