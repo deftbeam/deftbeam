@@ -105,7 +105,7 @@ other account; `pnpm dev:doctor --production` recommends turning it on.
 The sign-up, sign-in (password and magic link) and forgot-password forms then load Turnstile.
 It runs in the background and shows its widget only when it wants someone to tick it, in the
 page's language and theme. The server checks every token with Cloudflare before Better Auth's
-captcha plugin lets the request through (`src/lib/auth/captcha.ts`), on these endpoints:
+captcha plugin lets the request through (`src/lib/auth/captcha/captcha.ts`), on these endpoints:
 
 | Endpoint                  | Form                      |
 | ------------------------- | ------------------------- |
@@ -120,7 +120,7 @@ session, a signed link or a sign-in provider already, so they have no check. The
 none either: it has no sign-up or sign-in forms.
 
 Turnstile's script and frame come from `https://challenges.cloudflare.com`, which the Content
-Security Policy allows only while it's on (`src/lib/auth/csp.ts`).
+Security Policy allows only while it's on (`src/lib/auth/captcha/csp.ts`).
 
 To try it locally, Cloudflare publishes
 [test keys](https://developers.cloudflare.com/turnstile/troubleshooting/testing/) that work on
@@ -136,12 +136,12 @@ Better Auth's captcha plugin also supports hCaptcha, Google reCAPTCHA and Captch
 
 1. Add its name to `CAPTCHA_PROVIDER` in `src/lib/env-schema.ts`, with its key variables and
    the check that requires them, and to `.env.example`.
-2. In `src/lib/auth/captcha.ts`, pass its provider name and secret to `captcha()` and its site
+2. In `src/lib/auth/captcha/captcha.ts`, pass its provider name and secret to `captcha()` and its site
    key to the widget.
 3. Load its script and render its widget in `useCaptcha()`
    (`src/features/auth/components/captcha.tsx`), keeping the same `fetchOptions()` and `done()`:
    the token goes in the `x-captcha-response` header, a fresh one per request.
-4. Add its script and frame origins to `src/lib/auth/csp.ts`.
+4. Add its script and frame origins to `src/lib/auth/captcha/csp.ts`.
 
 ## Rate limiting behind a proxy
 

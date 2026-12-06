@@ -9,7 +9,7 @@ import { cache } from "react";
 import { env } from "@/lib/env";
 
 import { safeCallbackUrl, SESSION_ENDED_PATH } from "./callback-url";
-import { authCookiePrefix } from "./cookie-prefix";
+import { authCookiePrefix } from "./internal/cookie-prefix";
 import { auth } from "./server";
 
 // The Data Access Layer for sessions: every server-side session check goes through here.

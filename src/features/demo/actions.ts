@@ -6,7 +6,7 @@ import { notFound, redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { supportedLocale } from "@/i18n/locale";
-import { createDemoAccount, signInDemoAccount } from "@/lib/auth/demo";
+import { createDemoAccount, signInDemoAccount } from "@/lib/auth/demo/demo";
 import { requireOrg } from "@/lib/auth/organization";
 import { requireUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";

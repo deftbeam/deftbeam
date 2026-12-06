@@ -25,8 +25,8 @@ import { holdsRole } from "@/lib/auth/roles";
 type RoleChoice = { role: string; billing: boolean };
 
 // Role picker and remove button for one member row. Rendered only for members the current
-// user may manage; the server re-checks every change (Better Auth, and ./member-rules.ts).
-// An admin can also manage billing ("admin,billing"): a checkbox, offered by those who may give
+// user may manage; the server re-checks every change (Better Auth, and
+// lib/auth/internal/member-rules.ts). An admin can also manage billing ("admin,billing"): a checkbox, offered by those who may give
 // the billing role, keeps the picker to one role per person. A new role takes effect at once,
 // so picking one (or ticking the box) asks first, naming the role before and after.
 export function MemberActions({

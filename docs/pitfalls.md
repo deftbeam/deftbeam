@@ -163,7 +163,7 @@ http://localhost:3001`. Cause: browsers keep cookies per host, not per port; and
 moves to the next free port when 3000 is taken, while `NEXT_PUBLIC_APP_URL` still says 3000, so
 Better Auth refuses the request's origin. Do: give each app its own port in its
 `NEXT_PUBLIC_APP_URL`. `pnpm dev` (`scripts/dev.mjs`) starts on that port and stops if it's taken;
-local auth cookies are named after the port (`src/lib/auth/cookie-prefix.ts`).
+local auth cookies are named after the port (`src/lib/auth/internal/cookie-prefix.ts`).
 
 **drizzle-kit picks its driver from what's installed, and hides its errors.**
 Since pg-boss brought in `pg`, drizzle-kit uses `pg` rather than `postgres`. A connection
@@ -210,7 +210,7 @@ Symptom: deleting an organization was refused with a clear message, yet the next
 `requireOrg()` redirects. (This kit refuses that endpoint for everyone, in favor of the 30-day
 deletion; an API call to it still loses the caller's active organization.) Do: a refusal that
 must leave everything as it was goes in `hooks.before`, matched on the endpoint's path, as
-`checkMemberRequest()` (`lib/auth/member-rules.ts`) does for roles; read the endpoint's code in
+`checkMemberRequest()` (`lib/auth/internal/member-rules.ts`) does for roles; read the endpoint's code in
 `node_modules/better-auth` before relying on one of its `before…` hooks to refuse cleanly.
 
 ## Billing

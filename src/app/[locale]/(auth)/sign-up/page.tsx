@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { AuthCard } from "@/features/auth/components/auth-card";
 import { SignUpForm } from "@/features/auth/components/sign-up-form";
 import { DemoAuthCard } from "@/features/demo/components/demo-auth-card";
-import { formCaptcha } from "@/lib/auth/captcha-widget";
+import { formCaptcha } from "@/lib/auth/captcha/widget";
 import { socialButtons } from "@/lib/auth/providers";
 import { sendSignedInVisitorOn } from "@/lib/auth/session";
 import { env } from "@/lib/env";

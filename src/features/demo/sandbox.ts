@@ -7,7 +7,7 @@ import { and, arrayContains, count, eq, gt, inArray, sql } from "drizzle-orm";
 import { demoSeeders } from "@/features/extensions";
 import type { Locale } from "@/i18n/routing";
 import { getTranslator } from "@/i18n/translator";
-import { createDemoAccount, type DemoAccount } from "@/lib/auth/demo";
+import { createDemoAccount, type DemoAccount } from "@/lib/auth/demo/demo";
 import { db } from "@/lib/db";
 import {
   demoSandbox,

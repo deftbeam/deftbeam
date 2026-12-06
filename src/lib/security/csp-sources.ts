@@ -1,4 +1,4 @@
-import { captchaCsp } from "../auth/csp";
+import { captchaCsp } from "../auth/captcha/csp";
 import { stripeCsp } from "../billing/stripe/csp";
 import { monitoringCsp } from "../monitoring/csp";
 

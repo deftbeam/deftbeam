@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isDemoAddress } from "./demo-address";
+import { isDemoAddress } from "./address";
 
 describe("isDemoAddress", () => {
   it("takes made-up example.com addresses only (bug list 2026-12-05)", () => {

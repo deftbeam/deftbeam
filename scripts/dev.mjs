@@ -5,7 +5,7 @@
 // and redirects lead to whatever runs on the old port. So the port comes from the app's own
 // address, and a taken port stops here with what to do, instead of starting somewhere else.
 // To run several apps on one computer, give each its own port in its NEXT_PUBLIC_APP_URL; their
-// sign-ins stay apart too (src/lib/auth/cookie-prefix.ts).
+// sign-ins stay apart too (src/lib/auth/internal/cookie-prefix.ts).
 
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";

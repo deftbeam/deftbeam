@@ -59,7 +59,7 @@ export const chatCsp: CspSource = () => ({
 
 An entry gets the app's settings (`BILLING_PROVIDER`, `NODE_ENV`, `NEXT_PUBLIC_APP_URL`), so it
 can add origins only when they're used, as Stripe's does (`src/lib/billing/stripe/csp.ts`) and bot
-protection's (Turnstile, `src/lib/auth/csp.ts`).
+protection's (Turnstile, `src/lib/auth/captcha/csp.ts`).
 
 The end-to-end tests fail on anything the policy blocks (`e2e/support/fixtures.ts`), so a missing
 entry shows up there first.

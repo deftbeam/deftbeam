@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { getPathname, Link } from "@/i18n/navigation";
-import type { CaptchaWidget } from "@/lib/auth/captcha";
+import type { CaptchaWidget } from "@/lib/auth/captcha/captcha";
 import { authClient } from "@/lib/auth/client";
 import { validate, type FieldErrors } from "@/lib/forms";
 

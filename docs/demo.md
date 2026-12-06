@@ -7,7 +7,7 @@ you show the product to people who'd rather click around than read about it.
 One environment variable turns it on, and it's off by default. A product built from this code
 never needs it: leave `DEMO_MODE` unset and none of the demo shows, or remove it (see the end).
 
-All of it lives in `src/features/demo/`, plus `src/lib/auth/demo.ts` (the sandbox accounts),
+All of it lives in `src/features/demo/`, plus `src/lib/auth/demo/demo.ts` (the sandbox accounts),
 `src/lib/email/demo.ts` (the inbox) and `src/lib/email/gallery.tsx` (the email previews).
 
 ## What a visitor gets
@@ -72,7 +72,7 @@ with its own database, then:
   belongs to: to one of its accounts, or to an address it invited (the newest pending invitation
   to that address).
 - **Made-up addresses only.** Invitations take only addresses ending in `@example.com`
-  (`src/lib/auth/demo-address.ts`): what a visitor types is kept in their sandbox and becomes a demo
+  (`src/lib/auth/demo/address.ts`): what a visitor types is kept in their sandbox and becomes a demo
   account when opened, so a real person's address has no place there.
 - **No accounts to take over.** Sign-up, magic-link sign-up and sign-in providers are off. A
   sandbox's accounts have no password anyone knows: each switch sets a new random one and signs
@@ -143,7 +143,7 @@ nothing is deleted and the next daily run tries again, so make it safe to repeat
 
 ## Removing the demo
 
-If your product will never run a demo: delete `src/features/demo/`, `src/lib/auth/demo.ts`,
+If your product will never run a demo: delete `src/features/demo/`, `src/lib/auth/demo/demo.ts`,
 `src/lib/email/gallery.tsx`, `src/app/[locale]/(marketing)/demo/`, `e2e-demo/` and
 `playwright.demo.config.ts`; remove the demo's lines from `src/features/extensions.ts`, the
 `DEMO_*` variables from `src/lib/env-schema.ts` and `.env.example`, the `"demo"` message area

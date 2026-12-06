@@ -11,7 +11,7 @@ import { FieldGroup, FieldSeparator } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { getPathname, Link, useRouter } from "@/i18n/navigation";
 import { safeCallbackUrl, withCallbackUrl } from "@/lib/auth/callback-url";
-import type { CaptchaWidget } from "@/lib/auth/captcha";
+import type { CaptchaWidget } from "@/lib/auth/captcha/captcha";
 import { authClient } from "@/lib/auth/client";
 import type { SocialButton } from "@/lib/auth/providers";
 

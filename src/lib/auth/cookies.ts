@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 
 import { env } from "@/lib/env";
 
-import { authCookiePrefix } from "./cookie-prefix";
+import { authCookiePrefix } from "./internal/cookie-prefix";
 
 /**
  * True when the request carries a session cookie. This only checks that the cookie EXISTS, not

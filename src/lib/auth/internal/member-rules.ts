@@ -11,10 +11,10 @@ import { db } from "@/lib/db";
 import { lockOrganization, type Transaction } from "@/lib/db/locks";
 import { member, user } from "@/lib/db/schema";
 
-import { translatedError } from "./extension";
-import { loadOrganizationRoles } from "./organization-roles";
-import { coversRole } from "./permissions";
-import { canAssignRoleChange, organizationOfRequest, takesSeat } from "./roles";
+import { translatedError } from "../extension";
+import { loadOrganizationRoles } from "../organization-roles";
+import { coversRole } from "../permissions";
+import { canAssignRoleChange, organizationOfRequest, takesSeat } from "../roles";
 
 // The rules on who may give which role, and the seats roles take, that Better Auth's organization
 // plugin doesn't know: it checks that the caller may manage members at all, and that only owners

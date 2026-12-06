@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 
 import { headers } from "next/headers";
 
-import { auth } from "./server";
+import { auth } from "../server";
 
 // The public demo's accounts (DEMO_MODE, src/features/demo): a sandbox's owner, and the people a
 // visitor opens an invitation as. None has a password anyone knows: signing in sets a new random

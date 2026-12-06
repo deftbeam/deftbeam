@@ -28,9 +28,9 @@ import { clientIp, recordEvent } from "@/lib/events/server";
 import { createLogger } from "@/lib/logger";
 import { notify, type NotifyOptions } from "@/lib/notifications/server";
 
-import { captchaPlugins } from "./captcha";
-import { authCookiePrefix } from "./cookie-prefix";
-import { isDemoAddress } from "./demo-address";
+import { captchaPlugins } from "./captcha/captcha";
+import { authCookiePrefix } from "./internal/cookie-prefix";
+import { isDemoAddress } from "./demo/address";
 import { appUrl, queueEmail, translatedError, type AuthExtension } from "./extension";
 import { authExtensionPlugins, authExtensions } from "./extensions";
 import {
@@ -39,8 +39,8 @@ import {
   checkSeatToJoin,
   keepWithinSeatLimit,
   memberLimitError,
-} from "./member-rules";
-import { organizationEvent } from "./organization-events";
+} from "./internal/member-rules";
+import { organizationEvent } from "./internal/organization-events";
 import { organizationAccess } from "./permissions";
 import { findSoleOwnedOrganizations, takesSeat, topRole } from "./roles";
 import { builtInSocialProviders } from "./providers";
@@ -92,7 +92,8 @@ export const auth = betterAuth({
   appName: site.name,
   baseURL: env.NEXT_PUBLIC_APP_URL,
   secret: env.BETTER_AUTH_SECRET,
-  // Per port on localhost, so apps running side by side don't share sessions (./cookie-prefix.ts).
+  // Per port on localhost, so apps running side by side don't share sessions
+  // (./internal/cookie-prefix.ts).
   advanced: { cookiePrefix: authCookiePrefix(env.NEXT_PUBLIC_APP_URL) },
   database: drizzleAdapter(db, { provider: "pg", schema }),
 
@@ -326,7 +327,7 @@ export const auth = betterAuth({
       requireEmailVerificationOnInvitation: true,
       invitationExpiresIn: 7 * 24 * 60 * 60,
       // Better Auth's own limit counts every member, viewers too, who take no seat; the plan's
-      // member limit is checked by the hooks below instead (./member-rules.ts), when an
+      // member limit is checked by the hooks below instead (./internal/member-rules.ts), when an
       // invitation is sent or accepted and when a member is added.
       membershipLimit: async () => Number.POSITIVE_INFINITY,
       organizationHooks: {
@@ -351,7 +352,7 @@ export const auth = betterAuth({
         },
         // The checks before a write can't lock (Better Auth writes outside our transactions), so
         // each write that takes a seat is checked again after it, under a lock, and the request
-        // that went over takes its row back (keepWithinSeatLimit, ./member-rules.ts). An
+        // that went over takes its row back (keepWithinSeatLimit, ./internal/member-rules.ts). An
         // invitation canceled this way has already been emailed; its link then says it's invalid.
         afterCreateInvitation: async ({ invitation, inviter }) => {
           if (!takesSeat(invitation.role)) return;

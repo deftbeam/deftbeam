@@ -185,8 +185,9 @@ for the area you're changing. In short:
   in `scripts/auth-schema.config.mts`, run `pnpm auth:generate`, then `pnpm db:generate` and
   `pnpm db:migrate`. The CLI can't load `server.ts` itself because of its `server-only` imports.
 - Bot protection (`CAPTCHA_PROVIDER`) checks the endpoints in `CAPTCHA_ENDPOINTS`
-  (`lib/auth/captcha.ts`) on the server. A form that calls one gets its token from `useCaptcha()`
-  (`features/auth/components/captcha.tsx`), a fresh one per request, or the server refuses it.
+  (`lib/auth/captcha/captcha.ts`) on the server. A form that calls one gets its token from
+  `useCaptcha()` (`features/auth/components/captcha.tsx`), a fresh one per request, or the server
+  refuses it.
 - Auth emails are sent through `after()` so response timing never reveals whether an account
   exists. Locally they land in `.outbox/` (`EMAIL_TRANSPORT=outbox`); the e2e tests read links
   there.

@@ -21,7 +21,7 @@ Settings > Members, which gives them both roles (`"admin,billing"`).
 **Who gives which role:** nobody gives a role, or changes or removes someone, whose rights they
 don't all have (`coversRole()`). So admins give admin, member and viewer, and can't touch owners
 or billing managers; owners give every role. Better Auth checks that the caller may manage
-members at all; `src/lib/auth/member-rules.ts` adds this rule on its endpoints, which the
+members at all; `src/lib/auth/internal/member-rules.ts` adds this rule on its endpoints, which the
 interface's `assignableRoles()` and `canManageMember()` follow.
 
 **Seats:** viewers count toward no member limit and no per-member price (`takesSeat()`), so

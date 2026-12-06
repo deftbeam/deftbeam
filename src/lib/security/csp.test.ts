@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { captchaCsp } from "../auth/csp";
+import { captchaCsp } from "../auth/captcha/csp";
 import { stripeCsp } from "../billing/stripe/csp";
 
 import { buildCsp, type CspEnv } from "./csp";

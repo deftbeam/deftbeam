@@ -4,12 +4,12 @@ import { useLocale } from "next-intl";
 import { useTheme } from "next-themes";
 import { useEffect, useRef, useState } from "react";
 
-import type { CaptchaWidget } from "@/lib/auth/captcha";
+import type { CaptchaWidget } from "@/lib/auth/captcha/captcha";
 
 // The bot check on the sign-up, sign-in and password reset forms (CAPTCHA_PROVIDER,
 // docs/auth.md). Cloudflare Turnstile decides in the background whether the browser looks like a
 // person's; it shows its widget only when it needs someone to tick it. Each request the server
-// checks (src/lib/auth/captcha.ts) carries a fresh token in a header, since a token works once.
+// checks (src/lib/auth/captcha/captcha.ts) carries a fresh token in a header, since a token works once.
 
 const TURNSTILE_SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 // Better Auth's captcha plugin reads the token from this header.
