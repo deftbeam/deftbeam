@@ -95,6 +95,23 @@ describe("agent instructions", () => {
     expectNamesExist("README.md", section!);
   });
 
+  // `pnpm dev:setup` ends by naming the first files to edit: the first thing a new owner follows.
+  it("name only files and pnpm scripts that exist at the end of pnpm dev:setup", () => {
+    const message = /✔ Setup complete([\s\S]*?)`\);/.exec(read("scripts/setup.mjs"))?.[1];
+    expect(message, "scripts/setup.mjs ends with its closing message").toBeDefined();
+    expect(message).toContain("src/config/plans.ts");
+    const paths = [
+      ...message!.matchAll(/(?<![\w/.])((?:src|docs|scripts|\.agents)\/[\w./-]*\w|README\.md)/g),
+    ].map((match) => match[1]!);
+    expect(paths.length).toBeGreaterThan(3);
+    for (const target of paths) {
+      expect(existsSync(path.join(root, target)), `scripts/setup.mjs names ${target}`).toBe(true);
+    }
+    for (const [, command] of message!.matchAll(/\bpnpm ([a-z][\w:-]*)/g)) {
+      expect(scripts, `scripts/setup.mjs runs pnpm ${command}`).toContain(command);
+    }
+  });
+
   it("point only at files that exist", () => {
     const linked = [...read("AGENTS.md").matchAll(/\]\(([^)#]+)\)/g)].map((match) => match[1]!);
     for (const target of linked.filter((href) => !href.startsWith("http"))) {

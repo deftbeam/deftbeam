@@ -8,6 +8,10 @@ one into your customized copy.
 
 ### Added
 
+- **`pnpm dev:setup` ends with what to edit first:** `src/config/site.ts`, `theme.ts` and
+  `plans.ts`, `pnpm new:feature`, and where the full list (README, "Make it yours") and the code
+  map (`docs/architecture.md`) are. `scripts/__tests__/agent-instructions.test.mts` fails when
+  that message names a file or `pnpm` script that doesn't exist.
 - **Show password:** every password field (`TextField` with `type="password"`) has a button that
   shows what was typed (`src/components/password-input.tsx`, message `common.showPassword`), a
   toggle button whose name stays "Show password". Upgrade note: that name contains "Password", so

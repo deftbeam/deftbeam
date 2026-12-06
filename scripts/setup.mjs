@@ -122,4 +122,13 @@ Then open ${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"} and sign
 or as admin@, billing@, member@ or viewer@example.com with the same password to see each role,
 switch to Northwind Labs for long lists (or Empty Studio for empty ones),
 or create your own account (confirmation emails land in .outbox/).
+
+Then make it yours, starting with these (README.md, "Make it yours", lists every change):
+
+    src/config/site.ts         product name, company, support email
+    src/config/theme.ts        colors, corner radius, hero layout
+    src/config/plans.ts        plans, prices, limits
+    pnpm new:feature <name>    your first feature, copied from src/features/projects
+
+How the code fits together: docs/architecture.md.
 `);
