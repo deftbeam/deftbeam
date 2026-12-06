@@ -8,7 +8,7 @@ import { WebhookSignatureError, type BillingEvent, type BillingProvider } from "
 // A stand-in for Stripe so billing works locally with no account: "checkout" and the
 // "customer portal" are pages inside this app (src/app/billing/local), and they deliver signed
 // webhook events to the same /api/billing/webhook route Stripe uses. The env check in
-// src/lib/env-schema.ts refuses this provider unless the app runs on localhost.
+// src/lib/env/schema.ts refuses this provider unless the app runs on localhost.
 
 const SIGNATURE_HEADER = "x-local-billing-signature";
 const TOKEN_TTL_MS = 60 * 60 * 1000;

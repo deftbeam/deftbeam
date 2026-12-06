@@ -1,5 +1,5 @@
-import type { ErrorListener } from "./errors";
-import { reportToMonitoring } from "./monitoring";
+import type { ErrorListener } from ".";
+import { reportToMonitoring } from "../monitoring";
 
 /**
  * What hears about unexpected server and job errors (see ./errors.ts). Error reporting

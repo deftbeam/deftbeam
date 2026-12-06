@@ -1,4 +1,4 @@
-import type { Env } from "../../src/lib/env-schema";
+import type { Env } from "../../src/lib/env/schema";
 
 import { analyticsDoctor } from "./analytics.mjs";
 import { monitoringDoctor } from "./monitoring.mjs";

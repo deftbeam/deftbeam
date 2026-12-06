@@ -42,7 +42,7 @@ Follow the six steps in `docs/billing.md`, "A new paid plan":
 1. The plan in `PAID_PLAN_IDS` and `PLANS` in `src/lib/billing/plans.ts`, with its `price`,
    `pricing`, `trialDays`, `support` and limits.
 2. Its two price variables (`STRIPE_PRICE_<PLAN>_MONTHLY`, `_YEARLY`) in the schema and
-   `STRIPE_KEYS` in `src/lib/env-schema.ts`.
+   `STRIPE_KEYS` in `src/lib/env/schema.ts`.
 3. Stripe's `prices` map in `src/lib/billing/provider.ts`.
 4. The variables in `.env.example`.
 5. Its name and description under `plans.<id>` in every language's `core.json`. Ask for the

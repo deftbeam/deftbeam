@@ -49,8 +49,8 @@ order. Only `src/lib/billing/` imports the provider's library.
      (metadata or custom data); the snapshot reads it back and throws when it's missing.
    - **Event IDs** are the shared primary key of `billing_event`: unique across providers and the
      same on every retry of one event. A provider without delivery IDs needs a derived one.
-2. **Its variables:** an env module (`src/lib/env-module.ts`; plain TypeScript with relative
-   imports, since `next.config.ts` loads it) **listed twice** in `src/lib/env-schema.ts`: in
+2. **Its variables:** an env module (`src/lib/env/module.ts`; plain TypeScript with relative
+   imports, since `next.config.ts` loads it) **listed twice** in `src/lib/env/schema.ts`: in
    `ENV_MODULES`, with its name in `billingProviders`, and spread into the schema object
    (`...<name>Env.shape`, as `...monitoringEnv.shape` is). Without the spread, its variables are
    silently dropped. Its `check()` requires the keys when `BILLING_PROVIDER` is this provider
@@ -77,7 +77,7 @@ order. Only `src/lib/billing/` imports the provider's library.
    events, test mode), and a `CHANGELOG.md` entry with upgrade notes for the new variables.
 
 The local provider stays the default and must stay unusable on a real domain: never weaken the
-check in `src/lib/env-schema.ts`.
+check in `src/lib/env/schema.ts`.
 
 ## Tests
 

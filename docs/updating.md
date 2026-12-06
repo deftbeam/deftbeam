@@ -28,7 +28,7 @@ your edits by hand on each update.
 
 **Shared: both of you edit these.** Conflicts are normal; keep both sides.
 
-- `src/lib/env-schema.ts` and `.env.example`: your variables and the kit's
+- `src/lib/env/schema.ts` and `.env.example`: your variables and the kit's
 - `src/lib/billing/plans.ts`: your plans, prices and limits
 - `src/lib/db/app-schema.ts` and `src/lib/db/schema.ts`: your tables
 - `drizzle/`: see [Database migrations](#database-migrations) below

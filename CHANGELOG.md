@@ -285,6 +285,15 @@ one into your customized copy.
 
 ### Changed
 
+- **Loose `src/lib/` files grouped:** the environment in `env/` (`env.ts` is now
+  `env/index.ts`, so `@/lib/env` stays the same; `env-schema.ts` and `env-module.ts` are
+  `env/schema.ts` and `env/module.ts`), error reporting in `errors/` (`errors.ts` is
+  `errors/index.ts`, so `@/lib/errors` stays the same; `error-listeners.ts` and
+  `browser-error-listeners.ts` are `errors/listeners.ts` and `errors/browser-listeners.ts`), and
+  reading the address bar in `url/` (`paging.ts`, `search-params.ts`). Upgrade note: git carries
+  your edits to the moved files over; your own imports of `@/lib/env-schema`,
+  `@/lib/env-module`, `@/lib/error-listeners`, `@/lib/browser-error-listeners`, `@/lib/paging`
+  or `@/lib/search-params` fail `pnpm typecheck` until they use the new paths.
 - **Auth files grouped:** `src/lib/auth/` keeps what features and pages use (`session.ts`,
   `organization.ts`, `permissions.ts`, `roles.ts`, `client.ts` and the rest in `docs/auth.md`,
   "Using auth from a feature") on top, with the bot check in `captcha/`, the public demo's

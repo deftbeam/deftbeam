@@ -2,7 +2,7 @@ import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import type { SendOptions } from "pg-boss";
 
 import type * as schema from "@/lib/db/schema";
-import type { Env } from "@/lib/env-schema";
+import type { Env } from "@/lib/env/schema";
 
 // Job code also runs outside Next.js (`pnpm jobs:work`), where `server-only` modules such as
 // `@/lib/env` and `@/lib/db` can't be imported. So jobs get the environment and a database

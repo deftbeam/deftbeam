@@ -1,5 +1,5 @@
 // Browser side of error reporting: an error page's error goes to /api/errors, which reports it
-// with the visitor's user and organization. Listed in lib/browser-error-listeners.ts.
+// with the visitor's user and organization. Listed in lib/errors/browser-listeners.ts.
 
 /** The longest stack sent; the route refuses larger reports. */
 const MAX_STACK = 8_000;

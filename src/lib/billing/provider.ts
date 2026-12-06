@@ -1,6 +1,6 @@
 import Stripe from "stripe";
 
-import type { Env } from "@/lib/env-schema";
+import type { Env } from "@/lib/env/schema";
 
 import { createLocalBilling } from "./local";
 import { createNoBilling } from "./none";
@@ -18,7 +18,7 @@ export function createLocalBillingFromEnv(env: Env) {
 }
 
 function stripeFromEnv(env: Env): BillingProvider {
-  // env-schema guarantees every STRIPE_* value is set when BILLING_PROVIDER=stripe.
+  // env/schema.ts guarantees every STRIPE_* value is set when BILLING_PROVIDER=stripe.
   return createStripeProvider({
     stripe: new Stripe(env.STRIPE_SECRET_KEY!),
     webhookSecret: env.STRIPE_WEBHOOK_SECRET!,
@@ -29,7 +29,7 @@ function stripeFromEnv(env: Env): BillingProvider {
         yearly: env.STRIPE_PRICE_BUSINESS_YEARLY!,
       },
     },
-    // env-schema refuses a value that doesn't parse.
+    // env/schema.ts refuses a value that doesn't parse.
     salesPrices: parseSalesPrices(env.STRIPE_SALES_PRICES) ?? {},
     tax: env.STRIPE_TAX,
     portalConfiguration: env.STRIPE_PORTAL_CONFIGURATION,
@@ -38,7 +38,7 @@ function stripeFromEnv(env: Env): BillingProvider {
 
 /**
  * Every payment provider, by its BILLING_PROVIDER value. A provider added here also lists its
- * name and variables in an env module (see src/lib/env-module.ts).
+ * name and variables in an env module (see src/lib/env/module.ts).
  */
 const PROVIDERS: Record<string, (env: Env) => BillingProvider> = {
   local: (env) => createLocalBillingFromEnv(env).provider,
@@ -48,7 +48,7 @@ const PROVIDERS: Record<string, (env: Env) => BillingProvider> = {
 
 export function createBillingProvider(env: Env): BillingProvider {
   const create = PROVIDERS[env.BILLING_PROVIDER];
-  // env-schema accepts only the names above, so this is a missed registration.
+  // env/schema.ts accepts only the names above, so this is a missed registration.
   if (!create) throw new Error(`No billing provider is registered as "${env.BILLING_PROVIDER}"`);
   return create(env);
 }

@@ -11,7 +11,7 @@ import { chromium } from "@playwright/test";
 import postgres from "postgres";
 
 import { smtpOptions } from "../src/lib/email/smtp";
-import { parseEnv, type Env } from "../src/lib/env-schema";
+import { parseEnv, type Env } from "../src/lib/env/schema";
 import { getJobsStatus } from "../src/lib/jobs/runner";
 
 import { doctorModules } from "./doctor/modules.mjs";

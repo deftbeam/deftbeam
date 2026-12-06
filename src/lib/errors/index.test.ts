@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { Env } from "./env-schema";
+import type { Env } from "../env/schema";
 
 const heard = vi.hoisted(() => [] as string[]);
 
-vi.mock("./error-listeners", () => ({
+vi.mock("./listeners", () => ({
   errorListeners: [
     async () => {
       throw new Error("listener down");
@@ -15,7 +15,7 @@ vi.mock("./error-listeners", () => ({
   ],
 }));
 
-const { reportError } = await import("./errors");
+const { reportError } = await import(".");
 
 afterEach(() => vi.restoreAllMocks());
 

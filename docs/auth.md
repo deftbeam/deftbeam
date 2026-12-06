@@ -85,7 +85,7 @@ over an account through a provider that doesn't check email ownership.
 
 Better Auth has many more providers built in (Discord, GitLab, LinkedIn, ...). To add one, add
 an entry to `providers()` in `src/lib/auth/providers.ts`, its two variables to
-`src/lib/env-schema.ts` and `.env.example`, and its callback URL to the table above. Its button
+`src/lib/env/schema.ts` and `.env.example`, and its callback URL to the table above. Its button
 then follows the same rule: shown only when both variables are set.
 
 ## Common changes
@@ -154,7 +154,7 @@ so the doctor warns when production uses one.
 
 Better Auth's captcha plugin also supports hCaptcha, Google reCAPTCHA and CaptchaFox. To add one:
 
-1. Add its name to `CAPTCHA_PROVIDER` in `src/lib/env-schema.ts`, with its key variables and
+1. Add its name to `CAPTCHA_PROVIDER` in `src/lib/env/schema.ts`, with its key variables and
    the check that requires them, and to `.env.example`.
 2. In `src/lib/auth/captcha/captcha.ts`, pass its provider name and secret to `captcha()` and its site
    key to the widget.

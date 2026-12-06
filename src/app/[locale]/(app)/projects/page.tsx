@@ -14,7 +14,7 @@ import { requireOrg } from "@/lib/auth/organization";
 import { hasPermission } from "@/lib/auth/permissions";
 import { can, formatLimit } from "@/lib/billing/entitlements";
 import { getEntitlements } from "@/lib/billing/server";
-import { pageFrom, pageWindow } from "@/lib/paging";
+import { pageFrom, pageWindow } from "@/lib/url/paging";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("projects");

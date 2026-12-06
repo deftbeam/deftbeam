@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { DEFAULT_SIGNED_IN_PATH, safeCallbackUrl, signedInDestination } from "./auth/callback-url";
+import { DEFAULT_SIGNED_IN_PATH, safeCallbackUrl, signedInDestination } from "../auth/callback-url";
 import { pageCount, pageFrom, pageWindow } from "./paging";
 import { buildHref, parseSearchParams, type SearchParams } from "./search-params";
 import { seeded, untrustedInputs } from "./untrusted-input-samples";

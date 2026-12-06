@@ -1,4 +1,4 @@
-import type { Env } from "@/lib/env-schema";
+import type { Env } from "@/lib/env/schema";
 
 import type { JobDatabase } from "./define";
 

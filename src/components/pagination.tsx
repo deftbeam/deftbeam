@@ -3,12 +3,12 @@ import { getTranslations } from "next-intl/server";
 
 import { buttonVariants } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
-import { pageNumbers } from "@/lib/paging";
-import { buildHref } from "@/lib/search-params";
+import { pageNumbers } from "@/lib/url/paging";
+import { buildHref } from "@/lib/url/search-params";
 import { cn } from "@/lib/utils";
 
 /**
- * Page navigation for long lists (src/lib/paging.ts). Links keep the page's other parameters
+ * Page navigation for long lists (src/lib/url/paging.ts). Links keep the page's other parameters
  * (search, tab, filters) and change only the page number; a single page shows nothing.
  *
  * - Pass `anchor="section-id"` so paging scrolls to the list container instead of jumping to y=0.

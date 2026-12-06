@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-import { envModule, isLocalUrl } from "../env-module";
+import { envModule, isLocalUrl } from "../env/module";
 
-// Product analytics' variables (docs/analytics.md). Relative imports only: env-schema.ts loads
+// Product analytics' variables (docs/analytics.md). Relative imports only: env/schema.ts loads
 // this outside Next.js.
 export const analyticsEnv = envModule({
   shape: {

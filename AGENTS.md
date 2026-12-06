@@ -147,7 +147,7 @@ for the area you're changing. In short:
   notifications, monitoring, analytics, security, content), each the only importer of its library.
 - `src/components/ui/`: shadcn/ui primitives only; `src/components/`: shared composed components.
 - `src/i18n/`: languages, routing and `messages/<locale>/<area>.json` (all interface text).
-- `src/config/site.ts`: product name, company, support email; `src/lib/env-schema.ts`: every
+- `src/config/site.ts`: product name, company, support email; `src/lib/env/schema.ts`: every
   environment variable; `src/proxy.ts`: language prefixes and the optimistic sign-in redirect.
 - `e2e/`: Playwright tests (unit tests sit beside the code); `drizzle/`: migrations; `scripts/`:
   the `pnpm` scripts; `docs/`: one page per area; `.agents/skills/`: step-by-step procedures.
@@ -163,11 +163,11 @@ for the area you're changing. In short:
   `features/shell/sidebar-extensions.ts` (items at the bottom of the app's sidebar),
   `features/auth/sign-in-extensions.ts`, `features/projects/form-extensions.ts` (tools in the
   project form), `lib/billing/extensions.ts` and `PROVIDERS` in
-  `lib/billing/provider.ts`, env modules in `lib/env-schema.ts` (see `lib/env-module.ts`),
+  `lib/billing/provider.ts`, env modules in `lib/env/schema.ts` (see `lib/env/module.ts`),
   message areas in `i18n/messages.ts`, `lib/jobs/registry.ts`,
   `lib/jobs/sandbox-cleanup.ts` and `organization-cleanup.ts` (data outside the database, when
   a demo sandbox or a deleted organization goes),
-  `lib/error-listeners.ts` and `lib/browser-error-listeners.ts` (what hears about unexpected
+  `lib/errors/listeners.ts` and `lib/errors/browser-listeners.ts` (what hears about unexpected
   errors), `lib/security/csp-sources.ts` (origins pages may load from),
   `lib/db/schema.ts` and `lib/routes.ts`.
 - A feature adds lines to those lists; it doesn't import itself into shared pages, layouts or
@@ -242,8 +242,9 @@ for the area you're changing. In short:
   state from its API instead of trusting the event's copy. Keep it that way.
 - Webhook processing lives in `process-event.ts` behind a small store interface; the unit tests
   run it against an in-memory store to cover duplicates and rollbacks. Change both together.
-- The local billing provider must stay unusable on a real domain (env-schema refuses it unless
-  `NEXT_PUBLIC_APP_URL` is localhost). Never weaken that check, or the seed script's matching one.
+- The local billing provider must stay unusable on a real domain (`lib/env/schema.ts` refuses it
+  unless `NEXT_PUBLIC_APP_URL` is localhost). Never weaken that check, or the seed script's
+  matching one.
 
 ### Navigation (Next.js 16)
 
@@ -425,7 +426,7 @@ section for the area you're changing before you start.
   stay one JSON object per line. An error the code can't handle is thrown, not only logged:
   requests and jobs report it (`docs/monitoring.md`).
 - No `any` without a comment justifying it. No secrets in the repo; every variable goes in
-  `src/lib/env-schema.ts` and `.env.example`, documented inline.
+  `src/lib/env/schema.ts` and `.env.example`, documented inline.
 - Tailwind: semantic tokens (`bg-cta`, `bg-primary`, `shadow-card`), never raw palette colors
   (`bg-blue-600`) or hex. Variants via `cn()` + `class-variance-authority`.
 - Keep the shadcn/ui license notice in `THIRD_PARTY_NOTICES.md` as long as its components are in

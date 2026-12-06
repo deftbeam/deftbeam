@@ -1,6 +1,6 @@
 import { captcha } from "better-auth/plugins";
 
-import type { Env } from "../../env-schema";
+import type { Env } from "../../env/schema";
 
 // Bot protection (CAPTCHA_PROVIDER, docs/auth.md). Per-IP rate limits don't stop sign-ups or
 // password guesses spread over many addresses; a check the browser must pass does. The forms get

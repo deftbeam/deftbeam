@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { site } from "../config/site";
-import { parseEnv, withVercelAddress } from "./env-schema";
+import { site } from "../../config/site";
+import { parseEnv, withVercelAddress } from "./schema";
 
 const valid = {
   DATABASE_URL: "postgres://deftbeam:deftbeam@localhost:5432/deftbeam",
@@ -10,7 +10,7 @@ const valid = {
 };
 
 describe("parseEnv", () => {
-  // Modules' variables and defaults (src/lib/env-schema.ts, ENV_MODULES) are tested with them.
+  // Modules' variables and defaults (src/lib/env/schema.ts, ENV_MODULES) are tested with them.
   it("accepts a minimal environment and applies defaults", () => {
     expect(parseEnv(valid)).toMatchObject({
       ...valid,
@@ -24,9 +24,9 @@ describe("parseEnv", () => {
   it("sends email in the product's name unless EMAIL_FROM is set", async () => {
     // Rebranding src/config/site.ts renames the sender too; an empty line in .env counts as unset.
     vi.resetModules();
-    vi.doMock("../config/site", () => ({ site: { ...site, name: "Acme" } }));
+    vi.doMock("../../config/site", () => ({ site: { ...site, name: "Acme" } }));
     try {
-      const rebranded = await import("./env-schema");
+      const rebranded = await import("./schema");
       expect(rebranded.parseEnv(valid).EMAIL_FROM).toBe("Acme <noreply@example.com>");
       expect(rebranded.parseEnv({ ...valid, EMAIL_FROM: "" }).EMAIL_FROM).toBe(
         "Acme <noreply@example.com>",

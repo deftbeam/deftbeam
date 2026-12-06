@@ -7,7 +7,7 @@ import { deliverEmail } from "../src/lib/email/deliver";
 import { explainEmailError } from "../src/lib/email/diagnose";
 import { smtpOptions } from "../src/lib/email/smtp";
 import { ActionEmail } from "../src/lib/email/templates/action-email";
-import { parseEnv } from "../src/lib/env-schema";
+import { parseEnv } from "../src/lib/env/schema";
 
 const to = process.argv[2];
 if (!to || !to.includes("@")) {

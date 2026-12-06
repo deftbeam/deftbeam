@@ -99,8 +99,8 @@ the error reports above leave them.
 
 ## Adding your own listener
 
-Unexpected errors are handed to the listeners in `src/lib/error-listeners.ts` (server and jobs)
-and `src/lib/browser-error-listeners.ts` (the error pages). Error reporting is the first entry in
+Unexpected errors are handed to the listeners in `src/lib/errors/listeners.ts` (server and jobs)
+and `src/lib/errors/browser-listeners.ts` (the error pages). Error reporting is the first entry in
 each. To also, say, post to a chat channel, add a function to `errorListeners`:
 
 ```ts

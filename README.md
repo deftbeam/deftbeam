@@ -140,7 +140,7 @@ src/
    ├─ jobs/              background jobs: the queue, email retries, daily cleanup
    ├─ events/            recordEvent(): what happened, for an activity log or webhooks you add
    ├─ notifications/     notify(): in-app notifications and emails, per-person preferences
-   └─ env-schema.ts      every environment variable, validated at startup
+   └─ env/schema.ts      every environment variable, validated at startup
 drizzle/                 SQL migrations
 e2e/                     Playwright tests
 scripts/                 setup, doctor, seed, feature, email, worker and migration scripts
@@ -293,7 +293,7 @@ run only what it can affect, and leave the rest to a full test and to CI:
   | `src/lib/auth/`, permissions, roles, `requireOrg()`         | `auth`, `account`, `organizations`, `roles`      |
   | a layout, `src/proxy.ts`, `src/lib/routes.ts`, the sidebar  | `shell`, `marketing`, `auth`, one spec per area  |
   | `src/components/`, messages, `src/i18n/`                    | `i18n`, and the specs of the pages that use them |
-  | `src/lib/env-schema.ts`, `next.config.ts`, security headers | `security`, `home`, and `pnpm build`             |
+  | `src/lib/env/schema.ts`, `next.config.ts`, security headers | `security`, `home`, and `pnpm build`             |
   | `src/lib/email/`, jobs, notifications                       | `jobs`, `notifications`, `auth`                  |
   | a migration or `src/lib/db/schema.ts`                       | the specs of the tables it changes               |
 

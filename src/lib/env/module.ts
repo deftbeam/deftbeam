@@ -1,6 +1,6 @@
 import type { z } from "zod";
 
-// A module's own environment variables, which src/lib/env-schema.ts adds to the app's. Like the
+// A module's own environment variables, which src/lib/env/schema.ts adds to the app's. Like the
 // schema itself, a module's file is plain TypeScript with relative imports only, because
 // next.config.ts and drizzle.config.ts load it outside Next.js.
 

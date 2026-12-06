@@ -21,7 +21,7 @@ export type SocialProvider = SocialButton & {
 // Every sign-in provider the app supports: these, then the ones auth modules add (./extensions.ts).
 // A provider is enabled when its credentials are set in the environment, and the sign-in page
 // shows a button only for enabled ones. To add another provider Better Auth has built in, add an
-// entry here, its variables to env-schema.ts and .env.example, and its callback URL to
+// entry here, its variables to env/schema.ts and .env.example, and its callback URL to
 // docs/auth.md.
 function providers(): SocialProvider[] {
   return [

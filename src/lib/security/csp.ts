@@ -1,5 +1,5 @@
 // The Content Security Policy for pages (docs/security.md), set by src/proxy.ts. Plain
-// TypeScript with relative imports, like env-schema.ts.
+// TypeScript with relative imports, like env/schema.ts.
 //
 // Scripts and styles may be inline: Next.js writes each page's data and React's streaming into
 // inline scripts that differ per page, and only a nonce per request (which renders every page on
@@ -7,7 +7,7 @@
 // scripts, frames and connections to any origin not listed, plugins, framing by other sites, a
 // <base> tag redirecting relative URLs, and forms posting elsewhere.
 
-import type { Env } from "../env-schema";
+import type { Env } from "../env/schema";
 
 export const DIRECTIVES = [
   "default-src",

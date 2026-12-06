@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { localizedPath } from "@/i18n/paths";
 import type { Locale } from "@/i18n/routing";
-import { browserErrorListeners } from "@/lib/browser-error-listeners";
+import { browserErrorListeners } from "@/lib/errors/browser-listeners";
 
 /** Tells the listeners (error reporting) about an error an error page caught, once. */
 export function useReportedError(error: unknown) {

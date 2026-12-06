@@ -3,7 +3,7 @@
 // process runs jobs. docs/jobs.md has the details.
 import nextEnv from "@next/env";
 
-import { parseEnv, type Env } from "../src/lib/env-schema";
+import { parseEnv, type Env } from "../src/lib/env/schema";
 import { startRunner } from "../src/lib/jobs/runner";
 import { createLogger } from "../src/lib/logger";
 

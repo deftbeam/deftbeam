@@ -64,7 +64,7 @@ processing, the stored subscription, the price catalog and IDs, the plan change 
 lists a billing module adds itself to (`provider.ts`, `setup-providers.ts`, `extensions.ts`) and
 the local and no-billing providers (`local.ts`, `none.ts`). Only billing itself, its pages and
 actions (`src/features/billing/`, Settings > Billing), `pnpm billing:setup` and the environment
-check (`src/lib/env-schema.ts`) import from `internal/`: ESLint refuses it anywhere else
+check (`src/lib/env/schema.ts`) import from `internal/`: ESLint refuses it anywhere else
 (`eslint.config.mjs`).
 
 ## Changing plans
@@ -274,7 +274,7 @@ it with `can(plan, "reports", used)` wherever usage grows.
 **A new paid plan** (say, Enterprise):
 
 1. `plans.ts`: add it to `PAID_PLAN_IDS` and `PLANS`, with its `pricing` and `trialDays`.
-2. `src/lib/env-schema.ts`: add `STRIPE_PRICE_ENTERPRISE_MONTHLY` and `_YEARLY` to the schema
+2. `src/lib/env/schema.ts`: add `STRIPE_PRICE_ENTERPRISE_MONTHLY` and `_YEARLY` to the schema
    and to `STRIPE_KEYS`.
 3. `src/lib/billing/provider.ts`: add the two prices to Stripe's `prices` map.
 4. `.env.example`: document the new variables.
@@ -346,8 +346,8 @@ Everything provider-specific is in `src/lib/billing/stripe/stripe.ts`, behind th
 interface in `types.ts`. To add another provider, implement that interface (including
 `updateQuantity`, for per-member plans), translating its webhooks into the five `BillingEvent` types (`ignored` for any it doesn't
 handle) and reading the subscription's current state, with its quantity and trial end, from its
-API. Add its variables in an env module (see `src/lib/env-module.ts`), listed in `ENV_MODULES`
-in `src/lib/env-schema.ts` with its name in `billingProviders`, and its factory to `PROVIDERS`
+API. Add its variables in an env module (see `src/lib/env/module.ts`), listed in `ENV_MODULES`
+in `src/lib/env/schema.ts` with its name in `billingProviders`, and its factory to `PROVIDERS`
 in `provider.ts`. `stripe.test.ts` shows the tests to write: signatures, out-of-order events and
 each event type. The `add-billing-provider` skill (`.agents/skills/`) has every step.
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseEnv } from "../env-schema";
+import { parseEnv } from "../env/schema";
 
 const valid = {
   DATABASE_URL: "postgres://deftbeam:deftbeam@127.0.0.1:5432/deftbeam",

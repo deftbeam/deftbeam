@@ -1,11 +1,11 @@
 import { z } from "zod";
 
-import { site } from "../config/site";
-import { analyticsEnv } from "./analytics/env";
-import { parseSalesPrices } from "./billing/internal/price-ids";
-import { smtpService } from "./email/smtp";
-import { isLocalUrl, type EnvModule } from "./env-module";
-import { monitoringEnv } from "./monitoring/env";
+import { site } from "../../config/site";
+import { analyticsEnv } from "../analytics/env";
+import { parseSalesPrices } from "../billing/internal/price-ids";
+import { smtpService } from "../email/smtp";
+import { isLocalUrl, type EnvModule } from "./module";
+import { monitoringEnv } from "../monitoring/env";
 
 const STRIPE_KEYS = [
   "STRIPE_SECRET_KEY",

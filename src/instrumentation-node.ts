@@ -1,6 +1,6 @@
 import type { Instrumentation } from "next";
 
-import { parseEnv, type Env } from "./lib/env-schema";
+import { parseEnv, type Env } from "./lib/env/schema";
 import { reportError } from "./lib/errors";
 import { createLogger } from "./lib/logger";
 import { requestLevel } from "./lib/monitoring/levels";

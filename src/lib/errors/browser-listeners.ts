@@ -1,4 +1,4 @@
-import { reportBrowserError } from "./monitoring/client";
+import { reportBrowserError } from "../monitoring/client";
 
 /**
  * What hears about an error the browser's error pages catch (app/[locale]/error.tsx and

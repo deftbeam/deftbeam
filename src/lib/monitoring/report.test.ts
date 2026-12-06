@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { untrustedInputs } from "../untrusted-input-samples";
+import { untrustedInputs } from "../url/untrusted-input-samples";
 import { buildReport, parseStack, scrubPath, scrubText } from "./report";
 
 const settings = { pii: false, environment: "production", release: "abc123" };

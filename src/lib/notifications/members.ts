@@ -10,7 +10,7 @@ import { hasRole, type Role } from "@/lib/auth/roles";
 import { member, notification, notificationPreference, organization, user } from "@/lib/db/schema";
 import type { EmailMessage } from "@/lib/email/deliver";
 import { NotificationEmail } from "@/lib/email/templates/notification-emails";
-import type { Env } from "@/lib/env-schema";
+import type { Env } from "@/lib/env/schema";
 import type { JobDatabase } from "@/lib/jobs/define";
 import { createLogger } from "@/lib/logger";
 

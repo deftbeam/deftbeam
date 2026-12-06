@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Link } from "@/i18n/navigation";
-import { buildHref, type HrefParams } from "@/lib/search-params";
+import { buildHref, type HrefParams } from "@/lib/url/search-params";
 import { cn } from "@/lib/utils";
 
 /**

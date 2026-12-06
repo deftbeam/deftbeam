@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { organization, organizationDeletion, user } from "@/lib/db/schema";
-import type { Env } from "@/lib/env-schema";
+import type { Env } from "@/lib/env/schema";
 
 import { removeDueOrganizations, removeExpiredSandboxes } from "./cleanup";
 import type { JobDatabase } from "./define";

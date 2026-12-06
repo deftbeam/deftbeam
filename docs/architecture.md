@@ -66,9 +66,9 @@ src/
 │                         (every job), email.ts (email retries), cleanup.ts (daily cleanup),
 │                         runner.ts (processing), server.ts (enqueue for app code)
 ├─ lib/logger.ts          createLogger(): JSON lines in production, readable text in development
-├─ lib/errors.ts          reportError(): unexpected errors from requests (instrumentation.ts),
-│                         jobs and the error pages, handed to error-listeners.ts and
-│                         browser-error-listeners.ts
+├─ lib/errors/            reportError() (index.ts): unexpected errors from requests
+│                         (instrumentation.ts), jobs and the error pages, handed to the
+│                         listeners in listeners.ts and browser-listeners.ts
 ├─ lib/security/         security headers (headers.ts, set in next.config.ts) and the pages'
 │                         Content Security Policy (csp.ts, set in proxy.ts; csp-sources.ts)
 ├─ lib/monitoring/        error reporting (ERROR_REPORTING): report.ts (what's sent, secrets
@@ -85,9 +85,11 @@ src/
 ├─ lib/forms.ts           validate(schema, formData) -> data or one message per field
 ├─ lib/navigation.ts      navigateWithFullReload() for context changes
 ├─ lib/routes.ts          SIGNED_IN_ROUTES: the proxy and robots.txt read it
-├─ lib/env-schema.ts      the env schema; next.config.ts and drizzle.config.ts validate with it;
-│                         modules add theirs through env-module.ts
-├─ lib/env.ts             server-only `env` object
+├─ lib/env/               the server-only `env` object (index.ts); schema.ts, the env schema,
+│                         which next.config.ts and drizzle.config.ts validate with; modules add
+│                         theirs through module.ts
+├─ lib/url/               reading the address bar: paging.ts (?page=), search-params.ts
+│                         (filters, buildHref()), and the hostile inputs their tests share
 ├─ instrumentation-node.ts  validates env when a production server starts (`next start`,
 │                         Docker), where next.config.ts no longer runs; starts the job runner
 │                         when JOBS_RUNNER=app

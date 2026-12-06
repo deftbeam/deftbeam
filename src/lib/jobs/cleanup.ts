@@ -14,7 +14,7 @@ import {
   verification,
 } from "@/lib/db/schema";
 
-import type { Env } from "@/lib/env-schema";
+import type { Env } from "@/lib/env/schema";
 import { createLogger } from "@/lib/logger";
 
 import { defineJob, type JobDatabase } from "./define";

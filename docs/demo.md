@@ -146,6 +146,6 @@ nothing is deleted and the next daily run tries again, so make it safe to repeat
 If your product will never run a demo: delete `src/features/demo/`, `src/lib/auth/demo/demo.ts`,
 `src/lib/email/gallery.tsx`, `src/app/[locale]/(marketing)/demo/`, `e2e-demo/` and
 `playwright.demo.config.ts`; remove the demo's lines from `src/features/extensions.ts`, the
-`DEMO_*` variables from `src/lib/env-schema.ts` and `.env.example`, the `"demo"` message area
+`DEMO_*` variables from `src/lib/env/schema.ts` and `.env.example`, the `"demo"` message area
 from `src/i18n/messages.ts` and its files, and the `DEMO_MODE` checks the compiler then points
 to. Drop the `demo_sandbox` table with `pnpm db:generate` after removing `demo-schema.ts`.

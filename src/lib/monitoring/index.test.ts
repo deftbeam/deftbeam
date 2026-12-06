@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { Env } from "../env-schema";
-import { parseEnv } from "../env-schema";
+import type { Env } from "../env/schema";
+import { parseEnv } from "../env/schema";
 
 const sent = vi.hoisted(() => ({ calls: 0, fail: false }));
 

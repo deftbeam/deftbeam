@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
 import { DEFAULT_LOCALE, LOCALES } from "./src/i18n/locales";
-import { parseEnv } from "./src/lib/env-schema";
+import { parseEnv } from "./src/lib/env/schema";
 import { securityHeaders } from "./src/lib/security/headers";
 
 // Fail `next dev` and `next build` at startup when the environment is invalid.

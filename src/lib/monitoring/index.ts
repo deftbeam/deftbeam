@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import type { Env } from "../env-schema";
+import type { Env } from "../env/schema";
 import type { ErrorListener } from "../errors";
 import { createLogger } from "../logger";
 
@@ -10,7 +10,7 @@ import { buildReport, type ErrorReport } from "./report";
 import { sendToSentry } from "./sentry";
 
 // Error reporting (docs/monitoring.md): the listener that sends unexpected errors to the service
-// ERROR_REPORTING names. Listed in lib/error-listeners.ts. Plain TypeScript with no
+// ERROR_REPORTING names. Listed in lib/errors/listeners.ts. Plain TypeScript with no
 // `server-only`: jobs report through it too.
 
 /** Where ERROR_REPORTING=outbox writes reports; the end-to-end tests read them. */

@@ -1,7 +1,7 @@
 import type { SMTPTransportOptions } from "nodemailer";
 import wellKnown from "nodemailer/lib/well-known";
 
-import type { Env } from "@/lib/env-schema";
+import type { Env } from "@/lib/env/schema";
 
 export type SmtpEnv = Pick<
   Env,

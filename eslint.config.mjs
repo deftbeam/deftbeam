@@ -19,7 +19,7 @@ const INTERNALS = [
       "src/features/billing/**",
       "src/app/**/settings/billing/**",
       "scripts/billing-setup.mts",
-      "src/lib/env-schema.ts",
+      "src/lib/env/schema.ts",
     ],
     use: "plans, entitlements, server or types",
   },

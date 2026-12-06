@@ -1,10 +1,10 @@
 import { z } from "zod";
 
-import { envModule, isLocalUrl } from "../env-module";
+import { envModule, isLocalUrl } from "../env/module";
 
 import { LEVELS } from "./levels";
 
-// Error reporting's variables (docs/monitoring.md). Relative imports only: env-schema.ts loads
+// Error reporting's variables (docs/monitoring.md). Relative imports only: env/schema.ts loads
 // this outside Next.js.
 export const monitoringEnv = envModule({
   shape: {

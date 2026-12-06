@@ -1,4 +1,4 @@
-import { isLocalUrl } from "@/lib/env-module";
+import { isLocalUrl } from "@/lib/env/module";
 
 /**
  * The start of every auth cookie's name. Browsers keep cookies per host, not per port, so two apps

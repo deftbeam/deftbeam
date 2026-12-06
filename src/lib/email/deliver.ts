@@ -2,7 +2,7 @@ import { createTransport, type Transporter } from "nodemailer";
 import { render } from "react-email";
 import { Resend } from "resend";
 
-import type { Env } from "@/lib/env-schema";
+import type { Env } from "@/lib/env/schema";
 import { createLogger } from "@/lib/logger";
 
 import { writeToOutbox, type RenderedEmail } from "./outbox";

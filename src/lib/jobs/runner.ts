@@ -3,7 +3,7 @@ import { PgBoss, type Job } from "pg-boss";
 import postgres from "postgres";
 
 import * as schema from "@/lib/db/schema";
-import type { Env } from "@/lib/env-schema";
+import type { Env } from "@/lib/env/schema";
 import { reportError } from "@/lib/errors";
 import { createLogger } from "@/lib/logger";
 
@@ -83,7 +83,7 @@ export function createJobContext(
 
 /**
  * Runs one attempt of a job, logging and reporting retries (as warnings) and the final failure
- * (lib/errors.ts).
+ * (lib/errors/index.ts).
  */
 export async function runJob(
   job: JobDefinition<never>,

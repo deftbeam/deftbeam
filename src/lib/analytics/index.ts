@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import type { Env } from "../env-schema";
+import type { Env } from "../env/schema";
 import { createLogger } from "../logger";
 
 import { sendToPosthog } from "./posthog";

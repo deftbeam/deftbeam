@@ -81,5 +81,5 @@ PostHog or Mixpanel also covers activation by organization.
 Leave `ANALYTICS_PROVIDER=none` and nothing is collected or shown. To take the code out, delete
 `src/lib/analytics/`, `src/features/analytics/`, `src/app/api/analytics/`,
 `src/lib/db/analytics-schema.ts`, `scripts/doctor/analytics.mts`, the `analytics` message files,
-and their lines in the lists named above, `src/lib/env-schema.ts`, `src/lib/db/schema.ts`,
+and their lines in the lists named above, `src/lib/env/schema.ts`, `src/lib/db/schema.ts`,
 `src/i18n/messages.ts` and `scripts/doctor/modules.mts`; then `pnpm db:generate` drops the table.
