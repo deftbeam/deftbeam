@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { untrustedInputs } from "../untrusted-input-samples";
 import { buildReport, parseStack, scrubPath, scrubText } from "./report";
 
 const settings = { pii: false, environment: "production", release: "abc123" };
@@ -19,6 +20,18 @@ describe("scrubPath", () => {
     // It used to throw on this one (/api/errors), losing the report.
     expect(scrubPath("// evil.example?token=s3cret")).toBe("//%20evil.example?token=[filtered]");
     expect(scrubPath("//evil.example/x?code=1")).toBe("//evil.example/x?code=[filtered]");
+  });
+
+  // Error reports carry the path a browser sent (/api/errors): a path that throws loses the
+  // report, and one that keeps a token sends a secret to the error service.
+  it("never throws, and never keeps a secret's value, whatever the path", () => {
+    for (const input of untrustedInputs()) {
+      // The generated part stays out of the query, where `?` or `&` would make the token a value.
+      const path = `/${input.replace(/[?&]/g, "")}?token=SECRET-VALUE&page=2`;
+      let scrubbed = "";
+      expect(() => (scrubbed = scrubPath(path)), JSON.stringify(path)).not.toThrow();
+      expect(scrubbed, JSON.stringify(path)).not.toContain("SECRET-VALUE");
+    }
   });
 });
 

@@ -3,100 +3,14 @@ import { z } from "zod";
 
 import { DEFAULT_SIGNED_IN_PATH, safeCallbackUrl, signedInDestination } from "./auth/callback-url";
 import { pageCount, pageFrom, pageWindow } from "./paging";
-import { scrubPath } from "./monitoring/report";
 import { buildHref, parseSearchParams, type SearchParams } from "./search-params";
+import { seeded, untrustedInputs } from "./untrusted-input-samples";
 
-// The helpers that read the address bar get whatever someone typed, pasted or crafted. Generated
-// inputs, built from the pieces that have broken URL handling elsewhere (slashes both ways,
-// control characters, encodings, schemes), check what each must hold for every input, not only
-// for the examples their own tests chose. Seeded, so a failure names an input that replays.
+// The helpers that read the address bar get whatever someone typed, pasted or crafted: each is
+// checked against generated hostile inputs (`untrusted-input-samples.ts`) for what it must hold
+// for every input, not only for the examples its own tests chose.
 
-/** A seeded random generator (mulberry32). */
-function seeded(seed: number) {
-  let state = seed;
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
-  };
-}
-
-const PIECES = [
-  "/",
-  "//",
-  "\\",
-  "/\\",
-  "\t",
-  "\n",
-  "\r",
-  " ",
-  "\u0000",
-  "　",
-  ":",
-  "@",
-  "?",
-  "#",
-  "&",
-  "=",
-  "%",
-  "%2F",
-  "%5C",
-  "%09",
-  "%00",
-  ".",
-  "..",
-  "-",
-  "+",
-  "0",
-  "1",
-  "9",
-  "1e3",
-  "0x10",
-  "Infinity",
-  "NaN",
-  "evil.example",
-  "localhost",
-  "dashboard",
-  "settings",
-  "é",
-  "设置",
-  "http:",
-  "https:",
-  "javascript:",
-  "data:",
-  "mailto:",
-];
-
-function corpus(seed: number, size: number): string[] {
-  const random = seeded(seed);
-  const inputs: string[] = [];
-  for (let i = 0; i < size; i++) {
-    let value = "";
-    for (let n = Math.floor(random() * 8); n > 0; n--) {
-      value += PIECES[Math.floor(random() * PIECES.length)];
-    }
-    inputs.push(value);
-  }
-  return inputs;
-}
-
-/**
- * Every way of writing up to three separators before a host: the shapes ("//host", "/\t/host",
- * "/\\host", " /host") that browsers turn into another site, which random pieces rarely reach.
- */
-function separatorShapes(): string[] {
-  const separators = ["", "/", "\\", "\t", "\n", "\r", " ", "%2F", "%09", "%5C"];
-  const shapes: string[] = [];
-  for (const a of separators)
-    for (const b of separators)
-      for (const c of separators) {
-        shapes.push(`${a}${b}${c}evil.example/path`, `/${a}${b}${c}evil.example`);
-      }
-  return shapes;
-}
-
-const INPUTS = [...separatorShapes(), ...corpus(7, 3_000)];
+const INPUTS = untrustedInputs();
 const SITES = ["https://app.example.com", "http://localhost:3000"];
 
 describe("safeCallbackUrl", () => {
@@ -184,20 +98,6 @@ describe("buildHref", () => {
       expect(url.searchParams.get("page"), href).toBe("2");
       expect(url.searchParams.has("empty"), href).toBe(false);
       expect(url.hash, href).toBe("#results");
-    }
-  });
-});
-
-describe("scrubPath", () => {
-  // Error reports carry the path a browser sent (/api/errors): a path that throws loses the
-  // report, and one that keeps a token sends a secret to the error service.
-  it("never throws, and never keeps a secret's value, whatever the path", () => {
-    for (const input of INPUTS) {
-      // The generated part stays out of the query, where `?` or `&` would make the token a value.
-      const path = `/${input.replace(/[?&]/g, "")}?token=SECRET-VALUE&page=2`;
-      let scrubbed = "";
-      expect(() => (scrubbed = scrubPath(path)), JSON.stringify(path)).not.toThrow();
-      expect(scrubbed, JSON.stringify(path)).not.toContain("SECRET-VALUE");
     }
   });
 });
