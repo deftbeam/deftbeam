@@ -47,7 +47,9 @@ src/
 │                         server.ts (config), extension.ts + extensions.ts (auth modules),
 │                         client.ts + client-extensions.ts, session.ts (getSession/requireUser),
 │                         organization.ts (requireOrg), roles.ts (owner/admin/member helpers),
-│                         providers.ts (sign-in providers from env), captcha.ts (bot protection)
+│                         providers.ts (sign-in providers from env), captcha/ (bot protection),
+│                         demo/ (the public demo's accounts), internal/ (member rules,
+│                         organization events, the cookie prefix)
 ├─ lib/billing/           the only place that imports Stripe: plans.ts (limits, display
 │                         prices), entitlements.ts (can), types.ts (provider interface),
 │                         server.ts (provider, lookups), provider.ts (providers by name),

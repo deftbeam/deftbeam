@@ -285,6 +285,16 @@ one into your customized copy.
 
 ### Changed
 
+- **Auth files grouped:** `src/lib/auth/` keeps what features and pages use (`session.ts`,
+  `organization.ts`, `permissions.ts`, `roles.ts`, `client.ts` and the rest in `docs/auth.md`,
+  "Using auth from a feature") on top, with the bot check in `captcha/`, the public demo's
+  accounts in `demo/` and auth's own machinery in `internal/`. ESLint refuses imports from
+  `internal/` outside auth. Upgrade note: git carries your edits to the moved files over; code
+  of your own that imported one by its old path fails `pnpm typecheck` until it uses the new one:
+  `captcha.ts`, `captcha-widget.ts` and `csp.ts` are now `captcha/captcha.ts`,
+  `captcha/widget.ts` and `captcha/csp.ts`; `demo.ts` and `demo-address.ts` are now
+  `demo/demo.ts` and `demo/address.ts`; `cookie-prefix.ts`, `member-rules.ts` and
+  `organization-events.ts` are in `internal/`.
 - **One helper for the organization lock:** a limit check locks the organization's row with
   `lockOrganization(tx, organization.id)` (`src/lib/db/locks.ts`) instead of writing the
   `select ... for update` itself; Projects and the member limit use it, and so does every feature

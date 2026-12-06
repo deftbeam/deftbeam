@@ -2,37 +2,51 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
-const eslintConfig = defineConfig([
-  ...nextVitals,
-  ...nextTs,
-  // Billing's internals are for billing itself, its own pages and actions,
-  // `pnpm billing:setup` and the environment check (which validates the sales price variables);
-  // features use plans.ts, entitlements.ts, server.ts and types.ts (docs/billing.md, "Using
-  // billing from a feature").
+// A folder's internal/ is for that folder and the files listed with it; everything else uses the
+// files on top (docs/<area>.md, "Using <area> from a feature"). Billing's own pages and actions,
+// `pnpm billing:setup` and the environment check (it validates the sales price variables) are
+// billing's too.
+const INTERNALS = [
   {
-    files: ["**/*.{ts,tsx,mts}"],
-    ignores: [
+    area: "auth",
+    owners: ["src/lib/auth/**"],
+    use: "session, organization, permissions, roles or client",
+  },
+  {
+    area: "billing",
+    owners: [
       "src/lib/billing/**",
       "src/features/billing/**",
       "src/app/**/settings/billing/**",
       "scripts/billing-setup.mts",
       "src/lib/env-schema.ts",
     ],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: [
-            {
-              group: ["@/lib/billing/internal/*", "**/billing/internal/*"],
-              message:
-                "Billing's internals are for billing itself: use plans, entitlements, server or types from @/lib/billing (docs/billing.md).",
-            },
-          ],
-        },
-      ],
-    },
+    use: "plans, entitlements, server or types",
   },
+];
+
+/** The rule refusing the internal/ folders of these areas. */
+function refuseInternals(areas) {
+  const patterns = areas.map(({ area, use }) => ({
+    group: [`@/lib/${area}/internal/*`, `**/${area}/internal/*`],
+    message: `${area[0].toUpperCase()}${area.slice(1)}'s internals are for ${area} itself: use ${use} from @/lib/${area} (docs/${area}.md).`,
+  }));
+  return { "no-restricted-imports": ["error", { patterns }] };
+}
+
+const eslintConfig = defineConfig([
+  ...nextVitals,
+  ...nextTs,
+  {
+    files: ["**/*.{ts,tsx,mts}"],
+    ignores: INTERNALS.flatMap(({ owners }) => owners),
+    rules: refuseInternals(INTERNALS),
+  },
+  // A rule set again replaces the one above, so each area's files list the other areas only.
+  ...INTERNALS.map((own) => ({
+    files: own.owners,
+    rules: refuseInternals(INTERNALS.filter((other) => other !== own)),
+  })),
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

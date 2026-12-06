@@ -39,6 +39,26 @@ were going. It only checks that a cookie exists, so it's a convenience, not a se
 every page and action must still call `requireUser()` or `requireOrg()`. Add new signed-in route
 prefixes to `SIGNED_IN_ROUTES` in `src/lib/routes.ts`.
 
+## Using auth from a feature
+
+Besides the session reads above, a feature needs at most these files of `src/lib/auth/`:
+
+| File              | What it gives                                                                      |
+| ----------------- | ---------------------------------------------------------------------------------- |
+| `organization.ts` | `requireOrg()`, `requirePermission()`, `listOrganizations()`                       |
+| `permissions.ts`  | `hasPermission()`: what a member may do (each role's permissions are defined here) |
+| `roles.ts`        | roles for ordering and showing them: `ROLES`, `hasRole()`, `primaryRole()`         |
+| `client.ts`       | `authClient`: Better Auth in the browser                                           |
+| `profile.ts`      | `setUserImage()`, `setOrganizationLogo()`                                          |
+
+The sign-in pages also use `providers.ts`, `callback-url.ts` and `captcha/` (the bot check), the
+invitation page `invitations.ts`, and the proxy `cookies.ts`. The rest is how auth works inside:
+`server.ts` and `handler.ts` (Better Auth itself), the lists other modules add to
+(`extension.ts`, `extensions.ts`, `client-extensions.ts`, `organization-roles.ts`), `demo/` (the
+public demo's accounts) and `internal/` (the member rules, organization events and the cookie
+prefix). Nothing outside `src/lib/auth/` imports from `internal/`: ESLint refuses it
+(`eslint.config.mjs`).
+
 ## Sign-in providers
 
 Each provider's button appears once its credentials are set in `.env` (both the ID and the
