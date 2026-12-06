@@ -35,7 +35,7 @@ describe("parseEnv", () => {
         "Me <hi@me.dev>",
       );
     } finally {
-      vi.doUnmock("../config/site");
+      vi.doUnmock("../../config/site");
       vi.resetModules();
     }
   });
