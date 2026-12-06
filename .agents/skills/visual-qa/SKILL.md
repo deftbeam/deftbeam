@@ -1,6 +1,6 @@
 ---
 name: visual-qa
-description: Test every page of the running app (Deftbeam or Deftbeam Pro) in a visible browser as each kind of visitor, at desktop and phone width, light and dark, English and Chinese, reached both by URL and by clicking through the navigation; run the same audit script on every page, fix what breaks the project's rules at the root, and report a coverage table with no gaps. Use when asked to test the app visually, do a QA pass, smoke-test the UI, or find and fix UI bugs. Does not test sign-up.
+description: Test every page of the running app in a visible browser as each kind of visitor, at desktop and phone width, light and dark, English and Chinese, reached both by URL and by clicking through the navigation; run the same audit script on every page, fix what breaks the project's rules at the root, and report a coverage table with no gaps. Use when asked to test the app visually, do a QA pass, smoke-test the UI, or find and fix UI bugs. Does not test sign-up.
 ---
 
 # Visual QA pass
@@ -13,19 +13,17 @@ tests are not evidence here; what the browser showed is.
 These rules exist because earlier passes missed real bugs. Each rule below names the miss it
 prevents; don't drop one because it seems slow.
 
-## 0. Which product, which checkout
+## 0. Which checkout, which server
 
-Missed before: a pass tested the open-source checkout while the user was looking at Deftbeam Pro,
-whose extra pages (activity, API keys, webhooks, single sign-on) were never opened.
+Missed before: a pass tested one copy of the app while the user was looking at another, whose
+extra pages were never opened.
 
-- Name the checkout you're testing and why in your first message. If the user has more than one
-  (`CLAUDE.local.md` lists them) and didn't say which, ask; a screenshot's paths, tabs or file
-  names usually tell you.
-- If a dev server for that checkout is already running (often the user's own on port 3000), use
-  it: Next.js refuses a second `next dev` in the same folder, and restarting someone else's server
-  is their call. Otherwise start one ("Tools" below).
-- Never copy files between Deftbeam and Deftbeam Pro. A fix to shared code is written in each
-  checkout by hand, with identical lines so the later merge is clean.
+- Name the folder and branch you're testing in your first message. If the user has more than one
+  copy of the app (`CLAUDE.local.md` may list them) and didn't say which, ask; a screenshot's
+  paths, tabs or file names usually tell you.
+- If a dev server for that folder is already running (often the user's own, at the address in
+  `NEXT_PUBLIC_APP_URL`), use it: Next.js refuses a second `next dev` in the same folder, and
+  restarting someone else's server is their call. Otherwise start one ("Tools" below).
 
 ## Tools
 

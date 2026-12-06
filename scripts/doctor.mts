@@ -322,6 +322,13 @@ function checkProduction(file: string) {
   } else {
     checkEmail(env);
   }
+  if (/@example\.com>?\s*$/i.test(env.EMAIL_FROM)) {
+    warn(
+      `EMAIL_FROM is ${env.EMAIL_FROM}`,
+      "Providers refuse or junk mail from example.com: set it to your product's name and an\n" +
+        'address on your domain, e.g. EMAIL_FROM="YourApp <hello@yourdomain.com>".',
+    );
+  }
   checkSignIn(env);
   // The public demo has no sign-up or sign-in forms to protect.
   if (!env.DEMO_MODE) checkBotProtection(env);

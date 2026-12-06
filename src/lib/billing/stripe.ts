@@ -2,6 +2,7 @@ import type Stripe from "stripe";
 
 import { planForPrice, salesPlanForPrice, type PriceIds, type SalesPrices } from "./price-ids";
 import type { ChangeBilling } from "./plan-change-policy";
+import { CURRENCY } from "./plans";
 import {
   WebhookSignatureError,
   type BillingEvent,
@@ -329,7 +330,7 @@ export function createStripeProvider({
         {
           customer: charge.customerId,
           subscription: charge.subscriptionId,
-          currency: "usd",
+          currency: CURRENCY.toLowerCase(),
           amount: charge.quantity * charge.unitAmountCents,
           description: charge.description,
         },

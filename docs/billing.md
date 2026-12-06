@@ -178,6 +178,10 @@ any price differs from `plans.ts`, it says which and exits with an error. A Stri
 Dashboard. Live keys work only with `--live`, after the command lists what it will create and
 you confirm.
 
+Prices are in US dollars. To sell in another currency, change `CURRENCY` in `plans.ts` before
+running the command: pages, the prices it creates and usage charges all read it. A price that
+already exists in another currency counts as different, so replace it as above.
+
 Features that sell something of their own add their prices to `catalogExtensions` in
 `src/lib/billing/catalog.ts`, and the command sets them up too.
 

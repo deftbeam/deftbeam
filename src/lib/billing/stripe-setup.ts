@@ -1,6 +1,7 @@
 import Stripe from "stripe";
 
 import { describePrice, type CatalogPrice } from "./catalog";
+import { CURRENCY } from "./plans";
 import type { ProviderSetup, SetupOptions, SetupResult } from "./setup";
 import { STRIPE_WEBHOOK_EVENTS } from "./stripe-events";
 
@@ -100,7 +101,7 @@ async function setUpPortal(client: StripeSetupClient) {
 
 function sameAsCatalog(price: Stripe.Price, wanted: CatalogPrice) {
   return (
-    price.currency === "usd" &&
+    price.currency === CURRENCY.toLowerCase() &&
     price.unit_amount === wanted.amountCents &&
     (price.recurring?.interval ?? null) === wanted.interval &&
     (price.recurring?.interval_count ?? 1) === 1
@@ -293,7 +294,7 @@ async function priceFor(
   }
   const created = await client.prices.create({
     product: productId,
-    currency: "usd",
+    currency: CURRENCY.toLowerCase(),
     unit_amount: wanted.amountCents,
     ...(wanted.interval ? { recurring: { interval: wanted.interval } } : {}),
     lookup_key: wanted.key,

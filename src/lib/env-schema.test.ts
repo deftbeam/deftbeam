@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
+import { site } from "../config/site";
 import { parseEnv, withVercelAddress } from "./env-schema";
 
 const valid = {
@@ -15,10 +16,28 @@ describe("parseEnv", () => {
       ...valid,
       NODE_ENV: "development",
       EMAIL_TRANSPORT: "outbox",
-      EMAIL_FROM: "Deftbeam <noreply@example.com>",
       BILLING_PROVIDER: "local",
       JOBS_RUNNER: "app",
     });
+  });
+
+  it("sends email in the product's name unless EMAIL_FROM is set", async () => {
+    // Rebranding src/config/site.ts renames the sender too; an empty line in .env counts as unset.
+    vi.resetModules();
+    vi.doMock("../config/site", () => ({ site: { ...site, name: "Acme" } }));
+    try {
+      const rebranded = await import("./env-schema");
+      expect(rebranded.parseEnv(valid).EMAIL_FROM).toBe("Acme <noreply@example.com>");
+      expect(rebranded.parseEnv({ ...valid, EMAIL_FROM: "" }).EMAIL_FROM).toBe(
+        "Acme <noreply@example.com>",
+      );
+      expect(rebranded.parseEnv({ ...valid, EMAIL_FROM: "Me <hi@me.dev>" }).EMAIL_FROM).toBe(
+        "Me <hi@me.dev>",
+      );
+    } finally {
+      vi.doUnmock("../config/site");
+      vi.resetModules();
+    }
   });
 
   it("leaves Stripe Tax off unless it's turned on", () => {

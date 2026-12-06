@@ -7,6 +7,13 @@
 //
 // Each plan's name and description are in the messages files (plans.<id>), in every language.
 
+/**
+ * The currency of every price here (ISO 4217): what pages show, what `pnpm billing:setup` creates
+ * at the provider and what usage charges are billed in. Change it before your first sale; prices
+ * already created at the provider keep theirs, so setup makes new ones.
+ */
+export const CURRENCY = "USD";
+
 export const INTERVALS = ["monthly", "yearly"] as const;
 export type Interval = (typeof INTERVALS)[number];
 
@@ -118,7 +125,7 @@ export function isSalesPlan(id: string): id is SalesPlanId {
 export function formatPrice(cents: number, locale: string): string {
   return new Intl.NumberFormat(locale, {
     style: "currency",
-    currency: "USD",
+    currency: CURRENCY,
     minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
   }).format(cents / 100);
 }

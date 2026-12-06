@@ -277,6 +277,15 @@ one into your customized copy.
 
 ### Changed
 
+- **Email sender, currency and editor setup for a rebranded copy:** with `EMAIL_FROM` unset (now
+  empty in `.env.example`), emails come from your product's name in `src/config/site.ts`
+  instead of "Deftbeam", and `pnpm dev:doctor --production` warns while the sender is still an
+  `example.com` address. The currency is one setting, `CURRENCY` in `src/lib/billing/plans.ts`,
+  read by the price display, `pnpm billing:setup` and Stripe usage charges (it was "USD" in each).
+  `.vscode/settings.json` nests each test file under its source in VS Code's explorer. The
+  `visual-qa` skill no longer assumes two copies of the app. Upgrade note: delete the
+  `EMAIL_FROM=Deftbeam <noreply@example.com>` line from your `.env` to follow your product's name,
+  or set your own sender; nothing else to do.
 - **Kitewell is now Deftbeam:** the product name in `src/config/site.ts` (so the interface,
   emails, metadata and share image), the README, `docs/`, the license notice and the examples
   now say Deftbeam, and the repository lives at `github.com/deftbeam/deftbeam`. Names built from

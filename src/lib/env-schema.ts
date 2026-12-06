@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { site } from "../config/site";
 import { analyticsEnv } from "./analytics/env";
 import { parseSalesPrices } from "./billing/price-ids";
 import { smtpService } from "./email/smtp";
@@ -66,7 +67,9 @@ export const envSchema = z
 
     // Email
     EMAIL_TRANSPORT: z.enum(["outbox", "smtp", "resend"]).default("outbox"),
-    EMAIL_FROM: z.string().default("Deftbeam <noreply@example.com>"),
+    // Unset, the sender follows the product's name in src/config/site.ts, so rebranding there
+    // renames it too; the address still has to be one your provider sends from.
+    EMAIL_FROM: z.string().default(`${site.name} <noreply@example.com>`),
     RESEND_API_KEY: z.string().optional(),
     SMTP_SERVICE: z.string().optional(),
     SMTP_HOST: z.string().optional(),

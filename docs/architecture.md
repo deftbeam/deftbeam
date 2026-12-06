@@ -99,3 +99,7 @@ scripts/                  setup, doctor, new feature, email test and OAuth, jobs
 ```
 
 Pages in `app/` stay thin and call into `features/`.
+
+Unit tests sit beside the file they test, so a folder lists each file twice. `.vscode/settings.json`
+folds every `x.test.ts` under its `x.ts` in VS Code's explorer (and in editors built on it, such
+as Cursor); in JetBrains IDEs, turn on file nesting in the Project view's options.
