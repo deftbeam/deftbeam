@@ -56,7 +56,7 @@ src/
 │                         idempotent event processing, plan changes, the catalog)
 ├─ lib/db/                schema.ts, auth-schema.ts (generated), billing-schema.ts,
 │                         notification-schema.ts, app-schema.ts (product tables), demo-schema.ts,
-│                         index.ts (client)
+│                         index.ts (client), locks.ts (lockOrganization)
 ├─ lib/email/             the only place that imports Nodemailer / Resend / React Email: send.ts
 │                         (sendEmail), deliver.ts (transports), smtp.ts (SMTP settings from env),
 │                         diagnose.ts (explains failures), oauth.ts (pnpm email:oauth), templates/

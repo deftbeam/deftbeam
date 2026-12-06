@@ -12,7 +12,8 @@ import { hasPermission } from "@/lib/auth/permissions";
 import { can, formatLimit } from "@/lib/billing/entitlements";
 import { getEntitlements } from "@/lib/billing/server";
 import { db } from "@/lib/db";
-import { organization as organizationTable, project } from "@/lib/db/schema";
+import { lockOrganization } from "@/lib/db/locks";
+import { project } from "@/lib/db/schema";
 import { recordEvent } from "@/lib/events/server";
 
 import { createProjectSchema } from "./schemas";
@@ -50,12 +51,7 @@ export async function createProject(
 
   const { plan } = await getEntitlements(organization.id);
   const created = await db.transaction(async (tx) => {
-    // Lock the organization row so two requests at the limit can't both pass the count check.
-    await tx
-      .select({ id: organizationTable.id })
-      .from(organizationTable)
-      .where(eq(organizationTable.id, organization.id))
-      .for("update");
+    await lockOrganization(tx, organization.id);
     const [used] = await tx
       .select({ value: count() })
       .from(project)

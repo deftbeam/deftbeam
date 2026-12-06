@@ -23,7 +23,8 @@ skill keeps both true.
    (`Infinity` for no limit; `formatLimit()` shows it as "unlimited"). TypeScript flags any plan
    you missed.
 2. Check it in every action where usage grows, inside the transaction that locks the
-   organization row, so two requests can't both pass:
+   organization row (`lockOrganization(tx, organization.id)`, `src/lib/db/locks.ts`), so two
+   requests can't both pass:
    `if (!can(plan, "reports", used)) return { error: ... }`. Copy the pattern in
    `src/features/projects/actions.ts`.
 3. At the limit, the page's primary button gives way to one message and a link to the plans,

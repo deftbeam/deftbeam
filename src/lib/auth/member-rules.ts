@@ -8,7 +8,8 @@ import { localeOf } from "@/i18n/locale";
 import { can } from "@/lib/billing/entitlements";
 import { countMembers, countSeats, getEntitlements } from "@/lib/billing/server";
 import { db } from "@/lib/db";
-import { member, organization, user } from "@/lib/db/schema";
+import { lockOrganization, type Transaction } from "@/lib/db/locks";
+import { member, user } from "@/lib/db/schema";
 
 import { translatedError } from "./extension";
 import { loadOrganizationRoles } from "./organization-roles";
@@ -131,8 +132,6 @@ export async function checkInviterStillAllowed(
   }
 }
 
-type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
-
 /**
  * The member limit, again, once Better Auth has written a row that takes a seat. Its endpoints
  * write invitations and members outside any transaction of ours, so the check before the write
@@ -156,11 +155,7 @@ export async function keepWithinSeatLimit({
 }) {
   const { plan } = await getEntitlements(organizationId);
   const over = await db.transaction(async (tx) => {
-    await tx
-      .select({ id: organization.id })
-      .from(organization)
-      .where(eq(organization.id, organizationId))
-      .for("update");
+    await lockOrganization(tx, organizationId);
     const used =
       counted === "seats"
         ? await countSeats(organizationId, tx)

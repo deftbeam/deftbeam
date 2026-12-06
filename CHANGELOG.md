@@ -277,6 +277,11 @@ one into your customized copy.
 
 ### Changed
 
+- **One helper for the organization lock:** a limit check locks the organization's row with
+  `lockOrganization(tx, organization.id)` (`src/lib/db/locks.ts`) instead of writing the
+  `select ... for update` itself; Projects and the member limit use it, and so does every feature
+  `pnpm new:feature` copies from Projects. Upgrade note: nothing to do; your own copies of the
+  lock keep working.
 - **Billing files grouped:** `src/lib/billing/` keeps what features use (`plans.ts`,
   `entitlements.ts`, `server.ts`, `types.ts`) on top, with the Stripe provider in `stripe/` and
   billing's own machinery in `internal/` (`docs/billing.md`, "Using billing from a feature").

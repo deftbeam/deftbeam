@@ -59,7 +59,8 @@ running anything against the database:
    `organization.id` from `requireOrg()`, never an ID from the browser). The copied delete rule
    is "its creator or an admin": change it to what the requirement says, in the action **and**
    in the page's `canDelete`. A limit check and its insert share the transaction that locks the
-   organization row. After the write, `recordEvent()`.
+   organization row (`lockOrganization()`, `src/lib/db/locks.ts`). After the write,
+   `recordEvent()`.
 4. **Queries** in `src/features/<name>/queries.ts`: every one filters by the organization ID.
    A record from another organization is not found (404), never forbidden. The generator put
    the feature in the organization's export like Projects: its line in
