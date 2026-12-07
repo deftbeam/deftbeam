@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { majorUnits, planChangeOutcome } from "../plan-change";
+import { planChangeOutcome } from "../plan-change";
 
 const preview = (chargedNow: number, creditedNow: number) => ({
   currency: "USD",
@@ -26,13 +26,5 @@ describe("planChangeOutcome", () => {
   it("is nothing during a free trial or for an even swap", () => {
     expect(planChangeOutcome(preview(0, 0))).toEqual({ kind: "none" });
     expect(planChangeOutcome(preview(700, 700))).toEqual({ kind: "none" });
-  });
-});
-
-describe("majorUnits", () => {
-  it("follows the currency's decimals", () => {
-    expect(majorUnits(1999, "USD")).toBe(19.99);
-    expect(majorUnits(1999, "JPY")).toBe(1999);
-    expect(majorUnits(12345, "KWD")).toBe(12.345);
   });
 });

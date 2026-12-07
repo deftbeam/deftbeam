@@ -13,10 +13,3 @@ export function planChangeOutcome(preview: PlanChangePreview): PlanChangeOutcome
   if (net < 0) return { kind: "credit", amount: -net };
   return { kind: "none" };
 }
-
-/** An amount in the currency's smallest unit, as a number of whole units for formatting. */
-export function majorUnits(amount: number, currency: string) {
-  const digits = new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions()
-    .maximumFractionDigits;
-  return amount / 10 ** (digits ?? 2);
-}

@@ -3,12 +3,18 @@ import path from "node:path";
 
 import { expect } from "@playwright/test";
 
-import type { OutboxEntry } from "../../src/lib/email/outbox";
+import { type OutboxEntry, outboxStamp } from "../../src/lib/email/outbox";
 
 const OUTBOX_DIR = path.join(process.cwd(), ".outbox");
 
-// Read a batch at a time: the outbox keeps every email of every run, and opening thousands of
-// files at once, from several parallel tests, runs out of file handles (EMFILE).
+// The outbox keeps every email of every run (26,000 files in a checkout used for two months), so
+// each test worker reads only those sent since it started: every email a test waits for is sent
+// by that test. Files are named by when they were sent, so the older ones are skipped by name,
+// unopened, and an email of an earlier run can never be mistaken for this one's.
+const STARTED = outboxStamp(new Date());
+
+// Read a batch at a time: opening hundreds of files at once, from several parallel tests, runs
+// out of file handles (EMFILE).
 const BATCH = 100;
 
 // An email's file never changes once written, so each test worker parses it once and later polls
@@ -21,7 +27,7 @@ const parsed = new Map<string, Email>();
 
 async function readOutbox(): Promise<Email[]> {
   const files = (await readdir(OUTBOX_DIR).catch(() => [] as string[])).filter(
-    (file) => file.endsWith(".json") && !parsed.has(file),
+    (file) => file.endsWith(".json") && file >= STARTED && !parsed.has(file),
   );
   for (let start = 0; start < files.length; start += BATCH) {
     const batch = files.slice(start, start + BATCH);

@@ -34,7 +34,10 @@ export type Limits = {
 export type Plan = {
   id: PlanId;
   limits: Limits;
-  /** Price in cents per interval (per member for `perMember` plans); null for the free plan. */
+  /**
+   * Price per interval in the smallest unit of `CURRENCY` (cents for USD and EUR, yen for JPY: 1900
+   * is $19 or ¥1,900); per member for `perMember` plans; null for the free plan.
+   */
   price: Record<Interval, number> | null;
   /**
    * `flat`: one price for the whole organization. `perMember`: the subscription's quantity

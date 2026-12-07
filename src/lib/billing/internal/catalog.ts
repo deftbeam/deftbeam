@@ -1,7 +1,7 @@
 import { site } from "../../../config/site";
 import messages from "../../../i18n/messages/en/core.json";
 
-import { INTERVALS, PAID_PLAN_IDS, PLANS, type Interval } from "../plans";
+import { CURRENCY, INTERVALS, majorUnits, PAID_PLAN_IDS, PLANS, type Interval } from "../plans";
 
 // Every price the app needs from the payment provider, built from config/plans.ts: what
 // `pnpm billing:setup` creates or finds (docs/billing.md, "Setting up the prices"). Plain
@@ -13,7 +13,10 @@ export type CatalogPrice = {
   /** Its variable without the provider's prefix: PRO_MONTHLY for STRIPE_PRICE_PRO_MONTHLY. */
   variable: string;
   product: { key: string; name: string; description?: string };
-  /** In cents, USD: the price of one unit (one member, for a per-member plan). */
+  /**
+   * In the smallest unit of `CURRENCY` (cents for USD, yen for JPY): the price of one unit (one
+   * member, for a per-member plan).
+   */
   amountCents: number;
   /** null for a one-time price. */
   interval: "month" | "year" | null;
@@ -58,7 +61,14 @@ export function billingCatalog(provider: string): CatalogPrice[] {
   );
 }
 
-/** "$19.00 / month", for messages. */
-export function describePrice(amountCents: number, interval: CatalogPrice["interval"]) {
-  return `$${(amountCents / 100).toFixed(2)}${interval ? ` / ${interval}` : " once"}`;
+/** "$19.00 / month" (or "¥1,900 / month" in JPY), for messages and the provider's price names. */
+export function describePrice(
+  amount: number,
+  interval: CatalogPrice["interval"],
+  currency: string = CURRENCY,
+) {
+  const text = new Intl.NumberFormat("en", { style: "currency", currency }).format(
+    majorUnits(amount, currency),
+  );
+  return `${text}${interval ? ` / ${interval}` : " once"}`;
 }

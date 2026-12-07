@@ -271,8 +271,10 @@ Symptom: `latestEmailLink` times out after 10 seconds waiting for "Confirm your 
 then and always in a test that signs several people up at once, while the email is in
 `.outbox/`, written seconds before the timeout. Cause: `.outbox/` keeps every email of every run
 (18,000 files, 200 MB after three weeks here), and each poll read and parsed all of them; under
-a full run one poll took seconds. Do: `e2e/support/outbox.ts` parses each file once per worker
-(they never change) and keeps it without its HTML; deleting `.outbox/` also clears it.
+a full run one poll took seconds. Do: `e2e/support/outbox.ts` reads only the emails sent since
+its test worker started, telling them apart by file name (`outboxStamp()`) without opening the
+rest, parses each once (they never change) and keeps it without its HTML. A test waits only for
+emails it sent itself; deleting `.outbox/` still frees the disk.
 
 **The browsers and the server share one machine's CPU.**
 Symptom: in a full run, a different long test times out each time, and every one passes alone.

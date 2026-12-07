@@ -1,7 +1,7 @@
 import Stripe from "stripe";
 
 import { describePrice, type CatalogPrice } from "../internal/catalog";
-import { CURRENCY } from "../plans";
+import { CURRENCY, currencyDigits, majorUnits } from "../plans";
 import type { ProviderSetup, SetupOptions, SetupResult } from "../internal/setup";
 import { STRIPE_WEBHOOK_EVENTS } from "./events";
 
@@ -108,9 +108,10 @@ function sameAsCatalog(price: Stripe.Price, wanted: CatalogPrice) {
   );
 }
 
-/** "$19.00 / month" for a Stripe price. */
+/** "USD 19.00 / month" (or "JPY 1900 / month") for a Stripe price. */
 function describeStripePrice(price: Stripe.Price) {
-  const amount = `${price.currency.toUpperCase()} ${((price.unit_amount ?? 0) / 100).toFixed(2)}`;
+  const currency = price.currency.toUpperCase();
+  const amount = `${currency} ${majorUnits(price.unit_amount ?? 0, currency).toFixed(currencyDigits(currency))}`;
   return `${amount}${price.recurring ? ` / ${price.recurring.interval_count > 1 ? `${price.recurring.interval_count} ` : ""}${price.recurring.interval}` : " once"}`;
 }
 

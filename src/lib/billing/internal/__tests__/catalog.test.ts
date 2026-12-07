@@ -44,5 +44,7 @@ describe("the billing catalog", () => {
   it("describes a price for messages", () => {
     expect(describePrice(1900, "month")).toBe("$19.00 / month");
     expect(describePrice(3000, null)).toBe("$30.00 once");
+    expect(describePrice(1900, "month", "EUR")).toBe("€19.00 / month");
+    expect(describePrice(1900, "month", "JPY")).toBe("¥1,900 / month");
   });
 });

@@ -63,7 +63,10 @@ export type BillingEvent = { id: string } & (
 export type PurchaseProduct = {
   id: string;
   units: number;
-  /** The display price in cents, as on the subscription plans; the provider's price is billed. */
+  /**
+   * The display price in the smallest unit of `CURRENCY`, as on the subscription plans; the
+   * provider's price is billed.
+   */
   priceCents: number;
   /** The provider's one-time price for it, by provider ID ("stripe", ...). */
   priceIds?: Partial<Record<string, string>>;
@@ -71,7 +74,8 @@ export type PurchaseProduct = {
 
 /**
  * A one-off charge added to a subscription's next invoice, such as usage beyond what the plan
- * includes: `quantity` units at `unitAmountCents` each (USD, like the plans).
+ * includes: `quantity` units at `unitAmountCents` each, in the smallest unit of `CURRENCY` like
+ * the plans (the name says cents; it's yen in JPY).
  */
 export type InvoiceCharge = {
   subscriptionId: string;

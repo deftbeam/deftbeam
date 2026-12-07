@@ -459,6 +459,25 @@ one into your customized copy.
 
 ### Fixed
 
+- **End-to-end tests read every email ever sent:** `.outbox/` keeps all of them, so the first
+  look for an email in each test worker parsed the whole folder (26,000 files after two months),
+  and an email of an earlier run to the same address could be taken for this one's. The tests
+  now read only emails sent since their worker started, skipping the rest by file name without
+  opening them (`outboxStamp()` in `src/lib/email/outbox.ts`, `e2e/support/outbox.ts`).
+- **Vendor libraries stay in their folders, checked:** `pnpm lint` now refuses `better-auth`,
+  `stripe`, `nodemailer`, `resend`, React Email and `pg-boss` outside their own `src/lib/` folder
+  (the `VENDORS` list in `eslint.config.mjs`), with a message saying where the import belongs.
+  Before, only the rule in `AGENTS.md` said so. Upgrade note: code of yours that imports one of
+  them elsewhere now fails lint; move the call into its `src/lib/` folder, or add your file to
+  that entry's `owners`.
+- **Prices in a currency without decimals showed 100 times too small:** with `CURRENCY = "JPY"`
+  (or `KRW`) in `src/config/plans.ts`, a ¥1,900 plan showed as ¥19, because display divided every
+  amount by 100. `formatPrice()`, `pnpm billing:setup`'s messages and the provider's price names
+  now follow the currency's own decimals (0 for JPY and KRW, 3 for KWD); `majorUnits()` moved
+  from `src/features/billing/plan-change.ts` to `src/lib/billing/plans.ts`, beside
+  `formatPrice()`, which takes the currency as an optional third argument. Nothing changes in
+  `USD` or `EUR`. Upgrade note: code of yours that imported `majorUnits` from
+  `@/features/billing/plan-change` imports it from `@/lib/billing/plans`.
 - **`pnpm check` failed after renaming the product:** two billing tests expected lookup keys and
   product names built from "Deftbeam", so changing `name` in `src/config/site.ts` failed them.
   They now name their own product (a mock of `site`) and still check that the keys follow it.

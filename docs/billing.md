@@ -202,7 +202,10 @@ you confirm.
 
 Prices are in US dollars. To sell in another currency, change `CURRENCY` in `config/plans.ts` before
 running the command: pages, the prices it creates and usage charges all read it. A price that
-already exists in another currency counts as different, so replace it as above.
+already exists in another currency counts as different, so replace it as above. Amounts in
+`plans.ts` are in the currency's smallest unit, as providers take them: `1900` is $19.00 in `USD`
+or `EUR`, but ¥1,900 in `JPY` and `KRW`, which have no decimals, so write yen as yen
+(`formatPrice()` shows each currency with its own decimals).
 
 Features that sell something of their own add their prices to `catalogExtensions` in
 `src/lib/billing/internal/catalog.ts`, and the command sets them up too.

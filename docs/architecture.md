@@ -131,7 +131,9 @@ scripts/                  setup, doctor, new feature, email test and OAuth, jobs
                           production migrations, auth-schema.config.mts
 ```
 
-Pages in `app/` stay thin and call into `features/`.
+Pages in `app/` stay thin and call into `features/`. "The only place that imports" is enforced:
+`eslint.config.mjs` refuses a vendor library (`VENDORS`) and another area's `internal/` folder
+(`INTERNALS`) anywhere else, and `scripts/__tests__/eslint-boundaries.test.mts` checks the rule.
 
 Unit tests sit in a `__tests__/` folder beside the code they test (`lib/billing/entitlements.ts`
 is tested by `lib/billing/__tests__/entitlements.test.ts`), so a folder lists its own files once,

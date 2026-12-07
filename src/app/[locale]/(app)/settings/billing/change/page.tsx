@@ -11,7 +11,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { site } from "@/config/site";
 import { startCheckout } from "@/features/billing/actions";
-import { majorUnits, planChangeOutcome } from "@/features/billing/plan-change";
+import { planChangeOutcome } from "@/features/billing/plan-change";
 import { Link } from "@/i18n/navigation";
 import { localizedPath } from "@/i18n/paths";
 import type { Locale } from "@/i18n/routing";
@@ -19,7 +19,7 @@ import { requireOrg } from "@/lib/auth/organization";
 import { hasPermission } from "@/lib/auth/permissions";
 import { accountAtProvider, hasAccess } from "@/lib/billing/entitlements";
 import { decideChange } from "@/lib/billing/internal/plan-change-policy";
-import { billableQuantity, INTERVALS, PAID_PLAN_IDS, PLANS } from "@/lib/billing/plans";
+import { billableQuantity, INTERVALS, majorUnits, PAID_PLAN_IDS, PLANS } from "@/lib/billing/plans";
 import { billingProvider, countMembers, getBillingAccount } from "@/lib/billing/server";
 import { snapshotFromAccount } from "@/lib/billing/internal/snapshot";
 

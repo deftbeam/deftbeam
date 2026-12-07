@@ -28,11 +28,31 @@ export function isSalesPlan(id: string): id is SalesPlanId {
   return (SALES_PLAN_IDS as readonly string[]).includes(id);
 }
 
-/** A display price in the given language's number format, e.g. "$19" or "US$19". */
-export function formatPrice(cents: number, locale: string): string {
+/** How many decimal places `currency` has: 2 for USD and EUR, 0 for JPY and KRW, 3 for KWD. */
+export function currencyDigits(currency: string = CURRENCY): number {
+  return (
+    new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions()
+      .maximumFractionDigits ?? 2
+  );
+}
+
+/**
+ * An amount in the currency's smallest unit (what plans, providers and the database hold: cents
+ * for USD, yen for JPY) as whole units: 1999 is 19.99 in USD and 1999 in JPY.
+ */
+export function majorUnits(amount: number, currency: string = CURRENCY): number {
+  return amount / 10 ** currencyDigits(currency);
+}
+
+/**
+ * A display price in the given language's number format, e.g. "$19", "US$19.50" or "¥1,900",
+ * from an amount in the currency's smallest unit. Whole amounts show no decimals.
+ */
+export function formatPrice(amount: number, locale: string, currency: string = CURRENCY): string {
+  const digits = currencyDigits(currency);
   return new Intl.NumberFormat(locale, {
     style: "currency",
-    currency: CURRENCY,
-    minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
-  }).format(cents / 100);
+    currency,
+    minimumFractionDigits: amount % 10 ** digits === 0 ? 0 : digits,
+  }).format(majorUnits(amount, currency));
 }

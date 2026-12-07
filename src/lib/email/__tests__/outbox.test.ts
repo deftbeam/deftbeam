@@ -4,7 +4,7 @@ import path from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { extractLinks, FAIL_NEXT_DIR, writeToOutbox } from "../outbox";
+import { extractLinks, FAIL_NEXT_DIR, outboxStamp, writeToOutbox } from "../outbox";
 
 describe("extractLinks", () => {
   it("finds each distinct http(s) link once, in order", () => {
@@ -74,6 +74,18 @@ describe("writeToOutbox", () => {
     expect(await readdir(path.join(dir, FAIL_NEXT_DIR))).toEqual([]);
     await writeToOutbox(email, dir);
     expect((await readdir(dir)).filter((file) => file.endsWith(".json"))).toHaveLength(1);
+  });
+
+  // The e2e tests skip emails of earlier runs by name (e2e/support/outbox.ts), unopened.
+  it("names files so that comparing names with outboxStamp() tells older emails apart", async () => {
+    const email = { to: "ada@example.com", subject: "Hi", html: "<p>hi</p>", text: "hi" };
+    const before = outboxStamp(new Date());
+    const file = path.basename(await writeToOutbox(email, dir));
+    const after = outboxStamp(new Date(Date.now() + 1));
+
+    expect(file >= before).toBe(true);
+    expect(file < after).toBe(true);
+    expect(outboxStamp(new Date("2026-01-02T03:04:05.006Z"))).toBe("2026-01-02T03-04-05-006Z");
   });
 
   it("never looks for a marker outside its folder", async () => {

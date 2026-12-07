@@ -16,6 +16,14 @@ export type RenderedEmail = {
 
 export type OutboxEntry = RenderedEmail & { sentAt: string; links: string[] };
 
+/**
+ * The start of an outbox file's name for an email sent at `date`. Names sort in sending order,
+ * so a reader can skip older emails by comparing names, without opening the files.
+ */
+export function outboxStamp(date: Date): string {
+  return date.toISOString().replace(/[:.]/g, "-");
+}
+
 export function extractLinks(text: string): string[] {
   return [...new Set(text.match(/https?:\/\/[^\s<>"')\]]+/g) ?? [])];
 }
@@ -41,16 +49,17 @@ export async function writeToOutbox(email: RenderedEmail, dir = OUTBOX_DIR): Pro
     throw new Error(`Simulated delivery failure for ${email.to} (${FAIL_NEXT_DIR} marker)`);
   }
 
+  const sentAt = new Date();
   const entry: OutboxEntry = {
     ...email,
-    sentAt: new Date().toISOString(),
+    sentAt: sentAt.toISOString(),
     links: extractLinks(email.text),
   };
   await mkdir(dir, { recursive: true });
 
   // Timestamp first so files sort in sending order; the random suffix keeps two emails sent
   // in the same millisecond from overwriting each other.
-  const stamp = entry.sentAt.replace(/[:.]/g, "-");
+  const stamp = outboxStamp(sentAt);
   const suffix = Math.random().toString(36).slice(2, 8);
   const file = path.join(dir, `${stamp}-${suffix}.json`);
   // Write then rename, so anything watching the folder never reads a half-written file.
