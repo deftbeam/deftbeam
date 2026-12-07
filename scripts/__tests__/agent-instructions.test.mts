@@ -95,6 +95,20 @@ describe("agent instructions", () => {
     expectNamesExist("README.md", section!);
   });
 
+  it('name only skills that exist in README\'s "With an AI coding agent"', () => {
+    const section = /\n### With an AI coding agent\n([\s\S]*?)\n## /.exec(read("README.md"))?.[1];
+    expect(section, 'README.md has "### With an AI coding agent"').toBeDefined();
+    const skills = new Set(readdirSync(path.join(root, ".agents/skills")));
+    const mentioned = new Set([
+      ...[...section!.matchAll(/`\/?([a-z]+(?:-[a-z]+)+)`/g)].map((m) => m[1]!),
+      ...[...section!.matchAll(/\bFollow the ([a-z]+(?:-[a-z]+)+) skill\b/g)].map((m) => m[1]!),
+    ]);
+    expect(mentioned.size).toBeGreaterThan(0);
+    for (const skill of mentioned) {
+      expect(skills, `README.md names skill "${skill}"`).toContain(skill);
+    }
+  });
+
   // `pnpm dev:setup` ends by naming the first files to edit: the first thing a new owner follows.
   it("name only files and pnpm scripts that exist at the end of pnpm dev:setup", () => {
     const message = /✔ Setup complete([\s\S]*?)`\);/.exec(read("scripts/setup.mjs"))?.[1];
