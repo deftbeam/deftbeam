@@ -272,16 +272,22 @@ limit checks all read from there. To add a limit, add it to `Limits` and check i
 
 ### With an AI coding agent
 
-`AGENTS.md` and the skills in `.agents/skills/` tell Claude Code, Codex, Gemini and other agents
-how this code is built. Everyday tasks come down to three commands (the rest — `add-plan-or-limit`,
-`add-language`, `add-job`, `add-billing-provider` — are picked up automatically when you ask for
-them):
+`AGENTS.md` and the skills in `.agents/skills/` tell Claude Code, Codex, Cursor, Copilot, Gemini
+and Antigravity how this code is built.
 
-| Everyday skill | When to use it                                                                         |
-| -------------- | -------------------------------------------------------------------------------------- |
-| `new-feature`  | Build a new organization-owned feature (or replace Projects with `--replace projects`) |
-| `visual-qa`    | Inspect the running app across desktop, phone, light/dark mode and languages           |
-| `launch-check` | Pre-launch production readiness check before deploying to real users                   |
+- **How to run a skill:** in Claude Code (or any agent with slash commands), type `/<skill-name>`
+  directly (for example, `/launch-check` or `/new-feature`). In Codex, Cursor, Copilot or Gemini,
+  ask in plain language — `"Follow the <skill-name> skill ..."` — and the agent loads
+  `.agents/skills/<skill-name>/SKILL.md` automatically.
+- **Everyday tasks** come down to three skills (specialized ones — `add-plan-or-limit`,
+  `add-language`, `add-job`, `add-billing-provider` — are picked up automatically when you ask for
+  them):
+
+| Everyday skill | Example invocation                                      | When to use it                                                                         |
+| -------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `new-feature`  | `/new-feature` (or `"Follow the new-feature skill..."`) | Build a new organization-owned feature (or replace Projects with `--replace projects`) |
+| `visual-qa`    | `/visual-qa`                                            | Inspect the running app across desktop, phone, light/dark mode and languages           |
+| `launch-check` | `/launch-check`                                         | Pre-launch production readiness check before deploying to real users                   |
 
 Fill in the angle brackets and paste:
 
@@ -300,6 +306,11 @@ create, edit and delete one>; plans allow <the limit per plan>. Stop when its "D
 ```text
 Follow the add-plan-or-limit skill to set these plans in src/config/plans.ts: <each plan with its
 monthly and yearly price and its limits>. Stop when its "Done when" holds.
+```
+
+```text
+Follow the launch-check skill to verify branding, legal pages, production env, security headers,
+pnpm check and pnpm build, and give me the live smoke checklist before deployment.
 ```
 
 ## Going live
