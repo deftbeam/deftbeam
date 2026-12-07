@@ -1,9 +1,16 @@
 import type Stripe from "stripe";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { planPrices } from "../../internal/catalog";
 import { STRIPE_WEBHOOK_EVENTS } from "../events";
 import { setUpStripe, type StripeSetupClient } from "../setup";
+
+// The tests name their own product, so renaming it in config/site.ts (the first edit in a new
+// copy) changes none of the keys below; the keys still follow whatever the name is.
+vi.mock("../../../../config/site", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../../../config/site")>();
+  return { ...actual, site: { ...actual.site, name: "Acme" } };
+});
 
 /** An in-memory Stripe account with just what the setup uses, recording what it creates. */
 function fakeStripe() {
@@ -128,12 +135,12 @@ describe("setUpStripe", () => {
     const result = await setUpStripe(stripe.client, catalog, none);
 
     expect(stripe.created).toEqual([
-      "product Deftbeam Pro",
-      "price deftbeam_pro_monthly",
-      "price deftbeam_pro_yearly",
-      "product Deftbeam Business",
-      "price deftbeam_business_monthly",
-      "price deftbeam_business_yearly",
+      "product Acme Pro",
+      "price acme_pro_monthly",
+      "price acme_pro_yearly",
+      "product Acme Business",
+      "price acme_business_monthly",
+      "price acme_business_yearly",
       "portal",
     ]);
     expect(result.prices.map((p) => [p.variable, p.status])).toEqual([
@@ -142,7 +149,7 @@ describe("setUpStripe", () => {
       ["STRIPE_PRICE_BUSINESS_MONTHLY", "created"],
       ["STRIPE_PRICE_BUSINESS_YEARLY", "created"],
     ]);
-    const yearly = stripe.prices.find((p) => p.lookup_key === "deftbeam_pro_yearly")!;
+    const yearly = stripe.prices.find((p) => p.lookup_key === "acme_pro_yearly")!;
     expect(yearly).toMatchObject({ unit_amount: 19000, currency: "usd" });
     expect(yearly.recurring?.interval).toBe("year");
     expect(result.differences).toEqual([]);
@@ -162,7 +169,7 @@ describe("setUpStripe", () => {
   it("reports a price that differs from config/plans.ts, and replaces it only when asked", async () => {
     const stripe = fakeStripe();
     await setUpStripe(stripe.client, catalog, none);
-    const old = stripe.prices.find((p) => p.lookup_key === "deftbeam_pro_monthly")!;
+    const old = stripe.prices.find((p) => p.lookup_key === "acme_pro_monthly")!;
     old.unit_amount = 1500;
 
     const reported = await setUpStripe(stripe.client, catalog, none);
@@ -176,9 +183,9 @@ describe("setUpStripe", () => {
 
     stripe.created.length = 0;
     const replaced = await setUpStripe(stripe.client, catalog, {
-      replace: ["deftbeam_pro_monthly"],
+      replace: ["acme_pro_monthly"],
     });
-    expect(stripe.created).toEqual(["price deftbeam_pro_monthly"]);
+    expect(stripe.created).toEqual(["price acme_pro_monthly"]);
     const entry = replaced.prices.find((p) => p.variable === "STRIPE_PRICE_PRO_MONTHLY")!;
     expect(entry.status).toBe("replaced");
     expect(entry.id).not.toBe(old.id);
@@ -252,8 +259,8 @@ describe("setUpStripe", () => {
     const stripe = fakeStripe();
     await setUpStripe(stripe.client, catalog, none);
     // The case behind "price ... is not available ... because its product is not active".
-    const monthly = archiveProductOf(stripe, "deftbeam_pro_monthly");
-    const yearly = stripe.prices.find((p) => p.lookup_key === "deftbeam_pro_yearly")!;
+    const monthly = archiveProductOf(stripe, "acme_pro_monthly");
+    const yearly = stripe.prices.find((p) => p.lookup_key === "acme_pro_yearly")!;
     stripe.created.length = 0;
 
     const result = await setUpStripe(stripe.client, catalog, {
@@ -262,9 +269,9 @@ describe("setUpStripe", () => {
     });
     // A new product, since the archived one can't sell; Business is untouched.
     expect(stripe.created).toEqual([
-      "product Deftbeam Pro",
-      "price deftbeam_pro_monthly",
-      "price deftbeam_pro_yearly",
+      "product Acme Pro",
+      "price acme_pro_monthly",
+      "price acme_pro_yearly",
     ]);
     const now = (variable: string) => result.prices.find((p) => p.variable === variable)!;
     expect(now("STRIPE_PRICE_PRO_MONTHLY").status).toBe("replaced");
@@ -348,7 +355,7 @@ describe("setUpStripe", () => {
     };
     const many = Array.from({ length: 12 }, (_, i) => ({
       ...catalog[0]!,
-      key: `deftbeam_extra_${i}`,
+      key: `acme_extra_${i}`,
       variable: `EXTRA_${i}`,
     }));
     await setUpStripe(stripe.client, many, none);

@@ -1,7 +1,14 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { billingCatalog, catalogExtensions, describePrice, planPrices } from "../catalog";
 import { PAID_PLAN_IDS, PLANS } from "../../plans";
+
+// The tests name their own product, so renaming it in config/site.ts (the first edit in a new
+// copy) changes none of the keys below; the keys still follow whatever the name is.
+vi.mock("../../../../config/site", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../../../config/site")>();
+  return { ...actual, site: { ...actual.site, name: "Acme" } };
+});
 
 afterEach(() => {
   catalogExtensions.length = 0;
@@ -12,9 +19,9 @@ describe("the billing catalog", () => {
     const prices = planPrices();
     expect(prices).toHaveLength(PAID_PLAN_IDS.length * 2);
     expect(prices[0]).toMatchObject({
-      key: "deftbeam_pro_monthly",
+      key: "acme_pro_monthly",
       variable: "PRO_MONTHLY",
-      product: { key: "deftbeam_pro", name: "Deftbeam Pro" },
+      product: { key: "acme_pro", name: "Acme Pro" },
       amountCents: PLANS.pro.price!.monthly,
       interval: "month",
     });
@@ -22,14 +29,14 @@ describe("the billing catalog", () => {
 
   it("adds features' prices, for the providers they're meant for", () => {
     const pack = {
-      key: "deftbeam_credits",
+      key: "acme_credits",
       variable: "CREDITS",
-      product: { key: "deftbeam_credits", name: "Credits" },
+      product: { key: "acme_credits", name: "Credits" },
       amountCents: 1000,
       interval: null,
     };
     catalogExtensions.push(() => [pack, { ...pack, key: "only_paddle", providers: ["paddle"] }]);
-    expect(billingCatalog("stripe").map((p) => p.key)).toContain("deftbeam_credits");
+    expect(billingCatalog("stripe").map((p) => p.key)).toContain("acme_credits");
     expect(billingCatalog("stripe").map((p) => p.key)).not.toContain("only_paddle");
     expect(billingCatalog("paddle").map((p) => p.key)).toContain("only_paddle");
   });

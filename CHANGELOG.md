@@ -459,6 +459,11 @@ one into your customized copy.
 
 ### Fixed
 
+- **`pnpm check` failed after renaming the product:** two billing tests expected lookup keys and
+  product names built from "Deftbeam", so changing `name` in `src/config/site.ts` failed them.
+  They now name their own product (a mock of `site`) and still check that the keys follow it.
+  `pnpm auth:generate` also runs Prettier on the schema it writes, so the next `pnpm check`
+  doesn't stop on formatting.
 - **A plan or interval change waited for the webhook:** after "Confirm" on the plan change page
   the provider had already changed (and billed) the subscription, but Billing showed "Activating
   your plan" until the webhook arrived and, after 60 seconds, "contact support"; a late or lost

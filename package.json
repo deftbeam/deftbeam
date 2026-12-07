@@ -31,7 +31,7 @@
     "db:migrate:deploy": "node scripts/migrate.mjs",
     "db:seed": "node scripts/seed.mjs",
     "db:studio": "drizzle-kit studio",
-    "auth:generate": "auth generate --config scripts/auth-schema.config.mts --output src/lib/db/auth-schema.ts --yes",
+    "auth:generate": "auth generate --config scripts/auth-schema.config.mts --output src/lib/db/auth-schema.ts --yes && prettier --write src/lib/db/auth-schema.ts",
     "email:test": "tsx scripts/email-test.mts",
     "email:oauth": "tsx scripts/email-oauth.mts",
     "jobs:work": "tsx scripts/jobs-worker.mts",
