@@ -1,4 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { applyBillingEvent } from "@/features/billing/apply-event";
 
 import { openBillingPortal, startCheckout } from "../actions";
 
@@ -6,7 +8,14 @@ import { openBillingPortal, startCheckout } from "../actions";
 // in its dashboard): back to Billing with a message, and the error reported, not an error page.
 
 const mocks = vi.hoisted(() => ({
-  provider: { id: "stripe", createCheckout: vi.fn(), createPortal: vi.fn() },
+  // planChange and readSubscription only in the plan change tests below.
+  provider: { id: "stripe", createCheckout: vi.fn(), createPortal: vi.fn() } as {
+    id: string;
+    createCheckout: ReturnType<typeof vi.fn>;
+    createPortal: ReturnType<typeof vi.fn>;
+    planChange?: { preview: ReturnType<typeof vi.fn>; apply: ReturnType<typeof vi.fn> };
+    readSubscription?: ReturnType<typeof vi.fn>;
+  },
   account: null as null | Record<string, unknown>,
   reportError: vi.fn(),
   logError: vi.fn(),
@@ -118,5 +127,97 @@ describe("after switching providers", () => {
   it("doesn't open the new provider's portal for the other provider's customer", async () => {
     await expect(openBillingPortal()).rejects.toThrow("redirect /settings/billing");
     expect(mocks.provider.createPortal).not.toHaveBeenCalled();
+  });
+});
+
+// A plan change made in the app (monthly to yearly here) is stored from the provider's state at
+// once, like the return from checkout, instead of only when the webhook arrives: a late or lost
+// webhook (or no `stripe listen` locally) left Billing on the old plan after Stripe had changed it.
+describe("after a plan change made in the app", () => {
+  const changed = {
+    organizationId: "org-1",
+    customerId: "cus_1",
+    subscriptionId: "sub_1",
+    plan: "pro",
+    interval: "yearly",
+    status: "active",
+    currentPeriodEnd: new Date("2027-12-07T00:00:00Z"),
+    cancelAt: null,
+    quantity: 1,
+    trialEnd: null,
+  };
+  const apply = vi.fn();
+  const readSubscription = vi.fn();
+
+  function yearlyForm() {
+    const form = new FormData();
+    form.set("plan", "pro");
+    form.set("interval", "yearly");
+    form.set("confirmed", "yes");
+    return form;
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.account = {
+      organizationId: "org-1",
+      provider: "stripe",
+      customerId: "cus_1",
+      subscriptionId: "sub_1",
+      plan: "pro",
+      interval: "monthly",
+      status: "active",
+      currentPeriodEnd: new Date("2027-01-07T00:00:00Z"),
+      cancelAt: null,
+      quantity: 1,
+      trialEnd: null,
+    };
+    mocks.provider.planChange = { preview: vi.fn(), apply };
+    mocks.provider.readSubscription = readSubscription;
+  });
+
+  afterEach(() => {
+    delete mocks.provider.planChange;
+    delete mocks.provider.readSubscription;
+  });
+
+  it("reads the subscription back and stores it before showing Billing", async () => {
+    readSubscription.mockResolvedValue(changed);
+    await expect(startCheckout(yearlyForm())).rejects.toThrow(
+      "redirect http://localhost:3000/settings/billing?changed=pro&interval=yearly",
+    );
+    expect(apply).toHaveBeenCalledWith(
+      expect.objectContaining({ subscriptionId: "sub_1", plan: "pro", interval: "yearly" }),
+    );
+    expect(readSubscription).toHaveBeenCalledWith("sub_1");
+    expect(applyBillingEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: expect.stringMatching(/^change_sub_1_\d+$/),
+        type: "subscription.changed",
+        subscription: changed,
+      }),
+      "stripe",
+    );
+  });
+
+  it("still shows Billing, waiting for the webhook, when the read fails", async () => {
+    readSubscription.mockRejectedValue(new Error("Stripe is unreachable"));
+    await expect(startCheckout(yearlyForm())).rejects.toThrow(
+      "redirect http://localhost:3000/settings/billing?changed=pro&interval=yearly",
+    );
+    expect(applyBillingEvent).not.toHaveBeenCalled();
+  });
+
+  it("never stores a subscription the provider says belongs to another organization", async () => {
+    readSubscription.mockResolvedValue({ ...changed, organizationId: "org-2" });
+    await expect(startCheckout(yearlyForm())).rejects.toThrow("changed=pro&interval=yearly");
+    expect(applyBillingEvent).not.toHaveBeenCalled();
+  });
+
+  it("reads nothing back when the change failed at the provider", async () => {
+    apply.mockRejectedValueOnce(new Error("Your card was declined."));
+    await expect(startCheckout(yearlyForm())).rejects.toThrow("failed=1");
+    expect(readSubscription).not.toHaveBeenCalled();
+    expect(applyBillingEvent).not.toHaveBeenCalled();
   });
 });

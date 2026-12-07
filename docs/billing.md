@@ -91,7 +91,10 @@ cancellation would leave it stranded.
 How it's carried out: "Switch to …" opens `/settings/billing/change`, which asks the provider
 what the change costs now (Stripe's preview invoice, Paddle's preview), with the member count for
 a per-member plan, and makes it only when the person confirms ("Confirm and pay $X"). A declined
-card changes nothing, and the page says so. A change that waits for the period end isn't made
+card changes nothing, and the page says so. A change made is read back from the provider
+(`readSubscription`) and stored before Billing shows, the way the return from checkout is, so it
+doesn't wait for the webhook (or `stripe listen` locally); the webhook that follows stores the same
+state, and stores it on its own if the read-back failed. A change that waits for the period end isn't made
 there: the page says so and offers to email support, who make it at the provider for the renewal.
 
 Stripe's customer portal doesn't switch plans: it decides upgrade or downgrade by price at the

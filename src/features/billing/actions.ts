@@ -77,6 +77,7 @@ export async function startCheckout(formData: FormData) {
       log.warn("plan change failed", { organizationId: organization.id, plan, interval, error });
       redirect(`${changePage}&failed=1`);
     }
+    await storeChangedSubscription(own.subscriptionId, organization.id);
     redirect(`${BILLING_PAGE}?changed=${plan}&interval=${interval}`);
   }
   if (own?.customerId && hasAccess(own.status)) {
@@ -109,6 +110,31 @@ export async function startCheckout(formData: FormData) {
         cancelUrl: BILLING_PAGE,
       }),
   );
+}
+
+/**
+ * After a plan change made in the app: reads the subscription back from the provider and
+ * processes it exactly as the webhook would, as the return from checkout does
+ * (`confirmCheckout`). Without it the billing page waits for the webhook, and a late or lost one
+ * leaves it saying the old plan after the provider has already changed (and billed) it; locally,
+ * every change would need `stripe listen`. The webhook that follows reads the same state, so the
+ * two agree whichever comes first. A failed read changes nothing: the page waits for the webhook.
+ */
+async function storeChangedSubscription(subscriptionId: string, organizationId: string) {
+  const provider = billingProvider();
+  if (!provider.readSubscription) return;
+  try {
+    const subscription = await provider.readSubscription(subscriptionId);
+    // The subscription came from this organization's own account; a mismatch is never written.
+    if (subscription.organizationId !== organizationId) return;
+    await applyBillingEvent(
+      // Unique per change: a second change of the same subscription is a new event, not a duplicate.
+      { id: `change_${subscriptionId}_${Date.now()}`, type: "subscription.changed", subscription },
+      provider.id,
+    );
+  } catch (error) {
+    log.warn("plan change made, reading it back failed", { organizationId, error });
+  }
 }
 
 /** Opens the provider's customer portal: change plan, cancel, payment methods, invoices. */

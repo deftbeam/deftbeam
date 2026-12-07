@@ -171,8 +171,9 @@ export interface BillingProvider {
    * Plan changes made in the app, for providers whose customer portal can't change plans.
    * Without it, plan changes happen in the portal, which shows the price itself. With it,
    * Settings > Billing shows `preview` first and calls `apply` only once the person confirms,
-   * so nobody is charged by a single click: the two come together or not at all. The webhook
-   * that follows `apply` updates the stored plan, as for every other change.
+   * so nobody is charged by a single click: the two come together or not at all. After `apply`,
+   * the subscription is read back (`readSubscription`) and stored at once; the webhook that
+   * follows stores the same state, and stores it on its own when the read-back fails.
    */
   planChange?: {
     /** What the change would charge or credit now, asked of the provider; changes nothing. */

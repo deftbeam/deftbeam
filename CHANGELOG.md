@@ -459,6 +459,12 @@ one into your customized copy.
 
 ### Fixed
 
+- **A plan or interval change waited for the webhook:** after "Confirm" on the plan change page
+  the provider had already changed (and billed) the subscription, but Billing showed "Activating
+  your plan" until the webhook arrived and, after 60 seconds, "contact support"; a late or lost
+  webhook (or no `stripe listen` locally) kept it there on every refresh. The change is now read
+  back from the provider (`readSubscription`) and stored before Billing shows, like the return
+  from checkout (`src/features/billing/actions.ts`).
 - **One demo sandbox could join another (`DEMO_MODE`):** every sandbox invites made-up
   `@example.com` addresses, so two could invite the same one. The inbox filed an invitation by its
   address, so it landed in whichever sandbox already had an account with that address, whose
