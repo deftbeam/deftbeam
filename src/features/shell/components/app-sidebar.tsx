@@ -37,7 +37,7 @@ const ACTIVE_BUTTON_CLASS =
   "data-[active=true]:bg-primary/10 data-[active=true]:font-semibold data-[active=true]:text-primary [&>svg]:text-muted-foreground data-[active=true]:[&>svg]:fill-primary/15 data-[active=true]:[&>svg]:text-primary";
 
 const GROUP_HEADING_CLASS =
-  "px-2 pt-3 pb-1 text-[11px] font-semibold tracking-wider text-muted-foreground/80 uppercase first:pt-1 group-data-[collapsible=icon]:hidden";
+  "mt-2 px-2 pt-3 pb-1.5 text-[11px] font-medium tracking-wider text-muted-foreground/75 uppercase first:mt-0 first:pt-1 group-data-[collapsible=icon]:hidden";
 
 export function AppSidebar({
   planBadge,
@@ -55,8 +55,8 @@ export function AppSidebar({
   const t = useTranslations("shell");
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="py-3">
-        <div className="flex h-8 items-center justify-between gap-2 px-1.5 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+      <SidebarHeader className="h-14 justify-center border-b border-sidebar-border/80 px-3 py-0 group-data-[collapsible=icon]:px-2">
+        <div className="flex items-center justify-between gap-2 group-data-[collapsible=icon]:justify-center">
           <Link
             href="/dashboard"
             className="flex min-w-0 items-center gap-2.5 font-heading font-semibold tracking-tight"
