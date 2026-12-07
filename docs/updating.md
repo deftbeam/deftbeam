@@ -51,8 +51,9 @@ your edits by hand on each update.
   `src/app/[locale]/(marketing)/`, `src/features/marketing/`, `src/lib/email/templates/`,
   `src/app/[locale]/(app)/dashboard/`
 - The Projects example (`src/features/projects/` and its pages and test): updates may improve it,
-  since it's the template for `pnpm new:feature`. Delete it when you no longer need it, and skip
-  its changes from then on.
+  since it's the template for `pnpm new:feature`. Delete it when you no longer need it, or turn
+  it into your first feature (`pnpm new:feature <name> --replace projects`), and skip its changes
+  from then on.
 
 ## Bringing in a new version
 

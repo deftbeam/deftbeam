@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
@@ -8,11 +8,19 @@ import {
   addTableExport,
   addFeatureMessages,
   addPlanLimit,
+  exportedNames,
   featureNames,
   insertAfterLine,
   renamedTable,
   renameFeature,
+  renameMessages,
+  renameReferences,
+  renameSpec,
 } from "../feature-names.mjs";
+
+// The tests that read the real files need the Projects example; once
+// `pnpm new:feature <name> --replace projects` has turned it into your feature, they're skipped.
+const hasExample = existsSync("src/features/projects");
 
 describe("featureNames", () => {
   it("derives the singular of regular plurals", () => {
@@ -70,7 +78,7 @@ describe("insertAfterLine", () => {
   });
 });
 
-describe("against the real template files", () => {
+describe.skipIf(!hasExample)("against the real template files", () => {
   it("adds the limit to the type and every plan, wherever projects sits", () => {
     const widgets = { plural: "testwidgets", singular: "testwidget" };
     const source = readFileSync("src/config/plans.ts", "utf8");
@@ -138,30 +146,128 @@ describe("against the real template files", () => {
 describe("addFeatureMessages", () => {
   const names = { plural: "testwidgets", singular: "testwidget" };
 
-  it("copies the Projects messages and sidebar label under the new name", () => {
-    const result = JSON.parse(
-      addFeatureMessages(readFileSync("src/i18n/messages/en/core.json", "utf8"), names) ?? "{}",
-    );
-    expect(result.testwidgets.nameLabel).toBe("Testwidget name");
-    expect(result.testwidgets.usage).toBe("{used} of {limit} testwidgets on the {plan} plan");
-    expect(result.shell.nav.testwidgets).toBe("Testwidgets");
-    expect(result.projects.nameLabel).toBe("Project name");
-  });
+  it.skipIf(!hasExample)(
+    "copies the Projects messages and sidebar label under the new name",
+    () => {
+      const result = JSON.parse(
+        addFeatureMessages(readFileSync("src/i18n/messages/en/core.json", "utf8"), names) ?? "{}",
+      );
+      expect(result.testwidgets.nameLabel).toBe("Testwidget name");
+      expect(result.testwidgets.usage).toBe("{used} of {limit} testwidgets on the {plan} plan");
+      expect(result.shell.nav.testwidgets).toBe("Testwidgets");
+      expect(result.projects.nameLabel).toBe("Project name");
+    },
+  );
 
-  it("renames keys too, so the copied code finds every message it asks for", () => {
-    const en = readFileSync("src/i18n/messages/en/core.json", "utf8");
-    const result = JSON.parse(addFeatureMessages(en, names) ?? "{}");
-    expect(result.testwidgets.allTestwidgets).toBe("All testwidgets");
-    expect(Object.keys(result.testwidgets).some((key) => /project/i.test(key))).toBe(false);
-    // The copied schemas.ts asks for a validation message under the new name.
-    expect(result.validation.testwidgetNameTooLong).toBe("Use at most 80 characters");
-    const copied = renameFeature(readFileSync("src/features/projects/schemas.ts", "utf8"), names);
-    for (const [, key] of copied.matchAll(/"(\w*testwidget\w*)"/gi)) {
-      expect(Object.keys(result.validation), key).toContain(key);
-    }
-  });
+  it.skipIf(!hasExample)(
+    "renames keys too, so the copied code finds every message it asks for",
+    () => {
+      const en = readFileSync("src/i18n/messages/en/core.json", "utf8");
+      const result = JSON.parse(addFeatureMessages(en, names) ?? "{}");
+      expect(result.testwidgets.allTestwidgets).toBe("All testwidgets");
+      expect(Object.keys(result.testwidgets).some((key) => /project/i.test(key))).toBe(false);
+      // The copied schemas.ts asks for a validation message under the new name.
+      expect(result.validation.testwidgetNameTooLong).toBe("Use at most 80 characters");
+      const copied = renameFeature(readFileSync("src/features/projects/schemas.ts", "utf8"), names);
+      for (const [, key] of copied.matchAll(/"(\w*testwidget\w*)"/gi)) {
+        expect(Object.keys(result.validation), key).toContain(key);
+      }
+    },
+  );
 
   it("returns undefined without a Projects namespace", () => {
     expect(addFeatureMessages('{"common": {}}', names)).toBeUndefined();
+  });
+});
+
+describe("a template other than Projects (--from)", () => {
+  const invoices = { plural: "invoices", singular: "invoice" };
+  const reports = { plural: "reports", singular: "report" };
+
+  it("renames the template's names, not project's", () => {
+    expect(renameFeature("listInvoices(invoice.id); INVOICES; projects", reports, invoices)).toBe(
+      "listReports(report.id); REPORTS; projects",
+    );
+  });
+
+  it("anchors on the template's lines", () => {
+    expect(addPlanLimit("  invoices: number;\nlimits: { invoices: 5 }", reports, invoices)).toBe(
+      '  invoices: number;\n  /** Limit for the "Reports" feature. */\n  reports: number;\nlimits: { invoices: 5, reports: 5 }',
+    );
+    expect(
+      addEventTypes(
+        '  "invoice.deleted",\ntarget?: { type: "user" | "invoice" | "x" }',
+        reports,
+        invoices,
+      ),
+    ).toContain('"invoice.deleted",\n  "report.created",\n  "report.deleted",');
+  });
+});
+
+describe("--replace", () => {
+  const names = { plural: "invoices", singular: "invoice" };
+
+  it("finds the names a template file exports, but not a bare Project", () => {
+    const source =
+      "export async function listProjects() {}\nexport const NewProjectDialog = () => null;\n" +
+      "export type Project = {};\nexport function unrelated() {}";
+    expect(exportedNames(source)).toEqual(["listProjects", "NewProjectDialog"]);
+  });
+
+  it("renames what code uses of the feature", () => {
+    const ids = ["listProjects", "NewProjectDialog"];
+    const rename = (text: string) => renameReferences(text, names, ids);
+    expect(
+      rename(
+        'import { NewProjectDialog } from "@/features/projects/components/new-project-dialog";',
+      ),
+    ).toBe('import { NewInvoiceDialog } from "@/features/invoices/components/new-invoice-dialog";');
+    expect(rename("const rows = await listProjects();")).toBe("const rows = await listInvoices();");
+    expect(rename('href="/projects" `/projects/${id}` /\\/projects$/ "%2Fprojects"')).toBe(
+      'href="/invoices" `/invoices/${id}` /\\/invoices$/ "%2Finvoices"',
+    );
+    expect(
+      rename('can(plan, "projects", used); t("recentProjects"); t("items.project.title")'),
+    ).toBe('can(plan, "invoices", used); t("recentInvoices"); t("items.invoice.title")');
+    expect(rename('case "project.created": return "project_created"; plan.limits.projects')).toBe(
+      'case "invoice.created": return "invoice_created"; plan.limits.invoices',
+    );
+    expect(
+      rename('import { member, project } from "@/lib/db/schema";\ndb.select().from(project)'),
+    ).toBe('import { member, invoice } from "@/lib/db/schema";\ndb.select().from(invoice)');
+  });
+
+  it("leaves every other project alone", () => {
+    const unrelated = [
+      'throw new Error("SENTRY_DSN has no key or project ID");',
+      "const projectId = segments.pop();",
+      "source.VERCEL_PROJECT_PRODUCTION_URL",
+      "// The project API key from PostHog's project settings",
+      "test.info().project.use.baseURL",
+      'import { member } from "@/lib/db/schema"; // a project of yours',
+    ];
+    for (const line of unrelated)
+      expect(renameReferences(line, names, ["listProjects"])).toBe(line);
+  });
+
+  it("renames a spec that walks through the feature, but not Playwright's project", () => {
+    expect(
+      renameSpec(
+        'await page.goto("/projects"); getByLabel("Project name"); test.info().project.use',
+        names,
+      ),
+    ).toBe('await page.goto("/invoices"); getByLabel("Invoice name"); test.info().project.use');
+  });
+
+  it("renames message keys in every language and texts only where asked, keeping placeholders", () => {
+    const json = '{"projects": {"title": "Projects", "usage": "{projects} projects"}, "a": "项目"}';
+    expect(JSON.parse(renameMessages(json, names, true))).toEqual({
+      invoices: { title: "Invoices", usage: "{projects} invoices" },
+      a: "项目",
+    });
+    expect(JSON.parse(renameMessages(json, names, false))).toEqual({
+      invoices: { title: "Projects", usage: "{projects} projects" },
+      a: "项目",
+    });
   });
 });

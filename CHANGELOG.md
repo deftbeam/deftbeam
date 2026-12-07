@@ -8,6 +8,17 @@ one into your customized copy.
 
 ### Added
 
+- **Turn the Projects example into your first feature:** with `--replace projects`,
+  `pnpm new:feature invoices` renames the Projects files, table, route, plan limit, events and
+  message keys, and updates the code that uses them (the dashboard, `scripts/seed.mjs`, the demo's
+  sample data, the e2e tests), so a product without projects keeps nothing of the example. It ends
+  with the files whose wording still says "project". `--from <plural>` copies one of your own
+  features once Projects is gone (README, "Build your first feature"). The generator's tests that
+  read the Projects files skip themselves when it isn't there.
+- **A way into the code and its settings:** `docs/architecture.md` starts with six files to read
+  in the order a request meets them; the top of `.env.example` says local development needs
+  nothing filled in and names the variables production needs; README's "With an AI coding agent"
+  has three prompts to paste (rebrand, first feature, plans).
 - **`pnpm dev:setup` ends with what to edit first:** `src/config/site.ts`, `theme.ts` and
   `plans.ts`, `pnpm new:feature`, and where the full list (README, "Make it yours") and the code
   map (`docs/architecture.md`) are. `scripts/__tests__/agent-instructions.test.mts` fails when

@@ -19,7 +19,9 @@ prove it's right.
 - Pick the name: one lowercase plural word (`reports`); irregular plurals pass `--singular`
   (`pnpm new:feature people --singular person`). Ask if the requirement doesn't say what the
   records are, who may change them, or whether plans limit them.
-- `src/features/projects` must still exist: it's the template.
+- The template is `src/features/projects`. Once it's gone (turned into a feature with
+  `--replace`, below), copy one of the project's own features with `--from <plural>`
+  (`pnpm new:feature reports --from invoices`).
 
 ## 1. Generate
 
@@ -32,6 +34,13 @@ It copies the table, queries, actions, pages, components and e2e test, adds the 
 to `src/lib/events/types.ts`, a limit named after it to `src/config/plans.ts`, and the
 messages to every language. Read what it printed: anything under "couldn't be done
 automatically" is yours to do by hand. Below, `<name>` is the feature's name (`reports`).
+
+When the requirement says the Projects example should go (the product has no projects), rename
+it instead of copying it: `pnpm new:feature reports --replace projects`. It renames the files,
+table, route, limit, events and message keys, and updates the code that uses them. Answer
+`pnpm db:generate`'s question that the table was renamed (it needs a terminal: ask the person to
+run it if you can't answer prompts), and reword the files it lists as still saying "project".
+Run every e2e suite afterwards, not only the feature's: the dashboard, seed and demo changed too.
 
 The copy type-checks as it is (`pnpm typecheck`), which is a good first check. `pnpm check`,
 `pnpm typecheck` and `pnpm db:generate` need a `.env` (`pnpm dev:setup` writes one).

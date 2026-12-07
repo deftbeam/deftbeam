@@ -3,6 +3,31 @@
 Where everything lives, folder by folder. [`AGENTS.md`](../AGENTS.md) has the short version and
 the rules; read the part of this map for the area you're changing.
 
+## Start here: six files, in the order a request meets them
+
+```
+proxy.ts → (app)/layout.tsx → projects page → queries.ts / actions.ts → can() on plans.ts → schema
+                                                     ↑ features/extensions.ts plugs features into shared pages
+```
+
+1. `src/proxy.ts`: adds the language prefix and sends signed-out visitors of a signed-in route to
+   `/sign-in`. It only redirects: it's never the security check.
+2. `src/app/[locale]/(app)/layout.tsx`: the signed-in shell. `requireOrg()` here gives every page
+   below it a user and an active organization, or redirects.
+3. `src/features/projects/queries.ts` and `actions.ts`: the reference feature. Every query filters
+   by the organization from `requireOrg()`; every action follows the four steps at the top of
+   `actions.ts` (who, what, allowed, write).
+4. `src/config/plans.ts` and `src/lib/billing/entitlements.ts`: each plan's limits, and `can()`,
+   which the actions ask before creating anything. Code checks entitlements, never plan names.
+5. `src/features/extensions.ts`: the lists a feature adds itself to (slots on shared pages, record
+   hooks, the organization's data export) instead of editing pages it doesn't own.
+6. `src/lib/db/schema.ts`: every table, product tables in `app-schema.ts`, each with an
+   `organizationId`.
+
+After those, the rest of this page is a map to look things up in.
+
+## Folder by folder
+
 ```
 src/
 ├─ app/
@@ -25,7 +50,7 @@ src/
 ├─ components/            composed components shared across features
 ├─ features/<name>/       product logic: actions.ts, queries.ts, components/
 │                         (features/projects is the reference feature; `pnpm new:feature`
-│                         copies it)
+│                         copies it, or renames it with --replace projects)
 ├─ features/shell/        the sidebar and settings navigation; sidebar-extensions.ts (items at the
 │                         sidebar's bottom, such as "What's new")
 ├─ features/demo/         the public demo (DEMO_MODE, docs/demo.md): sandboxes, sample data,

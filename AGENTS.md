@@ -143,7 +143,8 @@ for the area you're changing. In short:
   with one (its layout calls `requireOrg()`). `src/app/api/`: the billing webhook, the jobs cron
   route, error and CSP reports. Pages stay thin and call into `features/`.
 - `src/features/<name>/`: product logic (`actions.ts`, `queries.ts`, `components/`);
-  `features/projects` is the reference feature that `pnpm new:feature` copies.
+  `features/projects` is the reference feature that `pnpm new:feature` copies (or, with
+  `--replace projects`, renames into the project's first feature).
 - `src/lib/<area>/`: one folder per vendor or concern (auth, billing, db, email, jobs, events,
   notifications, monitoring, analytics, security, content), each the only importer of its library.
 - `src/components/ui/`: shadcn/ui primitives only; `src/components/`: shared composed components.

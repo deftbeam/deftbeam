@@ -156,7 +156,7 @@ Each vendor is imported in exactly one folder (`lib/auth`, `lib/billing`, `lib/e
 | ------------------------------- | ----------------------------------------------------------------- |
 | `pnpm dev:setup`                | One-time local setup (see Quick start)                            |
 | `pnpm dev:doctor`               | Check the local setup and explain how to fix each problem         |
-| `pnpm new:feature <name>`       | Create a feature by copying the Projects example                  |
+| `pnpm new:feature <name>`       | Create a feature by copying Projects (or turn Projects into it)   |
 | `pnpm dev`                      | Start the dev server                                              |
 | `pnpm build`, `pnpm start`      | Production build, and serve it                                    |
 | `pnpm check`                    | Typecheck, lint, format check and unit tests                      |
@@ -192,7 +192,7 @@ may conflict (keep both sides), kit code takes updates as they are.
 | Email templates                            | `src/lib/email/templates/`                                                     | Yours  |
 | The dashboard                              | `src/app/[locale]/(app)/dashboard/`                                            | Yours  |
 | Tagline, landing copy, any text people see | `src/i18n/messages/<locale>/core.json`, in every language                      | Shared |
-| A feature of your own                      | `pnpm new:feature <name>`, which copies `src/features/projects/`               | Yours  |
+| A feature of your own                      | `pnpm new:feature <name>` (add `--replace projects` to rename Projects)        | Yours  |
 | A table                                    | `src/lib/db/app-schema.ts`, then `pnpm db:generate`                            | Shared |
 | A signed-in route                          | `src/lib/routes.ts` (`pnpm new:feature` adds its own)                          | Shared |
 | An environment variable                    | `src/lib/env/schema.ts` and `.env.example`                                     | Shared |
@@ -229,6 +229,18 @@ file. Then run `pnpm db:generate` and `pnpm db:migrate`, and change the columns,
 to fit (translate the copied texts in languages other than English). Keep
 `src/features/projects` until you've generated what you need: it's the template.
 
+If Projects has no place in your product, turn it into your first feature instead of copying it:
+
+```bash
+pnpm new:feature invoices --replace projects
+```
+
+This renames the Projects files, table, route, limit, events and message keys to "invoices",
+and updates the code that uses them (the dashboard, the seed scripts, the demo sample data, the
+e2e tests). Run `pnpm db:generate` (say the table was renamed when it asks), then follow what it
+printed: it lists the pages and messages whose wording still says "project". Later features copy
+yours with `--from`: `pnpm new:feature reports --from invoices`.
+
 To build one by hand instead, say "Reports":
 
 1. **Table**: add it to `src/lib/db/app-schema.ts` with an `organizationId` column that cascades
@@ -257,6 +269,28 @@ and descriptions are under `plans` in the messages files. The pricing page, bill
 limit checks all read from there. To add a limit, add it to `Limits` and check it with
 `can(plan, "yourLimit", used)`. To add a paid plan, also add its Stripe price IDs;
 [docs/billing.md](docs/billing.md) lists every place.
+
+### With an AI coding agent
+
+`AGENTS.md` and the skills in `.agents/skills/` tell Claude Code, Codex and other agents how this
+code is built. Fill in the angle brackets and paste:
+
+```text
+Rebrand this app as <product name>, made by <company>, support email <address>. Follow README.md,
+"Make it yours": src/config/site.ts, a palette in src/config/theme.ts, and the tagline and landing
+page text in every language. Then run pnpm check.
+```
+
+```text
+Follow the new-feature skill to turn the Projects example into <plural name, e.g. invoices>
+(pnpm new:feature <name> --replace projects). A record is <what it is and its fields>; <who may
+create, edit and delete one>; plans allow <the limit per plan>. Stop when its "Done when" holds.
+```
+
+```text
+Follow the add-plan-or-limit skill to set these plans in src/config/plans.ts: <each plan with its
+monthly and yearly price and its limits>. Stop when its "Done when" holds.
+```
 
 ## Going live
 

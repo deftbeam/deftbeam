@@ -1,9 +1,21 @@
-// Creates a new org-owned feature by copying the Projects example: `pnpm new:feature reports`.
-// Copies its table, queries, actions, pages and end-to-end test under the new name, adds the
-// route to the signed-in routes and the sidebar, and gives it a plan limit. Projects is the
-// template, so keep src/features/projects until you've generated the features you need.
+// Creates a new org-owned feature by copying an existing one, the Projects example unless
+// `--from` names another: `pnpm new:feature reports`. Copies its table, queries, actions, pages
+// and end-to-end test under the new name, adds the route to the signed-in routes and the
+// sidebar, and gives it a plan limit.
+//
+// `--replace projects` turns the template itself into the new feature instead: Projects becomes
+// your first real feature, the code that used it (the dashboard, the seed data, the billing
+// pages, other areas' tests) follows the rename, and `--from <your feature>` copies it later.
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
@@ -13,20 +25,35 @@ import {
   addTableExport,
   addFeatureMessages,
   addPlanLimit,
+  EXAMPLE,
+  exportedNames,
   featureNames,
   insertAfterLine,
   renamedTable,
   renameFeature,
+  renameMessages,
+  renameReferences,
+  renameSpec,
   type FeatureNames,
 } from "./feature-names.mjs";
 import { routing } from "../src/i18n/routing";
 
-const TEMPLATES = [
-  "src/features/projects",
-  "src/app/[locale]/(app)/projects",
-  "e2e/projects.spec.ts",
-];
 const SCHEMA = "src/lib/db/app-schema.ts";
+const MESSAGES = "src/i18n/messages";
+/** This generator's own files, which name the example on purpose. */
+const GENERATOR = [
+  "scripts/new-feature.mts",
+  "scripts/feature-names.mts",
+  "scripts/__tests__/feature-names.test.mts",
+];
+/** Files that exist for the template's sake, renamed whole when it's replaced. */
+const ABOUT_THE_TEMPLATE = [
+  SCHEMA,
+  "src/config/plans.ts",
+  "scripts/seed.mjs",
+  "scripts/seed-volume.mjs",
+  "scripts/__tests__/seed-volume.test.mts",
+];
 
 function exit(message: string): never {
   console.error(`\n✖ ${message}\n`);
@@ -36,6 +63,12 @@ function exit(message: string): never {
 function filesIn(target: string): string[] {
   if (!statSync(target).isDirectory()) return [target];
   return readdirSync(target).flatMap((entry) => filesIn(path.join(target, entry)));
+}
+
+function tracked(...patterns: string[]): string[] {
+  const result = spawnSync("git", ["ls-files", "--", ...patterns], { encoding: "utf8" });
+  if (result.status !== 0) exit("--replace needs a git repository (it lists the files to update).");
+  return result.stdout.split("\n").filter(Boolean);
 }
 
 /** First path segments of every route, so a feature can't shadow an existing page. */
@@ -58,27 +91,51 @@ function existingRoutes(): Set<string> {
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { singular: { type: "string" } },
+  options: {
+    singular: { type: "string" },
+    from: { type: "string" },
+    replace: { type: "string" },
+  },
 });
 if (positionals.length !== 1) {
-  exit("Usage: pnpm new:feature <plural name> [--singular <name>], e.g. pnpm new:feature reports");
+  exit(
+    "Usage: pnpm new:feature <plural name> [--singular <name>] [--from <feature> | --replace <feature>]\n" +
+      "  e.g. pnpm new:feature reports, or pnpm new:feature invoices --replace projects",
+  );
+}
+if (values.from && values.replace && values.from !== values.replace) {
+  exit("--replace already names the template; leave out --from.");
 }
 
 let names: FeatureNames;
+let from: FeatureNames;
 try {
   names = featureNames(positionals[0], values.singular);
+  const template = values.replace ?? values.from;
+  from = template ? featureNames(template) : EXAMPLE;
 } catch (error) {
   exit(error instanceof Error ? error.message : String(error));
 }
 const { plural, singular } = names;
+const replacing = values.replace !== undefined;
+const Template = from.plural[0].toUpperCase() + from.plural.slice(1);
+const rename = (text: string) => renameFeature(text, names, from);
 
+const TEMPLATES = [
+  `src/features/${from.plural}`,
+  `src/app/[locale]/(app)/${from.plural}`,
+  `e2e/${from.plural}.spec.ts`,
+];
 const missing = [...TEMPLATES, SCHEMA].filter((template) => !existsSync(template));
 if (missing.length > 0) {
   exit(
-    `The Projects example is the template, and these are missing: ${missing.join(", ")}.\n` +
-      "  Restore them from git (or a fresh copy of the kit) to generate features.",
+    `${Template} is the template, and these are missing: ${missing.join(", ")}.\n` +
+      (from === EXAMPLE
+        ? "  Restore them from git, or copy a feature of your own with --from <its plural name>."
+        : "  Name a feature with its folder in src/features, its pages and its e2e spec."),
   );
 }
+if (plural === from.plural) exit(`The new name is the template's own, "${from.plural}".`);
 if (existingRoutes().has(plural)) exit(`A route /${plural} already exists.`);
 const schemaFiles = readdirSync("src/lib/db").filter((file) => file.endsWith(".ts"));
 for (const file of schemaFiles) {
@@ -91,77 +148,114 @@ for (const file of schemaFiles) {
 const created: string[] = [];
 const edited: string[] = [];
 const manual: string[] = [];
+const templateFiles = TEMPLATES.flatMap(filesIn).map((file) => file.replaceAll("\\", "/"));
+// Read before anything moves: the names code elsewhere imports from the template.
+const identifiers = [
+  ...new Set(templateFiles.flatMap((file) => exportedNames(readFileSync(file, "utf8"), from))),
+];
 
-for (const file of TEMPLATES.flatMap(filesIn)) {
-  const target = renameFeature(file, names);
+for (const file of templateFiles) {
+  const target = rename(file);
   if (existsSync(target)) exit(`${target} already exists.`);
   mkdirSync(path.dirname(target), { recursive: true });
-  writeFileSync(target, renameFeature(readFileSync(file, "utf8"), names));
+  writeFileSync(target, rename(readFileSync(file, "utf8")));
   created.push(target);
 }
 
-function edit(file: string, change: (text: string) => string | undefined, fallback: string) {
-  const result = change(readFileSync(file, "utf8"));
+function edit(file: string, change: (text: string) => string | undefined, fallback?: string) {
+  const text = readFileSync(file, "utf8");
+  const result = change(text);
   if (result === undefined) {
-    manual.push(fallback);
+    if (fallback) manual.push(fallback);
     return;
   }
+  if (result === text) return;
   writeFileSync(file, result);
   edited.push(file);
 }
 
-edit(
-  SCHEMA,
-  (text) => {
-    const table = renamedTable(text, names);
-    return table && `${text.trimEnd()}\n\n${table}`;
-  },
-  `Add a "${singular}" table to ${SCHEMA}, with an organizationId column like "project".`,
-);
-edit(
-  "src/lib/routes.ts",
-  (text) => insertAfterLine(text, /^\s*"projects",$/, `"${plural}",`),
-  `Add "${plural}" to SIGNED_IN_ROUTES in src/lib/routes.ts.`,
-);
-edit(
-  "src/config/navigation.ts",
-  (text) =>
-    insertAfterLine(
-      text,
-      /^\s*\{ href: "\/projects",/,
-      `{ href: "/${plural}", label: "${plural}", icon: FolderKanbanIcon },`,
-    ),
-  `Add /${plural} to NAV in src/config/navigation.ts.`,
-);
-// One folder per language; the Projects text being copied is in each one's core.json.
-for (const locale of readdirSync("src/i18n/messages")) {
-  const file = path.join("src/i18n/messages", locale, "core.json");
+if (replacing) {
+  for (const template of TEMPLATES) rmSync(template, { recursive: true, force: true });
+  for (const file of ABOUT_THE_TEMPLATE.filter((file) => existsSync(file))) edit(file, rename);
+  const skip = new Set([...GENERATOR, ...ABOUT_THE_TEMPLATE, ...templateFiles, ...created]);
+  const walksThrough = new RegExp(`/${from.plural}\\b|features/${from.plural}\\b`);
+  for (const file of tracked("*.ts", "*.tsx", "*.mts", "*.mjs", "*.js")) {
+    if (skip.has(file) || file.startsWith("drizzle/") || !existsSync(file)) continue;
+    const isSpec = /^e2e[^/]*\//.test(file);
+    edit(file, (text) =>
+      isSpec && walksThrough.test(text)
+        ? renameSpec(text, names, from)
+        : renameReferences(text, names, identifiers, from),
+    );
+  }
+  for (const locale of readdirSync(MESSAGES)) {
+    for (const area of readdirSync(path.join(MESSAGES, locale))) {
+      const file = `${MESSAGES}/${locale}/${area}`;
+      edit(file, (text) =>
+        new RegExp(from.singular, "i").test(text)
+          ? renameMessages(text, names, locale === routing.defaultLocale, from)
+          : undefined,
+      );
+    }
+  }
+  // Documentation keeps its words; only the paths it names follow the move.
+  const paths = new RegExp(`(features/|e2e/|\\(app\\)/)${from.plural}\\b`, "g");
+  for (const file of tracked("*.md").filter((file) => file !== "CHANGELOG.md")) {
+    edit(file, (text) => text.replace(paths, (_, head: string) => `${head}${plural}`));
+  }
+} else {
   edit(
-    file,
-    (text) => addFeatureMessages(text, names),
-    `Add a "${plural}" namespace and shell.nav.${plural} to ${file.replaceAll("\\", "/")}.`,
+    SCHEMA,
+    (text) => {
+      const table = renamedTable(text, names, from);
+      return table && `${text.trimEnd()}\n\n${table}`;
+    },
+    `Add a "${singular}" table to ${SCHEMA}, with an organizationId column like "${from.singular}".`,
+  );
+  edit(
+    "src/lib/routes.ts",
+    (text) => insertAfterLine(text, new RegExp(`^\\s*"${from.plural}",$`), `"${plural}",`),
+    `Add "${plural}" to SIGNED_IN_ROUTES in src/lib/routes.ts.`,
+  );
+  edit(
+    "src/config/navigation.ts",
+    (text) => {
+      const anchor = new RegExp(`^\\s*\\{ href: "/${from.plural}",.*\\},?$`);
+      const line = text.split("\n").find((candidate) => anchor.test(candidate));
+      return line && insertAfterLine(text, anchor, rename(line.trim()));
+    },
+    `Add /${plural} to NAV in src/config/navigation.ts.`,
+  );
+  // One folder per language; the template's text being copied is in each one's core.json.
+  for (const locale of readdirSync(MESSAGES)) {
+    const file = path.join(MESSAGES, locale, "core.json");
+    edit(
+      file,
+      (text) => addFeatureMessages(text, names, from),
+      `Add a "${plural}" namespace and shell.nav.${plural} to ${file.replaceAll("\\", "/")}.`,
+    );
+  }
+  edit(
+    "src/lib/data-export/tables.ts",
+    (text) => addTableExport(text, names, from),
+    `Decide the "${singular}" table for the data exports in src/lib/data-export/tables.ts, like "${from.singular}".`,
+  );
+  edit(
+    "src/features/extensions.ts",
+    (text) => addOrganizationExporter(text, names, from),
+    `Add ${singular}Export from src/features/${plural}/export.ts to organizationExporters in src/features/extensions.ts.`,
+  );
+  edit(
+    "src/lib/events/types.ts",
+    (text) => addEventTypes(text, names, from),
+    `Add "${singular}.created" and "${singular}.deleted" to EVENT_TYPES, and "${singular}" to the target types, in src/lib/events/types.ts.`,
+  );
+  edit(
+    "src/config/plans.ts",
+    (text) => addPlanLimit(text, names, from),
+    `Add a "${plural}" limit to Limits and to every plan in src/config/plans.ts.`,
   );
 }
-edit(
-  "src/lib/data-export/tables.ts",
-  (text) => addTableExport(text, names),
-  `Decide the "${singular}" table for the data exports in src/lib/data-export/tables.ts, like "project".`,
-);
-edit(
-  "src/features/extensions.ts",
-  (text) => addOrganizationExporter(text, names),
-  `Add ${singular}Export from src/features/${plural}/export.ts to organizationExporters in src/features/extensions.ts.`,
-);
-edit(
-  "src/lib/events/types.ts",
-  (text) => addEventTypes(text, names),
-  `Add "${singular}.created" and "${singular}.deleted" to EVENT_TYPES, and "${singular}" to the target types, in src/lib/events/types.ts.`,
-);
-edit(
-  "src/config/plans.ts",
-  (text) => addPlanLimit(text, names),
-  `Add a "${plural}" limit to Limits and to every plan in src/config/plans.ts.`,
-);
 
 // Longer names can push lines past the print width; let Prettier settle them.
 spawnSync("pnpm", ["exec", "prettier", "--write", "--log-level", "warn", ...created, ...edited], {
@@ -169,14 +263,46 @@ spawnSync("pnpm", ["exec", "prettier", "--write", "--log-level", "warn", ...crea
   shell: process.platform === "win32",
 });
 
-console.log(`\n✔ Created the "${plural}" feature from the Projects example:\n`);
+const verb = replacing ? `Turned ${Template} into` : "Created";
+console.log(`\n✔ ${verb} the "${plural}" feature${replacing ? "" : ` from ${Template}`}:\n`);
 for (const file of created) console.log(`  + ${file}`);
+if (replacing) for (const template of TEMPLATES) console.log(`  - ${template}`);
 for (const file of edited) console.log(`  ~ ${file}`);
 if (manual.length > 0) {
-  console.log("\nThese couldn't be done automatically (the Projects lines they copy are gone):");
+  console.log(`\nThese couldn't be done automatically (the ${Template} lines they copy are gone):`);
   for (const step of manual) console.log(`  - ${step}`);
 }
-console.log(`
+
+if (replacing) {
+  // Words the rename leaves to a person: texts that still say "project" in pages and
+  // components, and the other languages' messages, which need translating.
+  const word = new RegExp(`\\b(${from.plural}|${from.singular})\\b`, "gi");
+  const wordy = tracked("src/app", "src/features", "src/components", MESSAGES)
+    .filter((file) => existsSync(file))
+    .map((file) => {
+      // Placeholders such as {projects} keep their names on purpose: code fills them in.
+      const text = readFileSync(file, "utf8").replace(/\{\w+\}/g, "");
+      return [file, text.match(word)?.length ?? 0] as const;
+    })
+    .filter(([, count]) => count > 0);
+  console.log(`
+Next:
+  1. Create the table: pnpm db:generate (when it asks, say "${singular}" was renamed from
+     "${from.singular}" to keep existing rows), then pnpm db:migrate
+  2. Make it yours: the columns in ${SCHEMA} and src/features/${plural}/schemas.ts, the form in
+     src/features/${plural}/components/, the pages in src/app/[locale]/(app)/${plural}/, and the
+     "${plural}" limit in src/config/plans.ts`);
+  if (wordy.length > 0) {
+    console.log(`  3. Reword or translate what still says "${from.singular}" (the other languages'
+     messages are still about ${from.plural}):`);
+    for (const [file, count] of wordy) console.log(`       ${file} (${count})`);
+  }
+  console.log(`  ${wordy.length > 0 ? 4 : 3}. Check it: pnpm check, then pnpm test:e2e
+  README, AGENTS.md and docs/ still describe ${Template} as the example; the paths they name now
+  point at ${plural}. Copy this feature later with pnpm new:feature <name> --from ${plural}.
+`);
+} else {
+  console.log(`
 Next:
   1. Make it yours: the columns in ${SCHEMA} and src/features/${plural}/schemas.ts, the
      form in src/features/${plural}/components/, the pages in src/app/[locale]/(app)/${plural}/,
@@ -185,8 +311,9 @@ Next:
      src/features/billing/components/pricing-plans.tsx)
   2. Create the table once the columns are final: pnpm db:generate, then pnpm db:migrate
   3. Translate: the "${plural}" messages in src/i18n/messages/<language>/core.json (other than
-     en) are copies of the Projects text in that language, still about projects
+     ${routing.defaultLocale}) are copies of the ${Template} text in that language, still about ${from.plural}
   4. Check it: pnpm check, then pnpm test:e2e (e2e/${plural}.spec.ts includes the
      "another organization's record is not found" test)
   An AI coding agent can follow .agents/skills/new-feature/SKILL.md for all of this.
 `);
+}

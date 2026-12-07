@@ -129,6 +129,7 @@ Then make it yours, starting with these (README.md, "Make it yours", lists every
     src/config/theme.ts        colors, corner radius, hero layout
     src/config/plans.ts        plans, prices, limits
     pnpm new:feature <name>    your first feature, copied from src/features/projects
+                               (add --replace projects to turn Projects into it)
 
 How the code fits together: docs/architecture.md.
 `);
