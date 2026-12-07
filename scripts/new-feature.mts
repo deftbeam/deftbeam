@@ -40,6 +40,7 @@ import { routing } from "../src/i18n/routing";
 
 const SCHEMA = "src/lib/db/app-schema.ts";
 const MESSAGES = "src/i18n/messages";
+const CODE = ["*.ts", "*.tsx", "*.mts", "*.mjs", "*.js"];
 /** This generator's own files, which name the example on purpose. */
 const GENERATOR = [
   "scripts/new-feature.mts",
@@ -69,6 +70,15 @@ function tracked(...patterns: string[]): string[] {
   const result = spawnSync("git", ["ls-files", "--", ...patterns], { encoding: "utf8" });
   if (result.status !== 0) exit("--replace needs a git repository (it lists the files to update).");
   return result.stdout.split("\n").filter(Boolean);
+}
+
+/** Deletes a file, then each folder above it that it leaves empty. */
+function removeWithEmptyFolders(file: string) {
+  rmSync(file);
+  for (let folder = path.dirname(file); folder !== "."; folder = path.dirname(folder)) {
+    if (readdirSync(folder).length > 0) break;
+    rmSync(folder, { recursive: true });
+  }
 }
 
 /** First path segments of every route, so a feature can't shadow an existing page. */
@@ -149,12 +159,38 @@ const created: string[] = [];
 const edited: string[] = [];
 const manual: string[] = [];
 const templateFiles = TEMPLATES.flatMap(filesIn).map((file) => file.replaceAll("\\", "/"));
+// With --replace, other code named after the template (a folder or file such as an API route's
+// api/v1/projects/) exists only for it, so it moves and is renamed whole, like the template.
+const namedAfter = new RegExp(`(^|/)${from.plural}(?=/|\\.\\w+$)`);
+const companions = replacing
+  ? tracked(...CODE).filter(
+      (file) =>
+        namedAfter.test(file) &&
+        existsSync(file) &&
+        !templateFiles.includes(file) &&
+        !GENERATOR.includes(file) &&
+        !file.startsWith("drizzle/"),
+    )
+  : [];
+/** The folders and files the companions moved out of, up to the template's name. */
+const movedPaths = [
+  ...new Set(
+    companions.map((file) => {
+      const match = namedAfter.exec(file)!;
+      return file.slice(0, match.index + match[0].length);
+    }),
+  ),
+];
 // Read before anything moves: the names code elsewhere imports from the template.
 const identifiers = [
-  ...new Set(templateFiles.flatMap((file) => exportedNames(readFileSync(file, "utf8"), from))),
+  ...new Set(
+    [...templateFiles, ...companions].flatMap((file) =>
+      exportedNames(readFileSync(file, "utf8"), from),
+    ),
+  ),
 ];
 
-for (const file of templateFiles) {
+for (const file of [...templateFiles, ...companions]) {
   const target = rename(file);
   if (existsSync(target)) exit(`${target} already exists.`);
   mkdirSync(path.dirname(target), { recursive: true });
@@ -176,10 +212,17 @@ function edit(file: string, change: (text: string) => string | undefined, fallba
 
 if (replacing) {
   for (const template of TEMPLATES) rmSync(template, { recursive: true, force: true });
+  for (const file of companions) removeWithEmptyFolders(file);
   for (const file of ABOUT_THE_TEMPLATE.filter((file) => existsSync(file))) edit(file, rename);
-  const skip = new Set([...GENERATOR, ...ABOUT_THE_TEMPLATE, ...templateFiles, ...created]);
+  const skip = new Set([
+    ...GENERATOR,
+    ...ABOUT_THE_TEMPLATE,
+    ...templateFiles,
+    ...companions,
+    ...created,
+  ]);
   const walksThrough = new RegExp(`/${from.plural}\\b|features/${from.plural}\\b`);
-  for (const file of tracked("*.ts", "*.tsx", "*.mts", "*.mjs", "*.js")) {
+  for (const file of tracked(...CODE)) {
     if (skip.has(file) || file.startsWith("drizzle/") || !existsSync(file)) continue;
     const isSpec = /^e2e[^/]*\//.test(file);
     edit(file, (text) =>
@@ -200,8 +243,17 @@ if (replacing) {
   }
   // Documentation keeps its words; only the paths it names follow the move.
   const paths = new RegExp(`(features/|e2e/|\\(app\\)/)${from.plural}\\b`, "g");
+  const moved = movedPaths.map((old) => {
+    const escaped = old.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return [new RegExp(`${escaped}(?![\\w-])`, "g"), rename(old)] as const;
+  });
   for (const file of tracked("*.md").filter((file) => file !== "CHANGELOG.md")) {
-    edit(file, (text) => text.replace(paths, (_, head: string) => `${head}${plural}`));
+    edit(file, (text) =>
+      moved.reduce(
+        (result, [old, renamed]) => result.replace(old, renamed),
+        text.replace(paths, (_, head: string) => `${head}${plural}`),
+      ),
+    );
   }
 } else {
   edit(
@@ -266,7 +318,7 @@ spawnSync("pnpm", ["exec", "prettier", "--write", "--log-level", "warn", ...crea
 const verb = replacing ? `Turned ${Template} into` : "Created";
 console.log(`\n✔ ${verb} the "${plural}" feature${replacing ? "" : ` from ${Template}`}:\n`);
 for (const file of created) console.log(`  + ${file}`);
-if (replacing) for (const template of TEMPLATES) console.log(`  - ${template}`);
+if (replacing) for (const gone of [...TEMPLATES, ...companions]) console.log(`  - ${gone}`);
 for (const file of edited) console.log(`  ~ ${file}`);
 if (manual.length > 0) {
   console.log(`\nThese couldn't be done automatically (the ${Template} lines they copy are gone):`);

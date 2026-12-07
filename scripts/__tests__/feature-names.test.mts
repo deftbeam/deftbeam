@@ -235,6 +235,11 @@ describe("--replace", () => {
     expect(
       rename('import { member, project } from "@/lib/db/schema";\ndb.select().from(project)'),
     ).toBe('import { member, invoice } from "@/lib/db/schema";\ndb.select().from(invoice)');
+    // A lookup by record type keeps matching the type the renamed code records.
+    expect(rename("const ATTACHABLE = {\n  project: listProjects,\n};")).toBe(
+      "const ATTACHABLE = {\n  invoice: listInvoices,\n};",
+    );
+    expect(rename("{ project: other, title: project }")).toBe("{ project: other, title: project }");
   });
 
   it("leaves every other project alone", () => {

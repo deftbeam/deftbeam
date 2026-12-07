@@ -259,8 +259,14 @@ export function renameReferences(
   }
   out = out.replace(new RegExp(`\\bschema\\.${from.singular}\\b`, "g"), `schema.${names.singular}`);
   if (identifiers.length > 0) {
-    const pattern = new RegExp(`\\b(?:${identifiers.map(escape).join("|")})\\b`, "g");
-    out = out.replace(pattern, rename);
+    const ids = identifiers.map(escape).join("|");
+    // A key named after it whose value is one of its exports, as in a lookup by record type
+    // (`project: getProject`): the type follows the rename the feature's own code makes.
+    out = out.replace(
+      new RegExp(`(^|[{,]\\s*|\\n\\s*)(${from.singular}|${from.plural}): (?=(?:${ids})\\b)`, "g"),
+      (_, head: string, key: string) => `${head}${rename(key)}: `,
+    );
+    out = out.replace(new RegExp(`\\b(?:${ids})\\b`, "g"), rename);
   }
   // The route: "/projects", `/projects/${id}`, a regex's \/projects, a URL-encoded %2Fprojects.
   out = out.replace(
