@@ -459,6 +459,15 @@ one into your customized copy.
 
 ### Fixed
 
+- **One demo sandbox could join another (`DEMO_MODE`):** every sandbox invites made-up
+  `@example.com` addresses, so two could invite the same one. The inbox filed an invitation by its
+  address, so it landed in whichever sandbox already had an account with that address, whose
+  visitor could then accept it (or decline it) and see the other sandbox's organization. An email
+  is now kept in the sandbox of the account that sent it (`requestedBy`, now also set on
+  invitations, with `invitationId`; `src/lib/email/demo.ts`), and only an account of the
+  inviter's sandbox can accept or decline an invitation (`beforeAcceptInvitation`,
+  `beforeRejectInvitation` in `src/lib/auth/server.ts`, `src/lib/auth/demo/sandbox.ts`). The same
+  fix keeps a code for a new address in the sandbox that asked for it.
 - **Coming back to sign-up showed "Check your inbox" for the last address** instead of the form:
   Next.js keeps a visited page mounted while hidden, state included. `useResetWhenHidden`
   (`src/features/auth/use-reset-when-hidden.ts`) clears a submitted result when the page is left;

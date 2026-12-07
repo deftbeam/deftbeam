@@ -69,8 +69,12 @@ with its own database, then:
   same tenant checks as everything else. Nobody sees anyone else's changes.
 - **Nothing leaves the server.** No email is sent, so the demo can't be used to send invitations
   to real people, and no sign-in provider is offered. An email is kept only for the sandbox it
-  belongs to: to one of its accounts, or to an address it invited (the newest pending invitation
-  to that address).
+  belongs to: the sandbox of the account whose action sent it (an invitation, a code sent to a new
+  address), or else of the account it's addressed to. Never by the recipient's address alone:
+  every sandbox uses the same made-up domain, so two sandboxes can invite the same address.
+- **Invitations stay in their sandbox.** Only an account of the inviter's sandbox can accept an
+  invitation (`beforeAcceptInvitation` in `src/lib/auth/server.ts`), so an address another
+  sandbox already uses gets it nowhere, even with the invitation's link.
 - **Made-up addresses only.** Invitations take only addresses ending in `@example.com`
   (`src/lib/auth/demo/address.ts`): what a visitor types is kept in their sandbox and becomes a demo
   account when opened, so a real person's address has no place there.

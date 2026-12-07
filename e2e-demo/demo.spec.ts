@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { expect, formError, test, toastWith } from "../e2e/support/fixtures";
+import { expect, formError, newPerson, test, toastWith } from "../e2e/support/fixtures";
 import { openInvite } from "../e2e/support/team";
 
 // The public demo (DEMO_MODE): `pnpm test:e2e:demo`, see playwright.demo.config.ts. Each test
@@ -123,6 +123,68 @@ test("an invitation lands in the inbox and is accepted as the invitee", async ({
 
   await page.getByRole("button", { name: "Back to Alex Morgan" }).click();
   await expect(page.getByRole("heading", { name: "Welcome, Alex Morgan" })).toBeVisible();
+});
+
+/** Frees a seat (a new sandbox's are all taken), invites `address`, and waits for the email. */
+async function inviteIntoInbox(page: Page, address: string) {
+  await page.goto("/settings/members");
+  await page.getByRole("button", { name: /^Cancel invitation for diego/ }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Revoke invitation" }).click();
+  await expect(page.getByRole("button", { name: /^Cancel invitation for diego/ })).toHaveCount(0);
+  const dialog = await openInvite(page);
+  await dialog.getByLabel("Email").fill(address);
+  await dialog.getByRole("button", { name: "Send invite" }).click();
+  await expect(toastWith(page, `Invitation sent to ${address}`)).toBeVisible();
+  await expect(async () => {
+    await page.goto("/inbox");
+    await expect(page.getByRole("heading", { level: 1, name: "Inbox" })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Emails" })).toContainText(
+      "invited you to Acme Robotics",
+      { timeout: 1_000 },
+    );
+  }).toPass({ timeout: 30_000 });
+}
+
+test("an invitation stays in its sandbox, even to an address another one uses", async ({
+  page,
+  browser,
+}) => {
+  // Every sandbox invites made-up addresses on one domain, so two can pick the same one. This
+  // sandbox opens it first: one of its accounts has the address.
+  const shared = `pat.kim+${Date.now()}@example.com`;
+  await startDemo(page);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await inviteIntoInbox(page, shared);
+  await page.getByRole("button", { name: `Open as ${shared}` }).click();
+  await page.getByRole("button", { name: "Accept" }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+
+  // Another visitor's invitation to that address lands in their own inbox.
+  const other = await newPerson(browser);
+  await startDemo(other);
+  await expect(other).toHaveURL(/\/dashboard$/);
+  await inviteIntoInbox(other, shared);
+  await other
+    .getByRole("list", { name: "Emails" })
+    .getByRole("link", { name: /invited you to Acme Robotics/ })
+    .click();
+  const href = await other
+    .frameLocator('iframe[title*="invited you to Acme Robotics"]')
+    .getByRole("link", { name: "Accept invitation" })
+    .getAttribute("href");
+  await other.context().close();
+
+  // Not in the first sandbox's inbox, which has only its own invitation...
+  await page.goto("/inbox");
+  await expect(
+    page.getByRole("list", { name: "Emails" }).getByRole("link", { name: /invited you to/ }),
+  ).toHaveCount(1);
+  // ...and its link gets the first sandbox nowhere: neither accepted nor declined from there.
+  await page.goto(new URL(href!).pathname);
+  for (const button of ["Accept", "Decline"]) {
+    await page.getByRole("button", { name: button }).click();
+    await expect(formError(page)).toContainText("belongs to another visitor's demo");
+  }
 });
 
 test("the owner views the app as their admin, then comes back", async ({ page }) => {

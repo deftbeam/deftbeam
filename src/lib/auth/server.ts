@@ -31,6 +31,7 @@ import { notify, type NotifyOptions } from "@/lib/notifications/server";
 import { captchaPlugins } from "./captcha/captcha";
 import { authCookiePrefix } from "./internal/cookie-prefix";
 import { isDemoAddress } from "./demo/address";
+import { inSameDemoSandbox } from "./demo/sandbox";
 import { appUrl, queueEmail, translatedError, type AuthExtension } from "./extension";
 import { authExtensionPlugins, authExtensions } from "./extensions";
 import {
@@ -76,6 +77,19 @@ function notifyLater(options: NotifyOptions) {
   after(() =>
     notify(options).catch((error) => log.error("notifying failed", { type: options.type, error })),
   );
+}
+
+/**
+ * A public demo's sandboxes all use made-up addresses on one domain, so another sandbox can hold
+ * an account with an invited address: only the inviter's sandbox may answer the invitation.
+ */
+async function keepDemoInvitationInSandbox(
+  invitation: { inviterId: string },
+  user: { id: string },
+) {
+  if (env.DEMO_MODE && !(await inSameDemoSandbox(user.id, invitation.inviterId))) {
+    throw await translatedError("BAD_REQUEST", user, "demoOtherSandbox");
+  }
 }
 
 async function queueWelcomeEmail(user: { email: string; name: string }) {
@@ -368,9 +382,12 @@ export const auth = betterAuth({
           });
         },
         beforeAcceptInvitation: async ({ invitation, user }) => {
+          await keepDemoInvitationInSandbox(invitation, user);
           await checkInviterStillAllowed(invitation, user);
           await checkSeatToJoin(invitation.organizationId, invitation.role);
         },
+        beforeRejectInvitation: ({ invitation, user }) =>
+          keepDemoInvitationInSandbox(invitation, user),
         beforeAddMember: ({ member }) => checkSeatToJoin(member.organizationId, member.role),
         afterAcceptInvitation: async ({ invitation, member, organization, user }) => {
           if (takesSeat(member.role)) {
@@ -467,6 +484,9 @@ export const auth = betterAuth({
             t,
             locale,
           }),
+          // A public demo keeps it in the inviter's sandbox (lib/email/demo.ts).
+          requestedBy: inviter.user.email,
+          invitationId: id,
         });
       },
     }),

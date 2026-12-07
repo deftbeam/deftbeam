@@ -17,9 +17,12 @@ export type EmailMessage = {
   headers?: Record<string, string>;
   /**
    * The signed-in account whose action sent it, when that isn't the recipient (a code sent to a
-   * new address). A public demo keeps such an email in that account's sandbox inbox.
+   * new address, an invitation). A public demo keeps such an email in that account's sandbox
+   * inbox, never in the sandbox of whoever else uses the recipient's address.
    */
   requestedBy?: string;
+  /** The invitation an invitation email carries, for a public demo's "Open as". */
+  invitationId?: string;
 };
 
 export type EmailEnv = SmtpEnv &

@@ -16,7 +16,10 @@ export type { EmailMessage };
 export async function sendEmail(message: EmailMessage): Promise<void> {
   const email = await renderEmail(message);
   // A public demo sends nothing; its sandboxes' emails go to their inbox (./demo.ts).
-  if (env.DEMO_MODE) return keepDemoEmail(email, message.requestedBy);
+  if (env.DEMO_MODE) {
+    const { requestedBy, invitationId } = message;
+    return keepDemoEmail(email, { requestedBy, invitationId });
+  }
   await sendNowOrRetryLater(
     email,
     (email) => deliverRenderedEmail(env, email),

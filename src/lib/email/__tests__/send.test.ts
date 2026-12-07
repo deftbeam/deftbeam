@@ -57,7 +57,7 @@ describe("sendEmail", () => {
     await sendEmail(message);
     expect(mocks.keepDemoEmail).toHaveBeenCalledWith(
       expect.objectContaining({ to: "new-address@example.com" }),
-      "ada@example.com",
+      { requestedBy: "ada@example.com", invitationId: undefined },
     );
     expect(mocks.deliver).not.toHaveBeenCalled();
     expect(mocks.enqueue).not.toHaveBeenCalled();
