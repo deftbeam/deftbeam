@@ -33,9 +33,9 @@ your edits by hand on each update.
 - `src/lib/db/app-schema.ts` and `src/lib/db/schema.ts`: your tables
 - `drizzle/`: see [Database migrations](#database-migrations) below
 - `src/lib/routes.ts`, `src/proxy.ts`, `src/app/robots.ts`, `src/app/sitemap.ts`: your routes
-- `src/i18n/messages/<locale>/*.json`: your texts and the kit's. Updates add keys and seldom change
-  existing ones; keep your wording where it conflicts, and run `pnpm test`, which reports keys
-  missing from any language
+- `src/i18n/messages/<locale>/core.json` and the other areas: the kit's texts, with your changes
+  to its wording. Updates add keys and seldom change existing ones; keep your wording where it
+  conflicts, and run `pnpm test`, which reports keys missing from any language
 - `package.json` and `pnpm-lock.yaml`: merge `package.json`, then let `pnpm install` rewrite the
   lockfile; never merge the lockfile by hand
 - `AGENTS.md` (the rules every coding agent reads; `CLAUDE.md` imports it): your rules and the
@@ -47,7 +47,8 @@ your edits by hand on each update.
   (look), `plans.ts` (plans, prices, limits) and `navigation.ts` (the sidebar's pages). When an
   update needs a change here, such as a field every plan must have, the changelog says so and
   `pnpm typecheck` points at the line.
-- Your features: `src/features/<name>/`, their pages and end-to-end tests
+- Your features: `src/features/<name>/`, their pages and end-to-end tests, and their text in
+  `src/i18n/messages/<locale>/app.json` (where `pnpm new:feature` puts it)
 - Branding and copy: `src/app/globals.css`, `src/app/palettes.css`, `src/app/icon.svg/`, `src/app/opengraph-image.tsx`,
   `src/app/[locale]/(marketing)/`, `src/features/marketing/`, `src/lib/email/templates/`,
   `src/app/[locale]/(app)/dashboard/`

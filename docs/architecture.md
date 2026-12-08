@@ -69,8 +69,8 @@ src/
 ├─ i18n/                  locales.ts (languages), routing.ts, navigation.ts (Link, useRouter,
 │                         getPathname), request.ts, locale.ts (user and request language),
 │                         translator.ts (getTranslator for emails), paths.ts (localizedPath),
-│                         messages.ts (areas, loadMessages), messages/<locale>/core.json (all UI
-│                         text)
+│                         messages.ts (areas, loadMessages), messages/<locale>/core.json (the
+│                         kit's UI text), app.json (your features' text)
 ├─ lib/auth/              the only place that imports the auth library:
 │                         server.ts (config), extension.ts + extensions.ts (auth modules),
 │                         client.ts + client-extensions.ts, session.ts (getSession/requireUser),

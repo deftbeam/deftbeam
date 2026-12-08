@@ -36,6 +36,7 @@ import {
   renameSpec,
   type FeatureNames,
 } from "./feature-names.mjs";
+import { mergeMessages, type Messages } from "../src/i18n/messages";
 import { routing } from "../src/i18n/routing";
 
 const SCHEMA = "src/lib/db/app-schema.ts";
@@ -79,6 +80,20 @@ function removeWithEmptyFolders(file: string) {
     if (readdirSync(folder).length > 0) break;
     rmSync(folder, { recursive: true });
   }
+}
+
+/** The project's own messages file of a language, where generated features' text goes. */
+function appMessages(locale: string): string {
+  return `${MESSAGES}/${locale}/app.json`;
+}
+
+/** Every message of a language: all its files, merged as the app loads them. */
+function languageMessages(locale: string): Messages {
+  const folder = path.join(MESSAGES, locale);
+  const files = readdirSync(folder).filter((file) => file.endsWith(".json"));
+  return mergeMessages(
+    files.map((file) => JSON.parse(readFileSync(path.join(folder, file), "utf8")) as Messages),
+  );
 }
 
 /** First path segments of every route, so a feature can't shadow an existing page. */
@@ -152,6 +167,19 @@ for (const file of schemaFiles) {
   const source = readFileSync(path.join("src/lib/db", file), "utf8");
   if (new RegExp(`export const ${singular}\\b`).test(source)) {
     exit(`src/lib/db/${file} already defines "${singular}"; pick another name or --singular.`);
+  }
+}
+if (!replacing) {
+  for (const locale of readdirSync(MESSAGES)) {
+    if (!existsSync(appMessages(locale))) {
+      exit(
+        `${appMessages(locale)} is missing. Create it containing {} (your features' text goes there),\n` +
+          `  and keep "app" in MESSAGE_AREAS and AppMessages in src/i18n/messages.ts.`,
+      );
+    }
+  }
+  if (languageMessages(routing.defaultLocale)[plural] !== undefined) {
+    exit(`The messages already have a "${plural}" namespace; pick another name.`);
   }
 }
 
@@ -278,13 +306,13 @@ if (replacing) {
     },
     `Add /${plural} to NAV in src/config/navigation.ts.`,
   );
-  // One folder per language; the template's text being copied is in each one's core.json.
+  // One folder per language. The template's text may be in any of its files (the kit's core.json,
+  // or app.json for a feature of your own); the copy goes in app.json, which updates never touch.
   for (const locale of readdirSync(MESSAGES)) {
-    const file = path.join(MESSAGES, locale, "core.json");
     edit(
-      file,
-      (text) => addFeatureMessages(text, names, from),
-      `Add a "${plural}" namespace and shell.nav.${plural} to ${file.replaceAll("\\", "/")}.`,
+      appMessages(locale),
+      (text) => addFeatureMessages(text, languageMessages(locale), names, from),
+      `Add a "${plural}" namespace and shell.nav.${plural} to ${appMessages(locale)}.`,
     );
   }
   edit(
@@ -362,7 +390,7 @@ Next:
      show it on the pricing cards, add a line to \`highlights\` in
      src/features/billing/components/pricing-plans.tsx)
   2. Create the table once the columns are final: pnpm db:generate, then pnpm db:migrate
-  3. Translate: the "${plural}" messages in src/i18n/messages/<language>/core.json (other than
+  3. Translate: the "${plural}" messages in src/i18n/messages/<language>/app.json (other than
      ${routing.defaultLocale}) are copies of the ${Template} text in that language, still about ${from.plural}
   4. Check it: pnpm check, then pnpm test:e2e (e2e/${plural}.spec.ts includes the
      "another organization's record is not found" test)

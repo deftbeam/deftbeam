@@ -106,7 +106,8 @@ running anything against the database:
    icon for the empty state and the sidebar entry (`NAV` in `src/config/navigation.ts`);
    both start as the Projects icon. If adding a sidebar count badge, place it in `SidebarMenuBadge`
    outside the `<Link>` and return `null` when zero.
-7. **Text** in `src/i18n/messages/<locale>/core.json` for every language. The copies in languages
+7. **Text** in `src/i18n/messages/<locale>/app.json` for every language (the project's own
+   messages file, which kit updates never touch; the kit's text stays in `core.json`). The copies in languages
    other than English still talk about projects: translate them. Read the copied texts for ones
    that no longer fit (a "name" message on a field called title). Keys never contain dots.
 8. **The limit** in `src/config/plans.ts`: set it per plan (the copy starts from the

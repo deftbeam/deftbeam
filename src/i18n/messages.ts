@@ -2,10 +2,20 @@ import type { Locale } from "./routing";
 
 /**
  * The message files of each language, in src/i18n/messages/<locale>/<area>.json. `core` is the
- * app's own; a feature with a lot of text can keep it in a file of its own and list it here.
- * Areas may add keys to the same namespaces (account, emails, ...), but never the same key twice.
+ * kit's own text; `app` is yours, the text of your own features (`pnpm new:feature` writes there),
+ * which kit updates never change, so it never conflicts when you merge one. A feature with a lot
+ * of text can keep it in a file of its own and list it here. Areas may add keys to the same
+ * namespaces (account, validation, shell, ...), but never the same key twice.
  */
-export const MESSAGE_AREAS = ["core", "demo", "blog", "changelog", "errors", "analytics"] as const;
+export const MESSAGE_AREAS = [
+  "core",
+  "app",
+  "demo",
+  "blog",
+  "changelog",
+  "errors",
+  "analytics",
+] as const;
 
 export type Messages = { [key: string]: string | Messages };
 
@@ -14,6 +24,7 @@ export type Messages = { [key: string]: string | Messages };
  * one here too). Code that names keys directly, like emails, is type-checked against it.
  */
 export type AppMessages = typeof import("./messages/en/core.json") &
+  typeof import("./messages/en/app.json") &
   typeof import("./messages/en/demo.json") &
   typeof import("./messages/en/blog.json") &
   typeof import("./messages/en/changelog.json") &

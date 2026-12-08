@@ -145,25 +145,65 @@ describe.skipIf(!hasExample)("against the real template files", () => {
 
 describe("addFeatureMessages", () => {
   const names = { plural: "testwidgets", singular: "testwidget" };
+  const core = () => JSON.parse(readFileSync("src/i18n/messages/en/core.json", "utf8"));
 
   it.skipIf(!hasExample)(
     "copies the Projects messages and sidebar label under the new name",
     () => {
-      const result = JSON.parse(
-        addFeatureMessages(readFileSync("src/i18n/messages/en/core.json", "utf8"), names) ?? "{}",
-      );
+      const result = JSON.parse(addFeatureMessages("{}", core(), names) ?? "{}");
       expect(result.testwidgets.nameLabel).toBe("Testwidget name");
       expect(result.testwidgets.usage).toBe("{used} of {limit} testwidgets on the {plan} plan");
       expect(result.shell.nav.testwidgets).toBe("Testwidgets");
-      expect(result.projects.nameLabel).toBe("Project name");
     },
   );
 
   it.skipIf(!hasExample)(
+    "writes only the new feature's keys, so the kit's files stay as updates left them",
+    () => {
+      const result = JSON.parse(addFeatureMessages("{}", core(), names) ?? "{}");
+      expect(Object.keys(result).sort()).toEqual(["shell", "testwidgets", "validation"]);
+      expect(Object.keys(result.shell)).toEqual(["nav"]);
+      expect(Object.keys(result.shell.nav)).toEqual(["testwidgets"]);
+      expect(Object.keys(result.validation).every((key) => /testwidget/i.test(key))).toBe(true);
+    },
+  );
+
+  it("keeps the project's own messages already in the file", () => {
+    const own = JSON.stringify({
+      invoices: { title: "Invoices" },
+      validation: { invoiceNumberRequired: "Enter a number" },
+      shell: { nav: { invoices: "Invoices" } },
+    });
+    const template = {
+      projects: { title: "Projects" },
+      validation: { projectNameTooLong: "Too long", emailInvalid: "Invalid" },
+      shell: { nav: { projects: "Projects", dashboard: "Dashboard" } },
+    };
+    const result = JSON.parse(addFeatureMessages(own, template, names) ?? "{}");
+    expect(result.invoices.title).toBe("Invoices");
+    expect(result.testwidgets.title).toBe("Testwidgets");
+    expect(result.validation).toEqual({
+      invoiceNumberRequired: "Enter a number",
+      testwidgetNameTooLong: "Too long",
+    });
+    expect(result.shell.nav).toEqual({ invoices: "Invoices", testwidgets: "Testwidgets" });
+  });
+
+  it("copies a template of the project's own, found among all the messages", () => {
+    const template = {
+      invoices: { allInvoices: "All invoices" },
+      shell: { nav: { invoices: "Invoices" } },
+    };
+    const from = { plural: "invoices", singular: "invoice" };
+    const result = JSON.parse(addFeatureMessages("{}", template, names, from) ?? "{}");
+    expect(result.testwidgets.allTestwidgets).toBe("All testwidgets");
+    expect(result.shell.nav.testwidgets).toBe("Testwidgets");
+  });
+
+  it.skipIf(!hasExample)(
     "renames keys too, so the copied code finds every message it asks for",
     () => {
-      const en = readFileSync("src/i18n/messages/en/core.json", "utf8");
-      const result = JSON.parse(addFeatureMessages(en, names) ?? "{}");
+      const result = JSON.parse(addFeatureMessages("{}", core(), names) ?? "{}");
       expect(result.testwidgets.allTestwidgets).toBe("All testwidgets");
       expect(Object.keys(result.testwidgets).some((key) => /project/i.test(key))).toBe(false);
       // The copied schemas.ts asks for a validation message under the new name.
@@ -176,7 +216,7 @@ describe("addFeatureMessages", () => {
   );
 
   it("returns undefined without a Projects namespace", () => {
-    expect(addFeatureMessages('{"common": {}}', names)).toBeUndefined();
+    expect(addFeatureMessages("{}", { common: {} }, names)).toBeUndefined();
   });
 });
 

@@ -8,6 +8,12 @@ one into your customized copy.
 
 ### Added
 
+- **Your features' text has a file of its own:** `pnpm new:feature` writes the new feature's
+  messages (its namespace, validation messages and sidebar label) to
+  `src/i18n/messages/<locale>/app.json`, a message area that ships empty and that kit updates
+  never change, instead of appending them to `core.json`, where updates add keys too: merging an
+  update that added messages conflicted over your features' text in every language.
+  `--from` copies a feature whose text is in either file (`docs/i18n.md`).
 - **Deploying with Coolify:** `docker-compose.coolify.yml` runs the database, its migrations and
   the app on a server managed by [Coolify](https://coolify.io), which ignores the Compose profiles
   `docker-compose.yml` relies on. `docs/deployment.md`, "Coolify", gives the steps.
@@ -632,6 +638,12 @@ one into your customized copy.
 
 ### Upgrade notes
 
+- **Your features' text, `app.json`:** this version adds an empty `src/i18n/messages/<locale>/app.json`
+  to every language and `"app"` to `MESSAGE_AREAS`; if you added a language, give it an
+  `app.json` containing `{}` too. Features you generated before stay where they are in
+  `core.json` and keep working. To stop them conflicting on later updates, move each one's
+  namespace, its `validation` keys and its `shell.nav` label from every language's `core.json` to
+  its `app.json` (`pnpm test` reports a key you left in both).
 - **Public pages and signed-in visitors:** if you added your own signed-in checks to public
   pages (`mightBeSignedIn()` in a header or a call to action), move them to links that go through
   `/sign-in` or `/sign-up` (`StartLink`, `signUpHref()`), or those pages keep rendering per

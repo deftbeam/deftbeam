@@ -181,20 +181,31 @@ export function renamedTable(
 
 type Messages = { [key: string]: string | Messages };
 
+/** The object at `key` in `messages`, created when it isn't there yet. */
+function namespace(messages: Messages, key: string): Messages {
+  const existing = messages[key];
+  if (typeof existing === "object") return existing;
+  const created: Messages = {};
+  messages[key] = created;
+  return created;
+}
+
 /**
- * Adds the feature's messages to one messages file: a renamed copy of the template's namespace,
- * its validation messages, and its sidebar label. Keys are renamed as well as texts, because the
- * copied code asks for them by their renamed names (`allProjects` becomes `allReports`).
- * Undefined when the file has no namespace to copy.
+ * Adds the feature's messages to the project's own messages file (`app.json`, which kit updates
+ * never touch): a renamed copy of the template's namespace, its validation messages, and its
+ * sidebar label, read from `template`, all of the language's messages merged. Keys are renamed as
+ * well as texts, because the copied code asks for them by their renamed names (`allProjects`
+ * becomes `allReports`). Undefined when the template has no namespace to copy.
  */
 export function addFeatureMessages(
   json: string,
+  template: Messages,
   names: FeatureNames,
   from = EXAMPLE,
 ): string | undefined {
+  const source = template[from.plural];
+  if (typeof source !== "object") return undefined;
   const messages = JSON.parse(json) as Messages;
-  const template = messages[from.plural];
-  if (typeof template !== "object") return undefined;
   const rename = (node: Messages): Messages =>
     Object.fromEntries(
       Object.entries(node).map(([key, value]) => [
@@ -202,19 +213,23 @@ export function addFeatureMessages(
         typeof value === "string" ? renameFeature(value, names, from) : rename(value),
       ]),
     );
-  messages[names.plural] = rename(template);
-  const validation = messages.validation;
+  messages[names.plural] = rename(source);
+  const validation = template.validation;
   if (typeof validation === "object") {
     for (const [key, value] of Object.entries(validation)) {
       if (new RegExp(from.singular, "i").test(key) && typeof value === "string") {
-        validation[renameFeature(key, names, from)] = renameFeature(value, names, from);
+        namespace(messages, "validation")[renameFeature(key, names, from)] = renameFeature(
+          value,
+          names,
+          from,
+        );
       }
     }
   }
-  const shell = messages.shell;
+  const shell = template.shell;
   if (typeof shell === "object" && typeof shell.nav === "object") {
     const label = shell.nav[from.plural];
-    shell.nav[names.plural] =
+    namespace(namespace(messages, "shell"), "nav")[names.plural] =
       typeof label === "string" ? renameFeature(label, names, from) : names.plural;
   }
   return `${JSON.stringify(messages, null, 2)}\n`;
