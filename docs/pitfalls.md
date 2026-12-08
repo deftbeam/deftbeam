@@ -269,6 +269,14 @@ for its accessible names and its address (`grep -rn '"Members"\|/settings/member
 every spec that turns up; a table's rows are `getByRole("row")`, and a row's text starts with its
 first cell.
 
+**A phone layout that fits on your machine can be too wide on CI.**
+Symptom: the phone-width check (`scrollWidth` at most 375) passes locally and fails on CI by a
+dozen pixels, often in one language only. Cause: a header row with a few pixels to spare, and a Linux runner
+that sets the same text wider than Windows or macOS do; a longer translation has more to lose.
+Do: give each row of fixed-width items one part that may shrink (`min-w-0` with `truncate`, as
+the header's product name has) instead of counting pixels, and let a test try longer content
+(`e2e/blog.spec.ts` swaps in a long name).
+
 **Opening a page in another language changes the language of the rest of the test.**
 Symptom: after a step on `/zh/...`, the next `page.goto("/pricing")` shows Chinese and an English
 locator times out. Cause: a visit to a prefixed page sets the language cookie, and the proxy then

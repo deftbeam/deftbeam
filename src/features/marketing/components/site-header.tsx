@@ -19,12 +19,17 @@ export async function SiteHeader() {
   return (
     <header className="sticky top-0 z-20 border-b border-border/60 bg-background/80 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-1 px-2.5 sm:gap-6 sm:px-6">
+        {/*
+          The only part of the row that may shrink: a longer product name is cut off with "…"
+          instead of pushing the account buttons off a phone's screen (e2e/blog.spec.ts tries a
+          long one).
+        */}
         <Link
           href="/"
-          className="flex shrink-0 items-center gap-1.5 font-heading text-sm font-semibold tracking-tight sm:gap-2.5 sm:text-[15px]"
+          className="flex min-w-0 items-center gap-1.5 font-heading text-sm font-semibold tracking-tight sm:gap-2.5 sm:text-[15px]"
         >
           <BrandMark className="size-6 sm:size-7" />
-          <span>{site.name}</span>
+          <span className="truncate">{site.name}</span>
         </Link>
         <nav
           aria-label={t("label")}

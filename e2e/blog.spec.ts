@@ -76,7 +76,20 @@ test("on a phone the header fits, and the footer links to the blog", async ({ pa
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
   // Signed out shows the widest header: "Sign in" and "Get started" next to the links.
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  const pageWidth = () => page.evaluate(() => document.documentElement.scrollWidth);
+  const tooWide =
+    "The page is wider than a 375px phone, so it scrolls sideways. Find the element sticking out " +
+    "at that width (the header's links and buttons are the usual ones) and let it shrink or wrap.";
+  expect(await pageWidth(), tooWide).toBeLessThanOrEqual(375);
+  // A renamed product: a longer name is cut off, never pushes the buttons off the screen.
+  await page
+    .getByRole("banner")
+    .getByRole("link")
+    .first()
+    .locator("span")
+    .last()
+    .evaluate((name) => (name.textContent = "A much longer product name than this one"));
+  expect(await pageWidth(), `With a long site.name: ${tooWide}`).toBeLessThanOrEqual(375);
   await page.getByRole("contentinfo").getByRole("link", { name: "Blog" }).click();
   await expect(page).toHaveURL(/\/blog$/);
 });

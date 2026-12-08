@@ -473,6 +473,13 @@ one into your customized copy.
 
 ### Fixed
 
+- **A longer product name pushed the header's buttons off a phone's screen:** at 375px the
+  signed-out header had little room to spare, so renaming `site.name` to a longer word (or a
+  browser setting text wider than Geist, as a Linux CI runner does) made the page scroll
+  sideways and failed `e2e/blog.spec.ts`. The name is now the one part of the header that
+  shrinks, cut off with "…". The phone test also tries a long name, and its failure message says
+  what to look for. README, "Testing", has a new section: when a test fails after your change,
+  which tests to fix the code for and which to update with it.
 - **Deleting every example post failed the build:** `docs/blog.md` and `docs/changelog.md` said
   to delete the example posts and entries when writing your own; with none left, `pnpm build`
   fails on `Can't resolve '@/content/blog/' <dynamic>`. Both pages, and the draft examples

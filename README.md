@@ -376,11 +376,25 @@ run only what it can affect, and leave the rest to a full test and to CI:
   | `src/lib/env/schema.ts`, `next.config.ts`, security headers | `security`, `home`, and `pnpm build`             |
   | `src/lib/email/`, jobs, notifications                       | `jobs`, `notifications`, `auth`                  |
   | a migration or `src/lib/db/schema.ts`                       | the specs of the tables it changes               |
+  | `src/config/site.ts` (the name), header or footer labels    | `blog`, `home`, `marketing`, `i18n`              |
 
 **A full test**, when you ask for one (before a release or a deployment, or "test everything"):
 `pnpm check`, `pnpm build`, then `pnpm test:e2e`, `pnpm test:e2e:no-billing` and
 `pnpm test:e2e:demo`. CI runs the same on every push and pull request, so a change pushed without
 one is still tested before it's merged; say in the pull request which specs ran locally.
+
+### When a test fails after your change
+
+Read its message first: some say what to look at. Then decide which kind of test it is:
+
+- **A promise the kit keeps for every product: fix the code, not the test.** One organization
+  never sees another's records (`projects`, `organizations`, `roles`), the billing webhook is the
+  only source of truth (`billing`), sign-in and sessions (`auth`, `account`), security headers and
+  the Content Security Policy (`security`), and no page scrolls sideways on a phone.
+- **A test of your own pages: update it in the same commit.** The home page, pricing, blog and
+  changelog texts, which links the header shows, which plans exist: these tests describe the kit as
+  it ships, so when you change what a page says or offers on purpose, change its test with it. A
+  page you deleted takes its test with it.
 
 ### Continuous integration
 
