@@ -31,7 +31,10 @@ name that doesn't start with a real date stops the build with the file's name.
 
 `src/content/changelog/` comes with an example, `2026-11-11-changelog.mdx` (in English and
 Chinese), and the English draft `2026-11-10-draft-example.mdx`; delete them when you write your
-own, along with `e2e/changelog.spec.ts`'s checks of them.
+own, along with `e2e/changelog.spec.ts`'s checks of them. Keep at least one `.mdx` file in the
+folder, though: with none, `pnpm build` fails with
+`Can't resolve '@/content/changelog/' <dynamic>`. Until your first entry, keep the draft
+(production leaves it out), or remove the changelog ("Removing the changelog" below).
 
 ## Languages and drafts
 

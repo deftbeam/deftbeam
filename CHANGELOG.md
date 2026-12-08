@@ -468,6 +468,11 @@ one into your customized copy.
 
 ### Fixed
 
+- **Deleting every example post failed the build:** `docs/blog.md` and `docs/changelog.md` said
+  to delete the example posts and entries when writing your own; with none left, `pnpm build`
+  fails on `Can't resolve '@/content/blog/' <dynamic>`. Both pages, and the draft examples
+  themselves, now say to keep at least one file (the draft, which production leaves out) or to
+  remove the blog or changelog (`docs/pitfalls.md`, "Next.js 16").
 - **Your own prices no longer fail the kit's tests:** after editing `src/config/plans.ts` (a
   price, a plan's limit, `CURRENCY`), `pnpm check` failed in five billing tests that expected the
   default values. They now build their own plans, pass the currency, or mock `config/plans`

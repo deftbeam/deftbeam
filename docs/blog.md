@@ -30,7 +30,10 @@ build with the file's name.
 
 `src/content/blog/` comes with two examples, `writing-posts.mdx` (in English and Chinese) and
 the English draft `draft-example.mdx`; delete them when you write your own, along with
-`e2e/blog.spec.ts`'s checks of them.
+`e2e/blog.spec.ts`'s checks of them. Keep at least one `.mdx` file in the folder, though: with
+none, `pnpm build` fails with `Can't resolve '@/content/blog/' <dynamic>`. Until your first
+post, keep the draft (production leaves it out entirely), or remove the blog ("Removing the blog"
+below).
 
 ## Languages
 

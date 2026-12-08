@@ -150,6 +150,15 @@ in `src/lib/env/` and everything it imports (`src/lib/billing/internal/price-ids
 `src/lib/billing/plans.ts`), import with relative paths, and run `pnpm typecheck` (not just `tsc`)
 after adding an import there.
 
+**An empty blog or changelog folder fails the build.**
+Symptom: `pnpm build` stops with `Module not found: Can't resolve '@/content/blog/' <dynamic> '/'
+<dynamic> '.mdx'` (or `changelog`), while `pnpm dev` and `pnpm check` pass. Cause:
+`src/features/blog/posts.ts` and `src/features/changelog/entries.ts` import posts with a template
+path, which Turbopack resolves against the files that exist; with no `.mdx` left, there is
+nothing to resolve. Do: keep at least one file in each folder (the English draft example is left
+out of production), or remove the blog or changelog as `docs/blog.md` and `docs/changelog.md`
+say.
+
 ## Languages (next-intl)
 
 **Dots in a message key mean nesting.**
