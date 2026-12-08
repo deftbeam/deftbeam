@@ -98,8 +98,10 @@ running anything against the database:
    for object directories; add URL-driven GET search/filters for unbounded or growing lists
    (preserving active filters in forms and `<Pagination params={...} />`) and put `scroll={false}`
    on in-page filter/tab `<Link>`s. Never stack two paginated lists vertically (use URL-driven Tabs); pair a
-   `compact` header pager with a bottom `<Pagination anchor="..." />` and desktop bounded scroll
-   (`lg:max-h-[calc(100vh-20rem)] lg:overflow-y-auto`, natural scroll on phones). The exported page renders `<Suspense fallback={<PageSkeleton />}>` around
+   `compact` header pager with a bottom `<Pagination anchor="..." />` and `<TableScrollFrame>`
+   (`src/components/table-scroll-frame.tsx`, desktop bounded scroll with sticky header and natural
+   scroll on phones); use `<PageHeader>` (`src/components/page-header.tsx`) for the page's top
+   heading and action row. The exported page renders `<Suspense fallback={<PageSkeleton />}>` around
    the async part that reads the session and data. The list comes first; the form opens in a
    `Dialog` from the page's one primary button (`bg-cta`); an empty list says so and points to the
    next step; destructive actions go through `ConfirmAction`. Pick the feature's own `lucide-react`

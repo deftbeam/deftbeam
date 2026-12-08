@@ -1,9 +1,10 @@
-import { ArrowLeftIcon, DownloadIcon } from "lucide-react";
+import { DownloadIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { FormMessage } from "@/components/form-message";
+import { PageHeader } from "@/components/page-header";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,7 +16,6 @@ import { SetPasswordForm } from "@/features/account/components/set-password-form
 import { accountProfileFields, accountSections } from "@/features/extensions";
 import { NotificationPreferences } from "@/features/notifications/components/notification-preferences";
 import { getPreferences } from "@/features/notifications/queries";
-import { Link } from "@/i18n/navigation";
 import { hasPassword, requireUser } from "@/lib/auth/session";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -60,13 +60,7 @@ async function Account({ searchParams }: PageProps<"/[locale]/account">) {
   return (
     <div className="grid w-full max-w-2xl gap-6">
       <div className="grid gap-2">
-        <Link
-          href="/dashboard"
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeftIcon className="size-4" /> {t("back")}
-        </Link>
-        <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
+        <PageHeader backHref="/dashboard" backLabel={t("back")} title={t("title")} />
         {/* The page is long on a phone; these jump to each section. */}
         <nav aria-label={t("sectionsLabel")}>
           <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">

@@ -8,6 +8,11 @@ one into your customized copy.
 
 ### Added
 
+- **Shared page-header and scroll-table primitives:** `PageHeader`
+  (`src/components/page-header.tsx`) standardizes app/setup/admin page titles, back links,
+  descriptions and action rows; `TableScrollFrame` (`src/components/table-scroll-frame.tsx`)
+  wraps tall tables and lists with bounded desktop scrolling, sticky `<thead>` headers and
+  natural mobile scrolling (`docs/design.md`).
 - **Your features' text has a file of its own:** `pnpm new:feature` writes the new feature's
   messages (its namespace, validation messages and sidebar label) to
   `src/i18n/messages/<locale>/app.json`, a message area that ships empty and that kit updates

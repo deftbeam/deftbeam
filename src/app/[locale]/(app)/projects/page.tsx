@@ -4,6 +4,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { Pagination } from "@/components/pagination";
 import { buttonVariants } from "@/components/ui/button";
@@ -55,34 +56,38 @@ async function Projects({ searchParams }: PageProps<"/[locale]/projects">) {
 
   return (
     <div className="mx-auto grid max-w-4xl gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
-          <p className="text-sm text-muted-foreground" data-testid="usage-projects">
-            {t("usage", {
-              used: total,
-              limit: formatLimit(plan.limits.projects, tAll("common.unlimited")),
-              plan: planName,
-            })}
-          </p>
-          {!mayCreate ? (
-            <p className="text-sm text-muted-foreground">{t("viewOnly")}</p>
+      <PageHeader
+        title={t("title")}
+        description={
+          <>
+            <p className="text-sm text-muted-foreground" data-testid="usage-projects">
+              {t("usage", {
+                used: total,
+                limit: formatLimit(plan.limits.projects, tAll("common.unlimited")),
+                plan: planName,
+              })}
+            </p>
+            {!mayCreate ? (
+              <p className="text-sm text-muted-foreground">{t("viewOnly")}</p>
+            ) : (
+              !canCreate && (
+                <p className="text-sm text-muted-foreground">{t("atLimit", { plan: planName })}</p>
+              )
+            )}
+          </>
+        }
+        actions={
+          /* At the limit the way forward is a bigger plan, not a form the server will refuse. The
+              action still checks the limit itself: two open dialogs can race past this page. */
+          !mayCreate ? null : canCreate ? (
+            <NewProjectDialog />
           ) : (
-            !canCreate && (
-              <p className="text-sm text-muted-foreground">{t("atLimit", { plan: planName })}</p>
-            )
-          )}
-        </div>
-        {/* At the limit the way forward is a bigger plan, not a form the server will refuse. The
-            action still checks the limit itself: two open dialogs can race past this page. */}
-        {!mayCreate ? null : canCreate ? (
-          <NewProjectDialog />
-        ) : (
-          <Link href="/settings/billing" className={buttonVariants({ variant: "outline" })}>
-            {t("seePlans")}
-          </Link>
-        )}
-      </div>
+            <Link href="/settings/billing" className={buttonVariants({ variant: "outline" })}>
+              {t("seePlans")}
+            </Link>
+          )
+        }
+      />
 
       {total === 0 ? (
         <EmptyState
