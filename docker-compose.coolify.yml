@@ -1,0 +1,73 @@
+# The app on Coolify (docs/deployment.md, "Coolify"): Coolify starts every service in this file
+# and ignores Compose profiles, which docker-compose.yml relies on, so this file holds only what a
+# deployment runs: the database, its migrations and the app. Coolify gives every service the
+# environment variables set in its interface, and routes the domain set for `app` to port 3000.
+#
+# Background jobs run in the app (JOBS_RUNNER=app, the default). Backups aren't here: use
+# Coolify's own, or a managed database instead of `db` (docs/deployment.md, "Coolify").
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: deftbeam
+      POSTGRES_DB: deftbeam
+      # Read only when the volume is created: changing it later doesn't change the database's.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      # Postgres 18 images keep data under a versioned subdirectory of this path.
+      - db-data:/var/lib/postgresql
+    # Over TCP, which the image's first-start setup doesn't open: healthy once it's done.
+    healthcheck:
+      test: ["CMD", "pg_isready", "-q", "-h", "127.0.0.1", "-U", "deftbeam", "-d", "deftbeam"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Applies the migrations, then exits; the app starts only once it has succeeded.
+  migrate:
+    build: { context: ., target: migrate }
+    restart: "no"
+    # Coolify's own key: a container that exits after its work doesn't make the deployment
+    # unhealthy.
+    exclude_from_hc: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    environment: &database
+      DATABASE_URL: postgres://deftbeam:${POSTGRES_PASSWORD:?}@db:5432/deftbeam
+      DATABASE_URL_UNPOOLED: ""
+    depends_on:
+      db: { condition: service_healthy }
+
+  app:
+    build:
+      context: .
+      target: runner
+      args:
+        # Compiled into the browser code: changing it means deploying again, which rebuilds.
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:?}
+    environment:
+      <<: *database
+      PORT: "3000"
+      # IPv6 and IPv4; 0.0.0.0 on a server whose kernel has IPv6 turned off.
+      HOSTNAME: ${APP_HOSTNAME:-::}
+    # No `ports`: Coolify's proxy is the way in, and sets x-forwarded-for.
+    mem_limit: 2g
+    # The same hardening as docker-compose.yml (docs/security.md, "Container hardening").
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 512
+    tmpfs:
+      - /tmp
+      - /app/.next/cache
+      - /app/.next/server/route-cache
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+volumes:
+  db-data:

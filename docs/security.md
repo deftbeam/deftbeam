@@ -119,12 +119,13 @@ to the image, install anything in it, or fork without limit. What Next.js must w
 memory-backed folders (`tmpfs`: `/tmp`, `/app/.next/cache` and `/app/.next/server/route-cache`,
 where it keeps a page it has just revalidated); emails have their own volume. The `migrate`
 service drops capabilities too. The database container is left as the image ships it, since its
-entrypoint needs them.
+entrypoint needs them. `docker-compose.coolify.yml` gives the app the same settings.
 
 These settings were checked by running the image with exactly these flags, requesting every page
 in the sitemap, and starting the worker. A feature that makes the app write somewhere new (local
 file storage, say) fails with "Read-only file system": give that folder a volume (data that must
-last) or a `tmpfs` (scratch space) in `docker-compose.yml`, don't remove `read_only`.
+last) or a `tmpfs` (scratch space) in `docker-compose.yml` (and `docker-compose.coolify.yml` if
+you deploy with Coolify), don't remove `read_only`.
 
 ## Not included
 

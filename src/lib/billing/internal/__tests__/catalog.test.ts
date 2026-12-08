@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { billingCatalog, catalogExtensions, describePrice, planPrices } from "../catalog";
-import { PAID_PLAN_IDS, PLANS } from "../../plans";
+import { CURRENCY, PAID_PLAN_IDS, PLANS } from "../../plans";
 
 // The tests name their own product, so renaming it in config/site.ts (the first edit in a new
 // copy) changes none of the keys below; the keys still follow whatever the name is.
@@ -42,8 +42,10 @@ describe("the billing catalog", () => {
   });
 
   it("describes a price for messages", () => {
-    expect(describePrice(1900, "month")).toBe("$19.00 / month");
-    expect(describePrice(3000, null)).toBe("$30.00 once");
+    expect(describePrice(1900, "month", "USD")).toBe("$19.00 / month");
+    expect(describePrice(3000, null, "USD")).toBe("$30.00 once");
+    // Without one, in the copy's own currency (CURRENCY in config/plans.ts).
+    expect(describePrice(1900, "month")).toBe(describePrice(1900, "month", CURRENCY));
     expect(describePrice(1900, "month", "EUR")).toBe("€19.00 / month");
     expect(describePrice(1900, "month", "JPY")).toBe("¥1,900 / month");
   });

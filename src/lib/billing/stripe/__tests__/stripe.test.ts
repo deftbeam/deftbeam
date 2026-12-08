@@ -8,6 +8,7 @@ import {
   type SalesPrices,
 } from "../../internal/price-ids";
 import { createStripeProvider, previewFigures } from "../stripe";
+import { CURRENCY } from "../../plans";
 import { WebhookSignatureError } from "../../types";
 
 const prices: PriceIds = {
@@ -369,7 +370,8 @@ describe("Stripe webhooks", () => {
       {
         customer: "cus_1",
         subscription: "sub_1",
-        currency: "usd",
+        // The copy's own currency (config/plans.ts), whatever it is.
+        currency: CURRENCY.toLowerCase(),
         amount: 300,
         description: "API requests beyond the plan, October 2026",
       },

@@ -83,10 +83,13 @@ describe("planInEffect", () => {
 });
 
 describe("can", () => {
+  // Plans of the test's own, so a copy's limits in config/plans.ts change nothing here.
   it("allows usage below the limit and refuses at the limit", () => {
-    expect(can(PLANS.free, "projects", 2)).toBe(true);
-    expect(can(PLANS.free, "projects", 3)).toBe(false);
-    expect(can(PLANS.pro, "projects", 3)).toBe(true);
+    const three: Plan = { ...PLANS.free, limits: { ...PLANS.free.limits, projects: 3 } };
+    const fifty: Plan = { ...PLANS.pro, limits: { ...PLANS.pro.limits, projects: 50 } };
+    expect(can(three, "projects", 2)).toBe(true);
+    expect(can(three, "projects", 3)).toBe(false);
+    expect(can(fifty, "projects", 3)).toBe(true);
   });
 
   it("never refuses an unlimited limit", () => {

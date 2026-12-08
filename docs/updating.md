@@ -20,7 +20,8 @@ your edits by hand on each update.
 - `src/i18n/` except the messages files
 - `src/features/` `auth`, `account`, `organizations`, `billing` and `shell`
 - `scripts/`, `e2e/support/` and the kit's end-to-end tests
-- `docs/`, `.github/workflows/ci.yml`, `.github/actions/`, `Dockerfile`, `docker-compose.yml`, the tool configs
+- `docs/`, `.github/workflows/ci.yml`, `.github/actions/`, `Dockerfile`, `docker-compose.yml`,
+  `docker-compose.coolify.yml`, the tool configs
   (`next.config.ts`, `tsconfig.json`, `eslint.config.mjs`, `vitest.config.mts`,
   `playwright.config.ts`, `drizzle.config.ts`), `THIRD_PARTY_NOTICES.md`
 - `src/lib/db/auth-schema.ts`: generated. If an update changes it, take the kit's version (or run
@@ -72,7 +73,7 @@ git fetch deftbeam --tags
 ```
 
 ```bash
-git merge v1.1.0
+git merge --no-commit v1.1.0
 ```
 
 **If you started from a downloaded zip**, create the `deftbeam` branch once, at the commit where
@@ -104,11 +105,15 @@ git add -A && git commit -m "Deftbeam v1.1.0"
 ```
 
 ```bash
-git switch main && git merge deftbeam
+git switch main && git merge --no-commit deftbeam
 ```
 
 On Windows, run these in Git Bash, or unpack the zip with Explorer and copy the contents of its
 `deftbeam` folder over the repository after `git rm -rq .`.
+
+`--no-commit` keeps the merge open even where nothing conflicts, so the steps below (the
+migrations above all) happen before it's committed; without it, git commits a conflict-free
+merge on its own.
 
 ## After merging
 

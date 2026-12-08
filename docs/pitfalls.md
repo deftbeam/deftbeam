@@ -241,6 +241,13 @@ the driver gets the object. And `timestamptz` keeps microseconds while a JavaScr
 browser was given back. Do: send the time as text with a cast (``sql`${date.toISOString()}::timestamptz` ``),
 and compare at the millisecond (``sql`date_trunc('milliseconds', ${table.createdAt})` ``).
 
+**A kit test that expects the default prices fails in every copy that sets its own.**
+Symptom: `pnpm check` fails after editing `src/config/plans.ts` (a price, a limit, `CURRENCY`),
+in tests of code nobody touched. Cause: the tests expected `19000`, `"usd"` or the free plan's
+three projects. Do: a test of billing code builds the plans it needs (`{ ...PLANS.free, limits:
+{ ...PLANS.free.limits, projects: 3 } }`), passes the currency, or mocks `config/plans` with its
+own amounts, as `src/lib/billing/stripe/__tests__/setup.test.ts` does for both settings files.
+
 ## End-to-end tests
 
 **A page's markup change breaks other areas' tests, which the targeted gates don't run.**

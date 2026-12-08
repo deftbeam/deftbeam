@@ -1,7 +1,8 @@
 # Deployment
 
-Deftbeam is a standard Next.js app with a PostgreSQL database. It runs on
-[Vercel](#vercel) or anywhere that runs a [Docker](#docker) container.
+Deftbeam is a standard Next.js app with a PostgreSQL database. It runs on [Vercel](#vercel),
+anywhere that runs a [Docker](#docker-compose) container, or a server you run with
+[Coolify](#coolify).
 
 ## Deploy in five minutes
 
@@ -301,6 +302,36 @@ docker run -d -p 3000:3000 --env-file .env.production yourapp  # start the app
 Every other variable is read when the container starts; none are baked into the image, and
 `.dockerignore` keeps `.env` files out of it. That includes the sign-in providers: the image is
 built without them, and the buttons follow the container's variables.
+
+## Coolify
+
+[Coolify](https://coolify.io) deploys from your Git repository onto a server of your own, with
+HTTPS for your domain. It starts every service in a Compose file and ignores Compose profiles,
+which `docker-compose.yml` relies on, so use `docker-compose.coolify.yml`: the database, the
+migrations and the app, the same images with the same hardening.
+
+1. In Coolify, add a resource from your repository with the **Docker Compose** build pack, and
+   set its **Docker Compose Location** to `/docker-compose.coolify.yml`.
+2. In its environment variables, set the production values ("Production environment" above)
+   and `POSTGRES_PASSWORD` (`openssl rand -hex 24`). Coolify won't deploy while
+   `POSTGRES_PASSWORD` or `NEXT_PUBLIC_APP_URL` is empty. Leave `DATABASE_URL` out: the file
+   gives the app and the migrations the `db` service.
+3. Under **Domains**, give the `app` service your address with the port the app listens on,
+   `https://app.yourdomain.com:3000`. `NEXT_PUBLIC_APP_URL` is the same address without the port.
+4. Deploy. Coolify builds the images, `migrate` applies the migrations and exits, then the app
+   starts. Deploying a new version does the same.
+
+- **Background jobs** run in the app (`JOBS_RUNNER=app`, the default); this file has no worker.
+- **Backups:** the `db` service keeps its data in a volume on the server, which is not a backup.
+  For production, prefer a managed database with point-in-time recovery ([Backups](#backups)):
+  delete the `db` service, its `depends_on` entry and its volume from the file, and set
+  `DATABASE_URL` in place of the file's `DATABASE_URL` line. Otherwise dump it from the server
+  regularly: `docker exec <the db container> pg_dump -U deftbeam -Fc deftbeam > backup.dump`.
+- `POSTGRES_PASSWORD` is read when the volume is created; changing it afterwards leaves the
+  database with the old one, and the app can't connect until you change it back.
+- Changing `NEXT_PUBLIC_APP_URL` needs a new deployment, which builds the app again for it.
+- Coolify's proxy is the only way in and sets `x-forwarded-for`, which the rate limits need
+  ([auth.md](auth.md#rate-limiting-behind-a-proxy)).
 
 ## After deploying
 

@@ -11,6 +11,19 @@ vi.mock("../../../../config/site", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../../../config/site")>();
   return { ...actual, site: { ...actual.site, name: "Acme" } };
 });
+// The same for the prices and currency, which a copy sets in config/plans.ts early on too.
+vi.mock("../../../../config/plans", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../../../config/plans")>();
+  return {
+    ...actual,
+    CURRENCY: "USD",
+    PLANS: {
+      ...actual.PLANS,
+      pro: { ...actual.PLANS.pro, price: { monthly: 1900, yearly: 19000 } },
+      business: { ...actual.PLANS.business, price: { monthly: 4900, yearly: 49000 } },
+    },
+  };
+});
 
 /** An in-memory Stripe account with just what the setup uses, recording what it creates. */
 function fakeStripe() {

@@ -8,6 +8,9 @@ one into your customized copy.
 
 ### Added
 
+- **Deploying with Coolify:** `docker-compose.coolify.yml` runs the database, its migrations and
+  the app on a server managed by [Coolify](https://coolify.io), which ignores the Compose profiles
+  `docker-compose.yml` relies on. `docs/deployment.md`, "Coolify", gives the steps.
 - **Turn the Projects example into your first feature:** with `--replace projects`,
   `pnpm new:feature invoices` renames the Projects files, table, route, plan limit, events and
   message keys, and updates the code that uses them (the dashboard, `scripts/seed.mjs`, the demo's
@@ -459,6 +462,13 @@ one into your customized copy.
 
 ### Fixed
 
+- **Your own prices no longer fail the kit's tests:** after editing `src/config/plans.ts` (a
+  price, a plan's limit, `CURRENCY`), `pnpm check` failed in five billing tests that expected the
+  default values. They now build their own plans, pass the currency, or mock `config/plans`
+  (`docs/pitfalls.md`, "Billing").
+- **Updating committed a conflict-free merge before its migration step:** `docs/updating.md` said
+  `git merge deftbeam`, which commits on its own when nothing conflicts, while the "Database
+  migrations" steps run "while the merge is in progress". It now says `git merge --no-commit`.
 - **End-to-end tests read every email ever sent:** `.outbox/` keeps all of them, so the first
   look for an email in each test worker parsed the whole folder (26,000 files after two months),
   and an email of an earlier run to the same address could be taken for this one's. The tests
