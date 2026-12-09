@@ -15,11 +15,12 @@ export function brandIconPng(size: number, { rounded = true } = {}) {
       <rect width="32" height="32" rx={rounded ? 8 : 0} fill={brandColors.brand} />
       <rect {...BRAND_MARK.pillar} fill={brandColors.brandForeground} />
       <path
-        d={BRAND_MARK.accentPath}
+        d={BRAND_MARK.sailAccentPath}
         fill={brandColors.brandForeground}
         fillOpacity={BRAND_MARK.accentOpacity}
       />
-      <path d={BRAND_MARK.mainPath} fill={brandColors.brandForeground} />
+      <path d={BRAND_MARK.sailMainPath} fill={brandColors.brandForeground} />
+      <path d={BRAND_MARK.hullPath} fill={brandColors.brandForeground} />
     </svg>,
     {
       width: size,
