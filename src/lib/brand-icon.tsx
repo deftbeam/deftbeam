@@ -13,14 +13,12 @@ export function brandIconPng(size: number, { rounded = true } = {}) {
   return new ImageResponse(
     <svg width={size} height={size} viewBox="0 0 32 32">
       <rect width="32" height="32" rx={rounded ? 8 : 0} fill={brandColors.brand} />
-      <rect {...BRAND_MARK.pillar} fill={brandColors.brandForeground} />
       <path
-        d={BRAND_MARK.sailAccentPath}
+        d={BRAND_MARK.wingBackPath}
         fill={brandColors.brandForeground}
         fillOpacity={BRAND_MARK.accentOpacity}
       />
-      <path d={BRAND_MARK.sailMainPath} fill={brandColors.brandForeground} />
-      <path d={BRAND_MARK.hullPath} fill={brandColors.brandForeground} />
+      <path d={BRAND_MARK.wingFrontPath} fill={brandColors.brandForeground} />
     </svg>,
     {
       width: size,

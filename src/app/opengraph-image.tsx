@@ -33,14 +33,12 @@ export default async function OpengraphImage() {
       >
         <svg width="56" height="56" viewBox="0 0 32 32">
           <rect width="32" height="32" rx="8" fill={brandColors.brand} />
-          <rect {...BRAND_MARK.pillar} fill={brandColors.brandForeground} />
           <path
-            d={BRAND_MARK.sailAccentPath}
+            d={BRAND_MARK.wingBackPath}
             fill={brandColors.brandForeground}
             fillOpacity={BRAND_MARK.accentOpacity}
           />
-          <path d={BRAND_MARK.sailMainPath} fill={brandColors.brandForeground} />
-          <path d={BRAND_MARK.hullPath} fill={brandColors.brandForeground} />
+          <path d={BRAND_MARK.wingFrontPath} fill={brandColors.brandForeground} />
         </svg>
         {site.name}
       </div>
