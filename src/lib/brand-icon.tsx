@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 
+import { BRAND_MARK } from "@/components/brand-mark";
 import { brandColors } from "@/config/theme";
 
 /**
@@ -12,7 +13,13 @@ export function brandIconPng(size: number, { rounded = true } = {}) {
   return new ImageResponse(
     <svg width={size} height={size} viewBox="0 0 32 32">
       <rect width="32" height="32" rx={rounded ? 8 : 0} fill={brandColors.brand} />
-      <path d="M16 5 25 15 16 27 7 15Z" fill={brandColors.brandForeground} />
+      <rect {...BRAND_MARK.pillar} fill={brandColors.brandForeground} />
+      <path
+        d={BRAND_MARK.accentPath}
+        fill={brandColors.brandForeground}
+        fillOpacity={BRAND_MARK.accentOpacity}
+      />
+      <path d={BRAND_MARK.mainPath} fill={brandColors.brandForeground} />
     </svg>,
     {
       width: size,

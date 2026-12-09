@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { ImageResponse } from "next/og";
 
+import { BRAND_MARK } from "@/components/brand-mark";
 import { site } from "@/config/site";
 import { brandColors } from "@/config/theme";
 import { routing } from "@/i18n/routing";
@@ -32,7 +33,13 @@ export default async function OpengraphImage() {
       >
         <svg width="56" height="56" viewBox="0 0 32 32">
           <rect width="32" height="32" rx="8" fill={brandColors.brand} />
-          <path d="M16 5 25 15 16 27 7 15Z" fill={brandColors.brandForeground} />
+          <rect {...BRAND_MARK.pillar} fill={brandColors.brandForeground} />
+          <path
+            d={BRAND_MARK.accentPath}
+            fill={brandColors.brandForeground}
+            fillOpacity={BRAND_MARK.accentOpacity}
+          />
+          <path d={BRAND_MARK.mainPath} fill={brandColors.brandForeground} />
         </svg>
         {site.name}
       </div>
