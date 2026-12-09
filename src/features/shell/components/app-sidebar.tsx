@@ -33,9 +33,6 @@ const MANAGEMENT_ITEMS = [
   { href: "/settings/billing", label: "billing", icon: CreditCardIcon },
 ] as const;
 
-const ACTIVE_BUTTON_CLASS =
-  "data-[active=true]:bg-primary/10 data-[active=true]:font-semibold data-[active=true]:text-primary [&>svg]:text-muted-foreground data-[active=true]:[&>svg]:fill-primary/15 data-[active=true]:[&>svg]:text-primary";
-
 const GROUP_HEADING_CLASS =
   "mt-2 px-2 pt-3 pb-1.5 text-[11px] font-medium tracking-wider text-muted-foreground/75 uppercase first:mt-0 first:pt-1 group-data-[collapsible=icon]:hidden";
 
@@ -180,7 +177,6 @@ function NavMenu({
             <SidebarMenuButton
               isActive={active}
               tooltip={t(`nav.${item.label}`)}
-              className={ACTIVE_BUTTON_CLASS}
               render={
                 <Link
                   href={item.href}
@@ -211,7 +207,6 @@ function NavMenu({
                 <SidebarMenuButton
                   isActive={active}
                   tooltip={item.label}
-                  className={ACTIVE_BUTTON_CLASS}
                   render={
                     <Link
                       href={item.href}
@@ -239,7 +234,6 @@ function NavMenu({
             <SidebarMenuButton
               isActive={active}
               tooltip={t(`nav.${item.label}`)}
-              className={ACTIVE_BUTTON_CLASS}
               render={
                 <Link
                   href={item.href}
@@ -259,7 +253,6 @@ function NavMenu({
           <SidebarMenuButton
             isActive={settingsActive}
             tooltip={t(`nav.${settingsItem.label}`)}
-            className={ACTIVE_BUTTON_CLASS}
             render={
               <Link
                 href={settingsItem.href}
@@ -286,7 +279,6 @@ function NavMenu({
                 <SidebarMenuButton
                   isActive={active}
                   tooltip={item.label}
-                  className={ACTIVE_BUTTON_CLASS}
                   render={
                     <Link
                       href={item.href}
