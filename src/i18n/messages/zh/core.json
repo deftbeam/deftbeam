@@ -571,6 +571,9 @@
       "sendInvite": "发送邀请",
       "inviteSent": "已向 {email} 发送邀请。",
       "inviteFailed": "无法发送邀请。",
+      "confirmInvite": "请核对地址：邀请将发送到 {email}，角色为{role}。之后可以取消邀请，但已发出的邮件无法撤回。",
+      "changeInvite": "修改",
+      "confirmSendInvite": "确认发送",
       "roleFor": "{name} 的角色",
       "roleFailed": "无法更改角色。",
       "changeRoleTitle": "更改 {name} 的角色？",
@@ -790,6 +793,9 @@
     "invitationNoLongerValid": "此邀请已失效：发送邀请的人已无法再授予该角色。请向该组织索取新的邀请。",
     "deleteFromSettings": "组织需要在“设置 > 组织”中删除，所有者选择删除 30 天后才会真正删除。",
     "demoAddressOnly": "这是在线演示：请使用以 @example.com 结尾的虚构地址。不会发送任何邮件，邮件会出现在演示的收件箱中。",
-    "demoOtherSandbox": "这份邀请属于另一位访客的演示，无法在你的演示中接受。"
+    "demoOtherSandbox": "这份邀请属于另一位访客的演示，无法在你的演示中接受。",
+    "invitationAddressLimit": "过去 24 小时内已向 {email} 发送过 {limit} 次邀请。请核对地址，或明天再试。",
+    "invitationDailyLimit": "该组织在过去 24 小时内已发送 {limit} 份邀请。请明天再试。",
+    "invitationResend": "如需重新发送邀请，请先取消该邀请，再重新邀请这个地址。"
   }
 }

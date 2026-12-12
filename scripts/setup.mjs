@@ -11,15 +11,17 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import nextEnv from "@next/env";
 import postgres from "postgres";
 
+import { style } from "./terminal-style.mjs";
+
 const MIN_NODE = [22, 12];
 
 function fail(message) {
-  console.error(`\n✖ ${message}\n`);
+  console.error(`\n${style.fail(`✖ ${message}`)}\n`);
   process.exit(1);
 }
 
 function step(message) {
-  console.log(`\n▸ ${message}`);
+  console.log(`\n${style.step(`▸ ${message}`)}`);
 }
 
 function run(command) {
@@ -34,7 +36,7 @@ const [major, minor] = process.versions.node.split(".").map(Number);
 if (major < MIN_NODE[0] || (major === MIN_NODE[0] && minor < MIN_NODE[1])) {
   fail(`Node.js ${MIN_NODE.join(".")} or newer is required; this is ${process.versions.node}.`);
 }
-console.log(`  Node.js ${process.versions.node}`);
+console.log(`  ${style.ok("✔")} Node.js ${process.versions.node}`);
 
 step("Preparing .env");
 let env = existsSync(".env") ? readFileSync(".env", "utf8") : readFileSync(".env.example", "utf8");
@@ -43,11 +45,11 @@ if (/^BETTER_AUTH_SECRET=\s*$/m.test(env)) {
     /^BETTER_AUTH_SECRET=\s*$/m,
     `BETTER_AUTH_SECRET=${randomBytes(32).toString("base64")}`,
   );
-  console.log("  Generated BETTER_AUTH_SECRET");
+  console.log(`  ${style.ok("✔")} Generated BETTER_AUTH_SECRET`);
 }
 // Written with LF line endings: Docker and shells choke on CRLF in env files.
 writeFileSync(".env", env.replace(/\r\n/g, "\n"));
-console.log("  .env is ready");
+console.log(`  ${style.ok("✔")} .env is ready`);
 
 async function databaseIsReachable(url) {
   if (!url) return false;
@@ -75,7 +77,7 @@ step("Connecting to the database");
 nextEnv.loadEnvConfig(process.cwd(), false, { info: () => {}, error: console.error });
 if (await databaseIsReachable(process.env.DATABASE_URL)) {
   // An existing PostgreSQL server (or the Docker one, already running): no Docker needed.
-  console.log("  Using the database in DATABASE_URL");
+  console.log(`  ${style.ok("✔")} Using the database in DATABASE_URL`);
 } else {
   if (spawnSync("docker info", { stdio: "ignore", shell: true }).status !== 0) {
     fail(
@@ -113,22 +115,24 @@ run("pnpm db:migrate");
 step("Adding the demo accounts and volume data");
 run("pnpm db:seed");
 
+const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+const v = style.value;
 console.log(`
-✔ Setup complete. Start the app with:
+${style.ok("✔ Setup complete.")} Start the app with:
 
-    pnpm dev
+    ${v("pnpm dev")}
 
-Then open ${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"} and sign in as demo@example.com / demo-password,
+Then open ${v(appUrl)} and sign in as ${v("demo@example.com")} / ${v("demo-password")},
 or as admin@, billing@, member@ or viewer@example.com with the same password to see each role,
 switch to Northwind Labs for long lists (or Empty Studio for empty ones),
 or create your own account (confirmation emails land in .outbox/).
 
 Then make it yours, starting with these (README.md, "Make it yours", lists every change):
 
-    src/config/site.ts         product name, company, support email
-    src/config/theme.ts        colors, corner radius, hero layout
-    src/config/plans.ts        plans, prices, limits
-    pnpm new:feature <name>    your first feature, copied from src/features/projects
+    ${v("src/config/site.ts")}         product name, company, support email
+    ${v("src/config/theme.ts")}        colors, corner radius, hero layout
+    ${v("src/config/plans.ts")}        plans, prices, limits
+    ${v("pnpm new:feature <name>")}    your first feature, copied from src/features/projects
                                (add --replace projects to turn Projects into it)
 
 How the code fits together: docs/architecture.md.

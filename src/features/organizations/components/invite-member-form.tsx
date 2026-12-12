@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 import { FormMessage } from "@/components/form-message";
 import { TextField } from "@/components/text-field";
@@ -26,6 +26,15 @@ export function InviteMemberForm({ roles }: { roles: { name: string; label: stri
   const [pending, setPending] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState<{ tone: "error"; text: string } | null>(null);
+  // An invitation is an email that can't be unsent, so the address is shown back once before it
+  // goes: a typo would otherwise invite a stranger.
+  const [confirming, setConfirming] = useState<{ email: string; role: string } | null>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+
+  function change() {
+    setConfirming(null);
+    emailRef.current?.focus();
+  }
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -35,6 +44,10 @@ export function InviteMemberForm({ roles }: { roles: { name: string; label: stri
 
     const { data, errors } = validate(inviteMemberSchema, new FormData(form));
     if (errors) return setFieldErrors(errors);
+    if (!confirming) {
+      setConfirming({ email: data.email, role: data.role });
+      return;
+    }
 
     setPending(true);
     const result = await authClient.organization.inviteMember({
@@ -44,6 +57,7 @@ export function InviteMemberForm({ roles }: { roles: { name: string; label: stri
       role: data.role as Role,
     });
     setPending(false);
+    setConfirming(null);
     if (result.error) {
       setMessage({ tone: "error", text: errorText(result.error, t("inviteFailed")) });
       return;
@@ -56,13 +70,18 @@ export function InviteMemberForm({ roles }: { roles: { name: string; label: stri
   return (
     <form onSubmit={onSubmit} noValidate className="grid gap-4">
       {message && <FormMessage tone={message.tone}>{message.text}</FormMessage>}
-      <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
+      {/* Read-only while confirming, not disabled: disabled fields leave the form data. */}
+      <fieldset
+        className="grid min-w-0 gap-4 sm:grid-cols-[1fr_auto] sm:items-end"
+        inert={confirming !== null}
+      >
         <TextField
           name="email"
           label={t("email")}
           type="email"
           placeholder={t("emailPlaceholder")}
           autoComplete="off"
+          ref={emailRef}
           error={fieldErrors.email}
           required
         />
@@ -76,12 +95,33 @@ export function InviteMemberForm({ roles }: { roles: { name: string; label: stri
             ))}
           </NativeSelect>
         </Field>
-      </div>
-      <p className="text-sm text-muted-foreground">{t("viewerHint")}</p>
-      <Button type="submit" disabled={pending} className="sm:justify-self-end">
-        {pending && <Spinner />}
-        {t("sendInvite")}
-      </Button>
+      </fieldset>
+      {confirming ? (
+        <>
+          <FormMessage tone="info">
+            {t("confirmInvite", {
+              email: confirming.email,
+              role: roles.find((role) => role.name === confirming.role)?.label ?? confirming.role,
+            })}
+          </FormMessage>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" disabled={pending} onClick={change}>
+              {t("changeInvite")}
+            </Button>
+            <Button type="submit" disabled={pending}>
+              {pending && <Spinner />}
+              {t("confirmSendInvite")}
+            </Button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="text-sm text-muted-foreground">{t("viewerHint")}</p>
+          <Button type="submit" className="sm:justify-self-end">
+            {t("sendInvite")}
+          </Button>
+        </>
+      )}
     </form>
   );
 }

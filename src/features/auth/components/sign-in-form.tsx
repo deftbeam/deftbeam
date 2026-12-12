@@ -47,9 +47,11 @@ export function SignInForm({
   const [mode, setMode] = useState<Mode>("password");
   const [pending, setPending] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const [message, setMessage] = useState<{ tone: "error" | "success"; text: string } | null>(
-    passwordWasReset ? { tone: "success", text: t("signIn.passwordReset") } : null,
-  );
+  const [message, setMessage] = useState<{
+    tone: "error" | "success";
+    text: string;
+    linkSent?: boolean;
+  } | null>(passwordWasReset ? { tone: "success", text: t("signIn.passwordReset") } : null);
   // Coming back to this page later doesn't show the last attempt's error or "link sent".
   const resetWhenHidden = useResetWhenHidden(() => {
     setMessage(null);
@@ -98,7 +100,7 @@ export function SignInForm({
     setMessage(
       error
         ? { tone: "error", text: errorText(error, t("signIn.linkFailed")) }
-        : { tone: "success", text: t("signIn.linkSent", { email: data.email }) },
+        : { tone: "success", text: t("signIn.linkSent", { email: data.email }), linkSent: true },
     );
   }
 
@@ -124,7 +126,15 @@ export function SignInForm({
 
   return (
     <div className="grid gap-6">
-      {message && <FormMessage tone={message.tone}>{message.text}</FormMessage>}
+      {message && (
+        <FormMessage tone={message.tone}>
+          {message.text}
+          {message.linkSent &&
+            signInExtensions.map(
+              ({ LinkSentNote }, index) => LinkSentNote && <LinkSentNote key={index} />,
+            )}
+        </FormMessage>
+      )}
 
       {/* Without any other way to sign in, an "or" divider would separate the form from nothing. */}
       {(providers.length > 0 || signInExtensions.some((extension) => extension.Button)) && (

@@ -11,6 +11,12 @@ export type SignInExtension = {
    * result and the page to return to afterwards; null when it doesn't.
    */
   nextStep?: (result: unknown, callbackUrl: string) => string | null;
+  /**
+   * A note under "Check your inbox" once a sign-in link was requested, such as what happens for
+   * accounts that can't sign in by link. Shown for every address alike, so it reveals nothing
+   * about the account.
+   */
+  LinkSentNote?: ComponentType;
   /** Marks for the "Continue with ..." buttons of providers the feature adds, by provider ID. */
   providerIcons?: Record<string, ComponentType<{ className?: string }>>;
 };

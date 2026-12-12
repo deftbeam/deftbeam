@@ -1,7 +1,7 @@
 import "server-only";
 
 import { APIError, getSessionFromCtx } from "better-auth/api";
-import { and, eq, or } from "drizzle-orm";
+import { and, eq, gt, or, sql } from "drizzle-orm";
 
 import { getTranslator } from "@/i18n/translator";
 import { localeOf } from "@/i18n/locale";
@@ -9,10 +9,11 @@ import { can } from "@/lib/billing/entitlements";
 import { countMembers, countSeats, getEntitlements } from "@/lib/billing/server";
 import { db } from "@/lib/db";
 import { lockOrganization, type Transaction } from "@/lib/db/locks";
-import { member, user } from "@/lib/db/schema";
+import { invitation as invitationTable, member, user } from "@/lib/db/schema";
 
 import { translatedError } from "../extension";
 import { loadOrganizationRoles } from "../organization-roles";
+import { INVITATIONS_PER_DAY, invitationLimitReached } from "../invitation-limits";
 import { coversRole } from "../permissions";
 import { canAssignRoleChange, organizationOfRequest, takesSeat } from "../roles";
 
@@ -58,6 +59,9 @@ export async function checkMemberRequest(ctx: Context) {
   const refuse = () => translatedError("FORBIDDEN", session.user, "roleNotAllowed");
 
   if (path === "/organization/invite-member") {
+    // Better Auth's `resend` mails a pending invitation again without its create hooks, so past
+    // the daily limits (checkInvitationRate). Inviting again goes through them: cancel, invite.
+    if (body.resend) throw await translatedError("BAD_REQUEST", session.user, "invitationResend");
     if (!coversRole(actor.role, roleOf(body.role))) throw await refuse();
     return;
   }
@@ -197,6 +201,43 @@ export async function checkSeatToJoin(organizationId: string, role: string | nul
     throw new APIError("FORBIDDEN", {
       code: "ORGANIZATION_MEMBERSHIP_LIMIT_REACHED",
       message: "Organization membership limit reached",
+    });
+  }
+}
+
+/**
+ * Refuses an invitation past the daily limits. Canceled invitations count: their email went out.
+ * Requests sent at the same moment can each pass by one; this caps abuse, not a paid limit, so it
+ * takes no lock.
+ */
+export async function checkInvitationRate(
+  invitation: { organizationId: string; email: string },
+  inviter: object,
+) {
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const email = invitation.email.toLowerCase();
+  const [sent] = await db
+    .select({
+      byOrganization: sql<number>`count(*)::int`,
+      toAddress: sql<number>`(count(*) filter (where lower(${invitationTable.email}) = ${email}))::int`,
+    })
+    .from(invitationTable)
+    .where(
+      and(
+        eq(invitationTable.organizationId, invitation.organizationId),
+        gt(invitationTable.createdAt, since),
+      ),
+    );
+  const reached = invitationLimitReached(sent ?? { byOrganization: 0, toAddress: 0 });
+  if (reached === "address") {
+    throw await translatedError("BAD_REQUEST", inviter, "invitationAddressLimit", {
+      email,
+      limit: INVITATIONS_PER_DAY.address,
+    });
+  }
+  if (reached === "organization") {
+    throw await translatedError("BAD_REQUEST", inviter, "invitationDailyLimit", {
+      limit: INVITATIONS_PER_DAY.organization,
     });
   }
 }

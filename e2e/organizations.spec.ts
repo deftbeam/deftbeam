@@ -8,8 +8,8 @@ import {
   test,
   toastWith,
 } from "./support/fixtures";
-import { latestEmail, latestEmailLink, uniqueEmail } from "./support/outbox";
-import { acceptAsNewUser, invite } from "./support/team";
+import { hasEmail, latestEmail, latestEmailLink, uniqueEmail } from "./support/outbox";
+import { acceptAsNewUser, invite, openInvite } from "./support/team";
 
 test("a new user creates an organization and becomes its owner", async ({ page }) => {
   await signUpAndVerify(page, { name: "Olive Owner", email: uniqueEmail("owner") });
@@ -83,6 +83,77 @@ test("invite a teammate, who signs up from the email and joins", async ({ page, 
   // The removed member is sent to pick or create an organization.
   await inviteePage.goto("/dashboard");
   await expect(inviteePage).toHaveURL(/\/organizations\/new$/);
+});
+
+test("an invitation is confirmed before it goes, and one address is invited at most 3 times a day", async ({
+  page,
+}) => {
+  await signUpWithOrganization(
+    page,
+    { name: "Olive Owner", email: uniqueEmail("owner") },
+    `Limit Co ${Date.now()}`,
+  );
+  const typo = uniqueEmail("tpyo");
+  const dialog = await openInvite(page);
+  await dialog.getByLabel("Email").fill(typo);
+  await dialog.getByRole("button", { name: "Send invite" }).click();
+  await expect(dialog.getByRole("status")).toContainText(`the invitation goes to ${typo}`);
+  // "Change" goes back to the address as typed, and nothing was sent.
+  await dialog.getByRole("button", { name: "Change" }).click();
+  await expect(dialog.getByLabel("Email")).toHaveValue(typo);
+  await expect(dialog.getByRole("button", { name: "Yes, send it" })).toHaveCount(0);
+  expect(await hasEmail(typo, /invited you to/)).toBe(false);
+  await page.keyboard.press("Escape");
+
+  // Invite, cancel, invite again: the fourth email to one address in a day is refused, and
+  // Better Auth's `resend` (which would skip the count) is refused outright.
+  const target = uniqueEmail("target");
+  const results = await page.evaluate(async (email) => {
+    const post = (path: string, body: object) =>
+      fetch(`/api/auth/organization/${path}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    const statuses: number[] = [];
+    for (let round = 0; round < 3; round++) {
+      const sent = await post("invite-member", { email, role: "viewer" });
+      statuses.push(sent.status);
+      const { id } = (await sent.json()) as { id: string };
+      if (round < 2) await post("cancel-invitation", { invitationId: id });
+    }
+    const resend = await post("invite-member", { email, role: "viewer", resend: true });
+    await post("cancel-invitation", {
+      invitationId: (
+        (await (await fetch("/api/auth/organization/list-invitations")).json()) as {
+          id: string;
+          email: string;
+          status: string;
+        }[]
+      ).find((entry) => entry.email === email && entry.status === "pending")?.id,
+    });
+    const fourth = await post("invite-member", { email, role: "viewer" });
+    return {
+      statuses,
+      resend: {
+        status: resend.status,
+        message: ((await resend.json()) as { message: string }).message,
+      },
+      fourth: {
+        status: fourth.status,
+        message: ((await fourth.json()) as { message: string }).message,
+      },
+    };
+  }, target);
+  expect(results.statuses).toEqual([200, 200, 200]);
+  expect(results.resend).toEqual({
+    status: 400,
+    message: "To send an invitation again, cancel it and invite the address again.",
+  });
+  expect(results.fourth.status).toBe(400);
+  expect(results.fourth.message).toContain(
+    `${target} has been invited 3 times in the last 24 hours`,
+  );
 });
 
 test("an invitation can't be accepted by a different account", async ({ page, browser }) => {

@@ -20,6 +20,9 @@ export async function invite(
   await dialog.getByLabel("Email").fill(email);
   await dialog.getByLabel("Role", { exact: true }).selectOption({ label: role });
   await dialog.getByRole("button", { name: "Send invite" }).click();
+  // The address is shown back once before the email goes.
+  await expect(dialog.getByRole("status")).toContainText(`the invitation goes to ${email}`);
+  await dialog.getByRole("button", { name: "Yes, send it" }).click();
   await expect(toastWith(page, `Invitation sent to ${email}`)).toBeVisible();
   // The dialog stays open for the next invitation; closing it shows the page behind it again.
   await page.keyboard.press("Escape");

@@ -98,6 +98,7 @@ test("the plan's member limit blocks invitations until an upgrade", async ({ pag
     const dialog = await openInvite(page);
     await dialog.getByLabel("Email").fill(email);
     await dialog.getByRole("button", { name: "Send invite" }).click();
+    await dialog.getByRole("button", { name: "Yes, send it" }).click();
   };
 
   // Free allows 3 seats: the owner plus two pending invitations.

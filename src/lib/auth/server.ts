@@ -35,6 +35,7 @@ import { inSameDemoSandbox } from "./demo/sandbox";
 import { appUrl, queueEmail, translatedError, type AuthExtension } from "./extension";
 import { authExtensionPlugins, authExtensions } from "./extensions";
 import {
+  checkInvitationRate,
   checkInviterStillAllowed,
   checkMemberRequest,
   checkSeatToJoin,
@@ -356,6 +357,8 @@ export const auth = betterAuth({
           if (env.DEMO_MODE && !isDemoAddress(invitation.email)) {
             throw await translatedError("BAD_REQUEST", inviter, "demoAddressOnly");
           }
+          // Each invitation is an email to a typed address: capped per day (viewers too).
+          await checkInvitationRate(invitation, inviter);
           // Viewers take no seat, so they can be invited past the limit.
           if (!takesSeat(invitation.role)) return;
           const [{ plan }, seats] = await Promise.all([

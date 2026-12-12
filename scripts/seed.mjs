@@ -20,13 +20,16 @@ import { hashPassword } from "better-auth/crypto";
 import postgres from "postgres";
 
 import { seedVolume, VOLUME_ORGANIZATION } from "./seed-volume.mjs";
+import { style } from "./terminal-style.mjs";
 
 nextEnv.loadEnvConfig(process.cwd());
 
 const args = process.argv.slice(2);
 const unknown = args.filter((arg) => arg !== "--minimal");
 if (unknown.length > 0) {
-  console.error(`Unknown argument: ${unknown.join(" ")}. Usage: pnpm db:seed [--minimal]`);
+  console.error(
+    style.fail(`✖ Unknown argument: ${unknown.join(" ")}. Usage: pnpm db:seed [--minimal]`),
+  );
   process.exit(1);
 }
 const withVolume = !args.includes("--minimal");
@@ -46,12 +49,16 @@ const appUrl = new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000
 if (!["localhost", "127.0.0.1", "[::1]"].includes(appUrl.hostname)) {
   // A known password on a real deployment would be a back door.
   console.error(
-    "Refusing to seed: NEXT_PUBLIC_APP_URL is not localhost. The demo accounts are for local use only.",
+    style.fail(
+      "✖ Refusing to seed: NEXT_PUBLIC_APP_URL is not localhost. The demo accounts are for local use only.",
+    ),
   );
   process.exit(1);
 }
 if (!process.env.DATABASE_URL) {
-  console.error("DATABASE_URL is not set. Run pnpm dev:setup, or copy .env.example to .env.");
+  console.error(
+    style.fail("✖ DATABASE_URL is not set. Run pnpm dev:setup, or copy .env.example to .env."),
+  );
   process.exit(1);
 }
 
@@ -91,15 +98,19 @@ try {
       }
     }
   });
-  console.log(`  Demo accounts in "${ORGANIZATION}", password ${PASSWORD}:`);
-  for (const person of PEOPLE) console.log(`    ${person.email.padEnd(22)} ${person.role}`);
+  console.log(
+    `  ${style.ok("✔")} Demo accounts in "${ORGANIZATION}", password ${style.value(PASSWORD)}:`,
+  );
+  for (const person of PEOPLE) {
+    console.log(`    ${style.value(person.email.padEnd(22))} ${style.dim(person.role)}`);
+  }
 
   if (withVolume) {
     const started = Date.now();
     const plan = await sql.begin((tx) => seedVolume(tx, { accounts, passwordHash }));
     const seconds = ((Date.now() - started) / 1000).toFixed(1);
     console.log(
-      `  Volume data (${seconds}s; --minimal skips it): "${VOLUME_ORGANIZATION}" with ` +
+      `  ${style.ok("✔")} Volume data (${seconds}s; --minimal skips it): "${VOLUME_ORGANIZATION}" with ` +
         `${plan.members.filter((row) => row.organizationId === plan.organizations[0].id).length} members ` +
         `and ${plan.projects.filter((row) => row.organizationId === plan.organizations[0].id).length} projects; ` +
         `${plan.organizations.length} organizations and ${plan.people.length} more people in all, same password`,

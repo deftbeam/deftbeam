@@ -103,6 +103,13 @@ Admins and owners invite people by email from Settings > Members. The invitation
 - can only be accepted by a signed-in account with the invited email address, once confirmed;
 - counts toward the plan's member limit while pending, unless it's for a viewer (the limit is checked when sending and
   again when accepting).
+- is shown back before it goes: the form asks "the invitation goes to <address>, as <role>" with
+  **Yes, send it** and **Change**, since an email can't be unsent and a typo invites a stranger;
+- is capped: an organization sends at most 50 invitations in 24 hours, and one address gets at
+  most 3 of them (canceled ones count, their email went out). The numbers are
+  `INVITATIONS_PER_DAY` in `src/lib/auth/invitation-limits.ts`, checked in
+  `beforeCreateInvitation`. Better Auth's `resend` option is refused, because it mails a pending
+  invitation again without that check: to send one again, cancel it and invite again.
 
 A new person can follow the email link, sign up, confirm their email and land back on the
 invitation.

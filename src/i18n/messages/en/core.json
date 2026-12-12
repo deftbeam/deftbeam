@@ -571,6 +571,9 @@
       "sendInvite": "Send invite",
       "inviteSent": "Invitation sent to {email}.",
       "inviteFailed": "Couldn't send the invitation.",
+      "confirmInvite": "Check the address: the invitation goes to {email}, as {role}. You can cancel it later, but the email can't be unsent.",
+      "changeInvite": "Change",
+      "confirmSendInvite": "Yes, send it",
       "roleFor": "Role for {name}",
       "roleFailed": "Couldn't change the role.",
       "changeRoleTitle": "Change {name}'s role?",
@@ -790,6 +793,9 @@
     "invitationNoLongerValid": "This invitation is no longer valid: whoever sent it can't give this role anymore. Ask the organization for a new one.",
     "deleteFromSettings": "Organizations are deleted from Settings > Organization, 30 days after an owner chooses it.",
     "demoAddressOnly": "This is a live demo: use a made-up address ending in @example.com. Nothing is sent; the email shows up in the demo's Inbox.",
-    "demoOtherSandbox": "This invitation belongs to another visitor's demo, so it can't be accepted from yours."
+    "demoOtherSandbox": "This invitation belongs to another visitor's demo, so it can't be accepted from yours.",
+    "invitationAddressLimit": "{email} has been invited {limit} times in the last 24 hours. Check the address, or try again tomorrow.",
+    "invitationDailyLimit": "This organization has sent {limit} invitations in the last 24 hours. Try again tomorrow.",
+    "invitationResend": "To send an invitation again, cancel it and invite the address again."
   }
 }

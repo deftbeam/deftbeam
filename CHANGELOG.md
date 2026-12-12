@@ -8,6 +8,18 @@ one into your customized copy.
 
 ### Added
 
+- **Invitations are confirmed, and capped:** Settings > Members shows the address and role back
+  before the email goes ("Yes, send it" or "Change"), and an organization sends at most 50
+  invitations a day, at most 3 to one address, canceled ones included
+  (`INVITATIONS_PER_DAY`, `src/lib/auth/invitation-limits.ts`). Better Auth's `resend` option is
+  refused: it mailed a pending invitation again past any limit (`docs/organizations.md`,
+  "Invitations").
+- **Colored setup output:** `pnpm dev:setup` and `pnpm db:seed` show steps in cyan, what's done in
+  green, failures in red and the demo accounts, password and commands highlighted, at a terminal
+  only (plain in CI, pipes and with `NO_COLOR`; `scripts/terminal-style.mjs`).
+- **A note under "Check your inbox" for sign-in links:** sign-in extensions can add
+  `LinkSentNote`, shown after a sign-in link is requested, for every address alike (for example
+  how accounts that can't sign in by link get in; `features/auth/sign-in-extensions.ts`).
 - **Shared page-header and scroll-table primitives:** `PageHeader`
   (`src/components/page-header.tsx`) standardizes app/setup/admin page titles, back links,
   descriptions and action rows; `TableScrollFrame` (`src/components/table-scroll-frame.tsx`)
