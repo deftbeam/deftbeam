@@ -207,6 +207,16 @@ describe("Stripe webhooks", () => {
     });
   });
 
+  it("records a purchase a promotion code made free", async () => {
+    const { deliver, stripe } = setup();
+    vi.spyOn(stripe.checkout.sessions, "retrieve").mockResolvedValue(
+      paymentSession({ payment_status: "no_payment_required" }),
+    );
+    expect(
+      await deliver("checkout.session.completed", { id: "cs_1", mode: "payment" }),
+    ).toMatchObject({ type: "purchase.completed", purchaseId: "cs_1", units: 10_000 });
+  });
+
   it("waits for a purchase that isn't paid yet, then records it when payment succeeds", async () => {
     const { deliver, stripe } = setup();
     const retrieve = vi
@@ -339,6 +349,7 @@ describe("Stripe webhooks", () => {
       expect.objectContaining({
         mode: "payment",
         line_items: [{ price: "price_credits", quantity: 1 }],
+        allow_promotion_codes: true,
         client_reference_id: "org_1",
         metadata: { organizationId: "org_1", product: "credits", units: "10000" },
       }),

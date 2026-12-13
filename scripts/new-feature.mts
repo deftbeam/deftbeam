@@ -6,6 +6,13 @@
 // `--replace projects` turns the template itself into the new feature instead: Projects becomes
 // your first real feature, the code that used it (the dashboard, the seed data, the billing
 // pages, other areas' tests) follows the rename, and `--from <your feature>` copies it later.
+//
+// A new feature's page fails ("relation does not exist") until its table exists, so in a
+// terminal the generator also creates it: `pnpm db:generate`, then `pnpm db:migrate`. Without one
+// (an AI agent) it leaves that for later, because changing the columns after generating makes
+// drizzle-kit ask whether a column was renamed, a question only a terminal can answer.
+// `--migrate` / `--no-migrate` override that. `--replace` never does it: its rename needs that
+// question answered.
 import { spawnSync } from "node:child_process";
 import {
   existsSync,
@@ -116,20 +123,25 @@ function existingRoutes(): Set<string> {
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
+  allowNegative: true,
   options: {
     singular: { type: "string" },
     from: { type: "string" },
     replace: { type: "string" },
+    migrate: { type: "boolean" },
   },
 });
 if (positionals.length !== 1) {
   exit(
-    "Usage: pnpm new:feature <plural name> [--singular <name>] [--from <feature> | --replace <feature>]\n" +
+    "Usage: pnpm new:feature <plural name> [--singular <name>] [--from <feature> | --replace <feature>] [--migrate | --no-migrate]\n" +
       "  e.g. pnpm new:feature reports, or pnpm new:feature invoices --replace projects",
   );
 }
 if (values.from && values.replace && values.from !== values.replace) {
   exit("--replace already names the template; leave out --from.");
+}
+if (values.replace && values.migrate) {
+  exit("--replace renames a table: run pnpm db:generate yourself to answer its rename question.");
 }
 
 let names: FeatureNames;
@@ -343,6 +355,33 @@ spawnSync("pnpm", ["exec", "prettier", "--write", "--log-level", "warn", ...crea
   shell: process.platform === "win32",
 });
 
+/** Runs a package script with its output shown; true when it succeeded. */
+function run(script: string, ...args: string[]): boolean {
+  const result = spawnSync("pnpm", [script, ...args], {
+    stdio: "inherit",
+    shell: process.platform === "win32",
+  });
+  return result.status === 0;
+}
+
+/**
+ * The table's state once the generator is done: created (migration generated and applied),
+ * generated (the database didn't take it), or left (not attempted, or generating failed).
+ */
+let table: { state: "created" | "generated"; migration: string } | { state: "left" } = {
+  state: "left",
+};
+const migrate = values.migrate ?? Boolean(process.stdin.isTTY);
+if (!replacing && migrate && edited.includes(SCHEMA)) {
+  const sqlFiles = () => new Set(readdirSync("drizzle").filter((file) => file.endsWith(".sql")));
+  const before = existsSync("drizzle") ? sqlFiles() : new Set<string>();
+  console.log(`\nCreating the "${singular}" table:`);
+  if (run("db:generate", "--name", `create_${plural}`)) {
+    const migration = [...sqlFiles()].find((file) => !before.has(file)) ?? "";
+    table = { state: run("db:migrate") ? "created" : "generated", migration };
+  }
+}
+
 const verb = replacing ? `Turned ${Template} into` : "Created";
 console.log(`\n✔ ${verb} the "${plural}" feature${replacing ? "" : ` from ${Template}`}:\n`);
 for (const file of created) console.log(`  + ${file}`);
@@ -382,14 +421,26 @@ Next:
   point at ${plural}. Copy this feature later with pnpm new:feature <name> --from ${plural}.
 `);
 } else {
+  const migration = table.state === "left" ? "" : ` (drizzle/${table.migration})`;
+  const tableStep = {
+    created: `The "${singular}" table exists${migration}, with the ${Template} columns,
+     so /${plural} works now. After changing the columns (step 2): pnpm db:generate (if you
+     renamed a column, answer its question), then pnpm db:migrate.`,
+    generated: `Create the table: the migration is generated${migration}, but the database didn't
+     take it. Start it (pnpm db:up), then pnpm db:migrate. Until then /${plural} fails with
+     'relation "${singular}" does not exist'.`,
+    left: `Create the table: until you do, /${plural} fails with 'relation "${singular}" does not
+     exist'. Change the columns first (step 2), then pnpm db:generate and pnpm db:migrate: one
+     migration with the final columns. (In a terminal, pnpm new:feature does this itself.)`,
+  }[table.state];
   console.log(`
 Next:
-  1. Make it yours: the columns in ${SCHEMA} and src/features/${plural}/schemas.ts, the
+  1. ${tableStep}
+  2. Make it yours: the columns in ${SCHEMA} and src/features/${plural}/schemas.ts, the
      form in src/features/${plural}/components/, the pages in src/app/[locale]/(app)/${plural}/,
      who may delete, the sidebar icon, and the "${plural}" limit in src/config/plans.ts (to
      show it on the pricing cards, add a line to \`highlights\` in
      src/features/billing/components/pricing-plans.tsx)
-  2. Create the table once the columns are final: pnpm db:generate, then pnpm db:migrate
   3. Translate: the "${plural}" messages in src/i18n/messages/<language>/app.json (other than
      ${routing.defaultLocale}) are copies of the ${Template} text in that language, still about ${from.plural}
   4. Check it: pnpm check, then pnpm test:e2e (e2e/${plural}.spec.ts includes the

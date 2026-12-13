@@ -35,6 +35,11 @@ to `src/lib/events/types.ts`, a limit named after it to `src/config/plans.ts`, a
 messages to every language. Read what it printed: anything under "couldn't be done
 automatically" is yours to do by hand. Below, `<name>` is the feature's name (`reports`).
 
+Run without a terminal (as an agent does), it leaves the table for step 2, so the migration is
+generated once, with the final columns; the new page fails with `relation "<singular>" does not
+exist` until then. In a person's terminal it creates the table itself; pass `--no-migrate` when
+running it for them if you'll change the columns before generating.
+
 When the requirement says the Projects example should go (the product has no projects), rename
 it instead of copying it: `pnpm new:feature reports --replace projects`. It renames the files,
 table, route, limit, events and message keys, and updates the code that uses them. Answer

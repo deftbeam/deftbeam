@@ -188,7 +188,8 @@ export function createStripeProvider({
     const { organizationId, product, units } = session.metadata ?? {};
     const count = Number(units);
     if (
-      session.payment_status !== "paid" ||
+      // "no_payment_required" is a purchase a promotion code made free, which counts too.
+      session.payment_status === "unpaid" ||
       !organizationId ||
       !product ||
       !Number.isInteger(count) ||
@@ -305,6 +306,7 @@ export function createStripeProvider({
         .create({
           mode: "payment",
           line_items: [{ price, quantity: 1 }],
+          allow_promotion_codes: true,
           ...(input.customerId
             ? { customer: input.customerId }
             : { customer_email: input.email, customer_creation: "always" }),

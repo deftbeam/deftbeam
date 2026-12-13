@@ -14,6 +14,11 @@ one into your customized copy.
   (`INVITATIONS_PER_DAY`, `src/lib/auth/invitation-limits.ts`). Better Auth's `resend` option is
   refused: it mailed a pending invitation again past any limit (`docs/organizations.md`,
   "Invitations").
+- **`pnpm new:feature` creates the table:** run in a terminal, it now generates and applies the
+  new feature's migration (`drizzle/<n>_create_<name>.sql`), so its page works at once instead
+  of failing with `relation "<name>" does not exist`. Without a terminal (an AI agent), or with
+  `--no-migrate`, it leaves that for after the columns are final, as before, and its "Next" steps
+  say the page fails until then. `--replace` still leaves the rename to `pnpm db:generate`.
 - **Colored setup output:** `pnpm dev:setup` and `pnpm db:seed` show steps in cyan, what's done in
   green, failures in red and the demo accounts, password and commands highlighted, at a terminal
   only (plain in CI, pipes and with `NO_COLOR`; `scripts/terminal-style.mjs`).
@@ -485,6 +490,10 @@ one into your customized copy.
 
 ### Fixed
 
+- **Stripe one-time purchases took no promotion code:** their checkout showed no code field, and a
+  purchase a code made free (`payment_status` `no_payment_required`) was ignored, though
+  `docs/billing.md` said codes work everywhere. Both now work, so a live check of a purchase costs
+  nothing (`docs/billing.md`, "Checking it live without spending money").
 - **A longer product name pushed the header's buttons off a phone's screen:** at 375px the
   signed-out header had little room to spare, so renaming `site.name` to a longer word (or a
   browser setting text wider than Geist, as a Linux CI runner does) made the page scroll

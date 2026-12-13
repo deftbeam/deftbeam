@@ -10,8 +10,8 @@ can build.
 - **Billing**: Free, Pro and Business plans, monthly and yearly, through Stripe (Checkout and
   Customer Portal) or a built-in local test provider; plan limits enforced on the server, signed
   and idempotent webhooks
-- **Email**: React Email templates sent through any SMTP server (QQ Mail, Gmail, Outlook,
-  Microsoft 365 and others, with password or OAuth2 login) or Resend; failed sends are retried
+- **Email**: React Email templates sent through any SMTP server (Gmail, Outlook,
+  Microsoft 365, QQ Mail and others, with password or OAuth2 login) or Resend; failed sends are retried
 - **Background jobs**: a job queue in your PostgreSQL database (pg-boss), run by the app server,
   a worker container or Vercel Cron, with email retries and a daily cleanup built in
 - **Product shell**: responsive sidebar, dashboard, account settings (profile, password, account
@@ -225,8 +225,10 @@ pnpm new:feature reports
 This creates the table, queries, actions, pages and end-to-end test for "reports" (one lowercase
 plural word; pass `--singular` for irregular ones like `people`), adds the route to the signed-in
 routes and the sidebar, gives it a plan limit, and copies the Projects texts into every messages
-file. Then run `pnpm db:generate` and `pnpm db:migrate`, and change the columns, fields and texts
-to fit (translate the copied texts in languages other than English). Keep
+file. Run in a terminal, it also creates the table (`pnpm db:generate`, then `pnpm db:migrate`; the
+database must be up), so `/reports` works straight away; `--no-migrate` leaves that to you. Then
+change the columns, fields and texts to fit (after a column change, `pnpm db:generate` and
+`pnpm db:migrate` again; translate the copied texts in languages other than English). Keep
 `src/features/projects` until you've generated what you need: it's the template.
 
 If Projects has no place in your product, turn it into your first feature instead of copying it:

@@ -120,6 +120,11 @@ or `drizzle/` migrations, and `pnpm db:generate` ignores them. To look at the qu
 
 ## Moving to a hosted queue
 
+There's no Redis to plan for: the queue lives in PostgreSQL, so a bigger database is the only thing
+that grows with it. The kit's own jobs (email retries and daily tasks) are a light load. When
+yours grow, first move them off the web servers with `JOBS_RUNNER=worker` and run more worker
+containers; change the queue only once its tables show up as a real share of the database's load.
+
 If you outgrow pg-boss or prefer a hosted service (Inngest, Trigger.dev, QStash, SQS), the jobs
 themselves don't change: reimplement `enqueue()` in `src/lib/jobs/server.ts` and the functions in
 `src/lib/jobs/runner.ts` (`startRunner`, `runDueJobs`) on top of the new service, keeping

@@ -261,7 +261,8 @@ the merchant of record and handles tax itself.
    ```
 
 Customers can enter a discount code at checkout: create a coupon with a promotion code in the
-Stripe Dashboard. Checkout accepts it without changes to the app.
+Stripe Dashboard. Checkout accepts it without changes to the app, for plans and one-time purchases
+alike; a purchase a code makes free is recorded like a paid one.
 
 **Testing locally with Stripe:** run
 `stripe listen --forward-to localhost:3000/api/billing/webhook` with the
@@ -271,6 +272,25 @@ CVC. Note that `BILLING_PROVIDER=stripe` with a localhost app URL is allowed, so
 
 **Going live:** repeat the steps in live mode. Live mode has its own keys, prices and webhook
 signing secret.
+
+**Checking it live without spending money.** Test everything in test mode first (`sk_test_` keys,
+the card above): test mode and live mode run the same code, so a live check only has to prove the
+live keys, prices and webhook are right. For that, don't pay and refund: Stripe keeps its
+processing fee on a refund. Use a code that makes the first payment free instead:
+
+1. In live mode, create a coupon of **100% off, once**, and a promotion code for it limited to
+   **1 redemption**, expiring an hour or a day later, so nobody else can use it.
+2. On the live site, sign in with an account of your own, start a checkout for a paid plan, enter
+   the code and pay with a real card. It's charged nothing.
+3. Check that the plan shows as active in Settings > Billing, and that the webhook's deliveries in
+   the Stripe Dashboard were answered with `200`.
+4. Open "Manage billing" and cancel the subscription (or cancel it immediately in the Stripe
+   Dashboard), and check that the organization goes back to Free once the cancellation takes
+   effect. Archive the coupon.
+
+A one-time purchase is checked the same way, with a second code. Only a refund can't be checked
+without a real payment: if you need to, buy the cheapest thing you sell and refund it, which costs
+that payment's processing fee.
 
 ## Adding a limit or a plan
 
