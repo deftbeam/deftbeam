@@ -247,7 +247,7 @@ export const auth = betterAuth({
   },
 
   // Sign-in providers come from the environment; see ./providers.ts.
-  socialProviders: builtInSocialProviders(),
+  socialProviders: builtInSocialProviders(authExtensions),
   trustedOrigins: authExtensions.flatMap((ext) => ext.trustedOrigins?.() ?? []),
 
   databaseHooks: {

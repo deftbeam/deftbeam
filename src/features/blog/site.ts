@@ -2,12 +2,12 @@ import "server-only";
 
 import { getTranslations } from "next-intl/server";
 
-import type { SitemapPage } from "@/features/extensions";
+import type { SitemapPage } from "@/features/site-extensions";
 import { routing } from "@/i18n/routing";
 
 import { allSlugs, getPost, postLanguages } from "./posts";
 
-// What the blog adds to the marketing site (listed in src/features/extensions.ts).
+// What the blog adds to the marketing site (listed in src/features/site-extensions.ts).
 
 /** "Blog" in the header and footer. */
 export async function blogLink() {

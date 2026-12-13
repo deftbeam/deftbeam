@@ -4,7 +4,7 @@ import { io } from "next/cache";
 
 import { env } from "@/lib/env";
 
-import { authExtensions } from "./extensions";
+import type { AuthExtension } from "./extension";
 
 /** What the sign-in and sign-up pages need to show a provider's button. */
 export type SocialButton = { id: string; label: string };
@@ -23,7 +23,7 @@ export type SocialProvider = SocialButton & {
 // shows a button only for enabled ones. To add another provider Better Auth has built in, add an
 // entry here, its variables to env/schema.ts and .env.example, and its callback URL to
 // docs/auth.md.
-function providers(): SocialProvider[] {
+function providers(extensions: readonly AuthExtension[]): SocialProvider[] {
   return [
     {
       id: "google",
@@ -37,14 +37,16 @@ function providers(): SocialProvider[] {
       clientId: env.GITHUB_CLIENT_ID,
       clientSecret: env.GITHUB_CLIENT_SECRET,
     },
-    ...authExtensions.flatMap((extension) => extension.socialProviders?.() ?? []),
+    ...extensions.flatMap((extension) => extension.socialProviders?.() ?? []),
   ];
 }
 
-function enabled(): (SocialProvider & { clientId: string; clientSecret: string })[] {
+function enabled(
+  extensions: readonly AuthExtension[],
+): (SocialProvider & { clientId: string; clientSecret: string })[] {
   // A public demo signs visitors into sandboxes, never into accounts of their own.
   if (env.DEMO_MODE) return [];
-  return providers().filter(
+  return providers(extensions).filter(
     (provider): provider is SocialProvider & { clientId: string; clientSecret: string } =>
       Boolean(provider.clientId && provider.clientSecret),
   );
@@ -57,13 +59,16 @@ function enabled(): (SocialProvider & { clientId: string; clientSecret: string }
  */
 export async function socialButtons(): Promise<SocialButton[]> {
   await io();
-  return enabled().map(({ id, label }) => ({ id, label }));
+  // Loaded here, not at the top: ./extensions.ts loads auth modules that import server.ts, which
+  // imports this file, so a page that reached this file first broke the build (docs/pitfalls.md).
+  const { authExtensions } = await import("./extensions");
+  return enabled(authExtensions).map(({ id, label }) => ({ id, label }));
 }
 
 /** Better Auth's `socialProviders` setting: the enabled providers it has built in. */
-export function builtInSocialProviders() {
+export function builtInSocialProviders(extensions: readonly AuthExtension[]) {
   return Object.fromEntries(
-    enabled()
+    enabled(extensions)
       .filter((provider) => !provider.viaPlugin)
       .map(({ id, clientId, clientSecret, options }) => [
         id,

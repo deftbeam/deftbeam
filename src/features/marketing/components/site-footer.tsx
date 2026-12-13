@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 
 import { BrandMark } from "@/components/brand-mark";
 import { site } from "@/config/site";
-import { footerLinks, marketingLinks } from "@/features/extensions";
+import { footerLinks, marketingLinks } from "@/features/site-extensions";
 import { Link } from "@/i18n/navigation";
 
 const LINKS = [

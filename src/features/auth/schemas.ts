@@ -1,10 +1,9 @@
 import { z } from "zod";
 
-// Client-side checks for instant feedback. Better Auth validates again on the server; keep
-// the password length here in sync with `minPasswordLength` in src/lib/auth/server.ts.
-// Messages are keys in the "validation" messages, translated where they're shown (TextField).
-export const MIN_PASSWORD_LENGTH = 8;
+import { MIN_PASSWORD_LENGTH } from "./password-length";
 
+// Client-side checks for instant feedback. Better Auth validates again on the server.
+// Messages are keys in the "validation" messages, translated where they're shown (TextField).
 const email = z.email("emailInvalid");
 const password = z
   .string()

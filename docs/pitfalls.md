@@ -159,6 +159,19 @@ nothing to resolve. Do: keep at least one file in each folder (the English draft
 out of production), or remove the blog or changelog as `docs/blog.md` and `docs/changelog.md`
 say.
 
+**Every page downloads code it never shows.**
+Symptom: Lighthouse reports unused JavaScript on public pages, and their chunks hold signed-in
+pages' components or zod. Cause: Turbopack sends a layout every Client Component reachable from the
+files it imports, rendered or not; the root layout and the marketing header read
+`features/extensions.ts`, which imports every slot's components. Making one of those imports
+dynamic (`await import("zod")`) only re-chunked it and grew the unused total. Do: a file a layout
+imports imports only what that layout shows (`features/site-extensions.ts` for every page and the
+public site), and constants a shared component needs live apart from the zod schemas
+(`features/auth/password-length.ts`). A `<Link>` prefetches the page it points to, so a form a
+public page links to counts too: the sign-in and sign-up forms load their schemas from event
+handlers (a field's focus, the submit), which keeps them out of the page's JavaScript, unlike an
+import the page runs while loading.
+
 ## Languages (next-intl)
 
 **Dots in a message key mean nesting.**
@@ -216,9 +229,13 @@ Symptom: `pnpm build` fails with "Cannot access '…' before initialization" whi
 route's configuration, though type checks and unit tests pass. Cause: `server.ts` reads the
 extension lists when it loads; a module it imports that imports the lists itself starts a cycle
 in which `server.ts` runs before the lists exist. It shows only once an extension imports
-something that leads back to `server.ts`, so it can pass in one project and fail in another.
+something that leads back to `server.ts`, so it can pass in one project and fail in another,
+or start failing when a page stops loading `server.ts` first by chance (`/sign-in` did through
+`providers.ts` once the root layout no longer imported `features/extensions.ts`).
 Do: in auth modules other than `server.ts`, load the lists where they're used
-(`await import("./extensions")`), as `withheldPermissions()` in `organization.ts` does.
+(`await import("./extensions")`), as `withheldPermissions()` in `organization.ts` and
+`socialButtons()` in `providers.ts` do, or take them from `server.ts` as an argument
+(`builtInSocialProviders()`).
 
 **A refusal in a Better Auth `before…` hook can come after the endpoint has changed things.**
 Symptom: deleting an organization was refused with a clear message, yet the next page was

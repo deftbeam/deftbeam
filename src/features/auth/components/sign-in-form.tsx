@@ -19,10 +19,17 @@ import { validate, type FieldErrors } from "@/lib/forms";
 
 import { useAuthErrorText } from "../error-text";
 import { useResetWhenHidden } from "../use-reset-when-hidden";
-import { magicLinkSchema, signInSchema } from "../schemas";
 import { signInExtensions } from "../sign-in-extensions";
 import { useCaptcha } from "./captcha";
 import { SocialButtons } from "./social-buttons";
+
+// The schemas (and zod, ~30 KiB) load when the form is first used, not with the page: public
+// pages prefetch this one through their "Sign in" and "Get started" links.
+const loadSchemas = () => import("../schemas");
+type Schemas = Awaited<ReturnType<typeof loadSchemas>>;
+// Started when a field gets focus, so the schemas are usually there by the time it's sent. A
+// failure here is shown on submit, which loads them again.
+const preloadSchemas = () => void loadSchemas().catch(() => {});
 
 type Mode = "password" | "magic-link";
 
@@ -58,7 +65,7 @@ export function SignInForm({
     setFieldErrors({});
   });
 
-  async function signInWithPassword(formData: FormData) {
+  async function signInWithPassword(formData: FormData, { signInSchema }: Schemas) {
     const { data, errors } = validate(signInSchema, formData);
     if (errors) return setFieldErrors(errors);
 
@@ -87,7 +94,7 @@ export function SignInForm({
     }
   }
 
-  async function sendMagicLink(formData: FormData) {
+  async function sendMagicLink(formData: FormData, { magicLinkSchema }: Schemas) {
     const { data, errors } = validate(magicLinkSchema, formData);
     if (errors) return setFieldErrors(errors);
 
@@ -112,7 +119,14 @@ export function SignInForm({
     resetWhenHidden();
     const formData = new FormData(event.currentTarget);
     try {
-      await (mode === "password" ? signInWithPassword(formData) : sendMagicLink(formData));
+      const schemas = await loadSchemas().catch(() => null);
+      if (!schemas) {
+        const failed = mode === "password" ? "signIn.failed" : "signIn.linkFailed";
+        return setMessage({ tone: "error", text: t(failed) });
+      }
+      await (mode === "password"
+        ? signInWithPassword(formData, schemas)
+        : sendMagicLink(formData, schemas));
     } finally {
       setPending(false);
     }
@@ -160,7 +174,7 @@ export function SignInForm({
         </>
       )}
 
-      <form onSubmit={onSubmit} noValidate>
+      <form onSubmit={onSubmit} onFocus={preloadSchemas} noValidate>
         <FieldGroup>
           <TextField
             name="email"

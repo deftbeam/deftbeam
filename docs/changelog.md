@@ -46,7 +46,7 @@ of production builds and the feed.
 ## Where customers find it
 
 - **The footer** of every marketing page links to it (`footerLinks` in
-  `src/features/extensions.ts`).
+  `src/features/site-extensions.ts`).
 - **"What's new"** at the bottom of the app's sidebar, for signed-in customers
   (`sidebarFooterItems` in `src/features/shell/sidebar-extensions.ts`). It has no unread badge:
   that would need to remember what each person has seen.
@@ -71,6 +71,6 @@ Delete `src/content/changelog`, `src/features/changelog`,
 `src/app/[locale]/(marketing)/changelog`, `src/i18n/messages/*/changelog.json`,
 `e2e/changelog.spec.ts` and this page; take `changelog` out of `MESSAGE_AREAS` and `AppMessages`
 in `src/i18n/messages.ts`, `changelogLink` and `changelogSitemap` out of
-`src/features/extensions.ts`, and `WhatsNewLink` out of `src/features/shell/sidebar-extensions.ts`.
+`src/features/site-extensions.ts`, and `WhatsNewLink` out of `src/features/shell/sidebar-extensions.ts`.
 Keep `src/lib/content/` and the MDX setup while the blog uses them ([blog.md](blog.md), "Removing
 the blog").

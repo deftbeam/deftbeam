@@ -3,13 +3,10 @@ import "server-only";
 import type { ComponentType } from "react";
 
 import { accountExports } from "@/features/account/export";
-import { AnalyticsPageViews } from "@/features/analytics/components/analytics-page-views";
 import { AnalyticsPreference } from "@/features/analytics/components/analytics-preference";
 import { analyticsExport } from "@/features/analytics/export";
 import type { UserMenuLink } from "@/features/auth/components/user-menu";
 import { billingExports } from "@/features/billing/export";
-import { blogLink, blogSitemap } from "@/features/blog/site";
-import { changelogLink, changelogSitemap } from "@/features/changelog/site";
 import { DeletionBanner } from "@/features/organizations/components/deletion-banner";
 import { DemoBanner } from "@/features/demo/components/demo-banner";
 import { DemoBillingNotice } from "@/features/demo/components/demo-billing-notice";
@@ -19,7 +16,6 @@ import { notificationExports } from "@/features/notifications/export";
 import { organizationExports } from "@/features/organizations/export";
 import { projectExport } from "@/features/projects/export";
 import type { SettingsLink } from "@/features/shell/components/settings-nav";
-import type { Locale } from "@/i18n/routing";
 import type { User } from "@/lib/auth/server";
 import type { AccountExporter, OrganizationExporter } from "@/lib/data-export/types";
 
@@ -27,7 +23,9 @@ import type { AccountExporter, OrganizationExporter } from "@/lib/data-export/ty
 // adding a feature means adding lines here, not editing the pages. Components here read what they
 // need themselves (requireUser(), requireOrg(); both are cached for the request) and render
 // nothing when they don't apply. Browser-side additions to the sign-in form are in
-// src/features/auth/sign-in-extensions.ts.
+// src/features/auth/sign-in-extensions.ts; what features add to every page and to the public site
+// (page views, the marketing header and footer, the sitemap) is in src/features/site-extensions.ts,
+// which public pages read instead of this file so they don't download these lists' components.
 //
 // The public demo (src/features/demo) is listed in a fresh copy: its parts render nothing unless
 // DEMO_MODE is on. Remove its lines and the folder if your product will never run a demo.
@@ -40,13 +38,6 @@ export const billingNotices: ComponentType[] = [DemoBillingNotice];
 
 /** Panels on the dashboard, after the welcome line. */
 export const dashboardPanels: ComponentType[] = [DemoTryList];
-
-/**
- * On every page, public and signed in, at the end of the body inside Suspense: for things that
- * show nothing, like counting page views. Nothing here may read the session at the top level, or
- * marketing pages stop being prerendered.
- */
-export const everyPage: ComponentType[] = [AnalyticsPageViews];
 
 /** A feature's record, like a project: its type and ID. */
 export type RecordRef = { type: string; id: string };
@@ -107,15 +98,3 @@ export const recordDeleted: ((record: RecordRef & { organizationId: string }) =>
  * members and the kit's own sample projects exist. Write it in the sandbox's language (`t`).
  */
 export const demoSeeders: ((sandbox: DemoSandbox) => Promise<void>)[] = [];
-
-/** Links in the marketing site's header and footer, after Pricing (the label translated). */
-export const marketingLinks: (() => Promise<{ href: string; label: string }>)[] = [blogLink];
-
-/** Links in the marketing site's footer only, after the ones above. */
-export const footerLinks: (() => Promise<{ href: string; label: string }>)[] = [changelogLink];
-
-/** A public page for sitemap.xml, in the languages it exists in. */
-export type SitemapPage = { path: string; locales: readonly Locale[]; lastModified?: string };
-
-/** Public pages beyond the fixed ones in src/app/sitemap.ts, such as blog posts. */
-export const sitemapPages: (() => Promise<SitemapPage[]>)[] = [blogSitemap, changelogSitemap];

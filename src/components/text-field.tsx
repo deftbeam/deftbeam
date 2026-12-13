@@ -6,7 +6,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
-import { MIN_PASSWORD_LENGTH } from "@/features/auth/schemas";
+import { MIN_PASSWORD_LENGTH } from "@/features/auth/password-length";
 
 /**
  * Turns a field error into text: schemas and actions report keys of the "validation" messages,

@@ -55,6 +55,8 @@ src/
 ├─ features/demo/         the public demo (DEMO_MODE, docs/demo.md): sandboxes, sample data,
 │                         tour, inbox (/inbox); renders nothing unless it's on
 ├─ features/extensions.ts what features add to pages they don't own (UI slots, record hooks)
+├─ features/site-extensions.ts what features add to every page and the public site (page
+│                         views, header and footer links, sitemap); public pages load its imports
 ├─ features/marketing/    site header and footer, FAQ, legal page layout
 ├─ features/blog/         the blog: posts read from src/content/blog/<locale>/*.mdx (docs/blog.md)
 ├─ features/changelog/    the changelog: entries read from src/content/changelog/<locale>/

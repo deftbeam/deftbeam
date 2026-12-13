@@ -10,7 +10,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { site } from "@/config/site";
 import { theme } from "@/config/theme";
-import { everyPage } from "@/features/extensions";
+import { everyPage } from "@/features/site-extensions";
 import { LANGUAGE_TAGS, routing } from "@/i18n/routing";
 import { env } from "@/lib/env";
 import { SHARE_IMAGE } from "@/lib/seo";

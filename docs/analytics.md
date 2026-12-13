@@ -55,7 +55,7 @@ to the server's log instead.
   `src/lib/events/listeners.ts`) and two auth hooks (`analyticsAuthExtension`, in
   `src/lib/auth/extensions.ts`). They're sent after the response, so analytics never slows a
   request down or fails it; a service that's down is logged and skipped.
-- Page views: `PageViews` (listed in `everyPage` in `src/features/extensions.ts`) posts each path
+- Page views: `PageViews` (listed in `everyPage` in `src/features/site-extensions.ts`) posts each path
   to the app's own `/api/analytics`, which sends it on. Same origin only, small bodies, rate
   limited per address. Nothing loads from PostHog, so the Content Security Policy is unchanged and
   ad blockers don't drop events.

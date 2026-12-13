@@ -163,6 +163,7 @@ for the area you're changing. In short:
   in: `lib/auth/extensions.ts` (auth plugins and callbacks) and `client-extensions.ts`,
   `lib/auth/organization-roles.ts` (roles organizations define for themselves),
   `features/extensions.ts` (UI slots on shared pages, record hooks),
+  `features/site-extensions.ts` (every page and the public site),
   `features/shell/sidebar-extensions.ts` (items at the bottom of the app's sidebar),
   `features/auth/sign-in-extensions.ts`, `features/projects/form-extensions.ts` (tools in the
   project form), `lib/billing/extensions.ts` and `PROVIDERS` in
@@ -330,7 +331,7 @@ What "easy to use" means here, so every feature looks and behaves the same:
 - A public page's metadata comes from `pageMetadata()` (`src/lib/seo.ts`): its canonical
   address, languages and share tags from its own title and description; forms use `NOT_INDEXED`.
 - New public pages go in `src/app/sitemap.ts` (it lists every language), or, for a feature's
-  own pages, in `sitemapPages` in `src/features/extensions.ts` (as the blog does); new signed-in route
+  own pages, in `sitemapPages` in `src/features/site-extensions.ts` (as the blog does); new signed-in route
   prefixes go in `SIGNED_IN_ROUTES` in `src/lib/routes.ts` (and, under `(app)`, the sidebar),
   which `src/__tests__/signed-in-routes.test.ts` checks. Signed-in layouts export
   `robots: { index: false }`.
@@ -407,6 +408,8 @@ section for the area you're changing before you start.
   person's tap. The server renders what most browsers will show.
 - Auth modules other than `server.ts` load `lib/auth/extensions.ts` where they use it
   (`await import()`): importing it at the top can start a cycle that fails only `pnpm build`.
+- A layout sends each page below it every Client Component its imports reach, rendered or not:
+  public pages read `features/site-extensions.ts`, never `features/extensions.ts`.
 - Job and instrumentation code never imports `@/i18n/navigation` (use `localizedPath()`) or
   `server-only` modules.
 - Message keys never contain dots: next-intl treats them as nesting.

@@ -93,7 +93,7 @@ then follows the same rule: shown only when both variables are set.
 - **Allow sign-in before confirming the email**: set `requireEmailVerification: false` in
   `server.ts`. Accepting invitations still requires a confirmed email.
 - **Change the password length**: `minPasswordLength` in `server.ts` and `MIN_PASSWORD_LENGTH`
-  in `src/features/auth/schemas.ts` (the form's instant check).
+  in `src/features/auth/password-length.ts` (the form's instant check).
 - **Add a Better Auth plugin that adds tables or columns**: add it to `authExtensionPlugins`
   in `src/lib/auth/extensions.ts` (its browser half to `client-extensions.ts`) and to
   `scripts/auth-schema.config.mts`, then run `pnpm auth:generate`, `pnpm db:generate` and

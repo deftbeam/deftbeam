@@ -316,6 +316,19 @@ one into your customized copy.
 
 ### Changed
 
+- **Public pages download less JavaScript:** the root layout and the marketing header and footer
+  read their lists from a new `src/features/site-extensions.ts` (`everyPage`, `marketingLinks`,
+  `footerLinks`, `sitemapPages` and the `SitemapPage` type) instead of `features/extensions.ts`.
+  Importing that file sent the Client Components of every slot it lists to every page, whether
+  they rendered or not. zod is gone from public pages too: `MIN_PASSWORD_LENGTH`, which every
+  form field's error text reads, moved to `src/features/auth/password-length.ts`, and
+  `src/instrumentation-client.ts` turns on zod's `jitless` mode without importing zod. The sign-in
+  and sign-up forms load their schemas, and zod with them, when a field gets focus: public pages
+  prefetch both forms through their "Sign in" and "Get started" links. `src/lib/auth/providers.ts`
+  no longer imports the auth extension lists at the top (`builtInSocialProviders()` takes them
+  from `server.ts`): once pages stopped loading `server.ts` first, an auth extension that reaches
+  `server.ts` could break `pnpm build` on `/sign-in`.
+
 - **Checking billing after deploying costs nothing:** the "After deploying" list in
   `docs/deployment.md` now checks a paid plan with a 100%-off, single-use promotion code instead
   of paying and refunding, which costs Stripe's processing fee. `docs/jobs.md` says why setup
@@ -675,6 +688,11 @@ one into your customized copy.
   `scripts/new-feature.mts`, `scripts/new-feature-checks.mts`, `scripts/feature-names.mts` and
   their tests in `scripts/__tests__/` if the merge leaves them (it does where you edited them),
   and its line in `package.json`.
+- **`site-extensions.ts`:** move your own lines from `everyPage`, `marketingLinks`, `footerLinks`
+  and `sitemapPages` in `src/features/extensions.ts` to the same lists in
+  `src/features/site-extensions.ts`, and import `SitemapPage` and `MIN_PASSWORD_LENGTH` from their
+  new files (`pnpm typecheck` points at each one). Keep that file's imports to what public pages
+  show: everything it imports is downloaded on every page.
 - **Your features' text, `app.json`:** this version adds an empty `src/i18n/messages/<locale>/app.json`
   to every language and `"app"` to `MESSAGE_AREAS`; if you added a language, give it an
   `app.json` containing `{}` too. Features you generated before stay where they are in

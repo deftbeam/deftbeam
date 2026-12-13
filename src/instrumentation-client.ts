@@ -1,8 +1,14 @@
-import { config } from "zod/v4/core";
-
 // Runs in the browser before the app becomes interactive.
 
 // Zod checks once per page whether it may compile validators with `new Function`. The Content
 // Security Policy refuses that (no 'unsafe-eval', docs/security.md), so the check failed quietly
 // and every page load sent a CSP report. Zod validates the same without it.
-config({ jitless: true });
+//
+// Zod keeps its settings on this global so that every copy of it shares them. Setting it here,
+// instead of calling `config()` from "zod/v4/core", keeps zod out of the JavaScript of pages
+// that never validate anything. src/__tests__/zod-jitless.test.ts checks zod still reads it.
+const zodGlobal = globalThis as { __zod_globalConfig?: { jitless?: boolean } };
+(zodGlobal.__zod_globalConfig ??= {}).jitless = true;
+
+// A module, not a script: keeps the constant above out of the global scope.
+export {};

@@ -19,9 +19,16 @@ import { validate, type FieldErrors } from "@/lib/forms";
 
 import { useAuthErrorText } from "../error-text";
 import { useResetWhenHidden } from "../use-reset-when-hidden";
-import { MIN_PASSWORD_LENGTH, signUpSchema } from "../schemas";
+import { MIN_PASSWORD_LENGTH } from "../password-length";
 import { useCaptcha } from "./captcha";
 import { SocialButtons } from "./social-buttons";
+
+// The schemas (and zod, ~30 KiB) load when the form is first used, not with the page: public
+// pages prefetch this one through their "Sign in" and "Get started" links.
+const loadSchemas = () => import("../schemas");
+// Started when a field gets focus, so the schemas are usually there by the time it's sent. A
+// failure here is shown on submit, which loads them again.
+const preloadSchemas = () => void loadSchemas().catch(() => {});
 
 export function SignUpForm({
   providers,
@@ -61,11 +68,15 @@ export function SignUpForm({
     setFieldErrors({});
     setError(null);
 
-    const { data, errors } = validate(signUpSchema, new FormData(event.currentTarget));
-    if (errors) return setFieldErrors(errors);
-
+    // Read before the await: React's event has no currentTarget after it.
+    const formData = new FormData(event.currentTarget);
     setPending(true);
     try {
+      const schemas = await loadSchemas().catch(() => null);
+      if (!schemas) return setError(t("signUp.failed"));
+      const { data, errors } = validate(schemas.signUpSchema, formData);
+      if (errors) return setFieldErrors(errors);
+
       // The verification link lands on `callbackURL`; verifying also signs the user in.
       const result = await authClient.signUp.email({
         ...data,
@@ -115,7 +126,7 @@ export function SignUpForm({
       <SocialButtons providers={providers} callbackUrl={localizedCallbackUrl} onError={setError} />
       {providers.length > 0 && <FieldSeparator>{t("or")}</FieldSeparator>}
 
-      <form onSubmit={onSubmit} noValidate>
+      <form onSubmit={onSubmit} onFocus={preloadSchemas} noValidate>
         <FieldGroup>
           <TextField
             name="name"

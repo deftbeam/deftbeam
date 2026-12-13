@@ -6,7 +6,7 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { buttonVariants } from "@/components/ui/button";
 import { site } from "@/config/site";
-import { marketingLinks } from "@/features/extensions";
+import { marketingLinks } from "@/features/site-extensions";
 import { Link } from "@/i18n/navigation";
 import { mightBeSignedIn } from "@/lib/auth/session";
 import { env } from "@/lib/env";

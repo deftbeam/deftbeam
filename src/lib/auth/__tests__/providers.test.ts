@@ -23,6 +23,7 @@ vi.mock("../extensions", () => ({
 }));
 
 const { builtInSocialProviders, socialButtons } = await import("../providers");
+const { authExtensions } = await import("../extensions");
 
 describe("sign-in providers", () => {
   beforeEach(() => {
@@ -31,7 +32,7 @@ describe("sign-in providers", () => {
 
   it("offers no provider buttons until credentials are set", async () => {
     expect(await socialButtons()).toEqual([]);
-    expect(builtInSocialProviders()).toEqual({});
+    expect(builtInSocialProviders(authExtensions)).toEqual({});
   });
 
   it("enables each provider whose credentials are both set, modules' providers last", async () => {
@@ -59,6 +60,8 @@ describe("sign-in providers", () => {
       GITHUB_CLIENT_ID: "h",
       GITHUB_CLIENT_SECRET: "s",
     });
-    expect(builtInSocialProviders()).toEqual({ github: { clientId: "h", clientSecret: "s" } });
+    expect(builtInSocialProviders(authExtensions)).toEqual({
+      github: { clientId: "h", clientSecret: "s" },
+    });
   });
 });

@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-import { sitemapPages, type SitemapPage } from "@/features/extensions";
+import { sitemapPages, type SitemapPage } from "@/features/site-extensions";
 import { isPlaceholderLegalPage } from "@/features/marketing/legal";
 import { getPathname } from "@/i18n/navigation";
 import { LANGUAGE_TAGS, routing } from "@/i18n/routing";

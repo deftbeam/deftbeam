@@ -76,7 +76,7 @@ functions in `src/features/blog/posts.ts`). Publishing a post is a deploy.
 Delete `src/content/blog`, `src/features/blog`, `src/app/[locale]/(marketing)/blog`,
 `src/i18n/messages/*/blog.json`, `e2e/blog.spec.ts` and this page; take `blog` out of
 `MESSAGE_AREAS` and `AppMessages` in `src/i18n/messages.ts` and `blogLink` and `blogSitemap` out
-of `src/features/extensions.ts`. Keep `src/lib/content/` and the MDX setup (`next.config.ts`,
+of `src/features/site-extensions.ts`. Keep `src/lib/content/` and the MDX setup (`next.config.ts`,
 `src/mdx-components.tsx`): the changelog ([changelog.md](changelog.md)) uses them too. Without
 the changelog as well, they can go with the `@next/mdx`, `@mdx-js/*`, `@types/mdx` and
 `@tailwindcss/typography` packages.
