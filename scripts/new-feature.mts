@@ -13,6 +13,11 @@
 // drizzle-kit ask whether a column was renamed, a question only a terminal can answer.
 // `--migrate` / `--no-migrate` override that. `--replace` never does it: its rename needs that
 // question answered.
+//
+// Before writing anything it checks that the working tree is committed (`--force` skips only
+// that check) and that nothing the feature adds is already there, and reports every conflict at
+// once (./new-feature-checks.mts). So a run either writes all of its files or none, and an
+// uncommitted run is undone with `git checkout -- . && git clean -fd`.
 import { spawnSync } from "node:child_process";
 import {
   existsSync,
@@ -43,6 +48,7 @@ import {
   renameSpec,
   type FeatureNames,
 } from "./feature-names.mjs";
+import { gitStatus, preflight, UNDO } from "./new-feature-checks.mjs";
 import { mergeMessages, type Messages } from "../src/i18n/messages";
 import { routing } from "../src/i18n/routing";
 
@@ -54,6 +60,8 @@ const GENERATOR = [
   "scripts/new-feature.mts",
   "scripts/feature-names.mts",
   "scripts/__tests__/feature-names.test.mts",
+  "scripts/new-feature-checks.mts",
+  "scripts/__tests__/new-feature-checks.test.mts",
 ];
 /** Files that exist for the template's sake, renamed whole when it's replaced. */
 const ABOUT_THE_TEMPLATE = [
@@ -103,24 +111,6 @@ function languageMessages(locale: string): Messages {
   );
 }
 
-/** First path segments of every route, so a feature can't shadow an existing page. */
-function existingRoutes(): Set<string> {
-  const routes = new Set<string>(routing.locales);
-  for (const root of ["src/app", "src/app/[locale]"]) {
-    for (const entry of readdirSync(root, { withFileTypes: true })) {
-      if (!entry.isDirectory() || entry.name.startsWith("[")) continue;
-      if (!entry.name.startsWith("(")) {
-        routes.add(entry.name);
-        continue;
-      }
-      for (const child of readdirSync(path.join(root, entry.name), { withFileTypes: true })) {
-        if (child.isDirectory()) routes.add(child.name);
-      }
-    }
-  }
-  return routes;
-}
-
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   allowNegative: true,
@@ -129,11 +119,12 @@ const { values, positionals } = parseArgs({
     from: { type: "string" },
     replace: { type: "string" },
     migrate: { type: "boolean" },
+    force: { type: "boolean" },
   },
 });
 if (positionals.length !== 1) {
   exit(
-    "Usage: pnpm new:feature <plural name> [--singular <name>] [--from <feature> | --replace <feature>] [--migrate | --no-migrate]\n" +
+    "Usage: pnpm new:feature <plural name> [--singular <name>] [--from <feature> | --replace <feature>] [--migrate | --no-migrate] [--force]\n" +
       "  e.g. pnpm new:feature reports, or pnpm new:feature invoices --replace projects",
   );
 }
@@ -173,14 +164,6 @@ if (missing.length > 0) {
   );
 }
 if (plural === from.plural) exit(`The new name is the template's own, "${from.plural}".`);
-if (existingRoutes().has(plural)) exit(`A route /${plural} already exists.`);
-const schemaFiles = readdirSync("src/lib/db").filter((file) => file.endsWith(".ts"));
-for (const file of schemaFiles) {
-  const source = readFileSync(path.join("src/lib/db", file), "utf8");
-  if (new RegExp(`export const ${singular}\\b`).test(source)) {
-    exit(`src/lib/db/${file} already defines "${singular}"; pick another name or --singular.`);
-  }
-}
 if (!replacing) {
   for (const locale of readdirSync(MESSAGES)) {
     if (!existsSync(appMessages(locale))) {
@@ -189,9 +172,6 @@ if (!replacing) {
           `  and keep "app" in MESSAGE_AREAS and AppMessages in src/i18n/messages.ts.`,
       );
     }
-  }
-  if (languageMessages(routing.defaultLocale)[plural] !== undefined) {
-    exit(`The messages already have a "${plural}" namespace; pick another name.`);
   }
 }
 
@@ -221,6 +201,20 @@ const movedPaths = [
     }),
   ),
 ];
+// Every check before the first write, every problem reported at once: a run that stops here has
+// changed nothing.
+const status = gitStatus(".");
+const problems = preflight({
+  root: ".",
+  plural,
+  singular,
+  locales: routing.locales,
+  targets: [...templateFiles, ...companions].map(rename),
+  status,
+  force: values.force ?? false,
+});
+if (problems) exit(problems);
+
 // Read before anything moves: the names code elsewhere imports from the template.
 const identifiers = [
   ...new Set(
@@ -232,7 +226,6 @@ const identifiers = [
 
 for (const file of [...templateFiles, ...companions]) {
   const target = rename(file);
-  if (existsSync(target)) exit(`${target} already exists.`);
   mkdirSync(path.dirname(target), { recursive: true });
   writeFileSync(target, rename(readFileSync(file, "utf8")));
   created.push(target);
@@ -355,6 +348,32 @@ spawnSync("pnpm", ["exec", "prettier", "--write", "--log-level", "warn", ...crea
   shell: process.platform === "win32",
 });
 
+/**
+ * How to take this run back before committing it. `git checkout` and `git clean` discard every
+ * uncommitted change, so when --force ran on top of some, they'd go too: then only a warning.
+ */
+function undoSteps(tableCreated: boolean): string {
+  if (status === undefined) return "";
+  const lines = status.trim()
+    ? [
+        `Undo: this ran on top of uncommitted changes (--force), so ${UNDO}`,
+        "  would discard those too. Take this run's files back by hand (git status lists them).",
+      ]
+    : [
+        `Undo this run, before you commit it: ${UNDO}`,
+        "  (it discards every uncommitted change, untracked files included).",
+      ];
+  if (tableCreated) {
+    lines.push(
+      `  The "${singular}" table stays in the database: drop it and its migration's record, or reset`,
+      `  the local database. In SQL: DROP TABLE "${singular}"; DELETE FROM drizzle.__drizzle_migrations`,
+      "  WHERE id = (SELECT max(id) FROM drizzle.__drizzle_migrations); Left there, that record makes",
+      "  pnpm db:migrate skip any migration dated before it.",
+    );
+  }
+  return `${lines.map((line) => `  ${line}`).join("\n")}\n`;
+}
+
 /** Runs a package script with its output shown; true when it succeeded. */
 function run(script: string, ...args: string[]): boolean {
   const result = spawnSync("pnpm", [script, ...args], {
@@ -426,7 +445,7 @@ Next:
   console.log(`  ${wordy.length > 0 ? 4 : 3}. Check it: pnpm check, then pnpm test:e2e
   README, AGENTS.md and docs/ still describe ${Template} as the example; the paths they name now
   point at ${plural}. Copy this feature later with pnpm new:feature <name> --from ${plural}.
-`);
+${undoSteps(false)}`);
 } else {
   const migration = "migration" in table && table.migration ? ` (drizzle/${table.migration})` : "";
   const afterColumns = `After changing the columns (step 2): pnpm db:generate (if you
@@ -458,5 +477,5 @@ Next:
   4. Check it: pnpm check, then pnpm test:e2e (e2e/${plural}.spec.ts includes the
      "another organization's record is not found" test)
   An AI coding agent can follow .agents/skills/new-feature/SKILL.md for all of this.
-`);
+${undoSteps(table.state === "created")}`);
 }

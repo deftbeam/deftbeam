@@ -231,6 +231,12 @@ change the columns, fields and texts to fit (after a column change, `pnpm db:gen
 `pnpm db:migrate` again; translate the copied texts in languages other than English). Keep
 `src/features/projects` until you've generated what you need: it's the template.
 
+Run it with everything committed: it stops on uncommitted changes (`--force` skips that check
+only), and when the name is taken anywhere (a route, a table, messages, a file it would create)
+it lists every place and writes nothing. To take back a run you haven't committed,
+`git checkout -- . && git clean -fd` (it discards every uncommitted change); if it created the
+table, drop that too, as its last lines say.
+
 If Projects has no place in your product, turn it into your first feature instead of copying it:
 
 ```bash

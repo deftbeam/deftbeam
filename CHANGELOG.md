@@ -333,6 +333,14 @@ one into your customized copy.
 
 ### Changed
 
+- **`pnpm new:feature` checks everything before writing anything:** it stops on uncommitted
+  changes, so a feature is a change of its own you can undo (`--force` skips only that check and
+  still overwrites nothing), and when the name is taken it lists every conflict at once, with its
+  path: a route, a table definition in `src/lib/db/`, a message namespace in any language's
+  messages, or a file it would create. Before, it stopped at the first one, and a file found
+  taken mid-copy left the files copied before it. The errors and its last lines say how to undo an
+  uncommitted run (`git checkout -- . && git clean -fd`) and, when it created the table, how to
+  drop it and its migration record (`scripts/new-feature-checks.mts`).
 - **Checking billing after deploying costs nothing:** the "After deploying" list in
   `docs/deployment.md` now checks a paid plan with a 100%-off, single-use promotion code instead
   of paying and refunding, which costs Stripe's processing fee. `docs/jobs.md` says why setup

@@ -35,6 +35,14 @@ to `src/lib/events/types.ts`, a limit named after it to `src/config/plans.ts`, a
 messages to every language. Read what it printed: anything under "couldn't be done
 automatically" is yours to do by hand. Below, `<name>` is the feature's name (`reports`).
 
+Commit (or ask the person to commit) before running it: it stops on uncommitted changes, so the
+feature stays a change of its own. `--force` skips only that check, when the person says to
+generate on top of their work. When the name is taken anywhere (a route, a table definition, a
+message namespace, a file it would create) it lists every place and writes nothing: pick another
+name rather than deleting what's there. Until the feature is committed,
+`git checkout -- . && git clean -fd` takes the whole run back; a table it created stays in the
+database, and its last lines say how to drop it.
+
 Run without a terminal (as an agent does), it leaves the table for step 2, so the migration is
 generated once, with the final columns; the new page fails with `relation "<singular>" does not
 exist` until then. In a person's terminal it creates the table itself; pass `--no-migrate` when
