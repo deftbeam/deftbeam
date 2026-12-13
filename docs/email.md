@@ -19,7 +19,7 @@ Every SMTP provider is configured with environment variables only:
 
 | Variable                   | Meaning                                                                                   |
 | -------------------------- | ----------------------------------------------------------------------------------------- |
-| `SMTP_SERVICE`             | A known provider, which fills in the server: `qq`, `gmail`, `outlook365`, `hotmail`, ...  |
+| `SMTP_SERVICE`             | A known provider, which fills in the server: `gmail`, `outlook365`, `qq`, `hotmail`, ...  |
 | `SMTP_HOST`                | The provider's SMTP server (instead of `SMTP_SERVICE`, or to override it)                 |
 | `SMTP_PORT`                | `465` or `587` (default: the service's port, else `587`)                                  |
 | `SMTP_SECURITY`            | `tls` (encrypted from the start) or `starttls`; defaults to `tls` on 465, else `starttls` |
@@ -37,12 +37,12 @@ Connections are always encrypted and the server's certificate is always checked:
 
 `SMTP_SERVICE` accepts any name, alias or email domain from
 [Nodemailer's list of about 90 providers](https://github.com/nodemailer/nodemailer/blob/master/lib/well-known/services.json),
-case-insensitively: `qq`, `qqex` (Tencent Exmail), `gmail`, `outlook365`, `hotmail`, `126`, `163`,
+case-insensitively: `gmail`, `outlook365`, `hotmail`, `qq`, `qqex` (Tencent Exmail), `126`, `163`,
 `aliyun`, `zoho`, `ses`, `sendgrid`, `mailgun`, `postmark` and more. The app refuses to start with a
 name it doesn't know.
 
 Most providers only send from the mailbox you sign in with, so set `EMAIL_FROM` to that address
-(the display name is free): `EMAIL_FROM=YourApp <you@qq.com>`.
+(the display name is free): `EMAIL_FROM=YourApp <you@gmail.com>`.
 
 After changing these settings, send yourself a test email:
 
@@ -53,22 +53,6 @@ pnpm email:test you@example.com
 It uses the app's own sending code and settings, and when sending fails it explains the likely
 cause (for example "QQ Mail needs the authorization code, not your QQ password", or a blocked
 port).
-
-### QQ Mail
-
-1. In QQ Mail, open Settings > Account and turn on the **SMTP service**, then generate an
-   **authorization code**. It is used instead of your QQ password.
-2. Set:
-
-   ```bash
-   EMAIL_TRANSPORT=smtp
-   SMTP_SERVICE=qq
-   SMTP_USER=12345678@qq.com
-   SMTP_PASSWORD=<authorization code>
-   EMAIL_FROM=YourApp <12345678@qq.com>
-   ```
-
-For QQ Enterprise Mail (Tencent Exmail) use `SMTP_SERVICE=qqex`.
 
 ### Gmail and Google Workspace
 
@@ -152,6 +136,22 @@ If port 3999 is taken, pass `--port 4001` (and register that redirect URI instea
 PKCE and checks the sign-in's `state`, so a redirect it didn't start is ignored. Keep the refresh
 token secret: it can send email as the mailbox. If it ever leaks, remove the app's access in the
 account's security settings and run the command again.
+
+### QQ Mail
+
+1. In QQ Mail, open Settings > Account and turn on the **SMTP service**, then generate an
+   **authorization code**. It is used instead of your QQ password.
+2. Set:
+
+   ```bash
+   EMAIL_TRANSPORT=smtp
+   SMTP_SERVICE=qq
+   SMTP_USER=12345678@qq.com
+   SMTP_PASSWORD=<authorization code>
+   EMAIL_FROM=YourApp <12345678@qq.com>
+   ```
+
+For QQ Enterprise Mail (Tencent Exmail) use `SMTP_SERVICE=qqex`.
 
 ### Any other SMTP server
 
