@@ -1,6 +1,6 @@
 ---
 name: new-feature
-description: Add an organization-owned product feature (a table, its pages, actions, limit and tests) the way this kit builds them, starting from `pnpm new:feature` and the Projects example, and finish with the gates passing. Use when asked to add a feature, a new kind of record, a CRUD page or a section of the app that belongs to an organization.
+description: Add an organization-owned product feature (a table, its pages, actions, limit and tests) the way this kit builds them, by copying the Projects example and adding its line to each shared list, and finish with the gates passing. Use when asked to add a feature, a new kind of record, a CRUD page or a section of the app that belongs to an organization.
 ---
 
 # Add a feature
@@ -8,55 +8,70 @@ description: Add an organization-owned product feature (a table, its pages, acti
 Every product feature here is the Projects example under another name: a table owned by an
 organization, queries and actions that check the session themselves, pages under `(app)`, a plan
 limit, text in every language and an end-to-end test that another organization's records stay
-hidden. The generator does most of it; this skill is the part it can't do and the checks that
-prove it's right.
+hidden. This skill copies it by hand, names every shared list the new feature joins (with the
+test that fails when a line is missing), and the checks that prove it's right.
 
 ## 0. Before you start
 
 - Read `AGENTS.md` ("Organizations (tenants)", "Interface conventions", "Languages"),
   `docs/design.md`, and the top of `src/features/projects/actions.ts`. They are the rules and
   visual system this feature must keep.
-- Pick the name: one lowercase plural word (`reports`); irregular plurals pass `--singular`
-  (`pnpm new:feature people --singular person`). Ask if the requirement doesn't say what the
-  records are, who may change them, or whether plans limit them.
-- The template is `src/features/projects`. Once it's gone (turned into a feature with
-  `--replace`, below), copy one of the project's own features with `--from <plural>`
-  (`pnpm new:feature reports --from invoices`).
+- Pick the name: a lowercase plural (`reports`) and its singular (`report`). Below, `<name>` is
+  the plural and `<singular>` the singular. Ask if the requirement doesn't say what the records
+  are, who may change them, or whether plans limit them.
+- Commit (or ask the person to commit) before starting, so the feature is a change of its own and
+  `git status` shows exactly what it added.
+- The template is `src/features/projects`. Once the project has removed or renamed it (below),
+  copy the closest feature of the project's own the same way.
 
-## 1. Generate
+## 1. Copy the example
 
-```bash
-pnpm new:feature reports
-```
+Copy these, renaming files, identifiers, routes and message keys from `project`/`projects` to
+`<singular>`/`<name>` (`Project` → `Report`, `projectExport` → `reportExport`,
+`countProjects` → `countReports`, `/projects` → `/reports`):
 
-It copies the table, queries, actions, pages, components and e2e test, adds the route to
-`SIGNED_IN_ROUTES` in `src/lib/routes.ts` and the sidebar, its `.created` and `.deleted` events
-to `src/lib/events/types.ts`, a limit named after it to `src/config/plans.ts`, and the
-messages to every language. Read what it printed: anything under "couldn't be done
-automatically" is yours to do by hand. Below, `<name>` is the feature's name (`reports`).
+- `src/features/projects/` → `src/features/<name>/`: actions, queries, schemas, export and
+  export rows (with its test), components. Leave out `form-extensions.ts` and its import unless
+  the feature's form needs tools: it's the Projects form's extension point.
+- `src/app/[locale]/(app)/projects/` → `src/app/[locale]/(app)/<name>/`: the list page and the
+  `[id]` page.
+- `e2e/projects.spec.ts` → `e2e/<name>.spec.ts`.
 
-Commit (or ask the person to commit) before running it: it stops on uncommitted changes, so the
-feature stays a change of its own. `--force` skips only that check, when the person says to
-generate on top of their work. When the name is taken anywhere (a route, a table definition, a
-message namespace, a file it would create) it lists every place and writes nothing: pick another
-name rather than deleting what's there. Until the feature is committed,
-`git checkout -- . && git clean -fd` takes the whole run back; a table it created stays in the
-database, and its last lines say how to drop it.
+Then add the feature's line to each shared list, next to the Projects one. The last column is
+what fails when the line is missing:
 
-Run without a terminal (as an agent does), it leaves the table for step 2, so the migration is
-generated once, with the final columns; the new page fails with `relation "<singular>" does not
-exist` until then. In a person's terminal it creates the table itself; pass `--no-migrate` when
-running it for them if you'll change the columns before generating.
+| File                                  | Add                                                                                                                                                                   | Caught by                                                                                                                                                                 |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/db/app-schema.ts`            | a `<singular>` table like `project`, with its `organizationId`                                                                                                        | `pnpm typecheck` (the queries use it)                                                                                                                                     |
+| `src/lib/data-export/tables.ts`       | `{ table: "<singular>", in: ["organization"] }`                                                                                                                       | `src/lib/data-export/__tests__/tables.test.ts`                                                                                                                            |
+| `src/features/extensions.ts`          | `<singular>Export` in `organizationExporters`                                                                                                                         | `src/lib/data-export/__tests__/exporters.test.ts`                                                                                                                         |
+| `src/lib/routes.ts`                   | `"<name>"` in `SIGNED_IN_ROUTES`                                                                                                                                      | `src/__tests__/signed-in-routes.test.ts`                                                                                                                                  |
+| `src/config/navigation.ts`            | a `/<name>` entry in `NAV`                                                                                                                                            | `src/__tests__/signed-in-routes.test.ts`                                                                                                                                  |
+| `src/lib/events/types.ts`             | `"<singular>.created"` and `"<singular>.deleted"` in `EVENT_TYPES`, `"<singular>"` in the target types                                                                | `pnpm typecheck` (the actions record them)                                                                                                                                |
+| `src/config/plans.ts`                 | a `<name>` limit in `Limits` and in every plan                                                                                                                        | `pnpm typecheck` (the actions read it)                                                                                                                                    |
+| `src/i18n/messages/<locale>/app.json` | from `core.json`, renamed: the `projects` messages as `<name>`, `shell.nav.projects` and `validation.projectNameTooLong` (which `schemas.ts` uses), in every language | `e2e/<name>.spec.ts` (a missing English key fails the page; typecheck doesn't check keys) and `src/i18n/__tests__/messages.test.ts` (other languages, keys defined twice) |
 
-When the requirement says the Projects example should go (the product has no projects), rename
-it instead of copying it: `pnpm new:feature reports --replace projects`. It renames the files,
-table, route, limit, events and message keys, and updates the code that uses them. Answer
-`pnpm db:generate`'s question that the table was renamed (it needs a terminal: ask the person to
-run it if you can't answer prompts), and reword the files it lists as still saying "project".
-Run every e2e suite afterwards, not only the feature's: the dashboard, seed and demo changed too.
+The messages go in `app.json`, the project's own file that kit updates never touch; the kit's
+text stays in `core.json`. A namespace copied without renaming it is defined twice, which
+`messages.test.ts` refuses. `pnpm check`, `pnpm typecheck` and `pnpm db:generate` need a `.env`
+(`pnpm dev:setup` writes one).
 
-The copy type-checks as it is (`pnpm typecheck`), which is a good first check. `pnpm check`,
-`pnpm typecheck` and `pnpm db:generate` need a `.env` (`pnpm dev:setup` writes one).
+Don't generate the migration yet: step 2 changes the columns first, then generates it once.
+
+### When Projects should go instead
+
+When the requirement says the product has no projects, rename the example rather than copy it:
+move the three locations above, rename the identifiers, the table, the route, the limit, the
+events and the message keys in place (`core.json` too: they are the kit's, so a later kit update
+that changes them conflicts there), then:
+
+- `pnpm typecheck` lists every code reference to the old names; `git grep -n -i project` finds
+  the rest, in `src/app/[locale]/(app)/dashboard/` and `(app)/layout.tsx`, the billing page and
+  pricing cards, `scripts/seed.mjs`, `scripts/seed-volume.mjs` (and its test), `src/features/demo/`
+  and other e2e specs. Some hits are another sense of the word (a Sentry project): leave those.
+- `pnpm db:generate` asks whether the table was renamed: answer that it was, or it drops the table
+  and its rows. It needs a terminal: ask the person to run it if you can't answer prompts.
+- Run every e2e suite afterwards, not only the feature's: the dashboard, seed and demo changed too.
 
 ## 2. Make it the real feature
 
@@ -84,15 +99,14 @@ running anything against the database:
    organization row (`lockOrganization()`, `src/lib/db/locks.ts`). After the write,
    `recordEvent()`.
 4. **Queries** in `src/features/<name>/queries.ts`: every one filters by the organization ID.
-   A record from another organization is not found (404), never forbidden. The generator put
-   the feature in the organization's export like Projects: its line in
+   A record from another organization is not found (404), never forbidden. Step 1 put the
+   feature in the organization's export like Projects: its line in
    `src/lib/data-export/tables.ts`, its exporter in `organizationExporters`, and the fields in
    `src/features/<name>/export-rows.ts`, which you match to the final columns, leaving out secrets
    and internal IDs (refer to people by email). If the feature also stores data about a person,
    add an account exporter as `docs/privacy-and-data.md` says, "Adding a feature's data".
 5. **Components** in `src/features/<name>/components/`: update the create form's fields and delete
-   button's text. Delete the copied `form-extensions.ts` unless the feature's form needs tools
-   (it's the Projects form's extension point), and its import. Follow `docs/design.md`: reuse
+   button's text. Follow `docs/design.md`: reuse
    `Card` (with `shadow-card` and `ring-border/80`), `Badge`, `TextField`, `FormMessage` and
    `ConfirmAction`; every non-search `<form>` sets `noValidate`, shows field-level errors via
    `TextField` (or `<Field data-invalid>` + `aria-invalid` + `<FieldError>` for `Textarea`/selects,

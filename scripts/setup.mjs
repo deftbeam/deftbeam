@@ -132,8 +132,8 @@ Then make it yours, starting with these (README.md, "Make it yours", lists every
     ${v("src/config/site.ts")}         product name, company, support email
     ${v("src/config/theme.ts")}        colors, corner radius, hero layout
     ${v("src/config/plans.ts")}        plans, prices, limits
-    ${v("pnpm new:feature <name>")}    your first feature, copied from src/features/projects
-                               (add --replace projects to turn Projects into it)
+    ${v("src/features/projects")}      your first feature starts as a copy of it
+                               (.agents/skills/new-feature/SKILL.md)
 
 How the code fits together: docs/architecture.md.
 `);

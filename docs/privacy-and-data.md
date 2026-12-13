@@ -80,19 +80,19 @@ the person allows them, and the service's own tools answer requests for the even
 `src/lib/data-export/tables.ts` has one line for every table in `src/lib/db/schema.ts`: which
 exports include it (`"account"`, `"organization"`, or both), or why none does.
 `src/lib/data-export/__tests__/tables.test.ts` fails for a table without a line, so adding a table
-means deciding where its data goes. `pnpm new:feature` adds the line for a generated feature's
-table, decided like the Projects table.
+means deciding where its data goes.
 
 ## Adding a feature's data
 
-An organization's records go in its export. `pnpm new:feature` does all of this for a generated
-feature, copied from the Projects one (`src/features/projects/export.ts` and `export-rows.ts`);
-when you change the table's columns, decide in `export-rows.ts` which ones go in the file.
+An organization's records go in its export. A feature copied from Projects brings these from
+`src/features/projects/export.ts` and `export-rows.ts`; when you change the table's columns,
+decide in `export-rows.ts` which ones go in the file.
 
 1. Write its exporter, an `OrganizationExporter` (`src/lib/data-export/types.ts`): a section name
    and a `rows(organizationId)` that selects that organization's rows and names each field it
    exports. Keep the field choice in a plain function with a unit test.
-2. List it in `organizationExporters` in `src/features/extensions.ts`.
+2. List it in `organizationExporters` in `src/features/extensions.ts`;
+   `src/lib/data-export/__tests__/exporters.test.ts` fails for an exporter that isn't listed.
 3. Mark its table `in: ["organization"]` in `src/lib/data-export/tables.ts`.
 
 Data about a person (not only about an organization) goes in theirs the same way: an

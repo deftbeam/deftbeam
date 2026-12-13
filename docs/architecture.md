@@ -49,8 +49,7 @@ src/
 ├─ components/ui/         shadcn/ui primitives only, no business logic
 ├─ components/            composed components shared across features
 ├─ features/<name>/       product logic: actions.ts, queries.ts, components/
-│                         (features/projects is the reference feature; `pnpm new:feature`
-│                         copies it, or renames it with --replace projects)
+│                         (features/projects is the reference feature that new ones copy)
 ├─ features/shell/        the sidebar and settings navigation; sidebar-extensions.ts (items at the
 │                         sidebar's bottom, such as "What's new")
 ├─ features/demo/         the public demo (DEMO_MODE, docs/demo.md): sandboxes, sample data,

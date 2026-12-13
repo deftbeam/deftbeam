@@ -143,7 +143,7 @@ src/
    └─ env/schema.ts      every environment variable, validated at startup
 drizzle/                 SQL migrations
 e2e/                     Playwright tests
-scripts/                 setup, doctor, seed, feature, email, worker and migration scripts
+scripts/                 setup, doctor, seed, email, worker and migration scripts
 docs/                    one page per area
 ```
 
@@ -156,7 +156,6 @@ Each vendor is imported in exactly one folder (`lib/auth`, `lib/billing`, `lib/e
 | ------------------------------- | ----------------------------------------------------------------- |
 | `pnpm dev:setup`                | One-time local setup (see Quick start)                            |
 | `pnpm dev:doctor`               | Check the local setup and explain how to fix each problem         |
-| `pnpm new:feature <name>`       | Create a feature by copying Projects (or turn Projects into it)   |
 | `pnpm dev`                      | Start the dev server                                              |
 | `pnpm build`, `pnpm start`      | Production build, and serve it                                    |
 | `pnpm check`                    | Typecheck, lint, format check and unit tests                      |
@@ -192,9 +191,9 @@ may conflict (keep both sides), kit code takes updates as they are.
 | Email templates                            | `src/lib/email/templates/`                                                     | Yours  |
 | The dashboard                              | `src/app/[locale]/(app)/dashboard/`                                            | Yours  |
 | Tagline, landing copy, any text people see | `src/i18n/messages/<locale>/core.json`, in every language                      | Shared |
-| A feature of your own                      | `pnpm new:feature <name>` (add `--replace projects` to rename Projects)        | Yours  |
+| A feature of your own                      | `.agents/skills/new-feature/SKILL.md`, copying `src/features/projects`         | Yours  |
 | A table                                    | `src/lib/db/app-schema.ts`, then `pnpm db:generate`                            | Shared |
-| A signed-in route                          | `src/lib/routes.ts` (`pnpm new:feature` adds its own)                          | Shared |
+| A signed-in route                          | `src/lib/routes.ts`                                                            | Shared |
 | An environment variable                    | `src/lib/env/schema.ts` and `.env.example`                                     | Shared |
 | A language                                 | `.agents/skills/add-language/SKILL.md`, step by step                           | Shared |
 | A background job                           | `src/lib/jobs/registry.ts`; `.agents/skills/add-job/SKILL.md`                  | Kit    |
@@ -216,56 +215,34 @@ In that order, the first day:
 
 ### Build your first feature
 
-The example "Projects" feature is the template. The quickest start is to copy it:
+The example "Projects" feature is the template: copy it under your feature's name. An AI coding
+agent does this with the `new-feature` skill (`.agents/skills/new-feature/SKILL.md`), which lists
+every file to copy and every shared list to add a line to. By hand, say "Reports":
 
-```bash
-pnpm new:feature reports
-```
-
-This creates the table, queries, actions, pages and end-to-end test for "reports" (one lowercase
-plural word; pass `--singular` for irregular ones like `people`), adds the route to the signed-in
-routes and the sidebar, gives it a plan limit, and copies the Projects texts into every messages
-file. Run in a terminal, it also creates the table (`pnpm db:generate`, then `pnpm db:migrate`; the
-database must be up), so `/reports` works straight away; `--no-migrate` leaves that to you. Then
-change the columns, fields and texts to fit (after a column change, `pnpm db:generate` and
-`pnpm db:migrate` again; translate the copied texts in languages other than English). Keep
-`src/features/projects` until you've generated what you need: it's the template.
-
-Run it with everything committed: it stops on uncommitted changes (`--force` skips that check
-only), and when the name is taken anywhere (a route, a table, messages, a file it would create)
-it lists every place and writes nothing. To take back a run you haven't committed,
-`git checkout -- . && git clean -fd` (it discards every uncommitted change); if it created the
-table, drop that too, as its last lines say.
-
-If Projects has no place in your product, turn it into your first feature instead of copying it:
-
-```bash
-pnpm new:feature invoices --replace projects
-```
-
-This renames the Projects files, table, route, limit, events and message keys to "invoices",
-and updates the code that uses them (the dashboard, the seed scripts, the demo sample data, the
-e2e tests). Run `pnpm db:generate` (say the table was renamed when it asks), then follow what it
-printed: it lists the pages and messages whose wording still says "project". Later features copy
-yours with `--from`: `pnpm new:feature reports --from invoices`.
-
-To build one by hand instead, say "Reports":
-
-1. **Table**: add it to `src/lib/db/app-schema.ts` with an `organizationId` column that cascades
-   on delete, then run `pnpm db:generate` and `pnpm db:migrate`.
-2. **Reads**: `src/features/reports/queries.ts`, every query filtered by the organization ID.
-3. **Writes**: `src/features/reports/actions.ts`, following the four steps at the top of
+1. **Copy** `src/features/projects/`, `src/app/[locale]/(app)/projects/` and
+   `e2e/projects.spec.ts` under the new name, renaming files, identifiers, routes and message keys
+   (`Project` → `Report`, `/projects` → `/reports`).
+2. **Table**: add it to `src/lib/db/app-schema.ts` with an `organizationId` column that cascades
+   on delete. Settle the columns first, then run `pnpm db:generate` and `pnpm db:migrate` once.
+3. **Reads and writes**: every query in `src/features/reports/queries.ts` filtered by the
+   organization ID; every action in `actions.ts` following the four steps at the top of
    `src/features/projects/actions.ts`: who (`requireOrg()`), what (Zod), allowed (role and
    `can()`), write (scoped to `organization.id`).
-4. **Pages**: `src/app/[locale]/(app)/reports/page.tsx`, and add the link to `NAV` in
-   `src/config/navigation.ts`.
-5. **Texts**: a `reports` group and a `shell.nav.reports` label in each language's
-   `src/i18n/messages/<locale>/core.json`; see [docs/i18n.md](docs/i18n.md).
-6. **Routing**: add `reports` to `SIGNED_IN_ROUTES` in `src/lib/routes.ts`; the proxy and
-   robots.txt read it. `src/__tests__/signed-in-routes.test.ts` fails if a signed-in route is
-   missing from that list or from the sidebar.
-7. **Tests**: copy `e2e/projects.spec.ts`, including the "another organization's project is not
-   found" test.
+4. **Shared lists**: `reports` in `SIGNED_IN_ROUTES` (`src/lib/routes.ts`) and in `NAV`
+   (`src/config/navigation.ts`); the table in `src/lib/data-export/tables.ts` and its exporter in
+   `organizationExporters` (`src/features/extensions.ts`); its events in
+   `src/lib/events/types.ts`; a limit in `src/config/plans.ts`.
+5. **Texts**: the Projects messages as a `reports` group, a `shell.nav.reports` label and the
+   validation message `schemas.ts` uses (`projectNameTooLong`, renamed), in each language's `src/i18n/messages/<locale>/app.json`, your own messages file; see
+   [docs/i18n.md](docs/i18n.md).
+6. **Tests**: keep the copied "another organization's project is not found" test.
+
+A line missing from a shared list fails a test or `pnpm typecheck`: the signed-in routes and the
+sidebar (`src/__tests__/signed-in-routes.test.ts`), the data exports
+(`src/lib/data-export/__tests__/`), the event names and limits, and the other languages' messages;
+a missing English message fails the page, which the copied e2e test opens.
+If Projects has no place in your product, rename it into your first feature instead of copying it
+(the skill's "When Projects should go instead").
 
 Never read an organization ID from the browser: always use the one `requireOrg()` returns. See
 [docs/organizations.md](docs/organizations.md).
@@ -291,11 +268,11 @@ and Antigravity how this code is built.
   `add-language`, `add-job`, `add-billing-provider` — are picked up automatically when you ask for
   them):
 
-| Everyday skill | Example invocation                                      | When to use it                                                                         |
-| -------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `new-feature`  | `/new-feature` (or `"Follow the new-feature skill..."`) | Build a new organization-owned feature (or replace Projects with `--replace projects`) |
-| `visual-qa`    | `/visual-qa`                                            | Inspect the running app across desktop, phone, light/dark mode and languages           |
-| `launch-check` | `/launch-check`                                         | Pre-launch production readiness check before deploying to real users                   |
+| Everyday skill | Example invocation                                      | When to use it                                                                |
+| -------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `new-feature`  | `/new-feature` (or `"Follow the new-feature skill..."`) | Build a new organization-owned feature (or turn Projects into your first one) |
+| `visual-qa`    | `/visual-qa`                                            | Inspect the running app across desktop, phone, light/dark mode and languages  |
+| `launch-check` | `/launch-check`                                         | Pre-launch production readiness check before deploying to real users          |
 
 Fill in the angle brackets and paste:
 
@@ -307,7 +284,7 @@ page text in every language. Then run pnpm check.
 
 ```text
 Follow the new-feature skill to turn the Projects example into <plural name, e.g. invoices>
-(pnpm new:feature <name> --replace projects). A record is <what it is and its fields>; <who may
+(its "When Projects should go instead"). A record is <what it is and its fields>; <who may
 create, edit and delete one>; plans allow <the limit per plan>. Stop when its "Done when" holds.
 ```
 

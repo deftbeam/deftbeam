@@ -33,7 +33,8 @@ skill keeps both true.
    `src/features/billing/components/pricing-plans.tsx`.
 5. Extend `src/lib/billing/__tests__/entitlements.test.ts` for the new limit, at and over it.
 
-`pnpm new:feature` already does steps 1 and 4 for a new feature's records.
+A new feature copied from Projects (the `new-feature` skill) gets steps 1 to 3 from the copy, with
+the Projects values: set each plan's value, then do steps 4 and 5 here if they apply.
 
 ## A new paid plan
 

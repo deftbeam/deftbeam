@@ -14,13 +14,6 @@ one into your customized copy.
   (`INVITATIONS_PER_DAY`, `src/lib/auth/invitation-limits.ts`). Better Auth's `resend` option is
   refused: it mailed a pending invitation again past any limit (`docs/organizations.md`,
   "Invitations").
-- **`pnpm new:feature` creates the table:** run in a terminal, it now generates and applies the
-  new feature's migration (`drizzle/<n>_create_<name>.sql`), so its page works at once instead
-  of failing with `relation "<name>" does not exist`. Without a terminal (an AI agent), or with
-  `--no-migrate`, it leaves that for after the columns are final, as before, and its "Next" steps
-  say the page fails until then. `--replace` still leaves the rename to `pnpm db:generate`.
-  When `pnpm db:generate` or `pnpm db:migrate` fails there, the steps say which one failed and
-  what to run once it's fixed.
 - **Colored setup output:** `pnpm dev:setup` and `pnpm db:seed` show steps in cyan, what's done in
   green, failures in red and the demo accounts, password and commands highlighted, at a terminal
   only (plain in CI, pipes and with `NO_COLOR`; `scripts/terminal-style.mjs`).
@@ -32,28 +25,19 @@ one into your customized copy.
   descriptions and action rows; `TableScrollFrame` (`src/components/table-scroll-frame.tsx`)
   wraps tall tables and lists with bounded desktop scrolling, sticky `<thead>` headers and
   natural mobile scrolling (`docs/design.md`).
-- **Your features' text has a file of its own:** `pnpm new:feature` writes the new feature's
-  messages (its namespace, validation messages and sidebar label) to
+- **Your features' text has a file of its own:** your features' messages go in
   `src/i18n/messages/<locale>/app.json`, a message area that ships empty and that kit updates
-  never change, instead of appending them to `core.json`, where updates add keys too: merging an
-  update that added messages conflicted over your features' text in every language.
-  `--from` copies a feature whose text is in either file (`docs/i18n.md`).
+  never change, instead of `core.json`, where updates add keys too: merging an update that added
+  messages conflicted over your features' text in every language (`docs/i18n.md`).
 - **Deploying with Coolify:** `docker-compose.coolify.yml` runs the database, its migrations and
   the app on a server managed by [Coolify](https://coolify.io), which ignores the Compose profiles
   `docker-compose.yml` relies on. `docs/deployment.md`, "Coolify", gives the steps.
-- **Turn the Projects example into your first feature:** with `--replace projects`,
-  `pnpm new:feature invoices` renames the Projects files, table, route, plan limit, events and
-  message keys, and updates the code that uses them (the dashboard, `scripts/seed.mjs`, the demo's
-  sample data, the e2e tests), so a product without projects keeps nothing of the example. It ends
-  with the files whose wording still says "project". `--from <plural>` copies one of your own
-  features once Projects is gone (README, "Build your first feature"). The generator's tests that
-  read the Projects files skip themselves when it isn't there.
 - **A way into the code and its settings:** `docs/architecture.md` starts with six files to read
   in the order a request meets them; the top of `.env.example` says local development needs
   nothing filled in and names the variables production needs; README's "With an AI coding agent"
   has three prompts to paste (rebrand, first feature, plans).
 - **`pnpm dev:setup` ends with what to edit first:** `src/config/site.ts`, `theme.ts` and
-  `plans.ts`, `pnpm new:feature`, and where the full list (README, "Make it yours") and the code
+  `plans.ts`, the Projects example to copy, and where the full list (README, "Make it yours") and the code
   map (`docs/architecture.md`) are. `scripts/__tests__/agent-instructions.test.mts` fails when
   that message names a file or `pnpm` script that doesn't exist.
 - **Show password:** every password field (`TextField` with `type="password"`) has a button that
@@ -219,8 +203,7 @@ one into your customized copy.
   only (404 for anyone else), a few an hour per organization, and the other owners are told with
   a new essential notification, `organizationExported`; also recorded as the
   `organization.exported` event. Never the payment provider's IDs or members' own data. Features
-  add their sections to `organizationExporters`, and `pnpm new:feature` adds a generated
-  feature's, from the new `src/features/projects/export.ts`.
+  add their sections to `organizationExporters`; Projects' is `src/features/projects/export.ts`.
 - **Taxes with Stripe:** `STRIPE_TAX=true` turns on Stripe Tax at checkout, for plans and one-time
   purchases: tax calculated from the customer's billing address (then required), a field for a
   business tax ID that appears on invoices, and an existing customer's address and name updated
@@ -239,7 +222,7 @@ one into your customized copy.
   `userCreated` and `organizationCreated` for auth modules. See `docs/analytics.md`.
 - **Skills for coding agents:** step-by-step procedures in `.agents/skills/` (with pointers in
   `.claude/skills/`) for the common ways to extend the kit: `new-feature` (from
-  `pnpm new:feature` to the gates passing), `add-plan-or-limit`, `add-language` (and any
+  copying Projects to the gates passing), `add-plan-or-limit`, `add-language` (and any
   user-visible text), `add-job` and `add-billing-provider`. Each one points into the docs page
   that describes the recipe and ends with the checks that prove it worked. Each was tried by an
   agent on a real task (a notes feature, an Enterprise plan, Japanese, a notice job) and
@@ -333,14 +316,6 @@ one into your customized copy.
 
 ### Changed
 
-- **`pnpm new:feature` checks everything before writing anything:** it stops on uncommitted
-  changes, so a feature is a change of its own you can undo (`--force` skips only that check and
-  still overwrites nothing), and when the name is taken it lists every conflict at once, with its
-  path: a route, a table definition in `src/lib/db/`, a message namespace in any language's
-  messages, or a file it would create. Before, it stopped at the first one, and a file found
-  taken mid-copy left the files copied before it. The errors and its last lines say how to undo an
-  uncommitted run (`git checkout -- . && git clean -fd`) and, when it created the table, how to
-  drop it and its migration record (`scripts/new-feature-checks.mts`).
 - **Checking billing after deploying costs nothing:** the "After deploying" list in
   `docs/deployment.md` now checks a paid plan with a 100%-off, single-use promotion code instead
   of paying and refunding, which costs Stripe's processing fee. `docs/jobs.md` says why setup
@@ -388,7 +363,7 @@ one into your customized copy.
 - **One helper for the organization lock:** a limit check locks the organization's row with
   `lockOrganization(tx, organization.id)` (`src/lib/db/locks.ts`) instead of writing the
   `select ... for update` itself; Projects and the member limit use it, and so does every feature
-  `pnpm new:feature` copies from Projects. Upgrade note: nothing to do; your own copies of the
+  copied from Projects. Upgrade note: nothing to do; your own copies of the
   lock keep working.
 - **Billing files grouped:** `src/lib/billing/` keeps what features use (`plans.ts`,
   `entitlements.ts`, `server.ts`, `types.ts`) on top, with the Stripe provider in `stripe/` and
@@ -501,6 +476,18 @@ one into your customized copy.
   new role is one edit. Nobody can do more or less than before;
   `src/lib/auth/permissions.test.ts` holds the whole table. See `docs/organizations.md`,
   "Permissions".
+
+### Removed
+
+- **`pnpm new:feature`:** the generator that copied Projects under a new name (and, with
+  `--replace`, renamed it) is gone. Renaming by text broke on ordinary names (a name inside a
+  longer word, names of more than one word), and undoing a run that had created the table left the
+  table behind. A feature is now copied by hand, with the `new-feature` skill
+  (`.agents/skills/new-feature/SKILL.md`) listing every file to copy and every shared list to add
+  a line to, and the test or typecheck that fails when it's missing (for English messages, the
+  copied e2e test). New:
+  `src/lib/data-export/__tests__/exporters.test.ts` fails for an exporter left out of
+  `organizationExporters` or `accountExporters`. Upgrade note below.
 
 ### Fixed
 
@@ -672,12 +659,6 @@ one into your customized copy.
   won disputes change nothing; subscription payments are left to their subscription's events. A
   new `purchase.refunded` billing event, also accepted by the local provider. See
   `docs/billing.md`, "One-time purchases".
-- `pnpm new:feature` now produces code that type-checks and finds every message: it adds the
-  feature's `.created` and `.deleted` events (and its record as an event target) to
-  `src/lib/events/types.ts`, renames message keys as well as texts (`allProjects` became
-  `allReports` in the code but not in the messages), and copies the validation messages about
-  projects (`projectNameTooLong`). Its "Next" steps now say to settle the columns before the
-  first `pnpm db:generate`, which avoids drizzle-kit's rename prompt and a second migration.
 - `docs/billing.md` said a provider translates its webhooks into four event types; there are
   five, including `ignored` for the ones the app doesn't handle. `docs/i18n.md` now lists
   `app/global-error.tsx` among the steps for a new language.
@@ -690,6 +671,10 @@ one into your customized copy.
 
 ### Upgrade notes
 
+- **`pnpm new:feature` removed:** nothing to do for the features it made. Delete
+  `scripts/new-feature.mts`, `scripts/new-feature-checks.mts`, `scripts/feature-names.mts` and
+  their tests in `scripts/__tests__/` if the merge leaves them (it does where you edited them),
+  and its line in `package.json`.
 - **Your features' text, `app.json`:** this version adds an empty `src/i18n/messages/<locale>/app.json`
   to every language and `"app"` to `MESSAGE_AREAS`; if you added a language, give it an
   `app.json` containing `{}` too. Features you generated before stay where they are in
@@ -743,8 +728,6 @@ one into your customized copy.
   you turn it on, say so on your privacy page.
 - **Agent skills:** take `.agents/skills/` and `.claude/skills/` as they are. The skills point
   at the kit's files; where you've renamed or removed one, `pnpm test` names the skill to adjust.
-  `scripts/new-feature.mts` and `scripts/feature-names.mts` changed; take them unless you edited
-  them.
 - **Agent instructions:** rules you added to `CLAUDE.md` belong in `AGENTS.md` now (keep it under
   32 KiB; `pnpm test` checks). Take the kit's `CLAUDE.md`, `AGENTS.md`, `docs/architecture.md` and
   `docs/dependencies.md`, then move your additions over; folder notes go in

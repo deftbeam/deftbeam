@@ -2,7 +2,7 @@ import type { Locale } from "./routing";
 
 /**
  * The message files of each language, in src/i18n/messages/<locale>/<area>.json. `core` is the
- * kit's own text; `app` is yours, the text of your own features (`pnpm new:feature` writes there),
+ * kit's own text; `app` is yours, the text of your own features,
  * which kit updates never change, so it never conflicts when you merge one. A feature with a lot
  * of text can keep it in a file of its own and list it here. Areas may add keys to the same
  * namespaces (account, validation, shell, ...), but never the same key twice.

@@ -73,8 +73,8 @@ export const accountExporters: AccountExporter[] = [
 
 /**
  * Sections of an organization's export (Settings > Organization, owners only), in order. Each
- * reads only that organization's rows and names its fields one by one; `pnpm new:feature` adds a
- * new feature's line after the projects one.
+ * reads only that organization's rows and names its fields one by one; a new feature's line goes
+ * after the projects one (src/lib/data-export/__tests__/exporters.test.ts checks it's here).
  */
 export const organizationExporters: OrganizationExporter[] = [
   ...organizationExports,

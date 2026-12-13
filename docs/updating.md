@@ -48,14 +48,13 @@ your edits by hand on each update.
   update needs a change here, such as a field every plan must have, the changelog says so and
   `pnpm typecheck` points at the line.
 - Your features: `src/features/<name>/`, their pages and end-to-end tests, and their text in
-  `src/i18n/messages/<locale>/app.json` (where `pnpm new:feature` puts it)
+  `src/i18n/messages/<locale>/app.json`
 - Branding and copy: `src/app/globals.css`, `src/app/palettes.css`, `src/app/icon.svg/`, `src/app/opengraph-image.tsx`,
   `src/app/[locale]/(marketing)/`, `src/features/marketing/`, `src/lib/email/templates/`,
   `src/app/[locale]/(app)/dashboard/`
 - The Projects example (`src/features/projects/` and its pages and test): updates may improve it,
-  since it's the template for `pnpm new:feature`. Delete it when you no longer need it, or turn
-  it into your first feature (`pnpm new:feature <name> --replace projects`), and skip its changes
-  from then on.
+  since it's the template new features copy. Delete it when you no longer need it, or turn it
+  into your first feature (the `new-feature` skill), and skip its changes from then on.
 
 ## Bringing in a new version
 
