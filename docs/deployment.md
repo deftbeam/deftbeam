@@ -47,7 +47,7 @@ sign-in and email links unless you set `NEXT_PUBLIC_APP_URL` for the Preview env
 - [ ] `NEXT_PUBLIC_APP_URL` set to the real `https://` address
 - [ ] Stripe in live mode (prices, Customer Portal, webhook endpoint); see
       [billing.md](billing.md)
-- [ ] An email provider: any SMTP server (QQ Mail, Gmail, Outlook, ...) or Resend
+- [ ] An email provider: any SMTP server (Gmail, Outlook, QQ Mail, ...) or Resend
       ([email.md](email.md)), checked with `pnpm email:test you@example.com`
 - [ ] Production apps for the sign-in providers you use ([auth.md](auth.md))
 - [ ] Where background jobs run (`JOBS_RUNNER`): the app server, a worker container, or Vercel
@@ -336,8 +336,10 @@ migrations and the app, the same images with the same hardening.
 ## After deploying
 
 - Sign up with a real address and confirm the email arrives.
-- Subscribe to a plan with a real card, check Settings > Billing updates, then refund and cancel
-  in Stripe.
+- Check a paid plan with a 100%-off, single-use promotion code and a real card, as
+  [billing.md](billing.md) describes ("Checking it live without spending money"): it charges
+  nothing, where a payment and a refund would cost Stripe's processing fee. Check Settings >
+  Billing updates, then cancel.
 - In Stripe, check the webhook endpoint shows successful deliveries.
 - Check the app's (or worker's) logs for lines starting with `[jobs]`: errors there are jobs that
   failed every attempt.

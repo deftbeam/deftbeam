@@ -124,6 +124,8 @@ There's no Redis to plan for: the queue lives in PostgreSQL, so a bigger databas
 that grows with it. The kit's own jobs (email retries and daily tasks) are a light load. When
 yours grow, first move them off the web servers with `JOBS_RUNNER=worker` and run more worker
 containers; change the queue only once its tables show up as a real share of the database's load.
+That's also why setup doesn't ask you to choose between Redis and PostgreSQL for jobs: there is
+one queue, and moving to another is a change to the two files below, not an install option.
 
 If you outgrow pg-boss or prefer a hosted service (Inngest, Trigger.dev, QStash, SQS), the jobs
 themselves don't change: reimplement `enqueue()` in `src/lib/jobs/server.ts` and the functions in

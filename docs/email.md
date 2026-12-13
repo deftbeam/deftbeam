@@ -8,7 +8,7 @@ Emails are React components (`src/lib/email/templates/`) rendered with
 | `EMAIL_TRANSPORT`  | Where emails go                                                                                                         |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
 | `outbox` (default) | JSON files in `.outbox/`, with their links printed in the dev server terminal. For development and the end-to-end tests |
-| `smtp`             | Any SMTP server, through [Nodemailer](https://nodemailer.com): QQ Mail, Gmail, Outlook, Microsoft 365 or your own       |
+| `smtp`             | Any SMTP server, through [Nodemailer](https://nodemailer.com): Gmail, Outlook, Microsoft 365, QQ Mail or your own       |
 | `resend`           | Sent through [Resend](https://resend.com); needs `RESEND_API_KEY`                                                       |
 
 The app logs a warning if it runs in production with the outbox, because nothing is delivered.

@@ -19,6 +19,8 @@ one into your customized copy.
   of failing with `relation "<name>" does not exist`. Without a terminal (an AI agent), or with
   `--no-migrate`, it leaves that for after the columns are final, as before, and its "Next" steps
   say the page fails until then. `--replace` still leaves the rename to `pnpm db:generate`.
+  When `pnpm db:generate` or `pnpm db:migrate` fails there, the steps say which one failed and
+  what to run once it's fixed.
 - **Colored setup output:** `pnpm dev:setup` and `pnpm db:seed` show steps in cyan, what's done in
   green, failures in red and the demo accounts, password and commands highlighted, at a terminal
   only (plain in CI, pipes and with `NO_COLOR`; `scripts/terminal-style.mjs`).
@@ -331,6 +333,10 @@ one into your customized copy.
 
 ### Changed
 
+- **Checking billing after deploying costs nothing:** the "After deploying" list in
+  `docs/deployment.md` now checks a paid plan with a 100%-off, single-use promotion code instead
+  of paying and refunding, which costs Stripe's processing fee. `docs/jobs.md` says why setup
+  doesn't ask you to choose between Redis and PostgreSQL for jobs.
 - **What you edit first is in `src/config/`:** the plans (prices, limits, trials, currency) moved
   from `src/lib/billing/plans.ts` to `src/config/plans.ts`, and the sidebar's pages (`NAV`) from
   `src/features/shell/components/app-sidebar.tsx` to `src/config/navigation.ts`, beside

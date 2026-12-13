@@ -366,19 +366,25 @@ function run(script: string, ...args: string[]): boolean {
 
 /**
  * The table's state once the generator is done: created (migration generated and applied),
- * generated (the database didn't take it), or left (not attempted, or generating failed).
+ * generated (the database didn't take it), failed (generating it failed), or left (not
+ * attempted).
  */
-let table: { state: "created" | "generated"; migration: string } | { state: "left" } = {
+let table: { state: "created" | "generated"; migration: string } | { state: "failed" | "left" } = {
   state: "left",
 };
 const migrate = values.migrate ?? Boolean(process.stdin.isTTY);
 if (!replacing && migrate && edited.includes(SCHEMA)) {
-  const sqlFiles = () => new Set(readdirSync("drizzle").filter((file) => file.endsWith(".sql")));
-  const before = existsSync("drizzle") ? sqlFiles() : new Set<string>();
+  const sqlFiles = () =>
+    new Set(
+      existsSync("drizzle") ? readdirSync("drizzle").filter((file) => file.endsWith(".sql")) : [],
+    );
+  const before = sqlFiles();
   console.log(`\nCreating the "${singular}" table:`);
   if (run("db:generate", "--name", `create_${plural}`)) {
     const migration = [...sqlFiles()].find((file) => !before.has(file)) ?? "";
     table = { state: run("db:migrate") ? "created" : "generated", migration };
+  } else {
+    table = { state: "failed" };
   }
 }
 
@@ -407,7 +413,8 @@ if (replacing) {
   console.log(`
 Next:
   1. Create the table: pnpm db:generate (when it asks, say "${singular}" was renamed from
-     "${from.singular}" to keep existing rows), then pnpm db:migrate
+     "${from.singular}" to keep existing rows), then pnpm db:migrate. Until then /${plural}
+     and the dashboard fail with 'relation "${singular}" does not exist'.
   2. Make it yours: the columns in ${SCHEMA} and src/features/${plural}/schemas.ts, the form in
      src/features/${plural}/components/, the pages in src/app/[locale]/(app)/${plural}/, and the
      "${plural}" limit in src/config/plans.ts`);
@@ -421,14 +428,19 @@ Next:
   point at ${plural}. Copy this feature later with pnpm new:feature <name> --from ${plural}.
 `);
 } else {
-  const migration = table.state === "left" ? "" : ` (drizzle/${table.migration})`;
+  const migration = "migration" in table && table.migration ? ` (drizzle/${table.migration})` : "";
+  const afterColumns = `After changing the columns (step 2): pnpm db:generate (if you
+     renamed a column, answer its question), then pnpm db:migrate.`;
   const tableStep = {
     created: `The "${singular}" table exists${migration}, with the ${Template} columns,
-     so /${plural} works now. After changing the columns (step 2): pnpm db:generate (if you
-     renamed a column, answer its question), then pnpm db:migrate.`,
-    generated: `Create the table: the migration is generated${migration}, but the database didn't
-     take it. Start it (pnpm db:up), then pnpm db:migrate. Until then /${plural} fails with
-     'relation "${singular}" does not exist'.`,
+     so /${plural} works now. ${afterColumns}`,
+    generated: `Create the table: the migration is generated${migration}, but pnpm db:migrate
+     failed (its error is above; if the database isn't running, pnpm db:up). Fix that, then
+     pnpm db:migrate. Until then /${plural} fails with 'relation "${singular}" does not exist'.
+     ${afterColumns}`,
+    failed: `Create the table: pnpm db:generate failed (its error is above, often a missing or
+     invalid .env), so there's no table yet and /${plural} fails with 'relation "${singular}"
+     does not exist'. Fix that, then pnpm db:generate and pnpm db:migrate.`,
     left: `Create the table: until you do, /${plural} fails with 'relation "${singular}" does not
      exist'. Change the columns first (step 2), then pnpm db:generate and pnpm db:migrate: one
      migration with the final columns. (In a terminal, pnpm new:feature does this itself.)`,
