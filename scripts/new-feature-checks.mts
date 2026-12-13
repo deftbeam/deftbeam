@@ -28,24 +28,37 @@ export function existingRoutes(root: string, locales: readonly string[]): Map<st
   const routes = new Map<string, string>(
     locales.map((locale) => [locale, "src/i18n/routing.ts"] as const),
   );
-  for (const base of ["src/app", "src/app/[locale]"]) {
-    if (!existsSync(path.join(root, base))) continue;
-    for (const entry of readdirSync(path.join(root, base), { withFileTypes: true })) {
+  const walk = (folder: string) => {
+    for (const entry of readdirSync(path.join(root, folder), { withFileTypes: true })) {
       if (!entry.isDirectory() || entry.name.startsWith("[")) continue;
-      if (!entry.name.startsWith("(")) {
-        if (!routes.has(entry.name)) routes.set(entry.name, `${base}/${entry.name}`);
-        continue;
-      }
-      // A route group like (app) adds no segment of its own: its children are the routes.
-      const group = `${base}/${entry.name}`;
-      for (const child of readdirSync(path.join(root, group), { withFileTypes: true })) {
-        if (child.isDirectory() && !routes.has(child.name)) {
-          routes.set(child.name, `${group}/${child.name}`);
-        }
-      }
+      // A route group like (app), nested or not, adds no segment: its children are the routes.
+      if (entry.name.startsWith("(")) walk(`${folder}/${entry.name}`);
+      else if (!routes.has(entry.name)) routes.set(entry.name, `${folder}/${entry.name}`);
     }
+  };
+  for (const base of ["src/app", "src/app/[locale]"]) {
+    if (existsSync(path.join(root, base))) walk(base);
   }
   return routes;
+}
+
+/**
+ * Why `target` can't be written, or undefined: something already at its path (a file or a
+ * folder), or a file where one of its folders has to go.
+ */
+function blocked(root: string, target: string): string | undefined {
+  if (existsSync(path.join(root, target))) return "already exists";
+  for (
+    let folder = path.posix.dirname(target);
+    folder !== ".";
+    folder = path.posix.dirname(folder)
+  ) {
+    const full = path.join(root, folder);
+    if (existsSync(full) && !statSync(full).isDirectory()) {
+      return `can't be written: ${folder} is a file`;
+    }
+  }
+  return undefined;
 }
 
 /** Every messages file of every language, as paths relative to `root`. */
@@ -103,25 +116,34 @@ export function findConflicts({
   }
 
   for (const file of messageFiles(root)) {
-    let messages: unknown;
-    try {
-      messages = JSON.parse(readFileSync(path.join(root, file), "utf8"));
-    } catch {
-      conflicts.push({ path: file, reason: "isn't valid JSON, so the messages can't be added" });
-      continue;
-    }
+    const messages = readMessages(root, file);
     if (typeof messages === "object" && messages !== null && Object.hasOwn(messages, plural)) {
       conflicts.push({ path: file, reason: `already has a "${plural}" message namespace` });
     }
   }
 
   for (const target of targets) {
-    const full = path.join(root, target);
-    if (existsSync(full) && statSync(full).isFile()) {
-      conflicts.push({ path: target, reason: "already exists" });
-    }
+    const reason = blocked(root, target);
+    if (reason) conflicts.push({ path: target, reason });
   }
   return conflicts;
+}
+
+/** A messages file's content, or undefined when it isn't valid JSON. */
+function readMessages(root: string, file: string): unknown {
+  try {
+    return JSON.parse(readFileSync(path.join(root, file), "utf8"));
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Messages files that aren't valid JSON: the generator reads every one and adds the feature's text
+ * after copying its files, so it checks them before.
+ */
+export function unreadableMessages(root: string): string[] {
+  return messageFiles(root).filter((file) => readMessages(root, file) === undefined);
 }
 
 /** What to say about uncommitted changes, or undefined when there are none or `force` is set. */
@@ -143,7 +165,7 @@ export function uncommittedChanges(status: string | undefined, force: boolean): 
 
 /**
  * Everything that stops the generator before it writes, as one message (undefined when it may
- * go on): uncommitted changes unless `force`, then every conflict. `force` never lets a conflict
+ * go on): uncommitted changes unless `force`, messages that can't be read, then every conflict. `force` never lets a conflict
  * through: nothing existing is overwritten.
  */
 export function preflight(
@@ -152,6 +174,15 @@ export function preflight(
   const problems: string[] = [];
   const dirty = uncommittedChanges(options.status, options.force);
   if (dirty) problems.push(dirty);
+  const unreadable = unreadableMessages(options.root);
+  if (unreadable.length > 0) {
+    problems.push(
+      [
+        "These messages files aren't valid JSON; fix them first:",
+        ...unreadable.map((file) => `      ${file}`),
+      ].join("\n"),
+    );
+  }
   const conflicts = findConflicts(options);
   if (conflicts.length > 0) {
     const width = Math.max(...conflicts.map((conflict) => conflict.path.length));

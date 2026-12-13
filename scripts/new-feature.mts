@@ -353,16 +353,19 @@ spawnSync("pnpm", ["exec", "prettier", "--write", "--log-level", "warn", ...crea
  * uncommitted change, so when --force ran on top of some, they'd go too: then only a warning.
  */
 function undoSteps(tableCreated: boolean): string {
-  if (status === undefined) return "";
-  const lines = status.trim()
-    ? [
-        `Undo: this ran on top of uncommitted changes (--force), so ${UNDO}`,
-        "  would discard those too. Take this run's files back by hand (git status lists them).",
-      ]
-    : [
-        `Undo this run, before you commit it: ${UNDO}`,
-        "  (it discards every uncommitted change, untracked files included).",
-      ];
+  const lines: string[] =
+    status === undefined
+      ? []
+      : status.trim()
+        ? [
+            `Undo: this ran on top of uncommitted changes (--force), so ${UNDO}`,
+            "  would discard those too. Take this run's files back by hand (git status lists them).",
+          ]
+        : [
+            `Undo this run, before you commit it: ${UNDO}`,
+            "  (it discards every uncommitted change, untracked files included).",
+          ];
+  // Outside git too: the database keeps the table whatever happens to the files.
   if (tableCreated) {
     lines.push(
       `  The "${singular}" table stays in the database: drop it and its migration's record, or reset`,
@@ -371,7 +374,7 @@ function undoSteps(tableCreated: boolean): string {
       "  pnpm db:migrate skip any migration dated before it.",
     );
   }
-  return `${lines.map((line) => `  ${line}`).join("\n")}\n`;
+  return lines.length > 0 ? `${lines.map((line) => `  ${line}`).join("\n")}\n` : "";
 }
 
 /** Runs a package script with its output shown; true when it succeeded. */

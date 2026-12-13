@@ -95,6 +95,31 @@ describe("findConflicts", () => {
     expect(findConflicts(options(project(TEMPLATE)))).toEqual([]);
   });
 
+  it("finds a folder where a file goes, and a file where a folder goes", () => {
+    const root = project({
+      ...TEMPLATE,
+      "e2e/reports.spec.ts/notes.md": "a folder, not a spec\n",
+      "src/features/reports": "a file, not a folder\n",
+    });
+    expect(findConflicts(options(root))).toEqual([
+      {
+        path: "src/features/reports/actions.ts",
+        reason: "can't be written: src/features/reports is a file",
+      },
+      { path: "e2e/reports.spec.ts", reason: "already exists" },
+    ]);
+  });
+
+  it("finds a route inside nested route groups", () => {
+    const root = project({
+      ...TEMPLATE,
+      "src/app/[locale]/(app)/(billing)/reports/page.tsx": "export default function Page() {}\n",
+    });
+    expect(findConflicts({ ...options(root), targets: [] })).toEqual([
+      { path: "src/app/[locale]/(app)/(billing)/reports", reason: "already serves /reports" },
+    ]);
+  });
+
   it("counts a language prefix as a route", () => {
     const conflicts = findConflicts({ ...options(project(TEMPLATE)), plural: "zh", targets: [] });
     expect(conflicts).toEqual([{ path: "src/i18n/routing.ts", reason: "already serves /zh" }]);
@@ -127,6 +152,14 @@ describe("preflight", () => {
     expect(message).toMatch(/^Nothing was written:\n {2}1\. There are uncommitted changes/);
     expect(message).toContain('2. "reports" is already taken, in 5 places:');
     expect(message).toContain(UNDO);
+  });
+
+  it("asks to fix a messages file that isn't JSON, apart from the conflicts", () => {
+    const root = project({ ...TEMPLATE, "src/i18n/messages/zh/app.json": "{ broken" });
+    const message = preflight({ ...options(root), status: "", force: false });
+    expect(message).toContain("These messages files aren't valid JSON; fix them first:");
+    expect(message).toContain("src/i18n/messages/zh/app.json");
+    expect(message).not.toContain("already taken");
   });
 
   it("lets --force past uncommitted changes only, never past a conflict", () => {
@@ -169,6 +202,25 @@ describe("pnpm new:feature", () => {
     expect(run.status).toBe(1);
     expect(run.stderr).toContain("There are uncommitted changes");
     expect(run.stderr).toContain("e2e/reports.spec.ts");
+    expect(snapshot(root)).toEqual(before);
+  }, 30_000);
+
+  it("stops on uncommitted changes alone, when the name is free", () => {
+    const root = repository(TEMPLATE);
+    const before = snapshot(root);
+    const run = generate(root);
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain("There are uncommitted changes");
+    expect(run.stderr).not.toContain("already taken");
+    expect(snapshot(root)).toEqual(before);
+  }, 30_000);
+
+  it("checks before --replace moves anything too", () => {
+    const root = repository(TAKEN);
+    const before = snapshot(root);
+    const run = generate(root, "--replace", "projects", "--force");
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain('"reports" is already taken');
     expect(snapshot(root)).toEqual(before);
   }, 30_000);
 
