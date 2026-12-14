@@ -412,7 +412,7 @@ one into your customized copy.
   `visual-qa` skill no longer assumes two copies of the app. Upgrade note: delete the
   `EMAIL_FROM=Deftbeam <noreply@example.com>` line from your `.env` to follow your product's name,
   or set your own sender; nothing else to do.
-- **Kitewell is now Deftbeam:** the product name in `src/config/site.ts` (so the interface,
+- **The product is named Deftbeam:** the product name in `src/config/site.ts` (so the interface,
   emails, metadata and share image), the README, `docs/`, the license notice and the examples
   now say Deftbeam, and the repository lives at `github.com/deftbeam/deftbeam`. Names built from
   the product name follow it: Stripe and Paddle lookup keys (`deftbeam_pro_monthly`, ...), the
@@ -421,7 +421,7 @@ one into your customized copy.
   and the branch and remote names in `docs/updating.md`. Upgrade note: if you kept the kit's
   name in `site.ts`, run `pnpm billing:setup` once so the prices are found under the
   new lookup keys; if your `.env` doesn't set `POSTGRES_USER`, `POSTGRES_PASSWORD` and
-  `POSTGRES_DB`, set them to `kitewell` to keep your local database, or recreate it with
+  `POSTGRES_DB`, recreate your local database with
   `pnpm db:up` and `pnpm db:seed`. A project that renamed itself in `site.ts` is unaffected.
 
 - **Shared building blocks for lists, and form components out of the auth feature:**

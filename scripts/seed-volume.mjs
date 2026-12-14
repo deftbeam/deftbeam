@@ -205,7 +205,7 @@ const DAY = 24 * 60 * 60 * 1000;
 
 /** A stable UUID-shaped ID for a seeded row, from what the row is (`"project:northwind:17"`). */
 export function seedId(key) {
-  const hex = createHash("sha256").update(`kitewell-seed:${key}`).digest("hex");
+  const hex = createHash("sha256").update(`deftbeam-seed:${key}`).digest("hex");
   // Version 4 and variant bits, so the ID looks like the app's own `crypto.randomUUID()`.
   const variant = ((parseInt(hex[16], 16) & 0x3) | 0x8).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
