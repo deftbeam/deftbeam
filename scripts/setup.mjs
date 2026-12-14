@@ -11,9 +11,8 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import nextEnv from "@next/env";
 import postgres from "postgres";
 
+import { describeNodeRange, nodeSatisfies, requiredNode } from "./node-version.mjs";
 import { style } from "./terminal-style.mjs";
-
-const MIN_NODE = [22, 12];
 
 function fail(message) {
   console.error(`\n${style.fail(`✖ ${message}`)}\n`);
@@ -32,9 +31,18 @@ function run(command) {
 }
 
 step("Checking Node.js");
-const [major, minor] = process.versions.node.split(".").map(Number);
-if (major < MIN_NODE[0] || (major === MIN_NODE[0] && minor < MIN_NODE[1])) {
-  fail(`Node.js ${MIN_NODE.join(".")} or newer is required; this is ${process.versions.node}.`);
+let nodeRange;
+let nodeOk;
+try {
+  nodeRange = requiredNode();
+  nodeOk = nodeSatisfies(process.versions.node, nodeRange);
+} catch (error) {
+  fail(`${error.message}.`);
+}
+if (!nodeOk) {
+  fail(
+    `This project needs Node.js ${describeNodeRange(nodeRange)}; this is ${process.versions.node}.`,
+  );
 }
 console.log(`  ${style.ok("✔")} Node.js ${process.versions.node}`);
 

@@ -40,7 +40,7 @@ with the quick start below.
 
 ## Quick start
 
-You need [Node.js 22.12+](https://nodejs.org), [pnpm](https://pnpm.io) (`corepack enable`
+You need [Node.js](https://nodejs.org) 22.22.2+, 24.15+ or 26+, [pnpm](https://pnpm.io) (`corepack enable`
 installs it) and [Docker](https://www.docker.com/products/docker-desktop/) running.
 
 ```bash
@@ -88,8 +88,8 @@ Use `127.0.0.1` instead of `localhost` in `DATABASE_URL` in `.env` (the default 
 `.env.example`); `pnpm dev:setup` changes it for you when it detects this, and `pnpm dev:doctor`
 reports it.
 
-**`packages field missing or empty`, `Unsupported engine`, or `Node.js 22.12 or newer is
-required`**: the terminal is running an older Node.js or pnpm than this project needs. Check:
+**`packages field missing or empty`, `Unsupported engine`, or `This project needs Node.js`**:
+the terminal is running an older Node.js or pnpm than this project needs. Check:
 
 ```bash
 node -v
@@ -99,8 +99,8 @@ node -v
 pnpm -v
 ```
 
-You need Node.js 22.12+ and pnpm 12 (the version pinned in `package.json`). Install a current
-Node.js LTS, run `corepack enable` once, then open a **new** terminal; corepack then runs the
+You need Node.js 22.22.2+, 24.15+ or 26+ (`engines` in `package.json`) and pnpm 12 (the
+version pinned there). Install a current Node.js LTS, run `corepack enable` once, then open a **new** terminal; corepack then runs the
 pinned pnpm automatically. If `pnpm -v` still shows an old version, a globally installed pnpm is
 shadowing corepack: remove it with `npm uninstall -g pnpm`. IDE terminals (VS Code, JetBrains)
 keep the PATH they started with, so restart the IDE after installing Node.js.

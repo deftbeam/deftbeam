@@ -15,8 +15,8 @@ import { parseEnv, type Env } from "../src/lib/env/schema";
 import { getJobsStatus } from "../src/lib/jobs/runner";
 
 import { doctorModules } from "./doctor/modules.mjs";
+import { describeNodeRange, nodeSatisfies, requiredNode } from "./node-version.mjs";
 
-const MIN_NODE = [22, 12];
 const failures: string[] = [];
 
 function ok(label: string, detail?: string) {
@@ -31,11 +31,20 @@ function fail(label: string, fix: string) {
 }
 
 function checkNode() {
-  const [major, minor] = process.versions.node.split(".").map(Number);
-  if (major < MIN_NODE[0] || (major === MIN_NODE[0] && minor < MIN_NODE[1])) {
+  let range: string;
+  let supported: boolean;
+  try {
+    range = requiredNode();
+    supported = nodeSatisfies(process.versions.node, range);
+  } catch (error) {
+    // A reworded "engines" mustn't stop the checks after this one.
+    fail(`Node.js ${process.versions.node}`, `${(error as Error).message}.`);
+    return;
+  }
+  if (!supported) {
     fail(
       `Node.js ${process.versions.node}`,
-      `Install Node.js ${MIN_NODE.join(".")} or newer (https://nodejs.org).`,
+      `Install Node.js ${describeNodeRange(range)} (https://nodejs.org), then open a new terminal.`,
     );
   } else {
     ok(`Node.js ${process.versions.node}`);

@@ -90,8 +90,8 @@ data-fetching code.
 
 ## Tech stack (ask before replacing any of these)
 
-- Next.js 16 (App Router, Cache Components) + TypeScript in strict mode, on Node.js 22.12+
-  (Vitest requires it)
+- Next.js 16 (App Router, Cache Components) + TypeScript in strict mode, on Node.js 22.22.2+,
+  24.15+ or 26+ (`engines` in `package.json`, which follows what the test dependencies declare)
 - Tailwind CSS v4 + shadcn/ui (design tokens as CSS variables; light and dark mode)
 - Auth: Better Auth (email/password, magic link, Google and GitHub sign-in, organizations)
 - Database: PostgreSQL + Drizzle ORM; local Postgres via `docker compose`
