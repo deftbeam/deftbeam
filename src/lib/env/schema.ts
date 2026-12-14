@@ -4,7 +4,7 @@ import { site } from "../../config/site";
 import { analyticsEnv } from "../analytics/env";
 import { parseSalesPrices } from "../billing/internal/price-ids";
 import { smtpService } from "../email/smtp";
-import { isLocalUrl, type EnvModule } from "./module";
+import { isLocalUrl, moduleShapes, type EnvModule } from "./module";
 import { monitoringEnv } from "../monitoring/env";
 
 const STRIPE_KEYS = [
@@ -16,13 +16,15 @@ const STRIPE_KEYS = [
   "STRIPE_PRICE_BUSINESS_YEARLY",
 ] as const;
 
-// Modules with variables of their own (their files say what each is for). Their variables are
-// added to the schema below, so each module is listed twice: here, and spread into the object.
-const ENV_MODULES: EnvModule[] = [monitoringEnv, analyticsEnv];
+// Modules with variables of their own (their files say what each is for): their variables join the
+// schema below (`moduleShapes()`), their checks run after the app's, and `Env` types them all.
+const ENV_MODULES = [monitoringEnv, analyticsEnv] as const satisfies readonly EnvModule[];
+// The same list where only what every module has is read, so an empty list type-checks too.
+const MODULE_LIST: readonly EnvModule[] = ENV_MODULES;
 
 const PAYMENT_PROVIDERS = [
   "stripe",
-  ...ENV_MODULES.flatMap((entry) => entry.billingProviders ?? []),
+  ...MODULE_LIST.flatMap((entry) => entry.billingProviders ?? []),
 ];
 
 // "local" is the test provider for localhost; "none" runs without billing, everyone on Free (a
@@ -132,8 +134,7 @@ export const envSchema = z
       .url({ protocol: /^postgres(ql)?$/, error: "must be a postgres:// connection URL" })
       .optional(),
 
-    ...monitoringEnv.shape,
-    ...analyticsEnv.shape,
+    ...moduleShapes(ENV_MODULES),
   })
   .superRefine((env, ctx) => {
     if (env.JOBS_RUNNER === "cron" && !env.CRON_SECRET) {
@@ -247,7 +248,7 @@ export const envSchema = z
         }
       }
     }
-    for (const envModule of ENV_MODULES) envModule.check?.(env, ctx);
+    for (const envModule of MODULE_LIST) envModule.check?.(env, ctx);
   });
 
 export type Env = z.infer<typeof envSchema>;

@@ -320,6 +320,10 @@ one into your customized copy.
 
 ### Changed
 
+- **An env module is listed once:** `ENV_MODULES` in `src/lib/env/schema.ts` now adds each
+  module's variables to the schema itself (`moduleShapes()` in `src/lib/env/module.ts`), with
+  their types in `Env`, so the second listing as a `...<name>Env.shape` spread is gone and can't
+  be forgotten.
 - **`AGENTS.md` has room again:** it was 25 bytes under the 32 KiB Codex reads, so a rule of
   yours pushed its end out of reach. Reference lists moved to the docs, each behind a one-line
   pointer: where each way in leads to a new `docs/user-journeys.md`, the extension points to
@@ -711,6 +715,12 @@ one into your customized copy.
 
 ### Upgrade notes
 
+- **An env module is listed once:** `src/lib/env/schema.ts` is shared, so merging may conflict
+  on `ENV_MODULES`. Take the kit's declaration, with your modules in its list:
+  `const ENV_MODULES = [...] as const satisfies readonly EnvModule[]`. Drop the old `: EnvModule[]`
+  annotation: with it the list forgets each module's variables, and `pnpm typecheck` says so at
+  `moduleShapes()`. Your `...<name>Env.shape` spreads can then go. Two modules declaring the
+  same variable now stop the app at startup instead of one silently replacing the other's rules.
 - **`AGENTS.md` lists moved to the docs:** `AGENTS.md` holds your rules beside the kit's, so
   merging may conflict in "User journeys", "Where things are", "Extension points", "Interface
   conventions", "Marketing and SEO" and "Pitfalls". Take the shorter version and keep the rules

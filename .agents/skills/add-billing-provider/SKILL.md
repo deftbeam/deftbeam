@@ -50,10 +50,8 @@ order. Only `src/lib/billing/` imports the provider's library.
    - **Event IDs** are the shared primary key of `billing_event`: unique across providers and the
      same on every retry of one event. A provider without delivery IDs needs a derived one.
 2. **Its variables:** an env module (`src/lib/env/module.ts`; plain TypeScript with relative
-   imports, since `next.config.ts` loads it) **listed twice** in `src/lib/env/schema.ts`: in
-   `ENV_MODULES`, with its name in `billingProviders`, and spread into the schema object
-   (`...<name>Env.shape`, as `...monitoringEnv.shape` is). Without the spread, its variables are
-   silently dropped. Its `check()` requires the keys when `BILLING_PROVIDER` is this provider
+   imports, since `next.config.ts` loads it) listed in `ENV_MODULES` in `src/lib/env/schema.ts`,
+   with its name in `billingProviders`: the list adds its variables to the schema and `Env`. Its `check()` requires the keys when `BILLING_PROVIDER` is this provider
    (Stripe's `STRIPE_KEYS` loop shows how), and refuses plans it can't serve (trials,
    `perMember`) if the provider lacks them: no existing check does this for you. Price IDs per
    plan and interval, an optional `<NAME>_SALES_PRICES` with the exported `salesPrices`
