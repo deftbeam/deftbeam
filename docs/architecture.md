@@ -139,3 +139,32 @@ Pages in `app/` stay thin and call into `features/`. "The only place that import
 Unit tests sit in a `__tests__/` folder beside the code they test (`lib/billing/entitlements.ts`
 is tested by `lib/billing/__tests__/entitlements.test.ts`), so a folder lists its own files once,
 in any editor.
+
+## Extension points
+
+A feature reaches code it doesn't own only by adding a line to one of these lists; it never
+imports itself into shared pages, layouts or `lib/auth/server.ts`. Each file says what goes in
+it. When something appears on a page and you can't see where from, look here first. All paths
+are under `src/`; every list is empty or nearly so in a fresh copy.
+
+- `lib/auth/extensions.ts` (auth plugins and callbacks) and `lib/auth/client-extensions.ts` (their
+  browser side)
+- `lib/auth/organization-roles.ts`: roles organizations define for themselves
+- `features/extensions.ts`: UI slots on shared signed-in pages, record hooks, data-export parts
+- `features/site-extensions.ts`: every page and the public site (every page downloads what this
+  file imports)
+- `features/shell/sidebar-extensions.ts`: items at the bottom of the app's sidebar
+- `features/auth/sign-in-extensions.ts`: sign-in steps and buttons
+- `features/projects/form-extensions.ts`: tools in the project form
+- `lib/billing/extensions.ts` (billing hooks) and `PROVIDERS` in `lib/billing/provider.ts`
+  (payment providers by name)
+- env modules in `lib/env/schema.ts` (see `lib/env/module.ts`)
+- message areas in `i18n/messages.ts`
+- `lib/jobs/registry.ts`: every background job
+- `lib/jobs/sandbox-cleanup.ts` and `lib/jobs/organization-cleanup.ts`: data outside the database,
+  removed when a demo sandbox or a deleted organization goes
+- `lib/errors/listeners.ts` and `lib/errors/browser-listeners.ts`: what hears about unexpected
+  errors, on the server and in the browser
+- `lib/security/csp-sources.ts`: origins pages may load from
+- `lib/db/schema.ts`: every table file
+- `lib/routes.ts`: `SIGNED_IN_ROUTES`, pages that need a signed-in user

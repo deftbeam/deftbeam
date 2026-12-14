@@ -52,35 +52,9 @@ decided for each of these visitors, not only for the one the feature was written
   members and viewers see the same pages without those controls, and viewers create nothing
   (`lib/auth/permissions.ts`).
 
-Where each way in leads:
-
-- **"Get started", "Sign in" (home page, header):** signed out → `/sign-up`, `/sign-in`; signed in
-  → `/dashboard` (the proxy, before the form). Public pages show everyone the same links.
-- **Pricing card of a paid plan:** signed out → `/sign-up`; signed in → `/settings/billing` (owners
-  and billing managers buy there).
-- **Pricing card of the free plan:** signed out → `/sign-up`; signed in → `/dashboard`.
-- **`/sign-in`, `/sign-up` (typed or bookmarked):** signed out → the form; signed in →
-  `callbackUrl` (or StartLink's `signedIn`), else `/dashboard`; a session that ended → the
-  sign-in form (`?session=ended`).
-- **A signed-in page (`SIGNED_IN_ROUTES`):** signed out → `/sign-in?callbackUrl=...` (proxy); signed
-  in → the page; without an organization, `/organizations/new`.
-- **Invitation link:** signed out → sign-in or sign-up, then back to it; signed in → the invitation.
-- **"Blog" (header, footer), a post's address:** signed out → `/blog`, the post; signed in → the
-  same.
-- **"Changelog" (footer), "What's new" (app sidebar):** signed out → `/changelog`; signed in → the
-  same.
-- **A page only admins may open, as a member:** signed out → (sign-in); signed in → 404, and no link
-  to it.
-- **"Try the live demo" (`DEMO_MODE` only):** signed out → `/demo`, then a new sandbox's dashboard;
-  signed in → the same: a fresh sandbox replaces the session.
-- **Demo inbox, "Open as" on an invitation:** signed out → (sign-in); signed in → signed in as the
-  invitee, on the invitation.
-
-In a public demo (`DEMO_MODE`, `docs/demo.md`) "Get started" and plan cards lead signed-out
-visitors to `/demo`, and `/sign-in` and `/sign-up` offer a sandbox instead of their forms.
-
-A new way in (a page linked from outside, an email link, a button on a public page) gets an entry
-here in the same change.
+Where each way in (a button, a link, a typed address) leads for each of them is in
+[`docs/user-journeys.md`](docs/user-journeys.md); a new way in (a page linked from outside, an
+email link, a button on a public page) gets an entry there in the same change.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
@@ -136,44 +110,23 @@ data-fetching code.
 ## Where things are
 
 The full map, folder by folder, is [`docs/architecture.md`](docs/architecture.md); read the part
-for the area you're changing. In short:
-
-- `src/app/[locale]/`: every page, under the language segment: `(marketing)` public pages,
-  `(auth)` sign-in and sign-up, `(setup)` signed in without an organization, `(app)` signed in
-  with one (its layout calls `requireOrg()`). `src/app/api/`: the billing webhook, the jobs cron
-  route, error and CSP reports. Pages stay thin and call into `features/`.
-- `src/features/<name>/`: product logic (`actions.ts`, `queries.ts`, `components/`);
-  `features/projects` is the reference feature that new ones copy (the `new-feature` skill).
-- `src/lib/<area>/`: one folder per vendor or concern (auth, billing, db, email, jobs, events,
-  notifications, monitoring, analytics, security, content), each the only importer of its library.
-- `src/components/ui/`: shadcn/ui primitives only; `src/components/`: shared composed components.
-- `src/i18n/`: languages, routing and `messages/<locale>/<area>.json` (all interface text).
-- `src/config/`: what an owner edits first (`site.ts` name and company, `theme.ts`, `plans.ts`
-  prices and limits, `navigation.ts` the sidebar); `src/lib/env/schema.ts`: every environment
-  variable; `src/proxy.ts`: language prefixes and the optimistic sign-in redirect.
-- `e2e/`: Playwright tests (unit tests: `__tests__/` beside the code); `drizzle/`: migrations;
-  `scripts/`: the `pnpm` scripts; `docs/`: one page per area; `.agents/skills/`: step-by-step
-  procedures.
+for the area you're changing. In short: pages in `src/app/[locale]/` (`(marketing)`, `(auth)`,
+`(setup)` signed in without an organization, `(app)` with one: its layout calls `requireOrg()`),
+thin and calling into `src/features/<name>/` (`features/projects` is the reference feature that
+new ones copy); one folder per vendor or concern in `src/lib/<area>/`, each the only importer of
+its library; shadcn/ui primitives only in `src/components/ui/`; interface text in
+`src/i18n/messages/`; what an owner edits first in `src/config/`; every environment variable in
+`src/lib/env/schema.ts`; Playwright tests in `e2e/` (unit tests in `__tests__/` beside the
+code); step-by-step procedures in `.agents/skills/`.
 
 ## Rules
 
 ### Extension points
 
-- Shared code offers registry lists, empty in a fresh copy, where a project's own features plug
-  in: `lib/auth/extensions.ts` (auth plugins and callbacks) and `client-extensions.ts`,
-  `lib/auth/organization-roles.ts` (roles organizations define for themselves),
-  `features/extensions.ts` (UI slots on shared pages, record hooks),
-  `features/site-extensions.ts` (every page and the public site),
-  `features/shell/sidebar-extensions.ts` (items at the bottom of the app's sidebar),
-  `features/auth/sign-in-extensions.ts`, `features/projects/form-extensions.ts` (tools in the
-  project form), `lib/billing/extensions.ts` and `PROVIDERS` in
-  `lib/billing/provider.ts`, env modules in `lib/env/schema.ts` (see `lib/env/module.ts`),
-  message areas in `i18n/messages.ts`, `lib/jobs/registry.ts`,
-  `lib/jobs/sandbox-cleanup.ts` and `organization-cleanup.ts` (data outside the database, when
-  a demo sandbox or a deleted organization goes),
-  `lib/errors/listeners.ts` and `lib/errors/browser-listeners.ts` (what hears about unexpected
-  errors), `lib/security/csp-sources.ts` (origins pages may load from),
-  `lib/db/schema.ts` and `lib/routes.ts`.
+- Features reach code they don't own only through the registry lists (auth plugins, page slots,
+  the sidebar, billing, jobs, error listeners, environment, messages, schema, routes and more),
+  empty or nearly so in a fresh copy: every one, with its file and what goes in it, is in
+  [`docs/architecture.md`](docs/architecture.md), "Extension points".
 - A feature adds lines to those lists; it doesn't import itself into shared pages, layouts or
   `lib/auth/server.ts`. Slot components read what they need themselves and render nothing when
   they don't apply. Each list's file says what goes in it.
@@ -270,13 +223,10 @@ for the area you're changing. In short:
 
 What "easy to use" means here, so every feature looks and behaves the same:
 
-- Design system, theme (`src/config/theme.ts`, `src/app/palettes.css`) and templates:
-  [`docs/design.md`](docs/design.md); copy a template and its tokens.
-- Reuse `src/components/` and Projects first: `BrandMark`, `ConfirmAction`, `Dialog`, `TextField` +
-  `useFieldErrorText()`, `FormMessage`, `StartLink`, `PricingPlans`, `navigateWithFullReload()`;
-  for lists `SearchForm`, `FilterPills`, `EmptyState`, `Pagination`, `buildHref()` and
-  `contains()` (`docs/design.md`, "Components").
-  Add a shared component only when a second feature needs it (principle 1).
+- [`docs/design.md`](docs/design.md) holds the values: tokens, type, spacing, page templates and
+  the components to reach for ("Components"). Copy a template; reuse `src/components/` and
+  Projects first (`ConfirmAction`, `Dialog`, `TextField` + `useFieldErrorText()`, `FormMessage`,
+  `StartLink`, `SearchForm`); add a shared component only when a second feature needs it.
 - Destructive or hard-to-undo actions (delete, revoke, disconnect, turn off) use `ConfirmAction`,
   saying what happens and what stays.
 - Forms show a pending state (disabled button with `Spinner`), errors next to fields, and one
@@ -284,12 +234,10 @@ What "easy to use" means here, so every feature looks and behaves the same:
 - Empty lists say so and point to the next step, like Projects.
 - Lists come first; add forms open in a `Dialog` from the primary button (`NewProjectDialog`). At a
   plan limit the button gives way to a message and plans link; the action still enforces the limit.
-- One primary button (`bg-cta`, `shadow-cta`) per view; other actions use `outline` or `ghost`.
-  Brand/selected/icons use `primary` (`fill-primary/15` duotone), cards use `shadow-card`, headings
-  use `600`/`700`, numbers use `tabular-nums`, icons use `lucide-react` (no emojis).
-- A link that looks like a button is `<Link className={buttonVariants(...)}>` (or `<a>` for a
-  download). `Button` is Base UI's and must render a real `<button>`: `render={<Link />}` logs an
-  error on every page that shows it.
+- One primary button per view; other actions use `outline` or `ghost`. Icons are `lucide-react`,
+  never emojis.
+- `Button` (Base UI's) must render a real `<button>`: a link that looks like one is
+  `<Link className={buttonVariants(...)}>`, since `render={<Link />}` logs an error on every page.
 - Every control has an accessible name (label, `aria-label`): the e2e tests find elements by role
   and name, so a missing one fails them. Check pages at phone width too.
 - Anything a page loads from another site (a script, a frame, a fetch, an upload to storage)
@@ -321,23 +269,19 @@ What "easy to use" means here, so every feature looks and behaves the same:
   messages (`site.*`), so they can be translated.
 - Prices on public pages come from `PricingPlans` (shared with Settings > Billing), which reads
   `src/config/plans.ts`. Don't duplicate plan data in marketing copy.
-- Marketing pages must stay fully prerendered: no session or cookie reads, not even inside
-  Suspense (a request-time read makes the whole page render per request, about 10× slower).
-  Signed-in visitors are told apart by `src/proxy.ts` on `/sign-in` and `/sign-up`; only a public
-  demo's header reads the cookie (`mightBeSignedIn()`).
-- Calls to action on public pages ("Get started", plan cards) go through `StartLink`
-  (`features/marketing/components/start-link.tsx`) or `PricingPlans`, whose `/sign-up` link
-  carries where signed-in visitors go ("User journeys" above). Never a plain link to `/sign-up`.
-- A public page's metadata comes from `pageMetadata()` (`src/lib/seo.ts`): its canonical
-  address, languages and share tags from its own title and description; forms use `NOT_INDEXED`.
+- Marketing pages stay fully prerendered: no cookie or session read, even inside Suspense (it
+  renders the whole page per request, ~10× slower). `src/proxy.ts` tells signed-in visitors apart
+  on `/sign-in` and `/sign-up`; only a public demo's header reads the cookie (`mightBeSignedIn()`).
+- Calls to action on public pages go through `StartLink` or `PricingPlans`
+  (`docs/user-journeys.md`), never a plain link to `/sign-up`.
+- Public pages' metadata: `pageMetadata()` (`src/lib/seo.ts`); forms use `NOT_INDEXED`.
 - New public pages go in `src/app/sitemap.ts` (it lists every language), or, for a feature's
   own pages, in `sitemapPages` in `src/features/site-extensions.ts` (as the blog does); new signed-in route
   prefixes go in `SIGNED_IN_ROUTES` in `src/lib/routes.ts` (and, under `(app)`, the sidebar),
   which `src/__tests__/signed-in-routes.test.ts` checks. Signed-in layouts export
   `robots: { index: false }`.
-- The terms and privacy pages are placeholders (`PLACEHOLDER_LEGAL_PAGES`,
-  `features/marketing/legal.ts`: a notice, `noindex`, not in the sitemap) until real documents
-  replace them; don't take a page off that list without replacing its content.
+- Terms and privacy stay in `PLACEHOLDER_LEGAL_PAGES` (`features/marketing/legal.ts`: noindex, out
+  of the sitemap) until real documents replace them.
 - Avoid `new Date()` in prerendered code (pages, sitemap): Cache Components treats it as
   request-time data.
 
@@ -388,8 +332,6 @@ section for the area you're changing before you start.
   `PageSkeleton`; otherwise `pnpm dev` logs "uncached data" errors on every visit.
 - Don't make a redirect inside `<Suspense>` the normal path: it arrives as a late full reload.
   Send users straight to the page they'll end up on.
-- A cookie or session read anywhere on a public page, even in a small Suspense hole, renders the
-  whole page on every request. Tell visitors apart in `src/proxy.ts` instead.
 - A route handler at the root of `src/app` needs a dot in its name (`favicon.ico`): the proxy
   gives every other path a language prefix.
 - Build input ids with `useId()`, never from the field name: one page can hold two forms.

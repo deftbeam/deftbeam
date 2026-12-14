@@ -20,7 +20,7 @@ your edits by hand on each update.
 - `src/i18n/` except the messages files
 - `src/features/` `auth`, `account`, `organizations`, `billing` and `shell`
 - `scripts/`, `e2e/support/` and the kit's end-to-end tests
-- `docs/`, `.github/workflows/ci.yml`, `.github/actions/`, `Dockerfile`, `docker-compose.yml`,
+- `docs/` (except the two pages below), `.github/workflows/ci.yml`, `.github/actions/`, `Dockerfile`, `docker-compose.yml`,
   `docker-compose.coolify.yml`, the tool configs
   (`next.config.ts`, `tsconfig.json`, `eslint.config.mjs`, `vitest.config.mts`,
   `playwright.config.ts`, `drizzle.config.ts`), `THIRD_PARTY_NOTICES.md`
@@ -40,6 +40,8 @@ your edits by hand on each update.
   lockfile; never merge the lockfile by hand
 - `AGENTS.md` (the rules every coding agent reads; `CLAUDE.md` imports it): your rules and the
   kit's; `README.md`: if you've rewritten it, skip the kit's changes
+- `docs/user-journeys.md` and `docs/architecture.md`'s "Extension points": your ways in and
+  lists beside the kit's, which `AGENTS.md` points to
 
 **Yours: updates leave these alone**, or the changelog calls out the change.
 

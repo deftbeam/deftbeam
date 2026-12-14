@@ -320,6 +320,12 @@ one into your customized copy.
 
 ### Changed
 
+- **`AGENTS.md` has room again:** it was 25 bytes under the 32 KiB Codex reads, so a rule of
+  yours pushed its end out of reach. Reference lists moved to the docs, each behind a one-line
+  pointer: where each way in leads to a new `docs/user-journeys.md`, the extension points to
+  `docs/architecture.md` ("Extension points"), and the folder summary and interface values to
+  `docs/architecture.md` and `docs/design.md`, which already held them. The rules themselves are unchanged; the file now
+  leaves about 4 KiB free.
 - **Public pages download less JavaScript:** the root layout and the marketing header and footer
   read their lists from a new `src/features/site-extensions.ts` (`everyPage`, `marketingLinks`,
   `footerLinks`, `sitemapPages` and the `SitemapPage` type) instead of `features/extensions.ts`.
@@ -705,6 +711,14 @@ one into your customized copy.
 
 ### Upgrade notes
 
+- **`AGENTS.md` lists moved to the docs:** `AGENTS.md` holds your rules beside the kit's, so
+  merging may conflict in "User journeys", "Where things are", "Extension points", "Interface
+  conventions", "Marketing and SEO" and "Pitfalls". Take the shorter version and keep the rules
+  you added; move entries you added to the old lists into `docs/user-journeys.md` (a way in),
+  `docs/architecture.md` ("Extension points" for a list, "Folder by folder" for a folder) or
+  `docs/design.md` ("Components"). From now on `docs/user-journeys.md` and the "Extension
+  points" section are shared files (`docs/updating.md`): keep your entries when an update
+  changes them.
 - **Message keys are type-checked:** after merging, `pnpm typecheck` names each key of yours
   that isn't in the English files, and each one your code builds at run time
   (``t(`status.${value}`)``). Add the missing text, or type the built key where it's made

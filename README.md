@@ -309,6 +309,7 @@ domain, OAuth apps).
 
 - [Authentication](docs/auth.md)
 - [Organizations and roles](docs/organizations.md)
+- [User journeys](docs/user-journeys.md): where each link and button leads, signed out and in
 - [Billing](docs/billing.md)
 - [Email](docs/email.md)
 - [Background jobs](docs/jobs.md)

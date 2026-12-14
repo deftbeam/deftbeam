@@ -120,7 +120,7 @@ For each row of the inventory:
    canvas, lifted white cards), `BrandMark` and cards stay crisp in light and dark mode, and
    numbers/prices align cleanly (`tabular-nums`).
 6. **Act**: submit each form empty, invalid and valid; open each destructive action's
-   confirmation; follow each link to where "User journeys" says it should lead. In each dialog
+   confirmation; follow each link to where `docs/user-journeys.md` says it should lead. In each dialog
    with a form, type something and click outside it: it must stay open with what was typed
    (missed before: a stray click lost a half-written project). Each action that gives access
    (a role, a plan, an invitation) must ask first, naming who and what (missed before: an admin
@@ -163,7 +163,7 @@ audit script already filters those out.
 Judge against the project's rules, not taste. Each finding names the rule it breaks:
 
 - **Broken**: any `devIssues` entry; a server error; an error page; a control that does nothing; a
-  wrong redirect ("User journeys"); data from another organization; a stale page after a change; a
+  wrong redirect (`docs/user-journeys.md`); data from another organization; a stale page after a change; a
   form still disabled when you come back to it.
 - **Security**: a 403 or any hint that another organization's record exists; an admin-only page or
   control a member can reach (`AGENTS.md` → "Organizations").
@@ -206,7 +206,7 @@ For each finding, one at a time:
    rule to `AGENTS.md` → "Pitfalls"; if it's a pattern, add it to the code sweep in section 2.
 
 Stop and ask instead of fixing when the fix would change the tech stack, billing or auth rules, a
-database schema, or what a "User journeys" row describes.
+database schema, or what a row of `docs/user-journeys.md` describes.
 
 Leave changes uncommitted unless asked. When done, run `pnpm check`, and say which gates you
 couldn't run (a machine's quirks are in `CLAUDE.local.md`).
