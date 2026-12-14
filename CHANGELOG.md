@@ -504,6 +504,13 @@ one into your customized copy.
 
 ### Fixed
 
+- **Signed-in pages failed hydration on phones:** the sidebar swapped its markup for the phone
+  drawer while the page was still hydrating, so every phone visit logged React error #418 and
+  rebuilt the page in the browser (Lighthouse's mobile run counted it under Best Practices). The
+  desktop sidebar now always renders, hidden by CSS on phones, and the drawer is added beside it
+  (`src/components/ui/sidebar.tsx`; e2e test in `e2e/shell.spec.ts`).
+- **Loading pages look like pages:** `PageSkeleton` is a title, a description and two cards of
+  rows instead of one grey block, which read as a page that failed to load.
 - **Stripe one-time purchases took no promotion code:** their checkout showed no code field, and a
   purchase a code made free (`payment_status` `no_payment_required`) was ignored, though
   `docs/billing.md` said codes work everywhere. Both now work, so a live check of a purchase costs

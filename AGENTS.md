@@ -406,6 +406,8 @@ section for the area you're changing before you start.
   `<iframe>` opens in a new tab need `allow-popups-to-escape-sandbox`.
 - Nothing appears only after hydration above something clickable: it moves the page under the
   person's tap. The server renders what most browsers will show.
+- `useIsMobile()` never swaps elements under a Suspense boundary: hide with CSS, or phones fail
+  hydration and rebuild the page.
 - Auth modules other than `server.ts` load `lib/auth/extensions.ts` where they use it
   (`await import()`): importing it at the top can start a cycle that fails only `pnpm build`.
 - A layout sends each page below it every Client Component its imports reach, rendered or not:

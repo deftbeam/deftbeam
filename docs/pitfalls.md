@@ -172,6 +172,17 @@ public page links to counts too: the sign-in and sign-up forms load their schema
 handlers (a field's focus, the submit), which keeps them out of the page's JavaScript, unlike an
 import the page runs while loading.
 
+**A screen-size check that changes the markup fails hydration on phones.**
+Symptom: on a phone (or Lighthouse's mobile run), every signed-in page logs "Hydration failed"
+(React error #418 in a production build) inside the sidebar, and the page's main heading paints
+seconds late: React drops the server's HTML and builds that part again in the browser. Desktop
+is fine, and the dev overlay shows it only at phone width. Cause: `useIsMobile()` is false while
+the page hydrates and turns true right after; the sidebar swapped its desktop markup for the
+phone drawer on that value while the sidebar's own Suspense boundary was still hydrating, so the
+boundary hydrated against different markup. Do: a component under a Suspense boundary renders
+the same elements whatever the screen size, hiding with CSS (`hidden md:block`), and adds only
+what renders nothing until used (the closed drawer) when `useIsMobile()` is true.
+
 ## Languages (next-intl)
 
 **Dots in a message key mean nesting.**

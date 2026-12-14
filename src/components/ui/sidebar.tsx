@@ -168,32 +168,64 @@ function Sidebar({
     );
   }
 
-  if (isMobile) {
-    return (
-      <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
-        <SheetContent
-          dir={dir}
-          data-sidebar="sidebar"
-          data-slot="sidebar"
-          data-mobile="true"
-          className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
-          style={
-            {
-              "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
-            } as React.CSSProperties
-          }
-          side={side}
-        >
-          {/* Screen readers announce the open sheet by this title, in the visitor's language. */}
-          <SheetHeader className="sr-only">
-            <SheetTitle>{t("mainNavigation")}</SheetTitle>
-          </SheetHeader>
-          <div className="flex h-full w-full flex-col">{children}</div>
-        </SheetContent>
-      </Sheet>
-    );
-  }
+  // The desktop sidebar is always rendered (CSS hides it on phones) and a phone only adds the
+  // drawer, which renders nothing until opened. Swapping one for the other on `isMobile` changed
+  // the markup under a page's still-hydrating Suspense boundary on every phone visit: React threw
+  // away the server's HTML (error #418) and rebuilt the page in the browser (docs/pitfalls.md).
+  return (
+    <>
+      {isMobile && (
+        <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
+          <SheetContent
+            dir={dir}
+            data-sidebar="sidebar"
+            data-slot="sidebar"
+            data-mobile="true"
+            className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
+            style={
+              {
+                "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
+              } as React.CSSProperties
+            }
+            side={side}
+          >
+            {/* Screen readers announce the open sheet by this title, in the visitor's language. */}
+            <SheetHeader className="sr-only">
+              <SheetTitle>{t("mainNavigation")}</SheetTitle>
+            </SheetHeader>
+            <div className="flex h-full w-full flex-col">{children}</div>
+          </SheetContent>
+        </Sheet>
+      )}
+      <DesktopSidebar
+        side={side}
+        variant={variant}
+        collapsible={collapsible}
+        className={className}
+        state={state}
+        {...props}
+      >
+        {/* Never mounted twice: while the drawer is open its copy is the only one. */}
+        {!(isMobile && openMobile) && children}
+      </DesktopSidebar>
+    </>
+  );
+}
 
+function DesktopSidebar({
+  side,
+  variant,
+  collapsible,
+  state,
+  className,
+  children,
+  ...props
+}: React.ComponentProps<"div"> & {
+  side: "left" | "right";
+  variant: "sidebar" | "floating" | "inset";
+  collapsible: "offcanvas" | "icon";
+  state: "expanded" | "collapsed";
+}) {
   return (
     <div
       className="group peer hidden text-sidebar-foreground md:block"
