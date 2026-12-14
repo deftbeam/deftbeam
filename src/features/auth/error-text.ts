@@ -10,7 +10,9 @@ type AuthError = { code?: string; message?: string; status?: number };
 export function useAuthErrorText() {
   const t = useTranslations("authErrors");
   return (error: AuthError, fallback: string): string => {
-    if (error.code && t.has(error.code)) return t(error.code);
+    // The code comes from the server at run time; `t.has()` is what checks it's one of the keys.
+    const key = error.code as Parameters<typeof t>[0] | undefined;
+    if (key && t.has(key)) return t(key);
     if (error.status === 429) return t("TOO_MANY_REQUESTS");
     return error.message || fallback;
   };

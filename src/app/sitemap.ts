@@ -3,7 +3,7 @@ import type { MetadataRoute } from "next";
 import { sitemapPages, type SitemapPage } from "@/features/site-extensions";
 import { isPlaceholderLegalPage } from "@/features/marketing/legal";
 import { getPathname } from "@/i18n/navigation";
-import { LANGUAGE_TAGS, routing } from "@/i18n/routing";
+import { LANGUAGE_TAGS, routing, type Locale } from "@/i18n/routing";
 import { env } from "@/lib/env";
 
 // Public pages that belong in search results, each in the languages it exists in, with links to
@@ -15,7 +15,7 @@ const PUBLIC_PATHS = ["/", "/pricing", "/terms", "/privacy"];
 const DEMO_PATHS = ["/demo", "/demo/emails"];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const url = (href: string, locale: string) =>
+  const url = (href: string, locale: Locale) =>
     new URL(getPathname({ href, locale }), env.NEXT_PUBLIC_APP_URL).toString();
   const fixed: SitemapPage[] = (env.DEMO_MODE ? [...PUBLIC_PATHS, ...DEMO_PATHS] : PUBLIC_PATHS)
     .filter((path) => !isPlaceholderLegalPage(path))

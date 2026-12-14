@@ -21,7 +21,7 @@ export type Messages = { [key: string]: string | Messages };
 
 /**
  * The shape of every language's messages, from the English files of the areas above (list each
- * one here too). Code that names keys directly, like emails, is type-checked against it.
+ * one here too). Every key passed to next-intl is type-checked against it (./app-config.d.ts).
  */
 export type AppMessages = typeof import("./messages/en/core.json") &
   typeof import("./messages/en/app.json") &

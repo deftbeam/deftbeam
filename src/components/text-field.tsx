@@ -14,8 +14,12 @@ import { MIN_PASSWORD_LENGTH } from "@/features/auth/password-length";
  */
 export function useFieldErrorText() {
   const t = useTranslations("validation");
-  return (error: string | undefined) =>
-    error && (t.has(error) ? t(error, { min: MIN_PASSWORD_LENGTH }) : error);
+  return (error: string | undefined) => {
+    if (!error) return error;
+    // The error arrives as a string at run time; `t.has()` is what checks it's one of the keys.
+    const key = error as Parameters<typeof t>[0];
+    return t.has(key) ? t(key, { min: MIN_PASSWORD_LENGTH }) : error;
+  };
 }
 
 // Label + input + optional description + error message, wired together for screen readers.

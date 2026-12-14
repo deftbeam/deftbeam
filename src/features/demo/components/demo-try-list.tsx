@@ -2,6 +2,7 @@ import { ArrowRightIcon } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import type { AppMessages } from "@/i18n/messages";
 import { Link } from "@/i18n/navigation";
 import { routing, type Locale } from "@/i18n/routing";
 import { env } from "@/lib/env";
@@ -16,7 +17,11 @@ export async function DemoTryList() {
     getLocale(),
   ]);
   const otherLocale = routing.locales.find((option) => option !== locale) as Locale;
-  const items: { key: string; href: string; locale?: Locale }[] = [
+  const items: {
+    key: keyof AppMessages["demo"]["tryList"]["items"];
+    href: string;
+    locale?: Locale;
+  }[] = [
     { key: "project", href: "/projects" },
     { key: "upgrade", href: "/settings/billing" },
     { key: "invite", href: "/settings/members" },

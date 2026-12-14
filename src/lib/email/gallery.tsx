@@ -1,6 +1,7 @@
 import "server-only";
 
 import { site } from "@/config/site";
+import type { AppMessages } from "@/i18n/messages";
 import type { Locale } from "@/i18n/routing";
 import type { Translator } from "@/i18n/translator";
 import { env } from "@/lib/env";
@@ -17,7 +18,10 @@ import { PaymentFailedEmail } from "./templates/billing-emails";
 import { NotificationEmail } from "./templates/notification-emails";
 import { InvitationEmail } from "./templates/organization-emails";
 
-export type GalleryEmail = { id: string; subject: string; html: string };
+/** An email's id is also the key of its "when it's sent" text on the page (`demo.emails.when`). */
+type GalleryEmailId = keyof AppMessages["demo"]["emails"]["when"];
+
+export type GalleryEmail = { id: GalleryEmailId; subject: string; html: string };
 
 /**
  * Every email the app sends, rendered with sample values, for the public demo's email page
@@ -30,7 +34,7 @@ export async function emailGallery(t: Translator, locale: Locale): Promise<Galle
     inviter: t("demo.sample.teammate"),
     organization: t("demo.sample.organization"),
   };
-  const emails = [
+  const emails: { id: GalleryEmailId; subject: string; react: React.ReactElement }[] = [
     {
       id: "verify",
       subject: t("emails.verify.subject"),

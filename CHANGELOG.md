@@ -8,6 +8,10 @@ one into your customized copy.
 
 ### Added
 
+- **Message keys are type-checked:** `src/i18n/app-config.d.ts` gives next-intl the shape of the
+  English messages and the list of languages, so a misspelled key, a missing namespace or a
+  sidebar label (`src/config/navigation.ts`) with no text fails `pnpm typecheck` instead of
+  showing the raw key on a page (`docs/i18n.md`, "Adding text").
 - **Invitations are confirmed, and capped:** Settings > Members shows the address and role back
   before the email goes ("Yes, send it" or "Change"), and an organization sends at most 50
   invitations a day, at most 3 to one address, canceled ones included
@@ -701,6 +705,20 @@ one into your customized copy.
 
 ### Upgrade notes
 
+- **Message keys are type-checked:** after merging, `pnpm typecheck` names each key of yours
+  that isn't in the English files, and each one your code builds at run time
+  (``t(`status.${value}`)``). Add the missing text, or type the built key where it's made
+  (`keyof AppMessages["<namespace>"]`); for a string that only arrives at run time, cast it once
+  to the key type, then check it with `t.has()`, as `useFieldErrorText()` does (`docs/i18n.md`,
+  "Adding text"). Also:
+  - `src/config/navigation.ts` is yours, so the merge leaves your `NAV` untyped and the sidebar
+    fails the type check: give it the kit's annotation (`label: keyof AppMessages["shell"]["nav"]`).
+  - `Locale` is now `"en" | "zh"` (your languages) in next-intl's APIs: a `string` passed as a
+    language (`getPathname`, `<Link locale>`, `getTranslations({ locale })`) is typed `Locale` or
+    narrowed with `supportedLocale()`.
+  - A message area of yours in `MESSAGE_AREAS` needs its English file in `AppMessages` too
+    (`src/i18n/messages.ts`), or its keys fail the type check; so does a helper that takes a
+    translator typed `(key: string) => string` (type it from `useTranslations("<namespace>")`).
 - **`pnpm new:feature` removed:** nothing to do for the features it made. Delete
   `scripts/new-feature.mts`, `scripts/new-feature-checks.mts`, `scripts/feature-names.mts` and
   their tests in `scripts/__tests__/` if the merge leaves them (it does where you edited them),
