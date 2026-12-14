@@ -19,6 +19,11 @@ export interface BillingStoreTx {
   recordEvent(event: { id: string; type: string; provider: string }): Promise<boolean>;
   organizationExists(organizationId: string): Promise<boolean>;
   saveSubscription(provider: string, subscription: SubscriptionSnapshot): Promise<void>;
+  /**
+   * Links the customer to an account without a subscription, creating the account if needed. An
+   * account holding a subscription (from any provider) is left as it is: its customer was saved
+   * with the subscription, and only `saveSubscription` replaces it.
+   */
   saveCustomer(provider: string, organizationId: string, customerId: string): Promise<void>;
   /** Records a completed one-time purchase once per purchase ID; a repeat does nothing. */
   recordPurchase(purchase: {

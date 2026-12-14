@@ -396,6 +396,11 @@ On a database the previous provider already wrote to (the local provider in deve
 Stripe), its organizations keep the plan it stored, and their trial counts as used, but its
 customer and subscription IDs are never sent to the new provider (`accountAtProvider()` in
 `src/lib/billing/entitlements.ts`): their next checkout starts a new subscription, and Manage
-billing stays hidden until they have one. For a clean test of the new provider, start from a
-new database. Customers who pay through the previous provider can't be moved automatically
-(their cards and subscriptions are kept there): that's a migration you plan with them.
+billing stays hidden until they have one. A one-time purchase through the new provider before
+then is recorded, but its customer isn't linked to an account that holds the previous provider's
+subscription (the webhook's `saveCustomer` links a customer only to an account without one), so
+each checkout until then may create another customer at the new provider. The new provider's
+first subscription replaces that account whole. For a clean test of the new
+provider, start from a new database. Customers who pay through the previous provider can't be
+moved automatically (their cards and subscriptions are kept there): that's a migration you plan
+with them.

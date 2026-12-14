@@ -83,9 +83,15 @@ export const billingStore: BillingStore = {
           await trx
             .insert(billingAccount)
             .values({ organizationId, provider, customerId })
+            // A row holding a subscription already has that subscription's customer, written
+            // with it; only saveSubscription replaces it. Otherwise a purchase through a new
+            // provider (BILLING_PROVIDER switched) would pair its customer with the previous
+            // provider's subscription, and a late purchase would split a customer from its
+            // subscription.
             .onConflictDoUpdate({
               target: billingAccount.organizationId,
               set: { provider, customerId },
+              setWhere: isNull(billingAccount.subscriptionId),
             });
         },
       }),

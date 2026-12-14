@@ -589,6 +589,16 @@ one into your customized copy.
   accepts an idempotency key sets `idempotentCharges: true`; code of your own that passes
   `account.customerId` or `account.subscriptionId` to the provider reads them through
   `accountAtProvider()`.
+- **A one-time purchase after switching `BILLING_PROVIDER` mixed two providers in one account:**
+  the purchase's webhook wrote the new provider and its customer over an account that still held
+  the previous provider's subscription, so `accountAtProvider()` took that account for the new
+  provider's. A plan checkout then sent the old subscription ID to the new provider's plan change,
+  or opened its portal for a customer with no subscription there. A customer from
+  `checkout.completed` or `purchase.completed` is now linked only to an account without a
+  subscription: an account holding one keeps the customer its subscription was saved with, and
+  the new provider's first subscription replaces it whole. This also keeps a payment that completes
+  after subscribing (a bank debit) from replacing the subscription's customer. Upgrade note: a
+  billing store of your own implements `saveCustomer` the same way (`src/lib/billing/internal/store.ts`).
 
 - **A Stripe price whose product was archived kept checkout broken, and the setup said nothing:**
   archiving a product in Stripe's Dashboard leaves its prices active and holding their lookup

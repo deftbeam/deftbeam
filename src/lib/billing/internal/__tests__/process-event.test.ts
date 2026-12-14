@@ -6,6 +6,8 @@ import {
   type BillingStore,
   type BillingStoreTx,
 } from "../process-event";
+import { accountAtProvider, trialDaysFor } from "../../entitlements";
+import { PLANS } from "../../plans";
 import type { BillingEvent, SubscriptionSnapshot } from "../../types";
 
 type Account = { provider: string; customerId: string | null } & Partial<SubscriptionSnapshot>;
@@ -13,7 +15,8 @@ type Account = { provider: string; customerId: string | null } & Partial<Subscri
 /**
  * An in-memory store with real transaction semantics: a failed transaction leaves no trace. Its
  * writes behave like the database store's (./store.ts): a purchase is recorded once, its first
- * refund stays, and a stale snapshot never replaces a subscription that has access.
+ * refund stays, a stale snapshot never replaces a subscription that has access, and a customer is
+ * linked only to an account without a subscription.
  * `failWrite`, when given, is asked before every write and fails the transaction when it says so.
  */
 function memoryStore(
@@ -73,6 +76,7 @@ function memoryStore(
         async saveCustomer(provider, organizationId, customerId) {
           write();
           const existing = draft.accounts.get(organizationId);
+          if (existing?.subscriptionId != null) return;
           draft.accounts.set(organizationId, { ...existing, provider, customerId });
         },
         async recordPurchase({ purchaseId, organizationId, product, units }) {
@@ -268,6 +272,101 @@ describe("processBillingEvent", () => {
     });
     expect(state.purchases.size).toBe(0);
   });
+
+  describe("after BILLING_PROVIDER is switched", () => {
+    // What the local provider stored in development, on the database Stripe now uses.
+    const localAccount: Account = {
+      ...subscription,
+      provider: "local",
+      customerId: "local_cus_1",
+      subscriptionId: "local_sub_1",
+    };
+    const withTrial = { ...PLANS.pro, trialDays: 14 };
+
+    it.each(["active", "canceled"])(
+      "leaves the previous provider's %s subscription whole when a purchase links a customer",
+      async (status) => {
+        const { store, state } = memoryStore(["org_1"]);
+        const before = { ...localAccount, status };
+        state.accounts.set("org_1", before);
+
+        await processBillingEvent(purchase("evt_1"), "stripe", store);
+        await processBillingEvent(
+          { id: "evt_2", type: "checkout.completed", organizationId: "org_1", customerId: "cus_8" },
+          "stripe",
+          store,
+        );
+
+        const account = state.accounts.get("org_1");
+        // Not a Stripe customer paired with the local subscription: checkout never sends
+        // local_sub_1 to Stripe, the plan and the used trial stay, and the purchase still counts.
+        expect(account).toEqual(before);
+        expect(accountAtProvider(account, "stripe")).toBeNull();
+        expect(trialDaysFor(withTrial, { subscriptionId: account?.subscriptionId ?? null })).toBe(
+          0,
+        );
+        expect(state.purchases.size).toBe(1);
+      },
+    );
+
+    it("takes over an account the previous provider stored without a subscription", async () => {
+      const { store, state } = memoryStore(["org_1"]);
+      state.accounts.set("org_1", { provider: "local", customerId: "local_cus_1" });
+
+      await processBillingEvent(purchase("evt_1"), "stripe", store);
+
+      const account = state.accounts.get("org_1");
+      expect(account).toEqual({ provider: "stripe", customerId: "cus_7" });
+      expect(accountAtProvider(account, "stripe")?.customerId).toBe("cus_7");
+    });
+
+    it("replaces the previous provider's account with the new provider's first subscription", async () => {
+      const { store, state } = memoryStore(["org_1"]);
+      state.accounts.set("org_1", localAccount);
+
+      await processBillingEvent(purchase("evt_1"), "stripe", store);
+      await processBillingEvent(changed("evt_2", { customerId: "cus_7" }), "stripe", store);
+
+      const account = state.accounts.get("org_1");
+      expect(account).toEqual({ ...subscription, provider: "stripe", customerId: "cus_7" });
+      expect(accountAtProvider(account, "stripe")?.subscriptionId).toBe("sub_1");
+    });
+  });
+
+  it("keeps the subscription and its customer whichever of checkout and subscription events comes first", async () => {
+    // Another customer than the subscription's, so the order that ends on checkout shows which
+    // one the account keeps.
+    const checkoutCompleted: BillingEvent = {
+      id: "evt_checkout",
+      type: "checkout.completed",
+      organizationId: "org_1",
+      customerId: "cus_9",
+    };
+    for (const order of [
+      [checkoutCompleted, changed("evt_sub")],
+      [changed("evt_sub"), checkoutCompleted],
+    ]) {
+      const { store, state } = memoryStore(["org_1"]);
+      for (const event of order) await processBillingEvent(event, "stripe", store);
+      expect(state.accounts.get("org_1")).toEqual({ ...subscription, provider: "stripe" });
+    }
+  });
+
+  it.each(["active", "canceled"])(
+    "keeps a subscription's customer (%s) when a later purchase reports another one",
+    async (status) => {
+      const { store, state } = memoryStore(["org_1"]);
+      await processBillingEvent(changed("evt_1", { status }), "stripe", store);
+      // A payment started before subscribing (a bank debit) can complete afterwards, with the
+      // customer its checkout created.
+      await processBillingEvent(purchase("evt_2"), "stripe", store);
+      expect(state.accounts.get("org_1")).toMatchObject({
+        customerId: "cus_1",
+        subscriptionId: "sub_1",
+      });
+      expect(state.purchases.size).toBe(1);
+    },
+  );
 });
 
 describe("shouldOverwriteSubscription", () => {
