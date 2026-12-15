@@ -103,7 +103,7 @@
   --chart-5: oklch(0.34 0.11 262);
   /* The fallback; theme.radius sets it (palettes.css). */
   --radius: 0.75rem;
-  --sidebar: oklch(1 0 0);
+  --sidebar: oklch(0.985 0.005 264);
   --sidebar-foreground: oklch(0.208 0.04 265.8);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
