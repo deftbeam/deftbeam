@@ -38,24 +38,31 @@ export async function DemoTryList() {
         <CardDescription>{t("description")}</CardDescription>
       </CardHeader>
       <CardContent>
-        <ol className="grid gap-1" aria-label={t("title")}>
+        <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label={t("title")}>
           {items.map((item, index) => (
             <li key={item.key}>
               <Link
                 href={item.href}
                 locale={item.locale}
-                className="flex items-start gap-3 rounded-md px-2 py-2 text-sm hover:bg-muted"
+                className="group flex h-full flex-col gap-2.5 rounded-xl border border-border/80 bg-muted/25 p-4 text-sm transition-colors hover:border-primary/40 hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
               >
-                <span className="flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-medium">
-                  {index + 1}
-                </span>
-                <span className="grid gap-0.5">
-                  <span className="font-medium">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary tabular-nums">
+                    {index + 1}
+                  </span>
+                  <ArrowRightIcon
+                    className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
+                    aria-hidden="true"
+                  />
+                </div>
+                <div className="grid gap-1">
+                  <span className="font-medium text-foreground">
                     {t(`items.${item.key}.title`, { name: tSample("teammate") })}
                   </span>
-                  <span className="text-muted-foreground">{t(`items.${item.key}.body`)}</span>
-                </span>
-                <ArrowRightIcon className="mt-0.5 ml-auto size-4 shrink-0 text-muted-foreground" />
+                  <span className="text-xs leading-relaxed text-muted-foreground">
+                    {t(`items.${item.key}.body`)}
+                  </span>
+                </div>
               </Link>
             </li>
           ))}
