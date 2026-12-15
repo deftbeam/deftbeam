@@ -55,7 +55,7 @@ async function Projects({ searchParams }: PageProps<"/[locale]/projects">) {
   const planName = tAll(`plans.${plan.id}.name`);
 
   return (
-    <div className="mx-auto grid max-w-4xl gap-6">
+    <div className="mx-auto grid max-w-7xl gap-6">
       <PageHeader
         title={t("title")}
         description={
@@ -97,7 +97,7 @@ async function Projects({ searchParams }: PageProps<"/[locale]/projects">) {
           description={mayCreate ? t("emptyHint") : undefined}
         />
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2" aria-label={t("listLabel")}>
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label={t("listLabel")}>
           {projects.map((project) => (
             <li key={project.id}>
               <Link

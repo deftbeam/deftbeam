@@ -13,7 +13,7 @@ export default function SettingsLayout({ children }: LayoutProps<"/[locale]/sett
   return (
     // minmax(0, 1fr): a plain grid column grows to its widest child, so on a phone a long tab row
     // or a wide table pushed the whole page sideways instead of scrolling inside itself.
-    <div className="mx-auto grid max-w-5xl grid-cols-[minmax(0,1fr)] gap-6">
+    <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-6">
       <Suspense
         fallback={<h1 className="font-heading text-2xl font-bold tracking-tight">{t("title")}</h1>}
       >
