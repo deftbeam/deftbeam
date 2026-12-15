@@ -1,4 +1,16 @@
-import { Body, Button, Container, Head, Heading, Hr, Html, Link, Preview, Text } from "react-email";
+import {
+  Body,
+  Button,
+  Container,
+  Head,
+  Heading,
+  Hr,
+  Html,
+  Img,
+  Link,
+  Preview,
+  Text,
+} from "react-email";
 
 import { site } from "@/config/site";
 import { brandColors } from "@/config/theme";
@@ -31,13 +43,24 @@ export function ActionEmail({
   /** A link after the footnote, such as "Unsubscribe" on notification emails. */
   footerLink?: { label: string; url: string };
 }) {
+  let brandIconUrl: string | undefined;
+  try {
+    brandIconUrl = new URL("/apple-touch-icon.png", actionUrl).toString();
+  } catch {
+    brandIconUrl = undefined;
+  }
   return (
     <Html lang={lang}>
       <Head />
       <Preview>{preview}</Preview>
       <Body style={styles.body}>
         <Container style={styles.container}>
-          <Text style={styles.brand}>{site.name}</Text>
+          <Text style={styles.brand}>
+            {brandIconUrl && (
+              <Img src={brandIconUrl} alt="" width={22} height={22} style={styles.brandIcon} />
+            )}
+            {site.name}
+          </Text>
           <Heading as="h1" style={styles.heading}>
             {heading}
           </Heading>
@@ -85,10 +108,17 @@ const styles = {
   },
   brand: {
     color: brandColors.brand,
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: 600,
-    letterSpacing: 0.5,
+    letterSpacing: 0.3,
+    lineHeight: "22px",
     margin: "0 0 24px",
+  },
+  brandIcon: {
+    borderRadius: 5,
+    display: "inline-block",
+    marginRight: 8,
+    verticalAlign: "middle",
   },
   heading: { fontSize: 22, fontWeight: 600, margin: "0 0 16px" },
   text: { color: "#333333", fontSize: 15, lineHeight: "24px", margin: "0 0 24px" },

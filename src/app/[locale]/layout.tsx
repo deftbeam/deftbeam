@@ -38,6 +38,11 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: site.name, template: `%s | ${site.name}` },
     description,
     applicationName: site.name,
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: { index: true, follow: true, "max-image-preview": "large" },
+    },
     icons: {
       icon: [
         { url: "/icon.svg", type: "image/svg+xml" },
