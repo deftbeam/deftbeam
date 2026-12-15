@@ -35,7 +35,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function ChangePlanPage(props: PageProps<"/[locale]/settings/billing/change">) {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<PageSkeleton showHeader={false} className="mx-0 max-w-xl" />}>
       <ChangePlan {...props} />
     </Suspense>
   );

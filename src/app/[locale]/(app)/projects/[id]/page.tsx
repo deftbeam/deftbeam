@@ -22,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
 // navigations to this page stay instant.
 export default function ProjectPage(props: PageProps<"/[locale]/projects/[id]">) {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<PageSkeleton className="max-w-3xl" />}>
       <Project {...props} />
     </Suspense>
   );

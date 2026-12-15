@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 // navigations to this page stay instant.
 export default function NewOrganizationPage() {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<PageSkeleton showHeader={false} className="max-w-sm" />}>
       <NewOrganization />
     </Suspense>
   );

@@ -30,7 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
 // navigations to this page stay instant.
 export default function MembersPage() {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<PageSkeleton showHeader={false} />}>
       <Members />
     </Suspense>
   );

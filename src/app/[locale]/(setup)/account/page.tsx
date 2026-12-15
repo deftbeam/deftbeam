@@ -30,7 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
 // navigations to this page stay instant.
 export default function AccountPage(props: PageProps<"/[locale]/account">) {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<PageSkeleton className="max-w-2xl" />}>
       <Account {...props} />
     </Suspense>
   );

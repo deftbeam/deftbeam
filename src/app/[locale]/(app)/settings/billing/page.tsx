@@ -39,7 +39,7 @@ export async function generateMetadata(): Promise<Metadata> {
 // navigations to this page stay instant.
 export default function BillingPage(props: PageProps<"/[locale]/settings/billing">) {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<PageSkeleton showHeader={false} />}>
       <Billing {...props} />
     </Suspense>
   );
