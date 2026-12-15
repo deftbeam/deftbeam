@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 interface PageSkeletonProps {
-  /** Overrides the container width or spacing (defaults to `max-w-7xl`). */
+  /** Overrides the container width or spacing (defaults to `max-w-[1600px]`). */
   className?: string;
   /** Set to `false` inside layouts that already render the page heading (such as `/settings/*`). */
   showHeader?: boolean;
@@ -18,7 +18,7 @@ interface PageSkeletonProps {
  */
 export function PageSkeleton({ className, showHeader = true }: PageSkeletonProps = {}) {
   return (
-    <div className={cn("mx-auto grid w-full max-w-7xl gap-6", className)} aria-hidden="true">
+    <div className={cn("mx-auto grid w-full max-w-[1600px] gap-6", className)} aria-hidden="true">
       {showHeader && (
         <div className="grid gap-2">
           <Skeleton className="h-8 w-48" />

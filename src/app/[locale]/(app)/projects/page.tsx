@@ -55,7 +55,7 @@ async function Projects({ searchParams }: PageProps<"/[locale]/projects">) {
   const planName = tAll(`plans.${plan.id}.name`);
 
   return (
-    <div className="mx-auto grid max-w-7xl gap-6">
+    <div className="grid gap-6">
       <PageHeader
         title={t("title")}
         description={
