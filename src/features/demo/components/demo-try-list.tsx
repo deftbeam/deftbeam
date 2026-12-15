@@ -46,23 +46,21 @@ export async function DemoTryList() {
                 locale={item.locale}
                 className="group flex h-full flex-col gap-2.5 rounded-xl border border-border/80 bg-muted/25 p-4 text-sm transition-colors hover:border-primary/40 hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
               >
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
                   <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary tabular-nums">
                     {index + 1}
+                  </span>
+                  <span className="min-w-0 flex-1 font-medium text-foreground">
+                    {t(`items.${item.key}.title`, { name: tSample("teammate") })}
                   </span>
                   <ArrowRightIcon
                     className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
                     aria-hidden="true"
                   />
                 </div>
-                <div className="grid gap-1">
-                  <span className="font-medium text-foreground">
-                    {t(`items.${item.key}.title`, { name: tSample("teammate") })}
-                  </span>
-                  <span className="text-xs leading-relaxed text-muted-foreground">
-                    {t(`items.${item.key}.body`)}
-                  </span>
-                </div>
+                <span className="text-xs leading-relaxed text-muted-foreground">
+                  {t(`items.${item.key}.body`)}
+                </span>
               </Link>
             </li>
           ))}
