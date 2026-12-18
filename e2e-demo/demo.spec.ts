@@ -217,10 +217,18 @@ test("every email can be previewed", async ({ page }) => {
 });
 
 test("one visitor can start only a few sandboxes an hour", async ({ page }) => {
-  for (let started = 0; started < 5; started++) {
+  await startDemo(page);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  // Starting again from a live sandbox goes back to it: no new one, so none of the five is used.
+  await startDemo(page);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  // Without its session (another browser on the same address), each start makes a new sandbox.
+  for (let started = 1; started < 5; started++) {
+    await page.context().clearCookies();
     await startDemo(page);
     await expect(page).toHaveURL(/\/dashboard$/);
   }
+  await page.context().clearCookies();
   await startDemo(page);
   await expect(formError(page)).toContainText("several demos in the last hour");
 });

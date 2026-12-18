@@ -8,7 +8,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { supportedLocale } from "@/i18n/locale";
 import { createDemoAccount, signInDemoAccount } from "@/lib/auth/demo/demo";
 import { requireOrg } from "@/lib/auth/organization";
-import { requireUser } from "@/lib/auth/session";
+import { getSession, requireUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/schema";
 import { env } from "@/lib/env";
@@ -29,6 +29,12 @@ export type StartDemoState = { status: "idle" } | { status: "error"; message: st
 export async function startDemo(): Promise<StartDemoState> {
   if (!env.DEMO_MODE) notFound();
   const now = new Date();
+  // Someone already in a live sandbox goes back to it. The public pages are prerendered, so they
+  // offer "Start" to everyone, and each click would otherwise make another sandbox.
+  const session = await getSession();
+  const current = session && (await sandboxOf(session.user.id));
+  if (current && current.expiresAt > now) redirect("/dashboard");
+
   const visitor = visitorKey(clientIp(await headers()));
   const refusal = sandboxRefusal(await sandboxCounts(visitor, now));
   if (refusal) {

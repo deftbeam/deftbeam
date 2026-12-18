@@ -1,10 +1,11 @@
 // The Node.js versions this project runs on, read from package.json's "engines" so the range is
 // written in one place: `pnpm install` (pnpm checks "engines"), `pnpm dev:setup` and
 // `pnpm dev:doctor` all go by it. "engines" follows what the dependencies in pnpm-lock.yaml
-// declare; raise it when an update needs a newer Node.js.
+// declare. Before raising it for an update, look for a version of that dependency that keeps it:
+// jsdom stays on 28 because 30 needs Node.js 22.22.2, which many machines don't have yet.
 import { readFileSync } from "node:fs";
 
-/** package.json's `engines.node`, e.g. `^22.22.2 || ^24.15.0 || >=26.0.0`. */
+/** package.json's `engines.node`, e.g. `^22.12.0 || ^24.0.0 || >=26.0.0`. */
 export function requiredNode(packageJsonPath = "package.json") {
   const range = JSON.parse(readFileSync(packageJsonPath, "utf8")).engines?.node;
   if (typeof range !== "string") throw new Error('package.json has no "engines.node"');
@@ -45,7 +46,7 @@ export function nodeSatisfies(version, range) {
   });
 }
 
-/** The range in words: "22.22.2 or a newer 22.x, 24.15.0 or a newer 24.x, or 26.0.0 or newer". */
+/** The range in words: "22.12.0 or a newer 22.x, 24.0.0 or a newer 24.x, or 26.0.0 or newer". */
 export function describeNodeRange(range) {
   const parts = parseRange(range).map(({ sameMajor, min }) =>
     sameMajor ? `${min.join(".")} or a newer ${min[0]}.x` : `${min.join(".")} or newer`,

@@ -26,7 +26,7 @@ gates").
 - **A page only admins may open, as a member:** signed out → (sign-in); signed in → 404, and no link
   to it.
 - **"Try the live demo" (`DEMO_MODE` only):** signed out → `/demo`, then a new sandbox's dashboard;
-  signed in → the same: a fresh sandbox replaces the session.
+  signed in to a live sandbox → `/demo`, then that sandbox's dashboard (no new one is made).
 - **Demo inbox, "Open as" on an invitation:** signed out → (sign-in); signed in → signed in as the
   invitee, on the invitation.
 

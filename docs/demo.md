@@ -86,6 +86,8 @@ with its own database, then:
 - **Limits.** One visitor (by IP address, stored only as a keyed hash) can start 5 sandboxes an
   hour, and at most 1,000 sandboxes live at once (`src/features/demo/limits.ts`). The checks
   aren't locked, so two clicks at the same moment can both pass; they exist to stop floods.
+  A visitor still signed in to a live sandbox who clicks **Start the live demo** again goes back
+  to it: no new sandbox is made.
 - **Everything is deleted after 24 hours.** The daily cleanup deletes each expired sandbox's
   accounts (the ones it created later too) and organization, which deletes everything the
   organization owns, its inbox included, after features have deleted what they keep elsewhere

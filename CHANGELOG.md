@@ -320,14 +320,17 @@ one into your customized copy.
 
 ### Changed
 
-- **Node.js 22.22.2+, 24.15+ or 26+:** `engines` in `package.json` is now
-  `^22.22.2 || ^24.15.0 || >=26.0.0`, what the test dependencies declare (`jsdom` 30 and its
-  parts; its `undici` 8 needs 22.19+ and calls `zlib.createZstdDecompress` on load). With the old
-  `^22.12.0 || >=24.0.0`, `pnpm install` let Node.js 22.12 through and every unit test then
-  failed with "Failed to start forks worker". Node.js 22.12-22.22.1, 24.0-24.14 and the odd lines
-  23 and 25 are no longer accepted. `pnpm dev:setup` and `pnpm dev:doctor` now read the range
-  from `engines` (`scripts/node-version.mjs`) instead of a minimum of their own, so the three
-  can't disagree again.
+- **The public demo reuses a live sandbox:** a visitor still signed in to one who clicks **Start
+  the live demo** again goes back to its dashboard instead of starting another
+  (`startDemo()` in `src/features/demo/actions.ts`; `docs/demo.md`, "Limits").
+- **Node.js 22.12+, 24 or 26+, and `jsdom` 28:** `engines` in `package.json` is
+  `^22.12.0 || ^24.0.0 || >=26.0.0`, what Vitest 5 declares. `jsdom` stays on 28: version 30
+  needs Node.js 22.22.2 (its `undici` 8 calls `zlib.createZstdDecompress` on load), so on 22.12
+  every unit test failed with "Failed to start forks worker", and raising `engines` to match
+  turned away every machine still on an earlier 22.x at `pnpm dev:setup`. The odd lines 23 and
+  25 are not accepted. `pnpm dev:setup` and `pnpm dev:doctor` now read the range from `engines`
+  (`scripts/node-version.mjs`) instead of a minimum of their own, so the three can't disagree
+  again.
 - **An env module is listed once:** `ENV_MODULES` in `src/lib/env/schema.ts` now adds each
   module's variables to the schema itself (`moduleShapes()` in `src/lib/env/module.ts`), with
   their types in `Env`, so the second listing as a `...<name>Env.shape` spread is gone and can't
@@ -723,16 +726,13 @@ one into your customized copy.
 
 ### Upgrade notes
 
-- **Node.js 22.22.2+, 24.15+ or 26+:** check `node -v` before merging. On Node.js 22.12-22.22.1,
-  24.0-24.14, 23 or 25, `pnpm install` now stops with `Unsupported engine`: install a current
-  Node.js LTS from nodejs.org and open a new terminal (with nvm, also make it the default:
-  `nvm alias default 24`, or `nvm use` on Windows). Raise the Node.js version wherever else you
-  pinned one: CI (`node-version`), a `.nvmrc`, your host's project settings (Vercel, Netlify), or
-  a Docker base image tagged with a full version. `node:22-alpine` gets the newest 22 only when
-  pulled again: a machine that built the image before keeps its cached one until
-  `docker compose build --pull`. If you merge `package.json` by hand, take the
-  kit's `engines` line and keep `scripts/node-version.mjs`, which `scripts/setup.mjs` and
-  `scripts/doctor.mts` now import.
+- **Node.js 22.12+, 24 or 26+:** on the odd lines 23 or 25, `pnpm install` now stops with
+  `Unsupported engine`: install a current Node.js LTS from nodejs.org and open a new terminal
+  (with nvm, also make it the default: `nvm alias default 24`, or `nvm use` on Windows). If you
+  updated `jsdom` past 28 yourself, unit tests need Node.js 22.22.2+ and the kit's `engines`
+  doesn't say so: go back to `^28.1.0`, or raise `engines` to `^22.22.2 || ^24.15.0 || >=26.0.0`.
+  If you merge `package.json` by hand, take the kit's `engines` and `jsdom` lines and keep
+  `scripts/node-version.mjs`, which `scripts/setup.mjs` and `scripts/doctor.mts` now import.
 - **An env module is listed once:** `src/lib/env/schema.ts` is shared, so merging may conflict
   on `ENV_MODULES`. Take the kit's declaration, with your modules in its list:
   `const ENV_MODULES = [...] as const satisfies readonly EnvModule[]`. Drop the old `: EnvModule[]`

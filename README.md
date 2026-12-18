@@ -40,7 +40,7 @@ with the quick start below.
 
 ## Quick start
 
-You need [Node.js](https://nodejs.org) 22.22.2+, 24.15+ or 26+, [pnpm](https://pnpm.io) (`corepack enable`
+You need [Node.js](https://nodejs.org) 22.12+, 24 or 26+, [pnpm](https://pnpm.io) (`corepack enable`
 installs it) and [Docker](https://www.docker.com/products/docker-desktop/) running.
 
 ```bash
@@ -99,7 +99,7 @@ node -v
 pnpm -v
 ```
 
-You need Node.js 22.22.2+, 24.15+ or 26+ (`engines` in `package.json`) and pnpm 12 (the
+You need Node.js 22.12+, 24 or 26+ (`engines` in `package.json`) and pnpm 12 (the
 version pinned there). Install a current Node.js LTS, run `corepack enable` once, then open a **new** terminal; corepack then runs the
 pinned pnpm automatically. If `pnpm -v` still shows an old version, a globally installed pnpm is
 shadowing corepack: remove it with `npm uninstall -g pnpm`. IDE terminals (VS Code, JetBrains)
