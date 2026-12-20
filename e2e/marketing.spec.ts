@@ -4,6 +4,10 @@ import en from "../src/i18n/messages/en/core.json";
 import { expect, signUpWithOrganization, test } from "./support/fixtures";
 import { uniqueEmail } from "./support/outbox";
 
+// Indexed pages are checked for no `noindex`, not for no robots tag: the root layout states the
+// default (`index, follow`) to carry other directives.
+const NOINDEX = 'meta[name="robots"][content*="noindex" i]';
+
 test("the landing page leads to sign-up and pricing", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(en.site.tagline);
@@ -138,7 +142,7 @@ test("search engines get a sitemap, robots rules and share metadata", async ({ p
     /\/opengraph-image/,
   );
   await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /Simple plans/);
-  await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+  await expect(page.locator(NOINDEX)).toHaveCount(0);
 });
 
 test("each public page shares its own title and one canonical address", async ({ page }) => {
