@@ -6,10 +6,10 @@ import { z } from "zod";
 
 import { FormMessage } from "@/components/form-message";
 import { PageSkeleton } from "@/components/page-skeleton";
+import { ContactDialog } from "@/components/contact-dialog";
 import { SubmitButton } from "@/components/submit-button";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { site } from "@/config/site";
 import { startCheckout } from "@/features/billing/actions";
 import { planChangeOutcome } from "@/features/billing/plan-change";
 import { Link } from "@/i18n/navigation";
@@ -117,12 +117,9 @@ async function ChangePlan({ searchParams }: PageProps<"/[locale]/settings/billin
           )}
           <div className="flex flex-wrap gap-2">
             {"when" in decision && (
-              <a
-                href={`mailto:${site.supportEmail}?subject=${encodeURIComponent(subject)}`}
-                className={buttonVariants()}
-              >
+              <ContactDialog subject={subject} render={<Button type="button" />}>
                 {t("askSupport")}
-              </a>
+              </ContactDialog>
             )}
             {keep}
           </div>

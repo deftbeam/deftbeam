@@ -4,9 +4,10 @@ import { CheckIcon } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { ContactDialog } from "@/components/contact-dialog";
 import { SubmitButton } from "@/components/submit-button";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -15,7 +16,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { site } from "@/config/site";
 import {
   billableQuantity,
   formatPrice,
@@ -99,8 +99,6 @@ export function PricingPlans(
           .slice(plans.findIndex((plan) => plan.id === props.currentPlan) + 1)
           .find((plan) => plan.price && !isSalesPlan(plan.id))?.id
       : undefined;
-  const contactSales = (name: string) =>
-    `mailto:${site.supportEmail}?subject=${encodeURIComponent(t("contactSalesSubject", { plan: name }))}`;
   const highlights = (plan: Plan) => [
     Number.isFinite(plan.limits.members)
       ? t("members", { count: plan.limits.members })
@@ -230,12 +228,12 @@ export function PricingPlans(
 
               {sales && (props.mode === "public" || (props.canManage && !isCurrent)) && (
                 <CardFooter>
-                  <a
-                    href={contactSales(name)}
-                    className={cn(buttonVariants({ variant: "outline" }), CARD_BUTTON)}
+                  <ContactDialog
+                    subject={t("contactSalesSubject", { plan: name })}
+                    render={<Button type="button" variant="outline" className={CARD_BUTTON} />}
                   >
                     {t("contactSales")}
-                  </a>
+                  </ContactDialog>
                 </CardFooter>
               )}
 

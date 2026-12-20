@@ -8,6 +8,13 @@ one into your customized copy.
 
 ### Added
 
+- **Contact dialog:** the footer's "Contact", pricing's "Contact sales" and the plan change page's
+  support button open `ContactDialog` (`src/components/contact-dialog.tsx`): the support
+  address, a button that copies it and one that opens the email app. A bare `mailto:` link did
+  nothing on a computer with no email app set up, so it looked broken.
+- **Cloudflare Web Analytics:** `CLOUDFLARE_WEB_ANALYTICS=true` lets Cloudflare's beacon through
+  the Content Security Policy, for real visitors' load times and Core Web Vitals in Cloudflare's
+  dashboard without cookies (`docs/analytics.md`).
 - **Alerts are tagged in error reports:** `reportError()` takes `alert` for a report that
   announces a finding rather than a failure (a scheduled check reporting what it found), sent as
   Sentry's `alert` tag, so triage can tell it from a bug to fix (`docs/monitoring.md`).

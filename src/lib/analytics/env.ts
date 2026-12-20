@@ -20,6 +20,10 @@ export const analyticsEnv = envModule({
         error: "must be PostHog's address, like https://eu.i.posthog.com",
       })
       .default("https://us.i.posthog.com"),
+    // true lets Cloudflare Web Analytics' beacon run (the policy blocks it otherwise): real
+    // visitors' page loads and Core Web Vitals, per page, in the Cloudflare dashboard, without
+    // cookies. Only when the site is behind Cloudflare with Web Analytics turned on there.
+    CLOUDFLARE_WEB_ANALYTICS: z.stringbool({ error: "must be true or false" }).default(false),
   },
   check(env, ctx) {
     if (env.ANALYTICS_PROVIDER === "posthog" && !env.POSTHOG_KEY) {

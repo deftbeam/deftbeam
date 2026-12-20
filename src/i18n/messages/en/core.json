@@ -126,6 +126,14 @@
       "previous": "Previous",
       "next": "Next",
       "pageOf": "Page {page} of {pages}"
+    },
+    "contact": {
+      "title": "Contact us",
+      "description": "Write to us at this address and we will answer by email.",
+      "copy": "Copy address",
+      "copied": "Copied",
+      "copyFailed": "Copy it by hand: {email}",
+      "openMail": "Open email app"
     }
   },
   "notFound": {

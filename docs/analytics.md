@@ -62,6 +62,16 @@ to the server's log instead.
 - The opt-out is a row in `analytics_opt_out` (`src/lib/db/analytics-schema.ts`); the section on
   `/account` (listed in `accountSections`) shows only while analytics is on.
 
+## Cloudflare Web Analytics (load times of real visitors)
+
+Product events say what visitors do; how fast the pages are for them is another question. When
+the site is behind Cloudflare, turn on Web Analytics in its dashboard (automatic setup injects a
+small beacon into every page) and set `CLOUDFLARE_WEB_ANALYTICS=true`, which lets the beacon
+through the Content Security Policy (`src/lib/analytics/csp.ts`). Its dashboard then shows each
+page's load time and Core Web Vitals (LCP, INP, CLS) from real visitors' browsers, by country
+and device, without cookies. Left `false` while the beacon is injected, every page logs a blocked
+script and nothing is measured.
+
 ## Adding an event
 
 Most product actions already record an event (`recordEvent()`); forward one more by adding a

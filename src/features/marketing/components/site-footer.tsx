@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 
 import { BrandMark } from "@/components/brand-mark";
+import { ContactDialog } from "@/components/contact-dialog";
 import { site } from "@/config/site";
 import { footerLinks, marketingLinks } from "@/features/site-extensions";
 import { Link } from "@/i18n/navigation";
@@ -35,12 +36,16 @@ export async function SiteFooter() {
               </Link>
             ),
           )}
-          <a
-            href={`mailto:${site.supportEmail}`}
-            className="transition-colors hover:text-foreground"
+          <ContactDialog
+            render={
+              <button
+                type="button"
+                className="cursor-pointer transition-colors hover:text-foreground"
+              />
+            }
           >
             {t("contact")}
-          </a>
+          </ContactDialog>
         </nav>
       </div>
     </footer>

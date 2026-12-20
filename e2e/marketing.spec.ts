@@ -111,6 +111,22 @@ test("signed-in visitors' start buttons lead into the app, not to a new account"
   await expect(page).toHaveURL(/\/projects$/);
 });
 
+test("the footer's Contact shows the support address, not a mailto that may do nothing", async ({
+  page,
+}) => {
+  await page.goto("/pricing");
+  await page.getByRole("contentinfo").getByRole("button", { name: "Contact", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Contact us" });
+  await expect(dialog).toContainText(site.supportEmail);
+  await expect(dialog.getByRole("button", { name: "Copy address" })).toBeVisible();
+  await expect(dialog.getByRole("link", { name: "Open email app" })).toHaveAttribute(
+    "href",
+    `mailto:${site.supportEmail}`,
+  );
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+});
+
 test("legal pages are reachable and marked as placeholders", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("contentinfo").getByRole("link", { name: "Terms" }).click();

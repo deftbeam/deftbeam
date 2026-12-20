@@ -13,7 +13,17 @@ describe("analytics variables", () => {
     expect(parseEnv(valid)).toMatchObject({
       ANALYTICS_PROVIDER: "none",
       POSTHOG_HOST: "https://us.i.posthog.com",
+      CLOUDFLARE_WEB_ANALYTICS: false,
     });
+  });
+
+  it("read Cloudflare Web Analytics as true or false", () => {
+    expect(parseEnv({ ...valid, CLOUDFLARE_WEB_ANALYTICS: "true" }).CLOUDFLARE_WEB_ANALYTICS).toBe(
+      true,
+    );
+    expect(() => parseEnv({ ...valid, CLOUDFLARE_WEB_ANALYTICS: "yes please" })).toThrow(
+      /CLOUDFLARE_WEB_ANALYTICS/,
+    );
   });
 
   it("require a key for PostHog", () => {
