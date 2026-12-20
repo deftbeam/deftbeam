@@ -28,6 +28,7 @@ export function toSentryEvent(report: ErrorReport) {
   if (report.request?.routeType) tags.routeType = report.request.routeType;
   if (report.job) tags.job = report.job.name;
   if (report.user?.organizationId) tags.organizationId = report.user.organizationId;
+  if (report.alert) tags.alert = report.alert;
   return {
     event_id: report.id,
     timestamp: report.time.getTime() / 1000,

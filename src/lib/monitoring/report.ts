@@ -26,6 +26,7 @@ export type ErrorReport = {
   job?: ErrorContext["job"];
   user?: { id?: string; organizationId?: string; email?: string };
   digest?: string;
+  alert?: string;
 };
 
 export type ReportSettings = {
@@ -133,5 +134,6 @@ export function buildReport(
     job: context.job,
     user,
     digest: context.digest,
+    alert: context.alert,
   };
 }

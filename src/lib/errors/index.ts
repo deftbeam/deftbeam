@@ -30,6 +30,11 @@ export type ErrorContext = {
   email?: string;
   /** Next.js's identifier for a server error, also shown on the error page. */
   digest?: string;
+  /**
+   * Set when the report announces a finding rather than a failure (a scheduled check reporting
+   * what it found): its name, sent as Sentry's `alert` tag, so triage can tell it from a bug.
+   */
+  alert?: string;
 };
 
 export type ErrorListener = (error: unknown, context: ErrorContext, env: Env) => Promise<void>;

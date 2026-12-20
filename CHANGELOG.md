@@ -8,6 +8,9 @@ one into your customized copy.
 
 ### Added
 
+- **Alerts are tagged in error reports:** `reportError()` takes `alert` for a report that
+  announces a finding rather than a failure (a scheduled check reporting what it found), sent as
+  Sentry's `alert` tag, so triage can tell it from a bug to fix (`docs/monitoring.md`).
 - **Message keys are type-checked:** `src/i18n/app-config.d.ts` gives next-intl the shape of the
   English messages and the list of languages, so a misspelled key, a missing namespace or a
   sidebar label (`src/config/navigation.ts`) with no text fails `pnpm typecheck` instead of

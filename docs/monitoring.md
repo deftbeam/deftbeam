@@ -66,6 +66,11 @@ the user and organization IDs of the person who saw the error. A server error sh
 browser carries Next.js's digest, so it's reported once, by the server, and the error page shows
 the same digest as a reference a customer can quote.
 
+A report that announces a finding rather than a failure, such as a scheduled check that reports
+what it found, passes `alert` in its context (`reportError(error, { source: "job", alert:
+"quota-check" })`) and carries it as Sentry's `alert` tag, so triage can tell it apart from a
+bug to fix (and filter on it in Sentry's alert rules).
+
 **Never sent:** passwords, tokens, cookies, request headers and bodies. The values of query
 parameters that may hold secrets (`token`, `code`, `state`, `key`, `email`...) are replaced with
 `[filtered]`, and email addresses in messages with `[email]`. Set `ERROR_REPORTING_PII=true` to

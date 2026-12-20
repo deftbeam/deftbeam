@@ -83,6 +83,17 @@ describe("toEnvelope", () => {
       },
     });
     expect(event.exception.values[0].stacktrace.frames.at(-1)).toHaveProperty("in_app");
+    expect(event.tags).not.toHaveProperty("alert");
+  });
+
+  it("tags a report that announces a finding, so triage can tell it from a bug", () => {
+    const alert = buildReport(
+      new Error("Quota above 90%"),
+      { source: "job", alert: "quota-check" },
+      { pii: false, environment: "production" },
+    );
+    const payload = toEnvelope(alert, DSN).split("\n")[2]!;
+    expect(JSON.parse(payload).tags).toEqual({ source: "job", alert: "quota-check" });
   });
 });
 
