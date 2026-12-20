@@ -64,8 +64,8 @@ export type PurchaseProduct = {
   id: string;
   units: number;
   /**
-   * The display price in the smallest unit of `CURRENCY`, as on the subscription plans; the
-   * provider's price is billed.
+   * The price shown, in the smallest unit of `CURRENCY`. The provider's price must be the same
+   * one-time amount: checkout refuses to open otherwise (checkPurchasePrice in ./purchase-price).
    */
   priceCents: number;
   /** The provider's one-time price for it, by provider ID ("stripe", ...). */

@@ -31,7 +31,9 @@ order. Only `src/lib/billing/` imports the provider's library.
    - checkout and the customer portal; `planChange` (`preview` and `apply`, never billing a free
      trial) if the provider's portal can't switch plans;
      `updateQuantity` for per-member plans; `createPurchaseCheckout` and `chargeOnNextInvoice`
-     only if one-time purchases or invoice charges are wanted, with `idempotentCharges: true`
+     only if one-time purchases or invoice charges are wanted (`createPurchaseCheckout` reads its
+     price from the provider and passes it to `checkPurchasePrice()` before creating anything,
+     as `stripe.ts` does), with `idempotentCharges: true`
      only if the provider adds a charge sent twice with one idempotency key once (left out, a
      failed charge isn't retried);
    - `parseWebhook`: verify the signature and throw `WebhookSignatureError` when it fails (the

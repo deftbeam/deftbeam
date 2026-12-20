@@ -38,13 +38,33 @@ function subscription(overrides: Partial<Stripe.Subscription> = {}) {
   } as unknown as Stripe.Subscription;
 }
 
+/** The one-time prices in the tests' Stripe catalog, in minor units, as checkout reads them back. */
+const catalog: Record<string, number> = { price_credits: 500, pc: 500 };
+const OTHER_CURRENCY = CURRENCY.toUpperCase() === "EUR" ? "usd" : "eur";
+
+function catalogPrice(id: string, overrides: Partial<Stripe.Price> = {}) {
+  return {
+    id,
+    unit_amount: catalog[id] ?? null,
+    currency: CURRENCY.toLowerCase(),
+    type: "one_time",
+    ...overrides,
+  } as Stripe.Response<Stripe.Price>;
+}
+
+/** Stubs Stripe's price lookup with the tests' catalog. */
+function stubCatalog(stripe: Stripe) {
+  return vi.spyOn(stripe.prices, "retrieve").mockImplementation(async (id) => catalogPrice(id));
+}
+
 function setup(current = subscription(), salesPrices: SalesPrices = {}) {
-  // A real Stripe client: signatures are checked by the SDK itself. Only the API call that
-  // reads the current subscription is stubbed, so the tests run offline.
+  // A real Stripe client: signatures are checked by the SDK itself. Only the API calls are
+  // stubbed (the current subscription, the catalog's prices), so the tests run offline.
   const stripe = new Stripe("sk_test_offline");
   const retrieve = vi
     .spyOn(stripe.subscriptions, "retrieve")
     .mockResolvedValue(current as Stripe.Response<Stripe.Subscription>);
+  stubCatalog(stripe);
   const provider = createStripeProvider({ stripe, webhookSecret, prices, salesPrices });
 
   async function deliver(type: string, object: object, secret = webhookSecret) {
@@ -362,6 +382,78 @@ describe("Stripe webhooks", () => {
     ).rejects.toThrow("No Stripe price");
   });
 
+  describe("one-time checkout reads its price first", () => {
+    const input = {
+      organizationId: "org_1",
+      email: "ada@example.com",
+      customerId: null,
+      locale: "en",
+      successUrl: "https://app.test/ok",
+      cancelUrl: "https://app.test/back",
+    };
+    const credits = {
+      id: "credits",
+      units: 10_000,
+      priceCents: 500,
+      priceIds: { stripe: "price_credits" },
+    };
+
+    function purchaseSetup() {
+      const { provider, stripe } = setup();
+      const create = vi.spyOn(stripe.checkout.sessions, "create").mockResolvedValue({
+        url: "https://checkout.stripe.test/cs_1",
+      } as Stripe.Response<Stripe.Checkout.Session>);
+      const lookup = vi.mocked(stripe.prices.retrieve);
+      return { provider, create, lookup };
+    }
+
+    it("opens no checkout when Stripe's price isn't the one-time price shown", async () => {
+      const { provider, create, lookup } = purchaseSetup();
+      const buy = () => provider.createPurchaseCheckout!({ ...input, product: credits });
+      lookup.mockResolvedValueOnce(catalogPrice("price_credits", { unit_amount: 5_000 }));
+      await expect(buy()).rejects.toThrow(
+        "The price price_credits configured for credits bills 5000",
+      );
+      lookup.mockResolvedValueOnce(catalogPrice("price_credits", { currency: OTHER_CURRENCY }));
+      await expect(buy()).rejects.toThrow(`bills 500 ${OTHER_CURRENCY.toUpperCase()} minor units`);
+      lookup.mockResolvedValueOnce(catalogPrice("price_credits", { unit_amount: null }));
+      await expect(buy()).rejects.toThrow("has no fixed amount");
+      lookup.mockResolvedValueOnce(catalogPrice("price_credits", { unit_amount: -500 }));
+      await expect(buy()).rejects.toThrow("has no fixed amount");
+      lookup.mockResolvedValueOnce(catalogPrice("price_credits", { type: "recurring" }));
+      await expect(buy()).rejects.toThrow("is a recurring price");
+      expect(create).not.toHaveBeenCalled();
+
+      await buy();
+      expect(lookup).toHaveBeenLastCalledWith("price_credits");
+      expect(create).toHaveBeenCalledTimes(1);
+    });
+
+    it("explains a price Stripe can't find, and passes other lookup failures through", async () => {
+      const { provider, create, lookup } = purchaseSetup();
+      const buy = () => provider.createPurchaseCheckout!({ ...input, product: credits });
+      const missing = Object.assign(new Error("No such price: 'price_credits'"), {
+        type: "StripeInvalidRequestError",
+        code: "resource_missing",
+        param: "id",
+      });
+      lookup.mockRejectedValueOnce(missing);
+      await expect(buy()).rejects.toThrow(
+        /^Stripe refused the price price_credits: No such price: 'price_credits' Run pnpm billing:setup/,
+      );
+      // A restricted key without price access: not the price's fault, so no billing:setup advice.
+      const denied = Object.assign(new Error("The provided key does not have access"), {
+        type: "StripePermissionError",
+      });
+      lookup.mockRejectedValueOnce(denied);
+      await expect(buy()).rejects.toBe(denied);
+      const outage = new Error("connect ETIMEDOUT");
+      lookup.mockRejectedValueOnce(outage);
+      await expect(buy()).rejects.toBe(outage);
+      expect(create).not.toHaveBeenCalled();
+    });
+  });
+
   it("adds a charge to the subscription's next invoice, once per key", async () => {
     const { provider, stripe } = setup();
     // What lets a failed charge be retried (BillingProvider.idempotentCharges).
@@ -626,6 +718,7 @@ describe("Stripe trials and quantities", () => {
       const create = vi
         .spyOn(stripe.checkout.sessions, "create")
         .mockResolvedValue({ url: "https://checkout.stripe.test/s" } as never);
+      stubCatalog(stripe);
       const provider = createStripeProvider({ stripe, webhookSecret, prices, tax });
       return { provider, create };
     }

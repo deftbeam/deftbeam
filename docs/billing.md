@@ -340,8 +340,12 @@ sales-led plan, so its limits can be tried without an account.
 
 For something an organization buys once outside its subscription (a pack of credits, a report),
 the providers have `createPurchaseCheckout()`: pass a `PurchaseProduct` (an ID, the units it
-grants, its display price and the provider's one-time price ID in `priceIds`, such as
-`{ stripe: "price_..." }`) and send the person to the URL it returns. Nothing is granted from the success page: the webhook reports `purchase.completed`, and
+grants, the price shown and the provider's one-time price ID in `priceIds`, such as
+`{ stripe: "price_..." }`) and send the person to the URL it returns. Before opening anything,
+checkout reads that price back from the provider and refuses unless it is `priceCents` in
+`CURRENCY`, paid once (`checkPurchasePrice()` in `src/lib/billing/purchase-price.ts`), so a price
+ID pointing at another product's price can't charge a different amount than the page showed. A
+restricted Stripe key therefore needs to read prices. Nothing is granted from the success page: the webhook reports `purchase.completed`, and
 processing records it in `billing_purchase`, once per purchase (Stripe's checkout session), in
 the same transaction as the event. Stripe's session is read back from its API, and only a paid
 one counts; payments that settle later arrive as `checkout.session.async_payment_succeeded`, so

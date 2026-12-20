@@ -8,6 +8,7 @@ import {
 } from "../internal/price-ids";
 import type { ChangeBilling } from "../internal/plan-change-policy";
 import { CURRENCY } from "../plans";
+import { checkPurchasePrice } from "../purchase-price";
 import {
   WebhookSignatureError,
   type BillingEvent,
@@ -20,15 +21,18 @@ import {
 /**
  * Stripe's refusal of a checkout's price (archived, under an archived product, from another
  * account), with what to do about it: alone, Stripe's message names the price but not the
- * variable or the fix. Other errors pass through unchanged.
+ * variable or the fix. Other errors pass through unchanged. `lookup` is a request for the price
+ * itself, which can only be refused because of the price; a checkout can also be refused for its
+ * other fields.
  */
-export function explainPriceRefusal(error: unknown, price: string): unknown {
+export function explainPriceRefusal(error: unknown, price: string, lookup = false): unknown {
   const { type, param, message } = (error ?? {}) as {
     type?: string;
     param?: string;
     message?: string;
   };
-  if (type !== "StripeInvalidRequestError" || !param?.startsWith("line_items")) return error;
+  if (type !== "StripeInvalidRequestError") return error;
+  if (!lookup && !param?.startsWith("line_items")) return error;
   return new Error(
     `Stripe refused the price ${price}: ${message} Run pnpm billing:setup to check the prices ` +
       `the environment names (with --write it replaces the ones checkout refuses).`,
@@ -302,6 +306,16 @@ export function createStripeProvider({
       if (!price) {
         throw new Error(`No Stripe price is configured for the product ${input.product.id}`);
       }
+      // Read before the session exists, so a price that isn't the one shown can't be paid.
+      const catalog = await stripe.prices.retrieve(price).catch((error: unknown) => {
+        throw explainPriceRefusal(error, price, true);
+      });
+      checkPurchasePrice(input.product, {
+        id: price,
+        cents: catalog.unit_amount,
+        currency: catalog.currency,
+        recurring: catalog.type === "recurring",
+      });
       const session = await stripe.checkout.sessions
         .create({
           mode: "payment",

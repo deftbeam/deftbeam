@@ -323,6 +323,11 @@ one into your customized copy.
 
 ### Changed
 
+- **One-time checkout charges only the price shown:** a price ID pointing at another product's
+  price opened that price's checkout, charging a different amount than the page said.
+  `createPurchaseCheckout` now reads the price back first and refuses another amount or currency,
+  a price with no fixed amount and a recurring one (`checkPurchasePrice()` in
+  `src/lib/billing/purchase-price.ts`); see the upgrade note.
 - **Faster end-to-end runs in CI:** the Playwright configs ask for 2 workers in CI (GitHub's
   runners have 2 cores for a private repository, where the default ran every test on 1 worker),
   and each e2e job restores Next.js's build cache (`.next/cache`, one per suite), so its
@@ -734,6 +739,12 @@ one into your customized copy.
 
 ### Upgrade notes
 
+- **One-time checkout checks its price:** `createPurchaseCheckout` now reads the product's price
+  from Stripe first and opens nothing unless it equals `PurchaseProduct.priceCents` in
+  `CURRENCY`, paid once, where `priceCents` used to be for display only. If you sell one-time
+  products, compare each one's `priceCents` with its Stripe price before deploying, or its
+  checkout is refused (the error names the product and the price ID). A restricted Stripe key
+  also needs to read prices.
 - **Node.js 22.12+, 24 or 26+:** on the odd lines 23 or 25, `pnpm install` now stops with
   `Unsupported engine`: install a current Node.js LTS from nodejs.org and open a new terminal
   (with nvm, also make it the default: `nvm alias default 24`, or `nvm use` on Windows). If you
