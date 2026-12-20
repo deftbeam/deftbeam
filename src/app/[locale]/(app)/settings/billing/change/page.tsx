@@ -8,7 +8,7 @@ import { FormMessage } from "@/components/form-message";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { ContactDialog } from "@/components/contact-dialog";
 import { SubmitButton } from "@/components/submit-button";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { startCheckout } from "@/features/billing/actions";
 import { planChangeOutcome } from "@/features/billing/plan-change";
@@ -116,8 +116,12 @@ async function ChangePlan({ searchParams }: PageProps<"/[locale]/settings/billin
             </FormMessage>
           )}
           <div className="flex flex-wrap gap-2">
+            {/* A plain <button> trigger: this is a server component, and Button isn't a client one. */}
             {"when" in decision && (
-              <ContactDialog subject={subject} render={<Button type="button" />}>
+              <ContactDialog
+                subject={subject}
+                render={<button type="button" className={buttonVariants()} />}
+              >
                 {t("askSupport")}
               </ContactDialog>
             )}

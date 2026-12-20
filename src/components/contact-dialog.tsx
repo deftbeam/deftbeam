@@ -21,8 +21,8 @@ import { site } from "@/config/site";
  * the visitor's email app. A bare `mailto:` link does nothing at all on a computer with no email
  * app set up (most Windows browsers), so it looked broken.
  *
- * `render` is the trigger's element (a footer link, an outline button); `subject` fills the
- * email's subject.
+ * `render` is the trigger's element (a plain `<button>` from a server component, a `Button` from a
+ * client one); `subject` fills the email's subject.
  */
 export function ContactDialog({
   render,
@@ -64,7 +64,10 @@ export function ContactDialog({
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
         <div className="flex items-center gap-2 rounded-lg border bg-muted/40 p-2 pl-3">
-          <span className="min-w-0 flex-1 truncate font-mono text-sm select-all">
+          <span
+            title={site.supportEmail}
+            className="min-w-0 flex-1 truncate font-mono text-sm select-all"
+          >
             {site.supportEmail}
           </span>
           <Button type="button" variant="outline" size="sm" onClick={copy}>
@@ -72,11 +75,17 @@ export function ContactDialog({
             {copied === "yes" ? t("copied") : t("copy")}
           </Button>
         </div>
-        {copied === "failed" && (
-          <p role="status" className="text-sm text-muted-foreground">
-            {t("copyFailed", { email: site.supportEmail })}
-          </p>
-        )}
+        {/* Announced either way: a label changing under focus isn't read out by every screen reader. */}
+        <p
+          role="status"
+          className={copied === "failed" ? "text-sm text-muted-foreground" : "sr-only"}
+        >
+          {copied === "failed"
+            ? t("copyFailed", { email: site.supportEmail })
+            : copied === "yes"
+              ? t("copied")
+              : ""}
+        </p>
         <DialogFooter>
           <a href={mailto} className={buttonVariants()}>
             <MailIcon aria-hidden />

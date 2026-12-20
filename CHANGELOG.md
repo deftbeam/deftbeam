@@ -11,7 +11,9 @@ one into your customized copy.
 - **Contact dialog:** the footer's "Contact", pricing's "Contact sales" and the plan change page's
   support button open `ContactDialog` (`src/components/contact-dialog.tsx`): the support
   address, a button that copies it and one that opens the email app. A bare `mailto:` link did
-  nothing on a computer with no email app set up, so it looked broken.
+  nothing on a computer with no email app set up, so it looked broken. Upgrade note: the footer's
+  Contact is now a button, so a Playwright `getByRole("link", { name: "Contact" })` finds nothing;
+  use `getByRole("button", ...)`.
 - **Cloudflare Web Analytics:** `CLOUDFLARE_WEB_ANALYTICS=true` lets Cloudflare's beacon through
   the Content Security Policy, for real visitors' load times and Core Web Vitals in Cloudflare's
   dashboard without cookies (`docs/analytics.md`).
