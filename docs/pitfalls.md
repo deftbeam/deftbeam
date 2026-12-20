@@ -336,7 +336,9 @@ machine. Measured on 16 logical cores: 8 workers took 5.0-5.4 minutes with 2-3 t
 while the server still answered a prerendered page in 350 ms (1 s at the 99th percentile); 4
 workers took 4.5 minutes, with nothing failing and no test over 30 seconds. Do: the configs run
 a quarter of the logical cores locally (`workers` in `playwright.config.ts`); raising
-`UV_THREADPOOL_SIZE` or the timeouts doesn't help. Assertions still wait 10 seconds.
+`UV_THREADPOOL_SIZE` or the timeouts doesn't help. Assertions still wait 10 seconds. CI asks for
+2 workers: a private repository's runners have 2 cores, where the default ran the whole suite on
+one worker. If CI runs start timing out a different test each time, go back to 1 there.
 
 **A click right after a page loads does nothing, now and then.**
 Symptom: a test clicks a link on a page it just opened (`acceptAsNewUser` clicking "Sign up"),

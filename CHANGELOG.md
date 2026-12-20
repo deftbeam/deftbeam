@@ -320,6 +320,11 @@ one into your customized copy.
 
 ### Changed
 
+- **Faster end-to-end runs in CI:** the Playwright configs ask for 2 workers in CI (GitHub's
+  runners have 2 cores for a private repository, where the default ran every test on 1 worker),
+  and each e2e job restores Next.js's build cache (`.next/cache`, one per suite), so its
+  production build starts warm. A public repository's runners already used 2 workers.
+
 - **The public demo reuses a live sandbox:** a visitor still signed in to one who clicks **Start
   the live demo** again goes back to its dashboard instead of starting another
   (`startDemo()` in `src/features/demo/actions.ts`; `docs/demo.md`, "Limits").

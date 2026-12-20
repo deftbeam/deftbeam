@@ -69,6 +69,16 @@ jobs:
       # The same command production deploys use, so CI also proves the migrations apply cleanly.
       - name: Apply database migrations
         run: pnpm db:migrate:deploy
+      # Next.js keeps its build cache in .next/cache; restored, the suite's production build starts
+      # warm. One cache per suite, since each builds with its own settings; a change to the code
+      # saves a new one, starting from the last for the same lockfile.
+      - name: Restore the Next.js build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .next/cache
+          key: nextjs-${{ runner.os }}-${{ matrix.suite }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('src/**', 'public/**', '*.ts', '*.mjs') }}
+          restore-keys: |
+            nextjs-${{ runner.os }}-${{ matrix.suite }}-${{ hashFiles('pnpm-lock.yaml') }}-
       - name: End-to-end tests
         run: pnpm ${{ matrix.suite }}
       - name: Upload test traces

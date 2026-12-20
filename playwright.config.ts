@@ -41,8 +41,10 @@ export default defineConfig({
   // A test keeps more than one core busy (its browser, plus the app server and Postgres working
   // for it), so Playwright's default of half the logical cores overloads the machine: on 16
   // logical cores, 8 workers took longer than 4 and timed out a different long test each run
-  // (docs/pitfalls.md, "End-to-end tests"). CI keeps the default: its runners have 4.
-  workers: process.env.CI ? undefined : "25%",
+  // (docs/pitfalls.md, "End-to-end tests"). CI asks for 2: GitHub's runners have 4 cores for a
+  // public repository (where 2 is the default anyway) but 2 for a private one, where the default
+  // of half the cores runs every test on 1 worker and the suite takes twice as long.
+  workers: process.env.CI ? 2 : "25%",
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? "github" : "list",
