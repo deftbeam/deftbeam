@@ -24,6 +24,7 @@ import {
   type Interval,
   type Plan,
   type PlanId,
+  yearlyFreeMonths,
 } from "@/lib/billing/plans";
 import { sizeUnit } from "@/lib/size";
 import { cn } from "@/lib/utils";
@@ -135,7 +136,7 @@ export function PricingPlans(
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
-              {t(option)}
+              {option === "yearly" ? t(option, { months: yearlyFreeMonths() }) : t(option)}
             </button>
           ))}
         </div>

@@ -6,7 +6,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 /**
  * Layout for legal documents. The notice is deliberate: these pages ship as placeholders, and
  * the warning stays visible until you replace the content with documents reviewed for your
- * business and the places you operate. Remove the `placeholder` prop once you have.
+ * business and the places you operate. Once you have, take the page's path out of
+ * PLACEHOLDER_LEGAL_PAGES (../legal.ts), which also lets search engines list it.
  */
 export function LegalPage({
   title,

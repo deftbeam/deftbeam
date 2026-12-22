@@ -9,6 +9,7 @@ import {
   PAID_PLAN_IDS,
   type PaidPlanId,
   type Plan,
+  PLANS,
   SALES_PLAN_IDS,
   type SalesPlanId,
 } from "../../config/plans";
@@ -18,6 +19,19 @@ export * from "../../config/plans";
 /** How many units of the plan's price the organization pays for: its members, or one. */
 export function billableQuantity(plan: Plan, members: number): number {
   return plan.pricing === "perMember" ? Math.max(1, members) : 1;
+}
+
+/**
+ * How many months paying yearly saves, for "2 months free" beside the prices: 2 when a year costs
+ * ten monthly payments. 0 (the pages then claim nothing) unless every priced plan saves the same
+ * whole number of months, so the offer is true of whichever plan someone picks.
+ */
+export function yearlyFreeMonths(plans: Pick<Plan, "price">[] = Object.values(PLANS)): number {
+  const saved = new Set(
+    plans.flatMap(({ price }) => (price ? [12 - price.yearly / price.monthly] : [])),
+  );
+  const [months = 0] = saved;
+  return saved.size === 1 && Number.isInteger(months) && months > 0 ? months : 0;
 }
 
 export function isPaidPlan(id: string): id is PaidPlanId {

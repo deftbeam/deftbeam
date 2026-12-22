@@ -52,8 +52,10 @@ sign-in and email links unless you set `NEXT_PUBLIC_APP_URL` for the Preview env
 - [ ] Production apps for the sign-in providers you use ([auth.md](auth.md))
 - [ ] Where background jobs run (`JOBS_RUNNER`): the app server, a worker container, or Vercel
       Cron ([jobs.md](jobs.md))
-- [ ] Your own terms and privacy policy, with the `placeholder` prop removed
-- [ ] Your name, company and support email in `src/config/site.ts`
+- [ ] Your own terms and privacy policy, with `/terms` and `/privacy` taken out of
+      `PLACEHOLDER_LEGAL_PAGES` (`src/features/marketing/legal.ts`), or search engines skip them
+- [ ] Your name, company and support email in `src/config/site.ts`, and your logo in
+      `src/components/brand-mark.tsx`
 
 The app validates every variable when it starts and refuses to run if one is missing or wrong,
 naming each problem. In particular it refuses `BILLING_PROVIDER=local` on a real domain.
@@ -172,6 +174,14 @@ way in; it must set `x-forwarded-for` ([auth.md](auth.md#rate-limiting-behind-a-
    `DATABASE_URL` can stay as it is: Compose gives the app the `db` service. Check the file with
    `pnpm dev:doctor --production deploy/.env.production` on your own machine if you like.
 
+   Then create the folder the app writes emails to while `EMAIL_TRANSPORT=outbox`, owned by the
+   user it runs as in the container (`node`, user ID 1000). Docker would create it as root, and
+   the app couldn't write there:
+
+   ```bash
+   mkdir -p .outbox && sudo chown -R 1000:1000 .outbox
+   ```
+
 2. Start it, and run the same command to deploy each new version after `git pull`:
 
    ```bash
@@ -279,7 +289,7 @@ changes nothing.
   (`docker image inspect -f '{{index .Config.Labels "app.url"}}' <image>`).
 - The app listens on IPv6 and IPv4 (`::`). On a server whose kernel has IPv6 turned off, set
   `APP_HOSTNAME=0.0.0.0` in the settings file.
-- The image runs as a non-root user and its health check is `GET /api/health`: `200
+- The image runs as a non-root user (`node`, user ID 1000) and its health check is `GET /api/health`: `200
 {"status":"ok"}` when the database answers, `503` when it doesn't.
 - Migrations only move forward. To roll back, check out the previous commit and run the command
   again; a release whose migration must be undone needs a new migration.

@@ -24,14 +24,41 @@ one into your customized copy.
 - **Every app page's title looks the same:** the dashboard and Settings use `PageHeader` like
   Projects, so their titles are semibold instead of bold, as `docs/design.md` says. The demo's
   empty inbox uses `EmptyState`.
+- **"2 months free" follows your prices:** the pricing cards, Settings > Billing and the landing
+  page work the saving out from `src/config/plans.ts` (`yearlyFreeMonths()`) and leave it out
+  unless every plan saves the same whole number of months. It was typed into the messages, so a
+  price change made it a false offer.
+- **The app's Docker image runs as `node` (user ID 1000)**, like the worker's, instead of a user of
+  its own. See the upgrade note.
+- **Setup installs pnpm with `npm install -g pnpm@12`:** Node.js 25 and later don't include Corepack,
+  so `corepack enable`, the first command in the README, failed on Node.js 26.
 
 ### Fixed
 
+- **A new Linux server's first account can be confirmed:** Docker created `.outbox/` as root, so the
+  app couldn't write emails there and logged no link either. `docs/deployment.md` now creates the
+  folder for the app's user, and the links are logged even when the file can't be written.
+- **The setup docs name what they missed:** the Stripe events a hand-made webhook needs (`.env.example`
+  left out refunds, lost disputes and delayed payments: compare your endpoint with
+  `docs/billing.md`, "By hand"), where to replace the kit's logo
+  (`src/components/brand-mark.tsx`), and the switch that publishes your terms and privacy pages
+  (`PLACEHOLDER_LEGAL_PAGES`, not the `placeholder` prop, which left them hidden from search).
+- **Settings > Billing offers each plan's own trial:** it showed every plan's or none, depending on
+  Pro's.
 - **Payment setup mistakes are named in the server's log:** a webhook refused for its signature was
   answered with 400 and nothing else, so a wrong `STRIPE_WEBHOOK_SECRET` went unnoticed while
   renewals and cancellations were lost (a first purchase still worked, read back from checkout). It
   now logs `webhook refused` with the reason. The `unknown price` error names the price and the
   variable to add it to, and a checkout that can't be read back is logged.
+
+### Upgrade notes
+
+- **On a Linux server with Docker Compose**, give the folder the app writes to its new user, in the
+  repository's folder, before you deploy this version:
+  `mkdir -p .outbox && sudo chown -R 1000:1000 .outbox`. Otherwise emails with
+  `EMAIL_TRANSPORT=outbox` can't be saved. Emails sent over SMTP or Resend aren't affected.
+- **If you changed the text of `plans.yearly` or `marketing.home.pricingBody`** in the messages, keep
+  your wording: both now also receive `months`, which your text may leave out.
 
 ## 1.1.0 (2026-12-21)
 

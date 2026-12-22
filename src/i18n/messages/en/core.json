@@ -210,7 +210,7 @@
         }
       },
       "pricingTitle": "Start free. Upgrade when you grow.",
-      "pricingBody": "Paid plans start at {price} a month, with two months free on yearly billing.",
+      "pricingBody": "Paid plans start at {price} a month{months, plural, =0 {} one {, with # month free on yearly billing} other {, with # months free on yearly billing}}.",
       "comparePlans": "Compare plans",
       "faqTitle": "Questions",
       "faq": {
@@ -316,7 +316,7 @@
     "regionLabel": "{plan} plan",
     "intervalLabel": "Billing interval",
     "monthly": "Monthly",
-    "yearly": "Yearly (2 months free)",
+    "yearly": "Yearly{months, plural, =0 {} one { (# month free)} other { (# months free)}}",
     "perMonth": " / month",
     "perYear": " / year",
     "forever": " forever",

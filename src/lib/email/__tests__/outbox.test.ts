@@ -65,6 +65,18 @@ describe("writeToOutbox", () => {
     expect(JSON.parse(await readFile(file, "utf8")).headers).toEqual(headers);
   });
 
+  it("logs the links even when the folder can't be written, and names the folder", async () => {
+    const log = vi.spyOn(console, "info").mockImplementation(() => {});
+    // A file where the folder should be fails on every system, whoever runs the tests.
+    const blocked = path.join(dir, "blocked");
+    await writeFile(blocked, "");
+    const link = "http://localhost:3000/api/auth/verify-email?token=abc";
+    const email = { to: "ada@example.com", subject: "Hi", html: "<p>hi</p>", text: link };
+
+    await expect(writeToOutbox(email, blocked)).rejects.toThrow(blocked);
+    expect(log).toHaveBeenCalledWith(expect.stringContaining(link));
+  });
+
   it("fails once for an address with a fail-next marker, then delivers", async () => {
     const email = { to: "Ada@Example.com", subject: "Hi", html: "<p>hi</p>", text: "hi" };
     await mkdir(path.join(dir, FAIL_NEXT_DIR));

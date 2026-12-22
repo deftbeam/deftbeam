@@ -58,11 +58,13 @@ ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     HOSTNAME=0.0.0.0 \
     PORT=3000
-RUN addgroup -S app && adduser -S app -G app && mkdir .outbox && chown app:app .outbox
-COPY --from=build --chown=app:app /app/.next/standalone ./
-COPY --from=build --chown=app:app /app/.next/static ./.next/static
-COPY --from=build --chown=app:app /app/public ./public
-USER app
+# The same user as the worker's (`node`, user ID 1000), so on a server one owner fits the folders
+# the containers write to (docs/deployment.md, "On a server").
+RUN mkdir .outbox && chown node:node .outbox
+COPY --from=build --chown=node:node /app/.next/standalone ./
+COPY --from=build --chown=node:node /app/.next/static ./.next/static
+COPY --from=build --chown=node:node /app/public ./public
+USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
   CMD wget -qO- "http://127.0.0.1:$PORT/api/health" || exit 1

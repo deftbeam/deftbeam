@@ -5,7 +5,7 @@ are all welcome.
 
 ## Set up
 
-You need Node.js 22.12+, 24 or 26+ (`engines` in `package.json`), pnpm (`corepack enable` installs the pinned version) and Docker running.
+You need Node.js 22.12+, 24 or 26+ (`engines` in `package.json`), pnpm 12 (`npm install -g pnpm@12`) and Docker running.
 
 ```bash
 pnpm install

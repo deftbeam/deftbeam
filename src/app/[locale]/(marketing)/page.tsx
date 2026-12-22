@@ -18,7 +18,7 @@ import { Faq } from "@/features/marketing/components/faq";
 import { HeroPreview } from "@/features/marketing/components/hero-preview";
 import { StartLink } from "@/features/marketing/components/start-link";
 import { Link } from "@/i18n/navigation";
-import { formatPrice, PLANS } from "@/lib/billing/plans";
+import { formatPrice, PLANS, yearlyFreeMonths } from "@/lib/billing/plans";
 import { env } from "@/lib/env";
 import { pageMetadata } from "@/lib/seo";
 import { cn } from "@/lib/utils";
@@ -199,7 +199,10 @@ export default async function LandingPage() {
             {t("pricingTitle")}
           </h2>
           <p className="text-muted-foreground">
-            {t("pricingBody", { price: formatPrice(proMonthly, locale) })}
+            {t("pricingBody", {
+              price: formatPrice(proMonthly, locale),
+              months: yearlyFreeMonths(),
+            })}
           </p>
           <Link href="/pricing" className={buttonVariants({ variant: "outline", size: "lg" })}>
             {t("comparePlans")}

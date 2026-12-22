@@ -144,7 +144,9 @@ services:
     ports:
       - "127.0.0.1:${APP_PORT:-3000}:${APP_PORT:-3000}"
     volumes:
-      # Emails sent with EMAIL_TRANSPORT=outbox land here, as with `pnpm dev`.
+      # Emails sent with EMAIL_TRANSPORT=outbox land here, as with `pnpm dev`. On a Linux server
+      # the folder must belong to user 1000 (`node` in the image): Docker creates a missing one as
+      # root, and the app can't write to it (docs/deployment.md, "On a server").
       - ./.outbox:/app/.outbox
     # So one environment can't crowd out another on a shared server.
     mem_limit: ${APP_MEMORY:-2g}

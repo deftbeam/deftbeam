@@ -55,19 +55,27 @@ export async function writeToOutbox(email: RenderedEmail, dir = OUTBOX_DIR): Pro
     sentAt: sentAt.toISOString(),
     links: extractLinks(email.text),
   };
-  await mkdir(dir, { recursive: true });
 
   // Timestamp first so files sort in sending order; the random suffix keeps two emails sent
   // in the same millisecond from overwriting each other.
   const stamp = outboxStamp(sentAt);
   const suffix = Math.random().toString(36).slice(2, 8);
   const file = path.join(dir, `${stamp}-${suffix}.json`);
-  // Write then rename, so anything watching the folder never reads a half-written file.
-  await writeFile(`${file}.tmp`, JSON.stringify(entry, null, 2));
-  await rename(`${file}.tmp`, file);
-
+  // Printed before the file is written: on a server whose folder the app can't write to, the log
+  // is then the only place to find the first account's confirmation link.
   console.info(
     `[email] "${entry.subject}" -> ${entry.to}\n${entry.links.map((l) => `  ${l}`).join("\n")}`,
   );
+  try {
+    await mkdir(dir, { recursive: true });
+    // Write then rename, so anything watching the folder never reads a half-written file.
+    await writeFile(`${file}.tmp`, JSON.stringify(entry, null, 2));
+    await rename(`${file}.tmp`, file);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(`Couldn't write the email to ${dir} (check who owns the folder): ${reason}`, {
+      cause: error,
+    });
+  }
   return file;
 }

@@ -40,8 +40,8 @@ with the quick start below.
 
 ## Quick start
 
-You need [Node.js](https://nodejs.org) 22.12+, 24 or 26+, [pnpm](https://pnpm.io) (`corepack enable`
-installs it) and [Docker](https://www.docker.com/products/docker-desktop/) running.
+You need [Node.js](https://nodejs.org) 22.12+, 24 or 26+, [pnpm](https://pnpm.io) 12
+(`npm install -g pnpm@12` installs it) and [Docker](https://www.docker.com/products/docker-desktop/) running.
 
 ```bash
 pnpm install
@@ -100,10 +100,11 @@ pnpm -v
 ```
 
 You need Node.js 22.12+, 24 or 26+ (`engines` in `package.json`) and pnpm 12 (the
-version pinned there). Install a current Node.js LTS, run `corepack enable` once, then open a **new** terminal; corepack then runs the
-pinned pnpm automatically. If `pnpm -v` still shows an old version, a globally installed pnpm is
-shadowing corepack: remove it with `npm uninstall -g pnpm`. IDE terminals (VS Code, JetBrains)
-keep the PATH they started with, so restart the IDE after installing Node.js.
+version pinned there). Install a current Node.js LTS, run `npm install -g pnpm@12`, then open a
+**new** terminal. If npm says the file already exists, Corepack put a `pnpm` there: run
+`corepack disable pnpm`, then install again. On Node.js 22 and 24 `corepack enable` works too;
+Node.js 25 and later don't include Corepack. IDE terminals (VS Code, JetBrains) keep the PATH they
+started with, so restart the IDE after installing Node.js.
 
 **`Docker isn't running`**: start Docker Desktop and run `pnpm dev:setup` again. Or, to use a
 PostgreSQL server you already have, set `DATABASE_URL` in `.env`; setup then skips Docker.
@@ -187,6 +188,7 @@ may conflict (keep both sides), kit code takes updates as they are.
 | ------------------------------------------ | ------------------------------------------------------------------------------ | ------ |
 | Product name, company, support email       | `src/config/site.ts`                                                           | Yours  |
 | Colors, corner radius, hero layout         | `src/config/theme.ts`                                                          | Yours  |
+| Logo                                       | `src/components/brand-mark.tsx`                                                | Yours  |
 | Plans: prices, limits, trials, currency    | `src/config/plans.ts`, then `pnpm billing:setup`                               | Yours  |
 | The sidebar's pages                        | `src/config/navigation.ts`                                                     | Yours  |
 | Landing page layout                        | `src/app/[locale]/(marketing)/page.tsx`                                        | Yours  |
@@ -206,13 +208,18 @@ In that order, the first day:
 
 1. **Rebrand**: edit `src/config/site.ts` (name, company, support email), `src/config/theme.ts`
    (color palette, corner radius and hero layout), and the tagline and description (`site` in each
-   language's `src/i18n/messages/<locale>/core.json`). Dark mode, `/icon.svg`, emails, page titles
-   and the share image follow automatically.
+   language's `src/i18n/messages/<locale>/core.json`). Dark mode, emails, page titles and the
+   colors of the icons and the share image follow automatically. **Replace the logo** too: the
+   kit's own mark is drawn in `src/components/brand-mark.tsx`. Put your paths in `BRAND_MARK` (a
+   32 × 32 grid), and the header, sidebar, icons and share image show them. A mark that isn't two
+   paths also changes `src/app/icon.svg/route.ts`, `src/app/opengraph-image.tsx` and
+   `src/lib/brand-icon.tsx`, which draw those two.
 2. **Rewrite the landing page**: its text is under `marketing.home` in the messages files, its
    layout in `src/app/[locale]/(marketing)/page.tsx`.
 3. **Replace the legal templates** (`marketing.legal` in the messages files, pages in
    `src/app/[locale]/(marketing)/terms` and `privacy`) with documents written for your business,
-   then remove the `placeholder` prop.
+   then take their paths out of `PLACEHOLDER_LEGAL_PAGES` (`src/features/marketing/legal.ts`).
+   Until then they show a notice and stay out of search results and the sitemap.
 4. **Set your prices** (see below) and connect Stripe ([docs/billing.md](docs/billing.md)):
    `pnpm billing:setup --write` creates the prices in your Stripe account.
 

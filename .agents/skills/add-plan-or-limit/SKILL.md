@@ -68,6 +68,10 @@ Change the plan's `price` (cents per interval) in `config/plans.ts`, then run `p
 `--replace <key>` creates a new one (providers don't edit a price in place). Existing subscribers
 keep their price until moved in the provider's dashboard.
 
+The pages work out "2 months free" from the prices (`yearlyFreeMonths()` in
+`src/lib/billing/plans.ts`) and say nothing unless every plan saves the same whole number of
+months. Never type a saving into the messages.
+
 ## Done when
 
 - `pnpm check` passes, including the entitlement tests for a new limit. It needs a `.env`

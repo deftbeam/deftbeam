@@ -1,4 +1,5 @@
 import { site } from "../src/config/site";
+import { isPlaceholderLegalPage } from "../src/features/marketing/legal";
 import { formatPrice, PLANS } from "../src/lib/billing/plans";
 import en from "../src/i18n/messages/en/core.json";
 import { expect, signUpWithOrganization, test } from "./support/fixtures";
@@ -127,11 +128,13 @@ test("the footer's Contact shows the support address, not a mailto that may do n
   await expect(dialog).toBeHidden();
 });
 
-test("legal pages are reachable and marked as placeholders", async ({ page }) => {
+test("legal pages are reachable, and marked while they are placeholders", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("contentinfo").getByRole("link", { name: "Terms" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Terms of Service" })).toBeVisible();
-  await expect(page.getByText("This is template text, not legal advice.")).toBeVisible();
+  await expect(page.getByText("This is template text, not legal advice.")).toHaveCount(
+    isPlaceholderLegalPage("/terms") ? 1 : 0,
+  );
 
   await page.getByRole("contentinfo").getByRole("link", { name: "Privacy" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Privacy Policy" })).toBeVisible();
@@ -188,15 +191,19 @@ test("each public page shares its own title and one canonical address", async ({
 });
 
 test("forms and template pages stay out of search results", async ({ page, request }) => {
-  for (const path of ["/sign-in", "/sign-up", "/terms", "/privacy"]) {
+  for (const path of ["/sign-in", "/sign-up"]) {
     await page.goto(path);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   }
   const sitemap = await (await request.get("/sitemap.xml")).text();
   expect(sitemap).not.toContain("/sign-up");
-  // The kit's legal pages are placeholders (PLACEHOLDER_LEGAL_PAGES) until replaced.
-  expect(sitemap).not.toContain("/terms");
-  expect(sitemap).not.toContain("/privacy");
+  // The legal pages stay out until taken out of PLACEHOLDER_LEGAL_PAGES; then they're listed.
+  for (const path of ["/terms", "/privacy"]) {
+    const placeholder = isPlaceholderLegalPage(path);
+    await page.goto(path);
+    await expect(page.locator(NOINDEX)).toHaveCount(placeholder ? 1 : 0);
+    expect(sitemap.includes(path)).toBe(!placeholder);
+  }
 });
 
 test("browsers and search engines find the icons, and /en is never the address", async ({

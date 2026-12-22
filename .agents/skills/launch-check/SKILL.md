@@ -21,6 +21,8 @@ files or changing configuration. Never print secret values and never edit `.env`
    - Confirm `site.name`, `site.company`, and `site.supportEmail` are set to your real product
      and support address (not `example.com` or the starter's default).
    - Confirm `src/config/plans.ts` holds your real prices, limits, and `CURRENCY`.
+   - Confirm `BRAND_MARK` in `src/components/brand-mark.tsx` draws your logo, not the starter's two
+     folded wings (open `/icon.svg` and look at the header): no test catches it.
 2. Check `src/features/marketing/legal.ts`:
    - Verify `PLACEHOLDER_LEGAL_PAGES` is empty (`[]`) so `/terms` and `/privacy` are published,
      indexed, and included in `/sitemap.xml` with no template banner.

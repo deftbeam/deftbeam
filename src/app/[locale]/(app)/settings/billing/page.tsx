@@ -18,10 +18,9 @@ import {
   effectivePlan,
   formatLimit,
   hasAccess,
-  trialDaysFor,
   trialDaysLeft,
 } from "@/lib/billing/entitlements";
-import { INTERVALS, PLANS, type Interval } from "@/lib/billing/plans";
+import { INTERVALS, type Interval } from "@/lib/billing/plans";
 import {
   billingEnabled,
   billingProvider,
@@ -176,7 +175,7 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
         grantedPlan={grant ? plan.id : null}
         currentInterval={currentInterval}
         canManage={canManage && canBuy}
-        trialEligible={trialDaysFor(PLANS.pro, account) > 0}
+        trialEligible={!account?.subscriptionId}
         members={members}
       />
     </div>

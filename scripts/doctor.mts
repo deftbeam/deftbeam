@@ -58,12 +58,12 @@ function checkPnpm() {
   if (!found) {
     fail(
       "pnpm not found",
-      `Run \`corepack enable\`, or if that fails, \`npm install -g pnpm@${wanted}\`.`,
+      `Run \`npm install -g pnpm@${wanted}\`, or \`corepack enable\` on Node.js 22 or 24.`,
     );
   } else if (found.split(".")[0] !== wanted.split(".")[0]) {
     warn(
       `pnpm ${found} (this project uses ${wanted})`,
-      `Run \`corepack enable\` or \`npm install -g pnpm@${wanted}\` to match.`,
+      `Run \`npm install -g pnpm@${wanted}\` to match, or \`corepack enable\` on Node.js 22 or 24.`,
     );
   } else {
     ok(`pnpm ${found}`);
