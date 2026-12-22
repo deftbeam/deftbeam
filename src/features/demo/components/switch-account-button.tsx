@@ -4,8 +4,7 @@ import { useTranslations } from "next-intl";
 import { useActionState, useEffect } from "react";
 
 import { FormMessage } from "@/components/form-message";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
+import { SubmitButton } from "@/components/submit-button";
 import { navigateWithFullReload } from "@/lib/navigation";
 
 import type { SwitchState } from "../actions";
@@ -35,10 +34,9 @@ export function SwitchAccountButton({
   const busy = pending || state.status === "switched";
   return (
     <form action={run} className="grid justify-items-start gap-2">
-      <Button type="submit" variant={variant} size={size} disabled={busy}>
-        {busy && <Spinner />}
+      <SubmitButton variant={variant} size={size} pending={busy}>
         {busy ? t("switching") : label}
-      </Button>
+      </SubmitButton>
       {state.status === "error" && <FormMessage tone="error">{state.message}</FormMessage>}
     </form>
   );

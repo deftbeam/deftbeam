@@ -5,12 +5,12 @@ import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
 
 import { FormMessage } from "@/components/form-message";
+import { SubmitButton } from "@/components/submit-button";
 import { TextField } from "@/components/text-field";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { toast } from "@/components/ui/sonner";
-import { Spinner } from "@/components/ui/spinner";
 import { useAuthErrorText } from "@/features/auth/error-text";
 import { validate, type FieldErrors } from "@/lib/forms";
 import type { Role } from "@/lib/auth/roles";
@@ -108,10 +108,7 @@ export function InviteMemberForm({ roles }: { roles: { name: string; label: stri
             <Button type="button" variant="outline" disabled={pending} onClick={change}>
               {t("changeInvite")}
             </Button>
-            <Button type="submit" disabled={pending}>
-              {pending && <Spinner />}
-              {t("confirmSendInvite")}
-            </Button>
+            <SubmitButton pending={pending}>{t("confirmSendInvite")}</SubmitButton>
           </div>
         </>
       ) : (

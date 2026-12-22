@@ -4,9 +4,8 @@ import { useTranslations } from "next-intl";
 import { useActionState, useEffect, useState, useTransition } from "react";
 
 import { FormMessage } from "@/components/form-message";
+import { SubmitButton } from "@/components/submit-button";
 import { TextField } from "@/components/text-field";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { resetPasswordSchema } from "@/features/auth/schemas";
 import { validate, type FieldErrors } from "@/lib/forms";
 import { navigateWithFullReload } from "@/lib/navigation";
@@ -63,14 +62,13 @@ export function SetPasswordForm() {
         error={errors.confirmPassword}
         required
       />
-      <Button
-        type="submit"
-        disabled={pending || state.status === "success"}
+      <SubmitButton
+        pending={pending}
+        disabled={state.status === "success"}
         className="justify-self-start"
       >
-        {pending && <Spinner />}
         {t("setPassword")}
-      </Button>
+      </SubmitButton>
     </form>
   );
 }

@@ -10,6 +10,8 @@ import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
+import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -116,26 +118,24 @@ async function Dashboard() {
 
   return (
     <div className="grid gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-heading text-2xl font-bold tracking-tight">
-            {t("welcome", { name: user.name })}
-          </h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">{organization.name}</p>
-        </div>
-        {canCreateProject && withinProjectLimit ? (
-          <NewProjectDialog />
-        ) : (
-          canCreateProject &&
-          !withinProjectLimit &&
-          canBuy &&
-          billingEnabled() && (
-            <Link href="/settings/billing" className={buttonVariants({ variant: "outline" })}>
-              {tAll("projects.seePlans")}
-            </Link>
+      <PageHeader
+        title={t("welcome", { name: user.name })}
+        description={organization.name}
+        actions={
+          canCreateProject && withinProjectLimit ? (
+            <NewProjectDialog />
+          ) : (
+            canCreateProject &&
+            !withinProjectLimit &&
+            canBuy &&
+            billingEnabled() && (
+              <Link href="/settings/billing" className={buttonVariants({ variant: "outline" })}>
+                {tAll("projects.seePlans")}
+              </Link>
+            )
           )
-        )}
-      </div>
+        }
+      />
 
       {dashboardPanels.map((Panel, index) => (
         <Panel key={index} />
@@ -247,8 +247,8 @@ async function Dashboard() {
         </CardHeader>
         <CardContent>
           {projects.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              {t.rich("noProjects", {
+            <EmptyState
+              title={t.rich("noProjects", {
                 link: (chunks) => (
                   <Link
                     href="/projects"
@@ -258,7 +258,7 @@ async function Dashboard() {
                   </Link>
                 ),
               })}
-            </p>
+            />
           ) : (
             <ul className="divide-y">
               {projects.slice(0, 5).map((project) => (

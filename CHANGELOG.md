@@ -11,6 +11,19 @@ one into your customized copy.
 - **What to check when a deployed app misbehaves:** `docs/deployment.md`, "When something doesn't
   work", goes from what you see (a plan that doesn't change after paying, missing emails, refused
   sign-ins, jobs that don't run) to where to look.
+- **Less to write for a form or a sidebar link:** `useFormSubmit()`
+  (`src/hooks/use-form-submit.ts`) holds the steps every form sent from the browser repeated
+  (check the fields, send, show the failure, free the button); `SubmitButton` takes `pending` for
+  such a form, so its spinner isn't written by hand; `SidebarLink`
+  (`src/components/sidebar-link.tsx`) is one link in the sidebar. The kit's own forms and sidebar
+  use them (`docs/design.md`, "Components"). Nothing to do when you update: forms and links
+  written the old way keep working.
+
+### Changed
+
+- **Every app page's title looks the same:** the dashboard and Settings use `PageHeader` like
+  Projects, so their titles are semibold instead of bold, as `docs/design.md` says. The demo's
+  empty inbox uses `EmptyState`.
 
 ### Fixed
 

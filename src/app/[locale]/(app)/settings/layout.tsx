@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import { Suspense } from "react";
 
+import { PageHeader } from "@/components/page-header";
 import { organizationSettingsLinks } from "@/features/extensions";
 import {
   SettingsHeading,
@@ -14,9 +15,7 @@ export default function SettingsLayout({ children }: LayoutProps<"/[locale]/sett
     // minmax(0, 1fr): a plain grid column grows to its widest child, so on a phone a long tab row
     // or a wide table pushed the whole page sideways instead of scrolling inside itself.
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
-      <Suspense
-        fallback={<h1 className="font-heading text-2xl font-bold tracking-tight">{t("title")}</h1>}
-      >
+      <Suspense fallback={<PageHeader title={t("title")} />}>
         <CurrentSettingsHeading />
       </Suspense>
       {/* The menu sits beside the pages on wide screens and above them, as tabs, on narrow ones.

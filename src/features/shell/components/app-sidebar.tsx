@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Suspense } from "react";
 
 import { BrandMark } from "@/components/brand-mark";
+import { SidebarLink } from "@/components/sidebar-link";
 import {
   Sidebar,
   SidebarContent,
@@ -14,10 +15,7 @@ import {
   SidebarHeader,
   SidebarMenu,
   SidebarMenuBadge,
-  SidebarMenuButton,
-  SidebarMenuItem,
   SidebarRail,
-  useSidebar,
 } from "@/components/ui/sidebar";
 import { NAV } from "@/config/navigation";
 import { site } from "@/config/site";
@@ -144,10 +142,6 @@ function NavMenu({
   platformLinks: SidebarPlatformLink[];
 }) {
   const t = useTranslations("shell");
-  const { isMobile, setOpenMobile } = useSidebar();
-  const closeOnMobile = () => {
-    if (isMobile) setOpenMobile(false);
-  };
 
   const workspaceItems = NAV.filter((item) => item.label !== "settings");
   const settingsItem = NAV.find((item) => item.label === "settings");
@@ -173,25 +167,17 @@ function NavMenu({
       {workspaceItems.map((item) => {
         const active = matchesPrefix(activePath, item.section ?? item.href);
         return (
-          <SidebarMenuItem key={item.href}>
-            <SidebarMenuButton
-              isActive={active}
-              tooltip={t(`nav.${item.label}`)}
-              render={
-                <Link
-                  href={item.href}
-                  aria-current={active ? "page" : undefined}
-                  onClick={closeOnMobile}
-                />
-              }
-            >
-              <item.icon />
-              <span>{t(`nav.${item.label}`)}</span>
-            </SidebarMenuButton>
+          <SidebarLink
+            key={item.href}
+            href={item.href}
+            label={t(`nav.${item.label}`)}
+            icon={<item.icon />}
+            active={active}
+          >
             {item.href === "/projects" && projectCount && (
               <SidebarMenuBadge aria-hidden>{projectCount}</SidebarMenuBadge>
             )}
-          </SidebarMenuItem>
+          </SidebarLink>
         );
       })}
 
@@ -203,22 +189,13 @@ function NavMenu({
           {developerLinks.map((item) => {
             const active = matchesPrefix(activePath, item.href);
             return (
-              <SidebarMenuItem key={item.href}>
-                <SidebarMenuButton
-                  isActive={active}
-                  tooltip={item.label}
-                  render={
-                    <Link
-                      href={item.href}
-                      aria-current={active ? "page" : undefined}
-                      onClick={closeOnMobile}
-                    />
-                  }
-                >
-                  <SettingsIcon name={item.icon} />
-                  <span>{item.label}</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+              <SidebarLink
+                key={item.href}
+                href={item.href}
+                label={item.label}
+                icon={<SettingsIcon name={item.icon} />}
+                active={active}
+              />
             );
           })}
         </>
@@ -230,41 +207,23 @@ function NavMenu({
       {MANAGEMENT_ITEMS.map((item) => {
         const active = matchesPrefix(activePath, item.href);
         return (
-          <SidebarMenuItem key={item.href}>
-            <SidebarMenuButton
-              isActive={active}
-              tooltip={t(`nav.${item.label}`)}
-              render={
-                <Link
-                  href={item.href}
-                  aria-current={active ? "page" : undefined}
-                  onClick={closeOnMobile}
-                />
-              }
-            >
-              <item.icon />
-              <span>{t(`nav.${item.label}`)}</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
+          <SidebarLink
+            key={item.href}
+            href={item.href}
+            label={t(`nav.${item.label}`)}
+            icon={<item.icon />}
+            active={active}
+          />
         );
       })}
       {settingsItem && (
-        <SidebarMenuItem key={settingsItem.href}>
-          <SidebarMenuButton
-            isActive={settingsActive}
-            tooltip={t(`nav.${settingsItem.label}`)}
-            render={
-              <Link
-                href={settingsItem.href}
-                aria-current={settingsActive ? "page" : undefined}
-                onClick={closeOnMobile}
-              />
-            }
-          >
-            <settingsItem.icon />
-            <span>{t(`nav.${settingsItem.label}`)}</span>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
+        <SidebarLink
+          key={settingsItem.href}
+          href={settingsItem.href}
+          label={t(`nav.${settingsItem.label}`)}
+          icon={<settingsItem.icon />}
+          active={settingsActive}
+        />
       )}
 
       {platformLinks.length > 0 && (
@@ -275,22 +234,13 @@ function NavMenu({
           {platformLinks.map((item) => {
             const active = matchesPrefix(activePath, item.href);
             return (
-              <SidebarMenuItem key={item.href}>
-                <SidebarMenuButton
-                  isActive={active}
-                  tooltip={item.label}
-                  render={
-                    <Link
-                      href={item.href}
-                      aria-current={active ? "page" : undefined}
-                      onClick={closeOnMobile}
-                    />
-                  }
-                >
-                  {item.icon}
-                  <span>{item.label}</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+              <SidebarLink
+                key={item.href}
+                href={item.href}
+                label={item.label}
+                icon={item.icon}
+                active={active}
+              />
             );
           })}
         </>

@@ -2,8 +2,9 @@ import { MailIcon } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 
+import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
 import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
 import { requireOrg } from "@/lib/auth/organization";
 import { env } from "@/lib/env";
@@ -34,28 +35,28 @@ export async function DemoInbox({ selectedId }: { selectedId: string | undefined
 
   return (
     <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="grid gap-1">
-          <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
-          <p className="max-w-2xl text-sm text-muted-foreground">{t("description")}</p>
-        </div>
-        <Link href="/demo/emails" className={buttonVariants({ variant: "outline", size: "sm" })}>
-          {t("templates")}
-        </Link>
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={<p className="max-w-2xl text-sm text-muted-foreground">{t("description")}</p>}
+        actions={
+          <Link href="/demo/emails" className={buttonVariants({ variant: "outline", size: "sm" })}>
+            {t("templates")}
+          </Link>
+        }
+      />
 
       {emails.length === 0 ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("emptyTitle")}</CardTitle>
-            <CardDescription>{t("empty")}</CardDescription>
-          </CardHeader>
-          <CardContent>
+        <EmptyState
+          variant="dashed"
+          icon={<MailIcon className="size-8 text-muted-foreground" aria-hidden />}
+          title={t("emptyTitle")}
+          description={t("empty")}
+          action={
             <Link href="/settings/members" className={buttonVariants()}>
               {t("emptyAction")}
             </Link>
-          </CardContent>
-        </Card>
+          }
+        />
       ) : (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
           <ul aria-label={t("listLabel")} className="grid content-start gap-1">

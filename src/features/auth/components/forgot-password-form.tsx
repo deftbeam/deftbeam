@@ -4,10 +4,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { FormMessage } from "@/components/form-message";
+import { SubmitButton } from "@/components/submit-button";
 import { TextField } from "@/components/text-field";
-import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
-import { Spinner } from "@/components/ui/spinner";
 import { getPathname, Link } from "@/i18n/navigation";
 import type { CaptchaWidget } from "@/lib/auth/captcha/captcha";
 import { authClient } from "@/lib/auth/client";
@@ -87,10 +86,9 @@ export function ForgotPasswordForm({ captcha: captchaWidget }: { captcha: Captch
             error={fieldErrors.email}
             required
           />
-          <Button type="submit" size="lg" disabled={pending}>
-            {pending && <Spinner />}
+          <SubmitButton size="lg" pending={pending}>
             {t("forgotPassword.submit")}
-          </Button>
+          </SubmitButton>
         </FieldGroup>
         {captcha.element}
       </form>

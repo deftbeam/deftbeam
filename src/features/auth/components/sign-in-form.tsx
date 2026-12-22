@@ -5,10 +5,10 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { FormMessage } from "@/components/form-message";
+import { SubmitButton } from "@/components/submit-button";
 import { TextField } from "@/components/text-field";
 import { Button } from "@/components/ui/button";
 import { FieldGroup, FieldSeparator } from "@/components/ui/field";
-import { Spinner } from "@/components/ui/spinner";
 import { getPathname, Link, useRouter } from "@/i18n/navigation";
 import { safeCallbackUrl, withCallbackUrl } from "@/lib/auth/callback-url";
 import type { CaptchaWidget } from "@/lib/auth/captcha/captcha";
@@ -202,10 +202,9 @@ export function SignInForm({
               }
             />
           )}
-          <Button type="submit" size="lg" disabled={pending}>
-            {pending && <Spinner />}
+          <SubmitButton size="lg" pending={pending}>
             {mode === "password" ? t("signIn.submit") : t("signIn.sendLink")}
-          </Button>
+          </SubmitButton>
           <Button
             type="button"
             variant="ghost"

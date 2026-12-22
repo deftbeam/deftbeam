@@ -2,16 +2,15 @@
 
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
 
 import { FormMessage } from "@/components/form-message";
+import { SubmitButton } from "@/components/submit-button";
 import { TextField } from "@/components/text-field";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
-import { Spinner } from "@/components/ui/spinner";
 import { Link, useRouter } from "@/i18n/navigation";
+import { useFormSubmit } from "@/hooks/use-form-submit";
 import { authClient } from "@/lib/auth/client";
-import { validate, type FieldErrors } from "@/lib/forms";
 
 import { useAuthErrorText } from "../error-text";
 import { resetPasswordSchema } from "../schemas";
@@ -26,9 +25,14 @@ export function ResetPasswordForm() {
   const token = searchParams.get("token");
   const linkIsInvalid = !token || searchParams.has("error");
 
-  const [pending, setPending] = useState(false);
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const [error, setError] = useState<string | null>(null);
+  const { onSubmit, pending, fieldErrors, error } = useFormSubmit(
+    resetPasswordSchema,
+    async (data) => {
+      const result = await authClient.resetPassword({ newPassword: data.password, token: token! });
+      if (result.error) return errorText(result.error, t("resetPassword.failed"));
+      router.push("/sign-in?reset=success");
+    },
+  );
 
   if (linkIsInvalid) {
     return (
@@ -39,27 +43,6 @@ export function ResetPasswordForm() {
         </Link>
       </div>
     );
-  }
-
-  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setFieldErrors({});
-    setError(null);
-
-    const { data, errors } = validate(resetPasswordSchema, new FormData(event.currentTarget));
-    if (errors) return setFieldErrors(errors);
-
-    setPending(true);
-    try {
-      const result = await authClient.resetPassword({ newPassword: data.password, token: token! });
-      if (result.error) {
-        setError(errorText(result.error, t("resetPassword.failed")));
-      } else {
-        router.push("/sign-in?reset=success");
-      }
-    } finally {
-      setPending(false);
-    }
   }
 
   return (
@@ -83,10 +66,9 @@ export function ResetPasswordForm() {
             error={fieldErrors.confirmPassword}
             required
           />
-          <Button type="submit" size="lg" disabled={pending}>
-            {pending && <Spinner />}
+          <SubmitButton size="lg" pending={pending}>
             {t("resetPassword.submit")}
-          </Button>
+          </SubmitButton>
         </FieldGroup>
       </form>
     </div>

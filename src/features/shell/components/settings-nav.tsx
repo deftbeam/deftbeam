@@ -15,6 +15,7 @@ import {
 import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 
+import { PageHeader } from "@/components/page-header";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
@@ -118,7 +119,7 @@ export function SettingsHeading({ extraLinks = [] }: { extraLinks?: SettingsLink
     if (devMatch) heading = devMatch.label;
   }
 
-  return <h1 className="font-heading text-2xl font-bold tracking-tight">{heading}</h1>;
+  return <PageHeader title={heading} />;
 }
 
 /**
