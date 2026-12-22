@@ -10,9 +10,9 @@ import { authClient } from "@/lib/auth/client";
 // Saves the choice on the account, so emails (sent without a browser to ask) arrive in the same
 // language.
 function saveLocale(locale: Locale) {
-  authClient.updateUser({ locale }).catch(() => {
-    // The page has already switched; the saved language catches up on the next change.
-  });
+  // A failure isn't shown: the page has already switched, and the saved language catches up on the
+  // next change.
+  void authClient.updateUser({ locale });
 }
 
 /** The language switcher for signed-in pages. */

@@ -71,6 +71,22 @@ test("a wrong password shows an error", async ({ page }) => {
   await expect(page).toHaveURL(/\/sign-in/);
 });
 
+test("signing in on a dropped connection says so, and works once it's back", async ({ page }) => {
+  const user = { name: "Bad Signal", email: uniqueEmail("signal") };
+  await signUpWithOrganization(page, user, "Signal Co");
+  await signOut(page);
+
+  await page.route("**/api/auth/**", (route) => route.abort("internetdisconnected"));
+  await signIn(page, user.email);
+  await expect(formError(page)).toContainText("Couldn't reach the server");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await expect(formError(page)).toContainText("Couldn't reach the server");
+
+  await page.unroute("**/api/auth/**");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+});
+
 test("forgot password resets it and the old one stops working", async ({ page }) => {
   const user = { name: "Reset Me", email: uniqueEmail("reset") };
   await signUpWithOrganization(page, user, "Reset Co");

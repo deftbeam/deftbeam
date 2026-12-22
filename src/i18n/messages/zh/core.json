@@ -101,6 +101,7 @@
     "YOU_ARE_NOT_ALLOWED_TO_DELETE_THIS_ORGANIZATION": "你无权删除此组织。",
     "YOU_ARE_NOT_ALLOWED_TO_CANCEL_THIS_INVITATION": "你无权取消此邀请。",
     "TOO_MANY_REQUESTS": "尝试次数过多，请稍后再试。",
+    "NO_CONNECTION": "无法连接到服务器，请检查网络后重试。",
     "MISSING_RESPONSE": "安全验证尚未完成，请稍候再试。",
     "VERIFICATION_FAILED": "安全验证未通过，请刷新页面后重试。",
     "UNKNOWN_ERROR": "我们这边出了点问题，请稍后再试。"
@@ -371,6 +372,7 @@
     "accountMenu": "账户菜单",
     "accountSettings": "账户设置",
     "signOut": "退出登录",
+    "signOutFailed": "退出登录失败，请重试。",
     "switchOrganization": "切换组织",
     "selectOrganization": "选择组织",
     "organizations": "组织",

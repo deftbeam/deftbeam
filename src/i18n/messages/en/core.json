@@ -101,6 +101,7 @@
     "YOU_ARE_NOT_ALLOWED_TO_DELETE_THIS_ORGANIZATION": "You're not allowed to delete this organization.",
     "YOU_ARE_NOT_ALLOWED_TO_CANCEL_THIS_INVITATION": "You're not allowed to cancel this invitation.",
     "TOO_MANY_REQUESTS": "Too many attempts. Wait a moment and try again.",
+    "NO_CONNECTION": "Couldn't reach the server. Check your connection, then try again.",
     "MISSING_RESPONSE": "The security check hasn't finished. Wait a moment, then try again.",
     "VERIFICATION_FAILED": "The security check didn't pass. Reload the page and try again.",
     "UNKNOWN_ERROR": "Something went wrong on our side. Try again in a moment."
@@ -371,6 +372,7 @@
     "accountMenu": "Account menu",
     "accountSettings": "Account settings",
     "signOut": "Sign out",
+    "signOutFailed": "Couldn't sign you out. Try again.",
     "switchOrganization": "Switch organization",
     "selectOrganization": "Select organization",
     "organizations": "Organizations",

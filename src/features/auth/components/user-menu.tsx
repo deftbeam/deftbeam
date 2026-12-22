@@ -14,10 +14,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { toast } from "@/components/ui/sonner";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth/client";
 import { navigateWithFullReload } from "@/lib/navigation";
+
+import { useAuthErrorText } from "../error-text";
 
 function initials(name: string) {
   return name
@@ -42,11 +45,17 @@ export function UserMenu({
   phoneItems?: React.ReactNode;
 }) {
   const t = useTranslations("shell");
+  const errorText = useAuthErrorText();
   const router = useRouter();
   const isMobile = useIsMobile();
 
   async function signOut() {
-    await authClient.signOut();
+    const { error } = await authClient.signOut();
+    // Still signed in: leaving for /sign-in would look like it worked.
+    if (error) {
+      toast.error(errorText(error, t("signOutFailed")));
+      return;
+    }
     navigateWithFullReload("/sign-in");
   }
 

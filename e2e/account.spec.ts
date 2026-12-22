@@ -27,6 +27,34 @@ test("update the profile name", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Welcome, New Name" })).toBeVisible();
 });
 
+test("a dropped connection leaves the form usable and doesn't pretend to sign out", async ({
+  page,
+}) => {
+  await signUpWithOrganization(
+    page,
+    { name: "Bad Signal", email: uniqueEmail("offline") },
+    "Offline Co",
+  );
+  await page.goto("/account");
+  await page.getByLabel("Name", { exact: true }).fill("Good Signal");
+  const save = page.getByRole("button", { name: "Save profile" });
+
+  await page.route("**/api/auth/**", (route) => route.abort("internetdisconnected"));
+  await save.click();
+  await expect(formError(page)).toContainText("Couldn't reach the server");
+  await expect(save).toBeEnabled();
+
+  // Still signed in, so it stays on the page and says so.
+  await page.getByRole("button", { name: "Account menu" }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await expect(toastWith(page, "Couldn't reach the server")).toBeVisible();
+  await expect(page).toHaveURL(/\/account$/);
+
+  await page.unroute("**/api/auth/**");
+  await save.click();
+  await expect(toastWith(page, "Profile saved")).toBeVisible();
+});
+
 test("change the password", async ({ page }) => {
   const email = uniqueEmail("chpw");
   await signUpWithOrganization(page, { name: "Pass Word", email }, "Password Co");

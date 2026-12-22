@@ -8,6 +8,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { authClient } from "@/lib/auth/client";
 import type { SocialButton } from "@/lib/auth/providers";
 
+import { useAuthErrorText } from "../error-text";
 import { providerIcon } from "./provider-icons";
 
 export function SocialButtons({
@@ -20,6 +21,7 @@ export function SocialButtons({
   onError: (message: string) => void;
 }) {
   const t = useTranslations("auth");
+  const errorText = useAuthErrorText();
   const [pending, setPending] = useState<string | null>(null);
   if (providers.length === 0) return null;
 
@@ -28,7 +30,7 @@ export function SocialButtons({
     // On success the browser leaves for the provider, so only the error path returns here.
     const { error } = await authClient.signIn.social({ provider: id, callbackURL: callbackUrl });
     if (error) {
-      onError(error.message || t("continueWithFailed", { provider: label }));
+      onError(errorText(error, t("continueWithFailed", { provider: label })));
       setPending(null);
     }
   }

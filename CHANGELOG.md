@@ -551,6 +551,13 @@ one into your customized copy.
 
 ### Fixed
 
+- **A dropped connection left forms stuck:** calls through `authClient` threw when the request
+  got no answer, so the button of a form such as the profile's stayed disabled with no message.
+  They now return the failure like any other error (code `NO_CONNECTION`,
+  `src/lib/auth/client.ts`), so `useAuthErrorText()` says the server couldn't be reached, and
+  signing out stays on the page and says so when it fails. Upgrade note: `authClient` calls no
+  longer throw, so check `error` in your own code instead of using `try`/`catch`; a language you
+  added needs `authErrors.NO_CONNECTION` and `shell.signOutFailed`.
 - **Signed-in pages failed hydration on phones:** the sidebar swapped its markup for the phone
   drawer while the page was still hydrating, so every phone visit logged React error #418 and
   rebuilt the page in the browser (Lighthouse's mobile run counted it under Best Practices). The
