@@ -4,7 +4,7 @@ What each Deftbeam version changes, and what to do when you update to it. Read t
 notes** before merging a new version; [docs/updating.md](docs/updating.md) explains how to bring
 one into your customized copy.
 
-## Unreleased
+## 1.1.0 (2026-12-21)
 
 ### Added
 
@@ -98,7 +98,6 @@ one into your customized copy.
   transactional emails automatically. Cards gain layered elevation (`shadow-card`), the header and
   sidebar show the shared `BrandMark`, the landing page uses a bento feature grid, and the
   dashboard adds setup progress and stat icon chips.
-
 - **Deleting an organization waits 30 days:** "Delete organization" schedules it
   (`organization_deletion`, migration 0007), tells every owner, shows a banner on every page and
   can be canceled by any owner until the daily cleanup job deletes it. Upgrade notes: Better
@@ -106,7 +105,6 @@ one into your customized copy.
   `beforeDeleteOrganization` and `afterDeleteOrganization` are gone: a feature that cleaned up
   outside the database there adds an `OrganizationCleanup` to `lib/jobs/organization-cleanup.ts`.
   Tests that deleted an organization click "Delete in 30 days" and find it scheduled.
-
 - **Nightly database backups with Docker Compose:** `--profile backup` adds a `backup` service
   (`scripts/db-backup.sh`) that dumps the database daily into `BACKUP_DIR`, keeping `BACKUP_DAYS`
   days. `docs/deployment.md` has "Backups": managed databases' point-in-time recovery, this
@@ -119,39 +117,32 @@ one into your customized copy.
   "Backups", has the setup, a monthly cron line and moving to a new server. Upgrade note: the
   optional settings are `OFFSITE_*`, `BACKUP_PING_URL` and `RESTORE_PING_URL` (`.env.example`);
   without them the `offsite` service only logs that the dumps stay on the server.
-
 - **Toasts for quick results:** "Saved", "Invitation sent", "Password changed" and the like show
   at the top of the screen for 4 seconds, with a close button (`toast.success()` from
   `src/components/ui/sonner.tsx`, which wraps Sonner, MIT). Errors, and messages that must stay
   where they happened, are still `FormMessage`. Upgrade note: tests that read those six results
   from the form read the toast instead (`toastWith()` in `e2e/support/fixtures.ts`).
-
 - **Page numbers for long lists:** `<Pagination>` (`src/components/pagination.tsx`) and
   `src/lib/paging.ts` (`?page=2`, 25 a page, a page past the end shows the last). Projects uses
   them; `listProjects()` takes an optional `{ offset, limit }`.
-
 - **The plan shows as soon as checkout is done:** back from Stripe's checkout, the billing page
   reads that checkout back from Stripe (`readCheckout` on `BillingProvider`, by the
   `checkout_id` Stripe adds to the success URL) and processes its subscription through
   `applyBillingEvent()`, once, if it belongs to the organization. The webhook still brings
   everything else (renewals, cancellations, failed payments). Locally the first payment no longer
   needs `stripe listen`.
-
 - **Dialogs close from their corner, messages show their tone:** every `DialogContent` has a
   labelled close button (`showCloseButton={false}` for one that must be answered).
   `FormMessage` has `error`, `warning`, `success` and `info` tones, tinted with new `--success`,
   `--warning` and `--info` tokens. Plan cards' buttons wrap in a narrow card, and a per-member
   plan shows its total for the organization's members in Settings > Billing.
-
 - **One demo account per role:** `pnpm db:seed` adds `admin@`, `billing@`, `member@` and
   `viewer@example.com` to Demo Organization next to `demo@example.com`, same password, local
   only. `.env.example` keeps only `POSTGRES_PORT` of the database's Compose settings; the others
   are commented out with their defaults (set them on a server).
-
 - **Images built elsewhere:** `APP_IMAGE` and `MIGRATE_IMAGE` let `docker-compose.yml` start
   images built in CI or on another machine (`pull`, then `up --no-build`); unset, Compose builds
   them as before. The app image carries the address it was built for as the label `app.url`.
-
 - **Faster, simpler CI:** each end-to-end suite (with billing, without it, the demo) runs in a job
   of its own, at the same time, instead of three builds one after another. Every job starts with
   `.github/actions/setup` (pnpm, Node.js, dependencies, browser), the database comes from
@@ -159,7 +150,6 @@ one into your customized copy.
   top of `ci.yml`. Upgrade note: if branch protection requires the old "Build and end-to-end
   tests" check, require the three new ones (`test:e2e`, `test:e2e:no-billing`, `test:e2e:demo`)
   instead.
-
 - **The whole app in Docker Compose:** `docker-compose.yml` runs the database, its migrations,
   the app and an optional jobs worker, on your computer (`pnpm docker:up`, reading `.env`) or on
   a server (`docker compose --env-file deploy/.env.production --profile app up -d --build
@@ -169,31 +159,26 @@ one into your customized copy.
   port is now published on `127.0.0.1` only; add `COMPOSE_PROJECT_NAME`, `ENV_FILE` and
   `APP_PORT` to your `.env` from `.env.example` before using `pnpm docker:up`; and
   `.dockerignore` leaves out `.claude`, which made builds send gigabytes to Docker.
-
 - **The database takes a changed password:** Postgres reads `POSTGRES_PASSWORD` only when it
   creates its volume, so a password set or changed in the settings file afterwards made the
   migrations fail with "password authentication failed". The `db` service's health check
   (`scripts/db-healthcheck.sh`) now logs in as the app does and, when that fails, sets the
   role's password to the settings file's; the app and migrations wait for it.
-
 - **Setting a password after signing up by link:** someone whose account came from a magic link
   or a sign-in provider can add a password in Settings > Account (`/account`), within a day of
   signing in, and then sign in with email and password too. Before, the page only said there was
   no password to change. A wrong password on the sign-in form now says how someone without one
   gets in (a link, or "Forgot password?"). See `docs/auth.md`.
-
 - **Several apps on one computer:** `pnpm dev` starts on the port of `NEXT_PUBLIC_APP_URL` and
   stops with what to do when another app holds it, instead of moving to the next free port where
   sign-in failed with "Invalid origin". On localhost the auth cookies are named after the port
   (`better-auth-3000.session_token`), so apps on different ports no longer sign each other out.
   Deployed apps keep Better Auth's cookie names. Upgrade note: local sessions end once; sign in
   again.
-
 - **A place for roles organizations define themselves:** `organizationRoleSources` in
   `src/lib/auth/organization-roles.ts` and an auth extension's `organization` options let a
   feature add custom roles that `hasPermission()`, the members page and notifications know,
   without changing them. Empty in a fresh copy (`docs/organizations.md`, "Permissions").
-
 - **Billing managers and viewers:** two more organization roles. A billing manager buys,
   changes and cancels the plan and does nothing else; a viewer sees what the organization's
   pages show, creates nothing (`records: create`, checked by Projects' action and hidden on its
@@ -203,7 +188,6 @@ one into your customized copy.
   don't have (`coversRole()`, enforced on Better Auth's endpoints by
   `src/lib/auth/member-rules.ts`), so admins can't make billing managers. See
   `docs/organizations.md`, "Roles".
-
 - **Download my data:** Account > Your data gives a person everything the product holds about
   them as one JSON file: profile, sign-in methods (names only), sessions, memberships,
   notifications and their preferences, and the analytics choice. Never passwords or tokens: each
@@ -316,7 +300,6 @@ one into your customized copy.
   delete what they keep outside the database through `sandboxCleanups`
   (`src/lib/jobs/sandbox-cleanup.ts`). See `docs/demo.md`. New tables `demo_sandbox` and
   `demo_email`: run `pnpm db:migrate`.
-
 - **Deploy with Vercel:** a button in the README deploys a copy with a Neon database in about
   five minutes, asking only for two secrets and a Resend API key. See `docs/deployment.md`,
   "Deploy in five minutes".
@@ -341,7 +324,6 @@ one into your customized copy.
   runners have 2 cores for a private repository, where the default ran every test on 1 worker),
   and each e2e job restores Next.js's build cache (`.next/cache`, one per suite), so its
   production build starts warm. A public repository's runners already used 2 workers.
-
 - **The public demo reuses a live sandbox:** a visitor still signed in to one who clicks **Start
   the live demo** again goes back to its dashboard instead of starting another
   (`startDemo()` in `src/features/demo/actions.ts`; `docs/demo.md`, "Limits").
@@ -375,7 +357,6 @@ one into your customized copy.
   no longer imports the auth extension lists at the top (`builtInSocialProviders()` takes them
   from `server.ts`): once pages stopped loading `server.ts` first, an auth extension that reaches
   `server.ts` could break `pnpm build` on `/sign-in`.
-
 - **Checking billing after deploying costs nothing:** the "After deploying" list in
   `docs/deployment.md` now checks a paid plan with a 100%-off, single-use promotion code instead
   of paying and refunding, which costs Stripe's processing fee. `docs/jobs.md` says why setup
@@ -456,7 +437,6 @@ one into your customized copy.
   new lookup keys; if your `.env` doesn't set `POSTGRES_USER`, `POSTGRES_PASSWORD` and
   `POSTGRES_DB`, recreate your local database with
   `pnpm db:up` and `pnpm db:seed`. A project that renamed itself in `site.ts` is unaffected.
-
 - **Shared building blocks for lists, and form components out of the auth feature:**
   `SearchForm` (the page's filters given once, as `params`, for both the search and Clear),
   `FilterPills` (`value`, `options`, `href(value)`) and `EmptyState` (`src/components/`),
@@ -661,7 +641,6 @@ one into your customized copy.
   the new provider's first subscription replaces it whole. This also keeps a payment that completes
   after subscribing (a bank debit) from replacing the subscription's customer. Upgrade note: a
   billing store of your own implements `saveCustomer` the same way (`src/lib/billing/internal/store.ts`).
-
 - **A Stripe price whose product was archived kept checkout broken, and the setup said nothing:**
   archiving a product in Stripe's Dashboard leaves its prices active and holding their lookup
   keys, but checkout refuses them ("its product is not active"). `pnpm billing:setup` found such
@@ -756,6 +735,9 @@ one into your customized copy.
 
 ### Upgrade notes
 
+- **Database:** run `pnpm db:migrate` once for everything below (it also adds
+  `organization_deletion`, for organizations waiting to be deleted). With migrations of your own,
+  regenerate instead of taking the kit's (`docs/updating.md`).
 - **One-time checkout checks its price:** `createPurchaseCheckout` now reads the product's price
   from Stripe first and opens nothing unless it equals `PurchaseProduct.priceCents` in
   `CURRENCY`, paid once, where `priceCents` used to be for display only. If you sell one-time
