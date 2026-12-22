@@ -77,9 +77,13 @@ test("signing in on a dropped connection says so, and works once it's back", asy
   await signOut(page);
 
   await page.route("**/api/auth/**", (route) => route.abort("internetdisconnected"));
-  await signIn(page, user.email);
+  // The provider first, while no error shows yet that this one could be mistaken for.
+  const google = page.getByRole("button", { name: "Continue with Google" });
+  await google.click();
   await expect(formError(page)).toContainText("Couldn't reach the server");
-  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await expect(google).toBeEnabled();
+  // Opens the page afresh, without that error.
+  await signIn(page, user.email);
   await expect(formError(page)).toContainText("Couldn't reach the server");
 
   await page.unroute("**/api/auth/**");
