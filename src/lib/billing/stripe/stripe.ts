@@ -103,10 +103,14 @@ export function toSnapshot(
         typeof item.price.product === "string" ? item.price.product : item.price.product?.id,
       ))
     : null;
-  if (!item || !match) {
-    // Loud on purpose: a price missing from STRIPE_PRICE_* and STRIPE_SALES_PRICES is a
-    // configuration error, and the failed webhook makes Stripe retry once it's fixed.
-    throw new Error(`Stripe subscription ${subscription.id} uses an unknown price`);
+  if (!item) throw new Error(`Stripe subscription ${subscription.id} has no items`);
+  if (!match) {
+    // Loud on purpose: it's a configuration error, and the failed webhook makes Stripe retry.
+    throw new Error(
+      `Stripe subscription ${subscription.id} uses an unknown price, ${item.price.id}: add it to ` +
+        "the STRIPE_PRICE_* variable of its plan (or STRIPE_SALES_PRICES for a plan sold by " +
+        "sales) and restart. Stripe sends the event again by itself.",
+    );
   }
   const currentPeriodEnd = new Date(item.current_period_end * 1000);
   const customer = subscription.customer;
@@ -304,7 +308,10 @@ export function createStripeProvider({
     async createPurchaseCheckout(input) {
       const price = input.product.priceIds?.stripe;
       if (!price) {
-        throw new Error(`No Stripe price is configured for the product ${input.product.id}`);
+        throw new Error(
+          `No Stripe price is configured for the product ${input.product.id}: set priceIds.stripe ` +
+            "where the product is defined (docs/billing.md, One-time purchases)",
+        );
       }
       // Read before the session exists, so a price that isn't the one shown can't be paid.
       const catalog = await stripe.prices.retrieve(price).catch((error: unknown) => {
@@ -427,15 +434,18 @@ export function createStripeProvider({
     },
 
     async parseWebhook(rawBody, headers): Promise<BillingEvent> {
+      const signature = headers.get("stripe-signature");
+      if (!signature) {
+        throw new WebhookSignatureError("no stripe-signature header, so it isn't from Stripe");
+      }
       let event: Stripe.Event;
       try {
-        event = await stripe.webhooks.constructEventAsync(
-          rawBody,
-          headers.get("stripe-signature") ?? "",
-          webhookSecret,
-        );
+        event = await stripe.webhooks.constructEventAsync(rawBody, signature, webhookSecret);
       } catch {
-        throw new WebhookSignatureError();
+        throw new WebhookSignatureError(
+          "the signature doesn't match STRIPE_WEBHOOK_SECRET, or is over 5 minutes old. Use this " +
+            "endpoint's own signing secret: test mode, live mode and `stripe listen` each have one",
+        );
       }
 
       switch (event.type) {

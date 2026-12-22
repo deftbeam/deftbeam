@@ -116,6 +116,9 @@ of `NEXT_PUBLIC_APP_URL` and stops when it's taken, since signing in only works 
 Give each app its own port there (`http://localhost:3001`, ...); their sign-ins then stay apart
 too, because local session cookies are named after the port.
 
+**On a deployed app** (a plan that doesn't change after paying, missing emails, refused sign-ins, jobs
+that don't run): see [When something doesn't work](docs/deployment.md#when-something-doesnt-work).
+
 ## Project structure
 
 ```

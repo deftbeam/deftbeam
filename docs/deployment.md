@@ -344,3 +344,48 @@ migrations and the app, the same images with the same hardening.
 - Check the app's (or worker's) logs for lines starting with `[jobs]`: errors there are jobs that
   failed every attempt.
 - Turn on backups for the database.
+
+## When something doesn't work
+
+Look in the server's log first: each line names its area (`scope` in production's JSON lines,
+`[billing]` in development; [monitoring.md](monitoring.md#logs)). `pnpm dev:doctor --production`
+checks a deployment's variables, from `.env.production` or the file you name.
+
+**The app doesn't start, or every page fails.** The log has `Invalid environment variables` and
+lists each one with what to set. If the variables are fine, open `/api/health`: a 503 means the
+database can't be reached (`DATABASE_URL`). Errors naming a missing table or column mean the
+migrations haven't run ([Migrations](#migrations)).
+
+**Someone paid, but their plan didn't change; or renewals and cancellations don't arrive.** Open the
+webhook endpoint's deliveries in the payment provider's dashboard:
+
+- **400:** the signature was refused, and the log has `webhook refused` with the reason. Nearly
+  always the webhook secret belongs to another endpoint, or to test mode instead of live mode. A
+  first purchase can still work then, because the billing page reads the checkout back itself, so
+  don't take it as proof that webhooks arrive.
+- **500:** the event was accepted but processing it failed. The log has the error, such as
+  `uses an unknown price` with the price ID and the variable to add it to.
+- **No deliveries:** the endpoint's address is wrong, or it isn't subscribed to the events in
+  [billing.md](billing.md).
+
+Failed deliveries are sent again for a while. Once it's fixed, resend older ones from the same page;
+an event that was already processed is skipped.
+
+**Emails don't arrive.** Run `pnpm email:test you@example.com` with the deployment's email settings in
+`.env`: it explains a refused login or connection. In the log, `sending failed, will retry` (`email`) gives the
+provider's reason, and `EMAIL_TRANSPORT=outbox in production` means emails are only written to disk.
+If sending works, look in spam and check that `EMAIL_FROM` is an address your provider lets you
+send from ([email.md](email.md)).
+
+**Signing in is refused.** `Invalid origin` in the log means the app is open at another address than
+`NEXT_PUBLIC_APP_URL` (`www.` and `http://` count as different). It's compiled into the browser code, so
+build again after changing it. A Google or GitHub page that complains about the redirect address
+needs the callback URL in [auth.md](auth.md#sign-in-providers), with this same address.
+
+**Background work doesn't happen** (email retries, the daily cleanup). Something must process jobs:
+with `JOBS_RUNNER=worker` a `pnpm jobs:work` process, with `cron` a scheduled call to
+`/api/jobs/run`, which answers 401 for a wrong `CRON_SECRET` and 404 when `JOBS_RUNNER` isn't `cron`
+([jobs.md](jobs.md)).
+
+**A customer sees "Something went wrong" with a reference.** Search the log (or the error reports)
+for that reference: Next.js logs the full error with the same digest.

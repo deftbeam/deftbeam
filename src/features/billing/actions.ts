@@ -169,8 +169,13 @@ export async function confirmCheckout(checkoutId: string): Promise<boolean> {
   let subscription;
   try {
     subscription = await provider.readCheckout(checkoutId);
-  } catch {
-    // Unknown or someone else's ID at the provider: the page keeps waiting for the webhook.
+  } catch (error) {
+    // An unknown ID, or the provider can't be reached: the page keeps waiting for the webhook.
+    log.warn("reading the checkout back failed, waiting for the webhook", {
+      organizationId: organization.id,
+      checkoutId,
+      error,
+    });
     return false;
   }
   if (!subscription || subscription.organizationId !== organization.id) return false;

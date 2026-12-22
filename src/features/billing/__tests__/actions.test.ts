@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { applyBillingEvent } from "@/features/billing/apply-event";
 
-import { openBillingPortal, startCheckout } from "../actions";
+import { confirmCheckout, openBillingPortal, startCheckout } from "../actions";
 
 // What happens when the payment provider refuses to open its checkout or portal (a price archived
 // in its dashboard): back to Billing with a message, and the error reported, not an error page.
@@ -15,10 +15,12 @@ const mocks = vi.hoisted(() => ({
     createPortal: ReturnType<typeof vi.fn>;
     planChange?: { preview: ReturnType<typeof vi.fn>; apply: ReturnType<typeof vi.fn> };
     readSubscription?: ReturnType<typeof vi.fn>;
+    readCheckout?: ReturnType<typeof vi.fn>;
   },
   account: null as null | Record<string, unknown>,
   reportError: vi.fn(),
   logError: vi.fn(),
+  logWarn: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -30,7 +32,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/lib/env", () => ({ env: { NEXT_PUBLIC_APP_URL: "http://localhost:3000" } }));
 vi.mock("@/lib/auth/organization", () => ({
-  requireOrg: vi.fn(),
+  requireOrg: async () => ({ organization: { id: "org-1" }, member: { role: "owner" } }),
   requirePermission: async () => ({
     user: { id: "user-1", email: "ada@example.com" },
     organization: { id: "org-1" },
@@ -46,7 +48,7 @@ vi.mock("@/features/billing/apply-event", () => ({ applyBillingEvent: vi.fn() })
 vi.mock("@/lib/events/server", () => ({ recordEvent: vi.fn() }));
 vi.mock("@/lib/errors", () => ({ reportError: mocks.reportError }));
 vi.mock("@/lib/logger", () => ({
-  createLogger: () => ({ error: mocks.logError, warn: vi.fn(), info: vi.fn() }),
+  createLogger: () => ({ error: mocks.logError, warn: mocks.logWarn, info: vi.fn() }),
 }));
 
 function checkoutForm() {
@@ -219,5 +221,23 @@ describe("after a plan change made in the app", () => {
     await expect(startCheckout(yearlyForm())).rejects.toThrow("failed=1");
     expect(readSubscription).not.toHaveBeenCalled();
     expect(applyBillingEvent).not.toHaveBeenCalled();
+  });
+});
+
+describe("coming back from checkout", () => {
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(() => {
+    delete mocks.provider.readCheckout;
+  });
+
+  it("logs why the checkout couldn't be read, and keeps waiting for the webhook", async () => {
+    const unreachable = new Error("connect ETIMEDOUT");
+    mocks.provider.readCheckout = vi.fn().mockRejectedValue(unreachable);
+    expect(await confirmCheckout("cs_1")).toBe(false);
+    expect(applyBillingEvent).not.toHaveBeenCalled();
+    expect(mocks.logWarn).toHaveBeenCalledWith(
+      "reading the checkout back failed, waiting for the webhook",
+      { organizationId: "org-1", checkoutId: "cs_1", error: unreachable },
+    );
   });
 });

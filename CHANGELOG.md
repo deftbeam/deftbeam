@@ -4,6 +4,22 @@ What each Deftbeam version changes, and what to do when you update to it. Read t
 notes** before merging a new version; [docs/updating.md](docs/updating.md) explains how to bring
 one into your customized copy.
 
+## Unreleased
+
+### Added
+
+- **What to check when a deployed app misbehaves:** `docs/deployment.md`, "When something doesn't
+  work", goes from what you see (a plan that doesn't change after paying, missing emails, refused
+  sign-ins, jobs that don't run) to where to look.
+
+### Fixed
+
+- **Payment setup mistakes are named in the server's log:** a webhook refused for its signature was
+  answered with 400 and nothing else, so a wrong `STRIPE_WEBHOOK_SECRET` went unnoticed while
+  renewals and cancellations were lost (a first purchase still worked, read back from checkout). It
+  now logs `webhook refused` with the reason. The `unknown price` error names the price and the
+  variable to add it to, and a checkout that can't be read back is logged.
+
 ## 1.1.0 (2026-12-21)
 
 ### Added

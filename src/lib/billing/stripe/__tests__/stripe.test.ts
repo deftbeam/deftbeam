@@ -80,14 +80,14 @@ describe("Stripe webhooks", () => {
     const { deliver } = setup();
     await expect(
       deliver("customer.subscription.updated", { id: "sub_1" }, "whsec_attacker"),
-    ).rejects.toBeInstanceOf(WebhookSignatureError);
+    ).rejects.toThrow(/doesn't match STRIPE_WEBHOOK_SECRET/);
   });
 
   it("rejects a payload without a signature", async () => {
     const { provider } = setup();
-    await expect(provider.parseWebhook("{}", new Headers())).rejects.toBeInstanceOf(
-      WebhookSignatureError,
-    );
+    const refused = provider.parseWebhook("{}", new Headers());
+    await expect(refused).rejects.toBeInstanceOf(WebhookSignatureError);
+    await expect(refused).rejects.toThrow(/no stripe-signature header/);
   });
 
   it("maps a subscription event using the subscription's current state", async () => {
@@ -505,8 +505,9 @@ describe("Stripe webhooks", () => {
       items: { data: [{ price: { id: "price_other" }, current_period_end: periodEnd }] },
     } as unknown as Partial<Stripe.Subscription>);
     const { deliver } = setup(unknown);
+    // The message names the price and where to add it, so the log alone is enough to fix it.
     await expect(deliver("customer.subscription.updated", { id: "sub_1" })).rejects.toThrow(
-      /unknown price/,
+      /unknown price, price_other: .*STRIPE_PRICE_\*/,
     );
   });
 
