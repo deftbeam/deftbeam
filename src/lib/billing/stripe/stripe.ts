@@ -109,7 +109,7 @@ export function toSnapshot(
     throw new Error(
       `Stripe subscription ${subscription.id} uses an unknown price, ${item.price.id}: add it to ` +
         "the STRIPE_PRICE_* variable of its plan (or STRIPE_SALES_PRICES for a plan sold by " +
-        "sales) and restart. Stripe sends the event again by itself.",
+        "sales) and restart. Stripe sends a webhook that failed on it again.",
     );
   }
   const currentPeriodEnd = new Date(item.current_period_end * 1000);
@@ -441,7 +441,11 @@ export function createStripeProvider({
       let event: Stripe.Event;
       try {
         event = await stripe.webhooks.constructEventAsync(rawBody, signature, webhookSecret);
-      } catch {
+      } catch (error) {
+        // Signed by Stripe but unreadable isn't a wrong secret: it surfaces as its own error.
+        if ((error as Stripe.errors.StripeError).type !== "StripeSignatureVerificationError") {
+          throw error;
+        }
         throw new WebhookSignatureError(
           "the signature doesn't match STRIPE_WEBHOOK_SECRET, or is over 5 minutes old. Use this " +
             "endpoint's own signing secret: test mode, live mode and `stripe listen` each have one",

@@ -78,9 +78,21 @@ function setup(current = subscription(), salesPrices: SalesPrices = {}) {
 describe("Stripe webhooks", () => {
   it("rejects a payload signed with the wrong secret", async () => {
     const { deliver } = setup();
+    const refused = deliver("customer.subscription.updated", { id: "sub_1" }, "whsec_attacker");
+    await expect(refused).rejects.toBeInstanceOf(WebhookSignatureError);
+    await expect(refused).rejects.toThrow(/doesn't match STRIPE_WEBHOOK_SECRET/);
+  });
+
+  it("doesn't blame the secret for a signed payload it can't read", async () => {
+    const { provider, stripe } = setup();
+    const payload = "{ cut off";
+    const signature = await stripe.webhooks.generateTestHeaderStringAsync({
+      payload,
+      secret: webhookSecret,
+    });
     await expect(
-      deliver("customer.subscription.updated", { id: "sub_1" }, "whsec_attacker"),
-    ).rejects.toThrow(/doesn't match STRIPE_WEBHOOK_SECRET/);
+      provider.parseWebhook(payload, new Headers({ "stripe-signature": signature })),
+    ).rejects.toBeInstanceOf(SyntaxError);
   });
 
   it("rejects a payload without a signature", async () => {

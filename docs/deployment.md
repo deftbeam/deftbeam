@@ -371,11 +371,11 @@ webhook endpoint's deliveries in the payment provider's dashboard:
 Failed deliveries are sent again for a while. Once it's fixed, resend older ones from the same page;
 an event that was already processed is skipped.
 
-**Emails don't arrive.** Run `pnpm email:test you@example.com` with the deployment's email settings in
-`.env`: it explains a refused login or connection. In the log, `sending failed, will retry` (`email`) gives the
-provider's reason, and `EMAIL_TRANSPORT=outbox in production` means emails are only written to disk.
-If sending works, look in spam and check that `EMAIL_FROM` is an address your provider lets you
-send from ([email.md](email.md)).
+**Emails don't arrive.** Run `pnpm email:test you@example.com` with the deployment's email settings
+in `.env`: it explains a refused login or connection. In the log, `sending failed, will retry`
+(`email`) gives the provider's reason, and `EMAIL_TRANSPORT=outbox in production` means emails are
+only written to disk. If sending works, look in spam and check that `EMAIL_FROM` is an address your
+provider lets you send from ([email.md](email.md)).
 
 **Signing in is refused.** `Invalid origin` in the log means the app is open at another address than
 `NEXT_PUBLIC_APP_URL` (`www.` and `http://` count as different). It's compiled into the browser code, so

@@ -18,8 +18,8 @@ export async function POST(request: Request) {
     event = await provider.parseWebhook(rawBody, request.headers);
   } catch (error) {
     if (error instanceof WebhookSignatureError) {
-      // Without this line a wrong webhook secret goes unnoticed: checkout still works, because the
-      // billing page reads it back itself, while renewals and cancellations never arrive.
+      // Without this line a wrong webhook secret goes unnoticed: with a provider whose checkout is
+      // read back (`readCheckout`), buying still works, while renewals and cancellations are lost.
       log.warn("webhook refused", { provider: provider.id, reason: error.message });
       return Response.json({ error: "invalid signature" }, { status: 400 });
     }
