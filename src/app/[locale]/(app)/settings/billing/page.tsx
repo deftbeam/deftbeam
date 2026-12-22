@@ -15,6 +15,7 @@ import { requireOrg } from "@/lib/auth/organization";
 import { hasPermission } from "@/lib/auth/permissions";
 import {
   accountAtProvider,
+  canStartTrial,
   effectivePlan,
   formatLimit,
   hasAccess,
@@ -175,7 +176,7 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
         grantedPlan={grant ? plan.id : null}
         currentInterval={currentInterval}
         canManage={canManage && canBuy}
-        trialEligible={!account?.subscriptionId}
+        trialEligible={canStartTrial(account)}
         members={members}
       />
     </div>

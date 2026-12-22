@@ -53,10 +53,18 @@ one into your customized copy.
 
 ### Upgrade notes
 
-- **On a Linux server with Docker Compose**, give the folder the app writes to its new user, in the
-  repository's folder, before you deploy this version:
-  `mkdir -p .outbox && sudo chown -R 1000:1000 .outbox`. Otherwise emails with
-  `EMAIL_TRANSPORT=outbox` can't be saved. Emails sent over SMTP or Resend aren't affected.
+- **On a Linux server with Docker Compose and `EMAIL_TRANSPORT=outbox`**, give the folder the app
+  writes to its new user, or emails can't be saved there. Do it once this version is built and
+  before it starts, since the running one may lose access. In the repository's folder on the server:
+
+  ```bash
+  docker compose --env-file deploy/.env.production --profile app build
+  mkdir -p .outbox && sudo chown -R 1000:1000 .outbox
+  docker compose --env-file deploy/.env.production --profile app up -d --wait
+  ```
+
+  Emails sent over SMTP or Resend aren't affected.
+
 - **If you changed the text of `plans.yearly` or `marketing.home.pricingBody`** in the messages, keep
   your wording: both now also receive `months`, which your text may leave out.
 

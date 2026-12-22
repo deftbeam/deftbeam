@@ -46,15 +46,22 @@ export function planInEffect(
 }
 
 /**
- * The free trial a checkout for `plan` starts: the plan's trial for an organization that has
- * never had a subscription, nothing otherwise. One trial per organization, so canceling and
- * subscribing again doesn't start another.
+ * Whether the organization can still start a free trial: only one that has never had a
+ * subscription. One trial per organization, so canceling and subscribing again doesn't start
+ * another.
  */
+export function canStartTrial(
+  account: { subscriptionId: string | null } | null | undefined,
+): boolean {
+  return !account?.subscriptionId;
+}
+
+/** The free days a checkout for `plan` starts with: the plan's trial, or 0 once it was used. */
 export function trialDaysFor(
   plan: Plan,
   account: { subscriptionId: string | null } | null | undefined,
 ): number {
-  return account?.subscriptionId ? 0 : plan.trialDays;
+  return canStartTrial(account) ? plan.trialDays : 0;
 }
 
 /**

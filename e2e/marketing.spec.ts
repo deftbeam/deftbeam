@@ -129,15 +129,18 @@ test("the footer's Contact shows the support address, not a mailto that may do n
 });
 
 test("legal pages are reachable, and marked while they are placeholders", async ({ page }) => {
+  // Visible: Next.js keeps the page just left mounted, notice included.
+  const notice = page
+    .getByText("This is template text, not legal advice.")
+    .filter({ visible: true });
   await page.goto("/");
   await page.getByRole("contentinfo").getByRole("link", { name: "Terms" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Terms of Service" })).toBeVisible();
-  await expect(page.getByText("This is template text, not legal advice.")).toHaveCount(
-    isPlaceholderLegalPage("/terms") ? 1 : 0,
-  );
+  await expect(notice).toHaveCount(isPlaceholderLegalPage("/terms") ? 1 : 0);
 
   await page.getByRole("contentinfo").getByRole("link", { name: "Privacy" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Privacy Policy" })).toBeVisible();
+  await expect(notice).toHaveCount(isPlaceholderLegalPage("/privacy") ? 1 : 0);
 });
 
 test("search engines get a sitemap, robots rules and share metadata", async ({ page, request }) => {
@@ -202,7 +205,7 @@ test("forms and template pages stay out of search results", async ({ page, reque
     const placeholder = isPlaceholderLegalPage(path);
     await page.goto(path);
     await expect(page.locator(NOINDEX)).toHaveCount(placeholder ? 1 : 0);
-    expect(sitemap.includes(path)).toBe(!placeholder);
+    expect(sitemap.includes(`${path}</loc>`)).toBe(!placeholder);
   }
 });
 

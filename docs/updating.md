@@ -51,7 +51,7 @@ your edits by hand on each update.
   `pnpm typecheck` points at the line.
 - Your features: `src/features/<name>/`, their pages and end-to-end tests, and their text in
   `src/i18n/messages/<locale>/app.json`
-- Branding and copy: `src/components/brand-mark.tsx` (the logo), `src/app/globals.css`, `src/app/palettes.css`, `src/app/icon.svg/`, `src/app/opengraph-image.tsx`,
+- Branding and copy: `src/components/brand-mark.tsx` and `src/lib/brand-icon.tsx` (the logo), `src/app/globals.css`, `src/app/palettes.css`, `src/app/icon.svg/`, `src/app/opengraph-image.tsx`,
   `src/app/[locale]/(marketing)/`, `src/features/marketing/`, `src/lib/email/templates/`,
   `src/app/[locale]/(app)/dashboard/`
 - The Projects example (`src/features/projects/` and its pages and test): updates may improve it,

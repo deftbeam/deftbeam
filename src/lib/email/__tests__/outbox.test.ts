@@ -73,7 +73,9 @@ describe("writeToOutbox", () => {
     const link = "http://localhost:3000/api/auth/verify-email?token=abc";
     const email = { to: "ada@example.com", subject: "Hi", html: "<p>hi</p>", text: link };
 
-    await expect(writeToOutbox(email, blocked)).rejects.toThrow(blocked);
+    await expect(writeToOutbox(email, blocked)).rejects.toThrow(
+      `Couldn't write the email to ${blocked}`,
+    );
     expect(log).toHaveBeenCalledWith(expect.stringContaining(link));
   });
 
