@@ -68,9 +68,11 @@ test("an invitation lands in the inbox and is accepted as the invitee", async ({
   // Only made-up addresses: a real one would be kept in the sandbox (bug list 2026-12-05).
   await dialog.getByLabel("Email").fill("someone@gmail.com");
   await dialog.getByRole("button", { name: "Send invite" }).click();
+  await dialog.getByRole("button", { name: "Yes, send it" }).click();
   await expect(dialog).toContainText("use a made-up address ending in @example.com");
   await dialog.getByLabel("Email").fill(invitee);
   await dialog.getByRole("button", { name: "Send invite" }).click();
+  await dialog.getByRole("button", { name: "Yes, send it" }).click();
   await expect(toastWith(page, `Invitation sent to ${invitee}`)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
@@ -134,6 +136,7 @@ async function inviteIntoInbox(page: Page, address: string) {
   const dialog = await openInvite(page);
   await dialog.getByLabel("Email").fill(address);
   await dialog.getByRole("button", { name: "Send invite" }).click();
+  await dialog.getByRole("button", { name: "Yes, send it" }).click();
   await expect(toastWith(page, `Invitation sent to ${address}`)).toBeVisible();
   await expect(async () => {
     await page.goto("/inbox");

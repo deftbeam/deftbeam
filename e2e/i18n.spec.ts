@@ -109,12 +109,14 @@ test("a Chinese account gets Chinese emails and server messages", async ({ page 
   for (const invitee of [uniqueEmail("zh-a"), uniqueEmail("zh-b")]) {
     await invite.getByLabel("电子邮件").fill(invitee);
     await invite.getByRole("button", { name: "发送邀请" }).click();
+    await invite.getByRole("button", { name: "确认发送" }).click();
     await expect(toastWith(page, `已向 ${invitee} 发送邀请`)).toBeVisible();
     // Invitations go out in the inviter's language.
     await latestEmailLink(invitee, /^李雷 邀请你加入 测试公司/);
   }
   await invite.getByLabel("电子邮件").fill(uniqueEmail("zh-c"));
   await invite.getByRole("button", { name: "发送邀请" }).click();
+  await invite.getByRole("button", { name: "确认发送" }).click();
   await expect(formError(page)).toContainText("免费版套餐最多允许 3 名成员");
 });
 
