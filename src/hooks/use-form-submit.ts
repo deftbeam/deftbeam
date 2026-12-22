@@ -8,7 +8,9 @@ import { validate, type FieldErrors } from "@/lib/forms";
  * the last answer, checks the fields, sends, and always ends with the button usable again, on
  * success too, because Next.js keeps a page's state for back-navigation.
  *
- * `send` returns the text to show when it failed, and nothing when it worked.
+ * `send` returns the text to show when it failed, and nothing when it worked. A thrown error shows
+ * nothing, so catch what can fail: `authClient` returns a dropped connection as an error, a bare
+ * `fetch()` throws it.
  */
 export function useFormSubmit<T extends z.ZodType>(
   schema: T,

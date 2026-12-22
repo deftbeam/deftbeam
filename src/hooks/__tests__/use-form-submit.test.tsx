@@ -39,6 +39,8 @@ function TestForm({ send, initial = "Ada" }: { send: Send; initial?: string }) {
 
 const form = () => screen.getByRole("form");
 const button = () => screen.getByRole<HTMLButtonElement>("button");
+const type = (value: string) =>
+  fireEvent.change(screen.getByRole("textbox"), { target: { value } });
 const submit = () => act(async () => void fireEvent.submit(form()));
 
 it("shows field errors without sending", async () => {
@@ -48,6 +50,11 @@ it("shows field errors without sending", async () => {
   expect(form().dataset.fieldError).toBe("nameRequired");
   expect(send).not.toHaveBeenCalled();
   expect(button().disabled).toBe(false);
+
+  type("Ada");
+  await submit();
+  expect(form().dataset.fieldError).toBeUndefined();
+  expect(send).toHaveBeenCalledOnce();
 });
 
 it("disables the button while sending, then shows why it failed and clears that on a retry", async () => {
@@ -58,16 +65,29 @@ it("disables the button while sending, then shows why it failed and clears that 
   await submit();
   expect(send).toHaveBeenCalledWith({ name: "Ada" }, form());
   expect(button().disabled).toBe(true);
+  expect(screen.queryByRole("status")).not.toBeNull();
 
   await act(async () => answer("No connection"));
   expect(form().dataset.error).toBe("No connection");
   expect(button().disabled).toBe(false);
+  expect(screen.queryByRole("status")).toBeNull();
 
   await submit();
   expect(form().dataset.error).toBeUndefined();
   await act(async () => answer());
   expect(form().dataset.error).toBeUndefined();
   expect(button().disabled).toBe(false);
+});
+
+it("clears the last failure when the next try has a field error", async () => {
+  show(<TestForm send={async () => "No connection"} />);
+  await submit();
+  expect(form().dataset.error).toBe("No connection");
+
+  type("");
+  await submit();
+  expect(form().dataset.error).toBeUndefined();
+  expect(form().dataset.fieldError).toBe("nameRequired");
 });
 
 it("leaves the button usable when sending throws", async () => {

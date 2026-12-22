@@ -327,9 +327,9 @@ line and the primary button; then the list or its empty state.
 **App record page** (`projects/[id]`): the same header with the record's name, its actions on the
 right (`outline`, destructive through `ConfirmAction`), then its content in `Card`s.
 
-**Dashboard**: header row (`flex flex-wrap items-end justify-between gap-3`) with `font-bold`
-welcome title, organization name, and the view's one primary button (`NewProjectDialog`, or an
-`outline` link to `/settings/billing` at the plan limit); setup steps with `bg-primary/10` progress
+**Dashboard**: `PageHeader` with the welcome title, organization name, and the view's one primary
+button (`NewProjectDialog`, or an `outline` link to `/settings/billing` at the plan limit); setup
+steps with `bg-primary/10` progress
 pill and `text-success` completed rows (`fill-success/15` check icon, never dull gray
 `line-through`); a `grid gap-4 sm:grid-cols-3` of linked stat cards (`font-bold tabular-nums`,
 sized to the card, not the screen: `@container` on the card and `text-2xl @[13rem]:text-3xl

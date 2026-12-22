@@ -12,12 +12,12 @@ one into your customized copy.
   work", goes from what you see (a plan that doesn't change after paying, missing emails, refused
   sign-ins, jobs that don't run) to where to look.
 - **Less to write for a form or a sidebar link:** `useFormSubmit()`
-  (`src/hooks/use-form-submit.ts`) holds the steps every form sent from the browser repeated
+  (`src/hooks/use-form-submit.ts`) holds the steps most forms sent from the browser repeated
   (check the fields, send, show the failure, free the button); `SubmitButton` takes `pending` for
   such a form, so its spinner isn't written by hand; `SidebarLink`
-  (`src/components/sidebar-link.tsx`) is one link in the sidebar. The kit's own forms and sidebar
-  use them (`docs/design.md`, "Components"). Nothing to do when you update: forms and links
-  written the old way keep working.
+  (`src/components/sidebar-link.tsx`) is one link in the sidebar. The kit's sidebar and its
+  account and organization forms use them (`docs/design.md`, "Components"). Nothing to do when you
+  update: forms and links written the old way keep working.
 
 ### Changed
 
