@@ -55,7 +55,10 @@ export async function SiteHeader() {
         {/* Tighter on phones: at 375px the default gaps pushed "Get started" off the screen. */}
         <div className="ml-auto flex items-center gap-0.5 sm:gap-2">
           <LanguageSwitcher />
-          <ThemeToggle />
+          {/* Phones follow the system's theme: with this button the product's name was cut off. */}
+          <div className="hidden sm:block">
+            <ThemeToggle />
+          </div>
           {/*
             The same links for everyone, so public pages stay prerendered: src/proxy.ts sends a
             signed-in visitor from "Sign in" and "Get started" into the app. Only a public demo

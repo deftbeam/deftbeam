@@ -247,3 +247,14 @@
   --tw-prose-th-borders: var(--border);
   --tw-prose-td-borders: var(--border);
 }
+
+/* Code inside a sentence: a long path wraps instead of widening a phone's page, and the plugin's
+   literal backticks around it go. */
+.prose :not(pre) > code {
+  overflow-wrap: anywhere;
+}
+
+.prose :not(pre) > code::before,
+.prose :not(pre) > code::after {
+  content: none;
+}

@@ -44,6 +44,12 @@ one into your customized copy.
 
 ### Fixed
 
+- **Phones show what was cut off:** the public header shortened the product's own name at 375px (it
+  now leaves out the theme button on phones, which follow the system's theme), a usage in
+  Settings > Billing could run past its card, and a long file path in a blog post made the page
+  scroll sideways.
+- **Code in a blog or changelog sentence** no longer shows its backticks.
+- **The line beside the sidebar button** sits in the middle of the top bar, not at its top edge.
 - **The arrow keys switch between monthly and yearly prices:** the switch was announced as radio
   buttons but only answered to clicks, Space and Enter.
 - **No made-up project bar on an unlimited plan:** the sidebar's project count drew a bar 28% full

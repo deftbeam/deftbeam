@@ -47,7 +47,8 @@ export default function AppLayout({ children }: LayoutProps<"/[locale]">) {
         </Suspense>
         <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b border-border/80 bg-background/90 px-4 backdrop-blur-md">
           <SidebarTrigger className="-ml-1" aria-label={t("toggleSidebar")} />
-          <Separator orientation="vertical" className="mr-1 h-4" />
+          {/* Separator stretches by default, which with a set height pins it to the bar's top. */}
+          <Separator orientation="vertical" className="mr-1 h-4 data-vertical:self-center" />
           <Suspense fallback={<Skeleton className="h-8 w-32" />}>
             <CurrentOrganizationSwitcher />
           </Suspense>

@@ -81,15 +81,23 @@ test("on a phone the header fits, and the footer links to the blog", async ({ pa
     "The page is wider than a 375px phone, so it scrolls sideways. Find the element sticking out " +
     "at that width (the header's links and buttons are the usual ones) and let it shrink or wrap.";
   expect(await pageWidth(), tooWide).toBeLessThanOrEqual(375);
+  // The product's own name fits, on the narrowest common phone too.
+  const name = page.getByRole("banner").getByRole("link").first().locator("span").last();
+  await page.setViewportSize({ width: 360, height: 812 });
+  expect(
+    await name.evaluate((element) => element.scrollWidth - element.clientWidth),
+    "The header cuts off site.name on a phone. Shorten the name, or hide something else there.",
+  ).toBeLessThanOrEqual(0);
+  await page.setViewportSize({ width: 375, height: 812 });
   // A renamed product: a longer name is cut off, never pushes the buttons off the screen.
-  await page
-    .getByRole("banner")
-    .getByRole("link")
-    .first()
-    .locator("span")
-    .last()
-    .evaluate((name) => (name.textContent = "A much longer product name than this one"));
+  await name.evaluate((element) => {
+    element.textContent = "A much longer product name than this one";
+  });
   expect(await pageWidth(), `With a long site.name: ${tooWide}`).toBeLessThanOrEqual(375);
   await page.getByRole("contentinfo").getByRole("link", { name: "Blog" }).click();
   await expect(page).toHaveURL(/\/blog$/);
+  // The example post names a long file path, which wraps.
+  await page.goto("/blog/writing-posts");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  expect(await pageWidth(), tooWide).toBeLessThanOrEqual(375);
 });
