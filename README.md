@@ -280,15 +280,16 @@ and Antigravity how this code is built.
   directly (for example, `/launch-check` or `/new-feature`). In Codex, Cursor, Copilot or Gemini,
   ask in plain language — `"Follow the <skill-name> skill ..."` — and the agent loads
   `.agents/skills/<skill-name>/SKILL.md` automatically.
-- **Everyday tasks** come down to three skills (specialized ones — `add-plan-or-limit`,
+- **Everyday tasks** come down to four skills (specialized ones — `add-plan-or-limit`,
   `add-language`, `add-job`, `add-billing-provider` — are picked up automatically when you ask for
   them):
 
-| Everyday skill | Example invocation                                      | When to use it                                                                |
-| -------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `new-feature`  | `/new-feature` (or `"Follow the new-feature skill..."`) | Build a new organization-owned feature (or turn Projects into your first one) |
-| `visual-qa`    | `/visual-qa`                                            | Inspect the running app across desktop, phone, light/dark mode and languages  |
-| `launch-check` | `/launch-check`                                         | Pre-launch production readiness check before deploying to real users          |
+| Everyday skill  | Example invocation                                      | When to use it                                                                |
+| --------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `new-feature`   | `/new-feature` (or `"Follow the new-feature skill..."`) | Build a new organization-owned feature (or turn Projects into your first one) |
+| `review-change` | `/review-change`                                        | Review a change against this codebase's rules before you commit it            |
+| `visual-qa`     | `/visual-qa`                                            | Inspect the running app across desktop, phone, light/dark mode and languages  |
+| `launch-check`  | `/launch-check`                                         | Pre-launch production readiness check before deploying to real users          |
 
 Fill in the angle brackets and paste:
 
@@ -307,6 +308,11 @@ create, edit and delete one>; plans allow <the limit per plan>. Stop when its "D
 ```text
 Follow the add-plan-or-limit skill to set these plans in src/config/plans.ts: <each plan with its
 monthly and yearly price and its limits>. Stop when its "Done when" holds.
+```
+
+```text
+Follow the review-change skill to review my uncommitted changes against AGENTS.md. Fix what you
+find, run the checks it names, and report their actual output.
 ```
 
 ```text
@@ -440,7 +446,7 @@ data model. Both run locally with no external accounts.
 | Privacy                        | Downloads of a person's and an organization's data, account deletion                                                                  | —                                                                                                                                                       |
 | Languages                      | English and Simplified Chinese, emails included                                                                                       | —                                                                                                                                                       |
 | Keeping only what you need     | —                                                                                                                                     | `pnpm module:remove` takes an optional part out with everything it added                                                                                |
-| Instructions for coding agents | `AGENTS.md` and seven skills (add a feature, a plan or limit, a language, a job, a billing provider; visual checks; pre-launch check) | Skills for its own parts, and for evaluating, testing and reviewing a change                                                                            |
+| Instructions for coding agents | `AGENTS.md` and eight skills (add a feature, plan, limit, language, job, billing provider; code review; visual checks; launch checks) | Skills for its own parts, and for evaluating and testing a change                                                                                       |
 | Tests                          | Unit (Vitest) and end-to-end (Playwright), run in CI                                                                                  | The same, for every part it adds                                                                                                                        |
 | License and updates            | MIT; open source                                                                                                                      | A commercial license, paid once; a private repository with 12 months of updates, renewable                                                              |
 

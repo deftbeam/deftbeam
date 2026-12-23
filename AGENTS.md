@@ -410,10 +410,10 @@ section for the area you're changing before you start.
   which is gitignored. When it exists, read it before running commands.
 - Skills are step-by-step procedures in `.agents/skills/<name>/SKILL.md`: when a task matches
   one's description, follow it. `new-feature` (an organization-owned feature), `add-plan-or-limit`,
-  `add-language` (and any user-visible text), `add-job`, `add-billing-provider`, `visual-qa`
-  (a browser pass over every page), and `launch-check` (pre-launch readiness check). A new skill
-  names only files and `pnpm` scripts that exist; `scripts/__tests__/agent-instructions.test.mts`
-  checks it.
+  `add-language` (and any user-visible text), `add-job`, `add-billing-provider`, `review-change`
+  (before calling a change done), `visual-qa` (a browser pass over every page), and `launch-check`
+  (pre-launch readiness check). A new skill names only files and `pnpm` scripts that exist;
+  `scripts/__tests__/agent-instructions.test.mts` checks it.
 - Commits, tags and pull requests are made as the repository's own git user (its configured
   `user.name` and `user.email`), with no AI attribution: no `Co-Authored-By` trailer naming an AI
   assistant and no "Generated with" line, in messages or descriptions.

@@ -27,6 +27,11 @@ one into your customized copy.
 - **One choice of a few, side by side:** `SegmentedControl`
   (`src/components/segmented-control.tsx`), which the plan cards' monthly and yearly switch uses.
   Nothing to do when you update.
+- **A coding agent can review its own work:** the `review-change` skill
+  (`.agents/skills/review-change/SKILL.md`) checks a change against this codebase's rules, such as
+  tenant boundaries, permissions, translated text and migrations, then runs the checks and reports
+  their output. Type `/review-change` in Claude Code, or ask another agent to follow the skill.
+  Nothing to do when you update.
 
 ### Changed
 
