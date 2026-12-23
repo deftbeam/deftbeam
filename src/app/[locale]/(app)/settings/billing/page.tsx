@@ -116,7 +116,7 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
           <CardDescription>{description}</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
-          {/* Columns wide enough for a usage's button in every language; one column on phones. */}
+          {/* Room for what `billingUsage` adds (features/extensions.ts); one column on phones. */}
           <dl className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,12.5rem),1fr))] gap-4 text-sm">
             <div>
               <dt className="text-muted-foreground">{t("members")}</dt>

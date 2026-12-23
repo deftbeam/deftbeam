@@ -45,9 +45,10 @@ one into your customized copy.
 ### Fixed
 
 - **Phones show what was cut off:** the public header shortened the product's own name at 375px (it
-  now leaves out the theme button on phones, which follow the system's theme), a usage in
-  Settings > Billing could run past its card, and a long file path in a blog post made the page
-  scroll sideways.
+  now leaves out the theme button on phones, which follow the system's theme), and a long file path
+  in a blog post made the page scroll sideways.
+- **What a feature adds to the plan's card has more room:** on Settings > Billing, `billingUsage`
+  components get one column on phones and share one row on a wide screen, so a button in one fits.
 - **Code in a blog or changelog sentence** no longer shows its backticks.
 - **The line beside the sidebar button** sits in the middle of the top bar, not at its top edge.
 - **The arrow keys switch between monthly and yearly prices:** the switch was announced as radio
