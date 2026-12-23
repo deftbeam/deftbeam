@@ -20,13 +20,15 @@ Go through each one that the diff touches; for each, say "checked" or what you f
    (404), never forbidden. A new feature has the e2e test for it, like the one in
    `e2e/projects.spec.ts`.
 2. **Mutations.** Each Server Action follows the four steps in `src/features/projects/actions.ts`:
-   who (`requireOrg()`), what (Zod), allowed (role and `can()`), write (scoped to the
-   organization). A limit check and its insert share one transaction that locks the
-   organization row. The action calls `recordEvent()` after the write; a new event type is in
-   `src/lib/events/types.ts`.
+   who (`requireOrg()`), what (Zod), allowed (the permission, with `hasPermission()` or
+   `requirePermission()` and never a role name, and the plan's limit, with `can()`), write
+   (scoped to the organization). A limit check and its insert share one transaction that locks
+   the organization row. The action calls `recordEvent()` after the write; a new event type is
+   in `src/lib/events/types.ts`.
 3. **Session reads.** A page that reads the session or data renders `<Suspense>` with
    `PageSkeleton` (`src/components/page-skeleton.tsx`) around an async component that does the
-   reading. Marketing pages read no session at the top level.
+   reading. Marketing pages read no session or cookie at all, not even inside `<Suspense>`: it
+   makes the whole page render on every request (`docs/pitfalls.md`).
 4. **Text.** No interface text in code: every string a person sees is a message key, in every
    language's folder under `src/i18n/messages/`, with the same placeholders and tags, and no
    dots in keys. Dates, numbers and prices go through the formatters (`docs/i18n.md`).
@@ -42,7 +44,7 @@ Go through each one that the diff touches; for each, say "checked" or what you f
    `<p className="text-destructive">`), and uses one top `<FormMessage>` strictly for
    form-level/server results (never for a single visible field's validation error); one primary button (`bg-cta`, `shadow-cta`) per view,
    with `primary` (`fill-primary/15` soft-duotone) for brand/selected/icons, `text-success` for
-   completed steps and status dots, and `text-primary` for card-header "View all" links; headings
+   completed steps, `bg-success` for status dots, and `text-primary` for card-header "View all" links; headings
    use `font-semibold` (`600`) or `font-bold` (`700`) for crisp CJK rendering; sidebar count badges
    use `SidebarMenuBadge` outside `<Link>` and return `null` when zero; every control has an
    accessible name; semantic Tailwind tokens only (`bg-cta`, `bg-primary`, `text-muted-foreground`),
@@ -50,18 +52,20 @@ Go through each one that the diff touches; for each, say "checked" or what you f
    `tabular-nums` on counts/metrics/prices, `cursor-pointer` on custom interactive elements; every
    `grid` holding lists, cards, tabs or tables (including `CardContent`) uses
    `grid-cols-[minmax(0,1fr)]` with `min-w-0 flex-1` + `truncate` on long row text; never stack two
-   paginated lists vertically (use URL-driven Tabs); long lists pair a `compact` header pager with a
-   full bottom `<Pagination anchor="..." />` and desktop bounded scroll (`lg:max-h-... lg:overflow-y-auto`,
-   natural scroll on mobile). Multi-field records use `<Table>` (not left-stacked multi-line `<ul>`
-   leaving desktop whitespace); unbounded logs and growing directories have server pagination
+   paginated lists vertically (switch between them with links in a `<nav>`, the current one marked
+   `aria-current`, never `role="tab"`); long lists pair a `compact` header pager with a full bottom
+   `<Pagination anchor="..." />`, and a tall table sits in `TableScrollFrame`
+   (`src/components/table-scroll-frame.tsx`: bounded on desktop, natural scroll on mobile).
+   Multi-field records use a `<table>` (not left-stacked multi-line `<ul>` leaving desktop
+   whitespace); unbounded logs and growing directories have server pagination
    (`pageWindow(page, total, size)` — `page` first) plus URL-driven filters preserved across search
    and pagination, `scroll={false}` on in-page filter/tab `<Link>`s, and no stale row-cap copy
    (e.g. `(the last 200)`). If `src/config/theme.ts` or `src/app/palettes.css`
    changed, `src/config/__tests__/theme.test.ts` passes contrast for all palettes.
 7. **Who can reach it.** For each new or changed page, link and button, decide what each visitor
    in `AGENTS.md`'s "User journeys" sees: signed out, signed in without an organization, member,
-   admin or owner. A new way in (an email link, a button on a public page) gets an entry there,
-   and an e2e test when where it leads depends on who's visiting. New signed-in route prefixes
+   admin or owner. A new way in (an email link, a button on a public page) gets an entry in
+   `docs/user-journeys.md`, and an e2e test when where it leads depends on who's visiting. New signed-in route prefixes
    are in `src/lib/routes.ts`.
 8. **Schema.** A table change has its migration from `pnpm db:generate`, committed. A new table
    has a line in `src/lib/data-export/tables.ts`. Auth schema changes went through
@@ -88,9 +92,10 @@ Go through each one that the diff touches; for each, say "checked" or what you f
     sent has a test that it isn't (`e2e/security.spec.ts` checks `X-Powered-By`).
 15. **Every mention, every copy.** A rename (a file, a setting, a page, a command) or a changed
     number (a limit, a period, an amount) updates every mention in the same change: search the
-    docs, skills, messages and tests for the old one. A component shown in a layout or on many
-    pages reads what it needs and renders nothing when it doesn't apply; it never calls a guard
-    that redirects (`requireOrg()`; `docs/pitfalls.md`).
+    docs, skills, messages and tests for the old one. A slot component (one listed
+    in `src/features/extensions.ts`) reads what it needs and renders nothing when it doesn't
+    apply; it never calls a guard that redirects, such as `requireOrg()`, which belongs to layouts
+    and pages (`docs/pitfalls.md`).
 
 ## Gates
 
