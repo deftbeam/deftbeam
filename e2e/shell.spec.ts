@@ -1,3 +1,5 @@
+import type { Page } from "@playwright/test";
+
 import { expect, signUpWithOrganization, test } from "./support/fixtures";
 import { uniqueEmail } from "./support/outbox";
 
@@ -70,6 +72,12 @@ test("on a phone a signed-in page hydrates without errors", async ({ page }) => 
   ).toHaveCount(1);
 });
 
+/** Goes to an address no link on the page leads to, as `router.push()` in a component does. */
+const routerPush = (page: Page, href: string) =>
+  page.evaluate((to) => {
+    (window as unknown as { next: { router: { push(href: string): void } } }).next.router.push(to);
+  }, href);
+
 // On a slow connection a click used to change nothing until the next page arrived.
 test("a slow page change shows a progress bar until the page is there", async ({ page }) => {
   let release = () => {};
@@ -90,6 +98,13 @@ test("a slow page change shows a progress bar until the page is there", async ({
     .click();
   await expect(bar).toHaveAttribute("data-state", "loading");
   await expect(page).toHaveURL(/\/$/);
+  // Windows' high contrast mode replaces backgrounds with the page's own color.
+  await page.emulateMedia({ forcedColors: "active" });
+  await expect(bar).not.toHaveCSS(
+    "background-color",
+    await page.evaluate(() => getComputedStyle(document.body).backgroundColor),
+  );
+  await page.emulateMedia({ forcedColors: "none" });
 
   release();
   await expect(page).toHaveURL(/\/pricing$/);
@@ -99,6 +114,54 @@ test("a slow page change shows a progress bar until the page is there", async ({
   // Going back is instant, and doesn't bring back the bar of the page it returns to.
   await page.goBack();
   await expect(page).toHaveURL(/\/$/);
+  // Longer than the bar waits before it shows.
+  await page.waitForTimeout(500);
+  await expect(bar).toHaveCount(0);
+});
+
+// When the page's data can't be read, Next.js hands the address to the browser, which may stay: the
+// address is a download, or the visitor presses Stop.
+test("the progress bar goes when the browser stays on the page", async ({ page }) => {
+  // The bar gives up after 30 seconds; here after 3.
+  await page.addInitScript(() => {
+    const wait = window.setTimeout;
+    window.setTimeout = ((run: () => void, ms?: number) =>
+      wait(run, ms === 30_000 ? 3_000 : ms)) as typeof window.setTimeout;
+  });
+  const bar = page.locator('[data-slot="navigation-progress"]');
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  let fail = () => {};
+  const failed = new Promise<void>((resolve) => (fail = resolve));
+  await page.route(/\/pricing\?.*stay=1/, async (route) => {
+    if (!route.request().headers()["rsc"]) return route.fulfill({ status: 204 });
+    await failed;
+    await route.abort();
+  });
+  const stayed = page.waitForResponse((response) => response.status() === 204);
+  await routerPush(page, "/pricing?stay=1");
+  await expect(bar).toHaveAttribute("data-state", "loading");
+  fail();
+  await stayed;
+  // Read directly: locators wait for the page load that never comes.
+  await expect
+    .poll(() =>
+      page.evaluate(() => document.querySelectorAll('[data-slot="navigation-progress"]').length),
+    )
+    .toBe(0);
+});
+
+// The browser keeps a page it leaves, bar included, and shows it again on Back.
+test("a page the browser brings back shows no progress bar", async ({ page }) => {
+  const bar = page.locator('[data-slot="navigation-progress"]');
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  await page.route(/\/pricing\?.*_rsc=/, () => {});
+  await routerPush(page, "/pricing?slow=1");
+  await expect(bar).toHaveAttribute("data-state", "loading");
+  await page.evaluate(() =>
+    window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })),
+  );
   await expect(bar).toHaveCount(0);
 });
 
@@ -111,12 +174,9 @@ test("no progress bar is left after a redirect back or a language switch", async
   await page.waitForLoadState("networkidle");
 
   // /settings redirects to the page it's asked from.
-  const redirected = page.waitForResponse((response) => /\/settings(\?.*)?$/.test(response.url()));
-  await page.evaluate(() => {
-    (window as unknown as { next: { router: { push(href: string): void } } }).next.router.push(
-      "/settings",
-    );
-  });
+  const settings = /\/settings(\?.*)?$/;
+  const redirected = page.waitForResponse((response) => settings.test(response.url()));
+  await routerPush(page, "/settings");
   await redirected;
   await page.waitForLoadState("networkidle");
   // Longer than the bar waits before it shows.
@@ -124,9 +184,22 @@ test("no progress bar is left after a redirect back or a language switch", async
   await expect(page).toHaveURL(/\/settings\/organization$/);
   await expect(loading).toHaveCount(0);
 
+  // The same, slow enough for the bar to show.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(settings, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await routerPush(page, "/settings?slow=1");
+  await expect(loading).toHaveCount(1);
+  release();
+  await expect(loading).toHaveCount(0);
+  await expect(page).toHaveURL(/\/settings\/organization(\?slow=1)?$/);
+
   await page.getByRole("button", { name: "Language" }).filter({ visible: true }).first().click();
   await page.getByRole("menuitemradio", { name: "简体中文" }).click();
-  await expect(page).toHaveURL(/\/zh\/settings\/organization$/);
+  await expect(page).toHaveURL(/\/zh\/settings\/organization(\?slow=1)?$/);
   await page.waitForLoadState("networkidle");
   await page.waitForTimeout(500);
   await expect(loading).toHaveCount(0);
