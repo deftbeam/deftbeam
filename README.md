@@ -391,8 +391,9 @@ run only what it can affect, and leave the rest to a full test and to CI:
 
 **A full test**, when you ask for one (before a release or a deployment, or "test everything"):
 `pnpm check`, `pnpm build`, then `pnpm test:e2e`, `pnpm test:e2e:no-billing` and
-`pnpm test:e2e:demo`. CI runs the same on every push and pull request, so a change pushed without
-one is still tested before it's merged; say in the pull request which specs ran locally.
+`pnpm test:e2e:demo`. CI runs the same on every pull request and every push to `main`, so a change
+sent as a pull request without one is still tested before it's merged; say in the pull request
+which specs ran locally. A push to another branch isn't tested until then.
 
 ### When a test fails after your change
 

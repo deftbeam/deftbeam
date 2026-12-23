@@ -388,8 +388,8 @@ section for the area you're changing before you start.
 - While developing: `pnpm check` (types, lint, format, unit tests) and the e2e specs of what
   changed (`pnpm test:e2e e2e/<area>.spec.ts`, needs `pnpm db:up`); shared code adds each area it
   reaches (README, "Testing"). `pnpm build` and every e2e suite only when asked (full test,
-  release); CI (`ci.yml`) runs them on each push and PR, so a new required variable goes in its
-  `env` too.
+  release); CI (`ci.yml`) runs them on PRs and pushes to `main`, not on other branches' pushes, so
+  a new required variable goes in its `env` too.
 - Unit tests cover entitlement logic, webhook handling (including duplicate events) and env
   validation; extend them when you change those areas.
 - Playwright covers the money path with the local billing provider: sign up -> subscribe ->

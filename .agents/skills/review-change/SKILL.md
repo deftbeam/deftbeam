@@ -103,8 +103,8 @@ Run them in this order and stop at the first that fails; fix it and start again 
    report.
 3. Only when the owner asks for a full test (a release, a deployment, "test everything"):
    `pnpm build` and every e2e suite (`pnpm test:e2e`, `pnpm test:e2e:no-billing`, and any other
-   `test:e2e:*` in `package.json`). Otherwise the report says the full suite wasn't run and that
-   CI runs it on the push.
+   `test:e2e:*` in `package.json`). Otherwise the report says the full suite wasn't run. CI runs
+   it on pull requests and pushes to `main`; a push to any other branch isn't tested.
 4. For a change people see: look at the running page signed out and signed in, at desktop and
    phone width, in every language (the `visual-qa` skill does the full pass).
 5. When the diff touches sign-in, sessions, encryption, headers, uploads, deployment files or
