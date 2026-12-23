@@ -36,9 +36,11 @@ export function SegmentedControl<T extends string>({
         <label
           key={option.value}
           className={cn(
-            "relative rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
+            "relative cursor-pointer rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
+            // High contrast mode drops the ring and the chosen option's color.
+            "forced-colors:has-focus-visible:outline-2 forced-colors:has-focus-visible:outline-offset-2 forced-colors:has-focus-visible:outline-[CanvasText]",
             option.value === value
-              ? "bg-primary text-primary-foreground shadow-xs"
+              ? "bg-primary text-primary-foreground shadow-xs forced-colors:bg-[Highlight] forced-colors:text-[HighlightText] forced-colors:forced-color-adjust-none"
               : "text-muted-foreground hover:text-foreground",
           )}
         >
@@ -51,7 +53,7 @@ export function SegmentedControl<T extends string>({
             // Otherwise a reload can restore the last choice here while the page is back to its
             // first one, and choosing it again does nothing.
             autoComplete="off"
-            className="absolute inset-0 cursor-pointer appearance-none rounded-lg outline-none"
+            className="absolute inset-0 size-full cursor-pointer appearance-none rounded-lg outline-none"
           />
           {option.label}
         </label>
