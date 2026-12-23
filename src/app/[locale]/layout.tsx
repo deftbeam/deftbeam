@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { locale as rootLocale } from "next/root-params";
 import { Suspense } from "react";
 
+import { NavigationProgress } from "@/components/navigation-progress";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { site } from "@/config/site";
@@ -90,6 +91,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[locale]">)
       <body className="flex min-h-full flex-col">
         <NextIntlClientProvider>
           <ThemeProvider>
+            <NavigationProgress />
             {children}
             <Toaster />
           </ThemeProvider>

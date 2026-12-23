@@ -8,6 +8,11 @@ one into your customized copy.
 
 ### Added
 
+- **A click on a link shows that it worked:** on a slow connection nothing changed until the next
+  page arrived. A thin bar now runs along the top once that takes longer than a moment
+  (`NavigationProgress` in the root layout), for every page change the router makes, with no new
+  package: Next.js reports the start of each navigation to `src/instrumentation-client.ts`.
+  Nothing to do when you update.
 - **What to check when a deployed app misbehaves:** `docs/deployment.md`, "When something doesn't
   work", goes from what you see (a plan that doesn't change after paying, missing emails, refused
   sign-ins, jobs that don't run) to where to look.

@@ -69,3 +69,65 @@ test("on a phone a signed-in page hydrates without errors", async ({ page }) => 
     page.getByRole("list", { name: "Main navigation", includeHidden: true }),
   ).toHaveCount(1);
 });
+
+// On a slow connection a click used to change nothing until the next page arrived.
+test("a slow page change shows a progress bar until the page is there", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  // Everything the router asks about the next page, prefetches included, waits.
+  await page.route(/\/pricing\?.*_rsc=/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/");
+  const bar = page.locator('[data-slot="navigation-progress"]');
+  await expect(bar).toHaveCount(0);
+
+  await page
+    .getByRole("banner")
+    .getByRole("link", { name: "Pricing", exact: true })
+    .filter({ visible: true })
+    .click();
+  await expect(bar).toHaveAttribute("data-state", "loading");
+  await expect(page).toHaveURL(/\/$/);
+
+  release();
+  await expect(page).toHaveURL(/\/pricing$/);
+  await expect(bar).toHaveAttribute("data-state", "done");
+  await expect(bar).toHaveCSS("opacity", "0");
+
+  // Going back is instant, and doesn't bring back the bar of the page it returns to.
+  await page.goBack();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(bar).toHaveCount(0);
+});
+
+// A redirect back never changes the address, so a bar that watched the address appeared after the
+// page was already there, and stayed.
+test("no progress bar is left after a redirect back or a language switch", async ({ page }) => {
+  await signUpWithOrganization(page, { name: "Bar User", email: uniqueEmail("bar") }, "Bar Co");
+  const loading = page.locator('[data-slot="navigation-progress"][data-state="loading"]');
+  await page.goto("/settings/organization");
+  await page.waitForLoadState("networkidle");
+
+  // /settings redirects to the page it's asked from.
+  const redirected = page.waitForResponse((response) => /\/settings(\?.*)?$/.test(response.url()));
+  await page.evaluate(() => {
+    (window as unknown as { next: { router: { push(href: string): void } } }).next.router.push(
+      "/settings",
+    );
+  });
+  await redirected;
+  await page.waitForLoadState("networkidle");
+  // Longer than the bar waits before it shows.
+  await page.waitForTimeout(500);
+  await expect(page).toHaveURL(/\/settings\/organization$/);
+  await expect(loading).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Language" }).filter({ visible: true }).first().click();
+  await page.getByRole("menuitemradio", { name: "简体中文" }).click();
+  await expect(page).toHaveURL(/\/zh\/settings\/organization$/);
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(500);
+  await expect(loading).toHaveCount(0);
+});

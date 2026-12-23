@@ -60,6 +60,24 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  /* The bar at the top while the next page loads (components/navigation-progress.tsx): quick at
+     first, then ever slower, since how long the wait will be isn't known. */
+  --animate-navigation-progress: navigation-progress 10s cubic-bezier(0.05, 0.7, 0.1, 1) forwards;
+  --animate-navigation-done: navigation-done 300ms ease-out forwards;
+
+  @keyframes navigation-progress {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(0.95);
+    }
+  }
+  @keyframes navigation-done {
+    to {
+      opacity: 0;
+    }
+  }
 }
 
 :root {
