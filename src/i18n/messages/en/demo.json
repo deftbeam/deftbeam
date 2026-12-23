@@ -161,7 +161,7 @@
         },
         "paymentFailed": {
           "label": "Payment failed",
-          "body": "Sent to owners and admins while the payment provider retries."
+          "body": "Sent to owners, admins and billing managers while the payment provider retries."
         }
       }
     },

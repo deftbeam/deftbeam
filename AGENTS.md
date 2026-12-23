@@ -364,7 +364,7 @@ section for the area you're changing before you start.
 - Jobs must be safe to repeat; bursty ones set `dedupeKey`. A queue's policy is fixed at creation.
 - E2E: filter locators by `visible: true` and by run-unique data, use `exact: true` for names
   that prefix others, and wait for a Server Action's response when the URL doesn't change.
-  They use their own database (`<name>_e2e`); a `pnpm dev` on their port is reused, so stop it.
+  They use their own database (`<name>_e2e`); they stop when something is on their port: stop it or set `PORT`.
   A test that needs more than the 60-second timeout is split, not given more time. Locally the
   configs run a quarter of the cores: more workers overload the machine and time tests out.
   A step on a `/zh` page sets the language for the rest of the test: put it last.

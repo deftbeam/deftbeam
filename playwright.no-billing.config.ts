@@ -27,7 +27,8 @@ export default defineConfig({
   webServer: {
     command: `${prepareE2eDatabase} && pnpm build && pnpm start --port ${port}`,
     url: baseURL,
-    reuseExistingServer: !process.env.CI,
+    // As in playwright.config.ts: never a server that's already there.
+    reuseExistingServer: false,
     timeout: 180_000,
     env: {
       // The tests' own database, as in playwright.config.ts.

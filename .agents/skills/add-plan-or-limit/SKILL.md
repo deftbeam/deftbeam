@@ -48,8 +48,8 @@ Follow the six steps in `docs/billing.md`, "A new paid plan":
 4. The variables in `.env.example`.
 5. Its name and description under `plans.<id>` in every language's `core.json`. Ask for the
    description if the requirement doesn't give one.
-6. `pnpm billing:setup --write` creates its prices (locally the built-in provider needs none), and
-   in the Stripe dashboard the new prices are allowed in the Customer Portal.
+6. `pnpm billing:setup --write` creates its prices (locally the built-in provider needs none).
+   Leave plan switching off in Stripe's Customer Portal: people change plans in the app.
 
 TypeScript flags most places that still need the plan, but not all. Also update:
 
@@ -77,8 +77,9 @@ months. Never type a saving into the messages.
 - `pnpm check` passes, including the entitlement tests for a new limit. It needs a `.env`
   (`pnpm dev:setup` writes one): without `DATABASE_URL`, `NEXT_PUBLIC_APP_URL` and
   `BETTER_AUTH_SECRET` its typecheck stops on invalid environment variables.
-- `pnpm test:e2e e2e/billing.spec.ts` passes: the money path (subscribe, webhook, entitlement,
-  cancel) uses the local provider and must stay green, and for a new plan it now buys that plan.
+- `pnpm test:e2e e2e/billing.spec.ts e2e/marketing.spec.ts` passes: the money path (subscribe,
+  webhook, entitlement, cancel) uses the local provider and must stay green, and for a new plan it
+  now buys that plan; the second checks the public prices.
 - The pricing page and Settings > Billing were looked at, signed out and signed in, in each
   language: both read `config/plans.ts`, so neither needs editing.
 - Report what you ran and its output.

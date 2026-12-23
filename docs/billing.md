@@ -306,8 +306,8 @@ it with `can(plan, "reports", used)` wherever usage grows.
 4. `.env.example`: document the new variables.
 5. `src/i18n/messages/<locale>/core.json`: its name and description under `plans.enterprise`,
    for every language.
-6. Stripe: run `pnpm billing:setup --write` to create its prices, and allow them in the
-   Customer Portal.
+6. Stripe: run `pnpm billing:setup --write` to create its prices. The Customer Portal needs no
+   change: plan switching stays off there ("Changing plans", above).
 
 TypeScript flags any place that still needs the new plan.
 

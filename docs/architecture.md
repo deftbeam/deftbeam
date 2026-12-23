@@ -41,7 +41,7 @@ src/
 │  │  └─ billing/local/   test checkout + portal for BILLING_PROVIDER=local (404 otherwise)
 │  ├─ opengraph-image.tsx, icon.svg, favicon.ico, apple-touch-icon.png, sitemap.ts, robots.ts
 │  │                                  search and share metadata (pages: lib/seo.ts)
-│  ├─ api/billing/webhook/route.ts   the only writer of subscription state
+│  ├─ api/billing/webhook/route.ts   what the provider reports: subscriptions, purchases
 │  ├─ api/jobs/run/route.ts          processes due jobs when JOBS_RUNNER=cron (404 otherwise)
 │  ├─ api/errors/route.ts            errors the browser's error pages report (lib/monitoring)
 │  ├─ api/analytics/route.ts         page views, sent on to the analytics service (lib/analytics)
@@ -128,7 +128,7 @@ e2e/                      Playwright tests (unit tests: __tests__/ beside the co
 .github/workflows/ci.yml  the quality gates on GitHub Actions, each e2e suite in its own job
 .github/actions/setup/    what every CI job starts with: pnpm, Node.js, dependencies, browser
 drizzle/                  SQL migrations written by `pnpm db:generate`; commit them
-scripts/                  setup, doctor, new feature, email test and OAuth, jobs worker, seed,
+scripts/                  setup, doctor, email test and OAuth, jobs worker, seed,
                           production migrations, auth-schema.config.mts
 ```
 

@@ -44,17 +44,23 @@ async function readOutbox(): Promise<Email[]> {
   return [...parsed.values()].sort((a, b) => a.sentAt.localeCompare(b.sentAt));
 }
 
+/** A pattern, or plain text the subject contains: for text holding a name, whatever it's made of. */
+type Subject = RegExp | string;
+
+const matches = (text: string, subject: Subject) =>
+  typeof subject === "string" ? text.includes(subject) : subject.test(text);
+
 /**
  * Waits for the newest email to `to` whose subject matches, and returns its first link.
  * Emails are sent after the response (see `queueEmail` in src/lib/auth/server.ts), so poll.
  */
-export async function latestEmailLink(to: string, subject: RegExp, since = new Date(0)) {
+export async function latestEmailLink(to: string, subject: Subject, since = new Date(0)) {
   let link: string | undefined;
   await expect
     .poll(
       async () => {
         const match = (await readOutbox())
-          .filter((e) => e.to === to && subject.test(e.subject) && new Date(e.sentAt) >= since)
+          .filter((e) => e.to === to && matches(e.subject, subject) && new Date(e.sentAt) >= since)
           .at(-1);
         link = match?.links[0];
         return link;
@@ -66,12 +72,14 @@ export async function latestEmailLink(to: string, subject: RegExp, since = new D
 }
 
 /** Waits for the newest email to `to` whose subject matches, and returns it (all but its HTML). */
-export async function latestEmail(to: string, subject: RegExp) {
+export async function latestEmail(to: string, subject: Subject) {
   let email: Email | undefined;
   await expect
     .poll(
       async () => {
-        email = (await readOutbox()).filter((e) => e.to === to && subject.test(e.subject)).at(-1);
+        email = (await readOutbox())
+          .filter((e) => e.to === to && matches(e.subject, subject))
+          .at(-1);
         return email;
       },
       { message: `email to ${to} matching ${subject}`, timeout: 10_000 },
@@ -80,8 +88,8 @@ export async function latestEmail(to: string, subject: RegExp) {
   return email!;
 }
 
-export async function hasEmail(to: string, subject: RegExp) {
-  return (await readOutbox()).some((e) => e.to === to && subject.test(e.subject));
+export async function hasEmail(to: string, subject: Subject) {
+  return (await readOutbox()).some((e) => e.to === to && matches(e.subject, subject));
 }
 
 export function uniqueEmail(prefix: string) {

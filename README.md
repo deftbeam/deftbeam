@@ -112,10 +112,14 @@ PostgreSQL server you already have, set `DATABASE_URL` in `.env`; setup then ski
 **Port 5432 is already in use**: another PostgreSQL is running. Stop it, or set a different
 `POSTGRES_PORT` in `.env` and the same port in `DATABASE_URL`.
 
-**Port 3000 is already in use**, or **another app on this computer**: `pnpm dev` runs on the port
-of `NEXT_PUBLIC_APP_URL` and stops when it's taken, since signing in only works at that address.
-Give each app its own port there (`http://localhost:3001`, ...); their sign-ins then stay apart
-too, because local session cookies are named after the port.
+**Port 3000 is already in use**: `pnpm dev` runs on the port of `NEXT_PUBLIC_APP_URL` and stops when
+it's taken, since signing in only works at that address. Change the port there.
+
+**Another app on this computer**, such as a second copy of this one: give each its own four values in
+`.env`, or both use one database. They are `NEXT_PUBLIC_APP_URL` (`http://localhost:3001`, ...),
+`POSTGRES_PORT` with the same port in `DATABASE_URL`, and `COMPOSE_PROJECT_NAME`. A copy's first
+`pnpm dev:setup` stops and says so when it finds another app's tables. Their sign-ins stay apart,
+because local session cookies are named after the port.
 
 **On a deployed app** (a plan that doesn't change after paying, missing emails, refused sign-ins, jobs
 that don't run): see [When something doesn't work](docs/deployment.md#when-something-doesnt-work).
@@ -349,7 +353,8 @@ The end-to-end tests run against a production build with the local billing provi
 email outbox, so they need no external services. Install the browser once with
 `pnpm exec playwright install chromium`. They use a database of their own, your database's name
 with `_e2e` added (created and migrated before each run), so they leave nothing in the data
-`pnpm dev` shows. Two more runs cover other setups, each with a server of
+`pnpm dev` shows. A run builds and starts the app itself, and stops at once when its port (3000) is
+taken: stop `pnpm dev` first, or set `PORT` to a free one for the run. Two more runs cover other setups, each with a server of
 its own: `pnpm test:e2e:no-billing` (`BILLING_PROVIDER=none`) and `pnpm test:e2e:demo`
 (`DEMO_MODE`). Run them one after another, not alongside: each builds the app.
 
@@ -366,13 +371,14 @@ run only what it can affect, and leave the rest to a full test and to CI:
   | Changed                                                     | Also run                                         |
   | ----------------------------------------------------------- | ------------------------------------------------ |
   | `src/lib/billing/`, `features/billing`, plans and limits    | `billing`, `roles`, and specs that hit a limit   |
+  | prices or trials in `src/config/plans.ts`                   | `billing`, `marketing`                           |
   | `src/lib/auth/`, permissions, roles, `requireOrg()`         | `auth`, `account`, `organizations`, `roles`      |
   | a layout, `src/proxy.ts`, `src/lib/routes.ts`, the sidebar  | `shell`, `marketing`, `auth`, one spec per area  |
   | `src/components/`, messages, `src/i18n/`                    | `i18n`, and the specs of the pages that use them |
   | `src/lib/env/schema.ts`, `next.config.ts`, security headers | `security`, `home`, and `pnpm build`             |
   | `src/lib/email/`, jobs, notifications                       | `jobs`, `notifications`, `auth`                  |
   | a migration or `src/lib/db/schema.ts`                       | the specs of the tables it changes               |
-  | `src/config/site.ts` (the name), header or footer labels    | `blog`, `home`, `marketing`, `i18n`              |
+  | `src/config/site.ts` (the name), header or footer labels    | `auth`, `blog`, `home`, `marketing`, `i18n`      |
 
 **A full test**, when you ask for one (before a release or a deployment, or "test everything"):
 `pnpm check`, `pnpm build`, then `pnpm test:e2e`, `pnpm test:e2e:no-billing` and

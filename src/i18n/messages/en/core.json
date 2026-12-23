@@ -224,7 +224,7 @@
         },
         "billing": {
           "question": "Who can manage billing?",
-          "answer": "Owners and admins of an organization. Every organization has its own plan and invoices."
+          "answer": "Owners and billing managers of an organization. Every organization has its own plan and invoices."
         },
         "data": {
           "question": "Where is my data stored?",
@@ -242,7 +242,7 @@
       "faq": {
         "member": {
           "question": "What counts as a member?",
-          "answer": "Everyone in the organization, including people with a pending invitation."
+          "answer": "Everyone in the organization except viewers, including people with a pending invitation."
         },
         "cancel": {
           "question": "What happens when I cancel?",
@@ -250,7 +250,7 @@
         },
         "failed": {
           "question": "What if a payment fails?",
-          "answer": "We retry for several days and email your owners and admins. Your plan stays active while we retry."
+          "answer": "We retry for several days and email your owners, admins and billing managers. Your plan stays active while we retry."
         },
         "refunds": {
           "question": "Do you offer refunds?",

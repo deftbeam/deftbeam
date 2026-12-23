@@ -70,7 +70,10 @@ export default defineConfig({
       // Tests run against a production build so they catch build-only failures too.
       command: `${prepareE2eDatabase} && pnpm build && pnpm start --port ${port}`,
       url: baseURL,
-      reuseExistingServer: !process.env.CI,
+      // Never a server that's already there: it would most likely be `pnpm dev`, whose database isn't
+      // the tests' own, so they'd fill it with their accounts and test another build. Stop it, or set
+      // PORT to a free one.
+      reuseExistingServer: false,
       timeout: 180_000,
       env: appEnv,
     },

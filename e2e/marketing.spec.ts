@@ -24,15 +24,15 @@ test("the landing page leads to sign-up and pricing", async ({ page }) => {
 test("pricing shows every plan, monthly and yearly", async ({ page }) => {
   await page.goto("/pricing");
   const pro = page.getByRole("region", { name: "Pro plan" });
-  await expect(page.getByRole("region", { name: "Free plan" })).toContainText("$0");
-  await expect(pro).toContainText("$19");
+  await expect(page.getByRole("region", { name: "Free plan" })).toContainText(formatPrice(0, "en"));
+  await expect(pro).toContainText(formatPrice(PLANS.pro.price!.monthly, "en"));
   await expect(pro).toContainText("/ month");
   await expect(page.getByRole("region", { name: "Business plan" })).toContainText(
     formatPrice(PLANS.business.price!.monthly, "en"),
   );
 
   await page.getByRole("radio", { name: /Yearly/ }).click();
-  await expect(pro).toContainText("$190");
+  await expect(pro).toContainText(formatPrice(PLANS.pro.price!.yearly, "en"));
   await expect(pro).toContainText("/ year");
 
   await page

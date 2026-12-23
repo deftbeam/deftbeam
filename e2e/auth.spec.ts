@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 
+import { site } from "../src/config/site";
 import {
   createOrganization,
   expect,
@@ -19,7 +20,7 @@ test("sign up, verify email, sign out, sign back in", async ({ page }) => {
   const user = { name: "Ada Lovelace", email: uniqueEmail("signup") };
 
   await signUpAndVerify(page, user);
-  await expect.poll(() => hasEmail(user.email, /Welcome to Deftbeam/)).toBe(true);
+  await expect.poll(() => hasEmail(user.email, `Welcome to ${site.name}`)).toBe(true);
   await createOrganization(page, "Analytical Engines");
   await expect(page.getByRole("heading", { name: "Welcome, Ada Lovelace" })).toBeVisible();
 
@@ -142,7 +143,7 @@ test("magic link signs in a new user", async ({ page }) => {
   await page.goto(await latestEmailLink(email, /Your sign-in link/));
   await expect(page).toHaveURL(/\/organizations\/new$/);
   await expect(page.getByRole("button", { name: "Account menu" })).toBeVisible();
-  await expect.poll(() => hasEmail(email, /Welcome to Deftbeam/)).toBe(true);
+  await expect.poll(() => hasEmail(email, `Welcome to ${site.name}`)).toBe(true);
 });
 
 /** Signs in or up by email link, from the sign-in page, with the link just sent (not an older one). */
@@ -213,7 +214,7 @@ test("coming back to sign-up after signing up shows the form again, not the last
 
   // Next.js keeps the page mounted while it's hidden: leaving by a link and coming back with the
   // browser's back button (the owner's report) used to show "Check your inbox" for this address.
-  await page.getByRole("link", { name: "Deftbeam", exact: true }).first().click();
+  await page.getByRole("link", { name: site.name, exact: true }).first().click();
   await expect(page).not.toHaveURL(/\/sign-up/);
   await page.goBack();
   await expect(page).toHaveURL(/\/sign-up$/);

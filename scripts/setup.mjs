@@ -47,7 +47,8 @@ if (!nodeOk) {
 console.log(`  ${style.ok("✔")} Node.js ${process.versions.node}`);
 
 step("Preparing .env");
-let env = existsSync(".env") ? readFileSync(".env", "utf8") : readFileSync(".env.example", "utf8");
+const firstRun = !existsSync(".env");
+let env = readFileSync(firstRun ? ".env.example" : ".env", "utf8");
 if (/^BETTER_AUTH_SECRET=\s*$/m.test(env)) {
   env = env.replace(
     /^BETTER_AUTH_SECRET=\s*$/m,
@@ -72,6 +73,16 @@ async function databaseIsReachable(url) {
   }
 }
 
+async function hasTables(url) {
+  const sql = postgres(url, { max: 1, connect_timeout: 3, onnotice: () => {} });
+  try {
+    const [row] = await sql`select 1 from pg_tables where schemaname = 'public' limit 1`;
+    return Boolean(row);
+  } finally {
+    await sql.end();
+  }
+}
+
 // On some machines `localhost` resolves only to the IPv6 address ::1, where Docker's port isn't
 // answering, while 127.0.0.1 works. Database drivers then time out with no clear error.
 function withIpv4Loopback(url) {
@@ -91,7 +102,8 @@ if (await databaseIsReachable(process.env.DATABASE_URL)) {
     fail(
       "Can't reach the database in DATABASE_URL, and Docker isn't running. Start Docker Desktop\n" +
         "  (or the Docker daemon), or point DATABASE_URL in .env at a PostgreSQL server, then run\n" +
-        "  pnpm dev:setup again.",
+        "  pnpm dev:setup again. With another copy of this app on this computer, first give this one\n" +
+        '  its own values in .env (README.md, "Another app on this computer").',
     );
   }
   console.log("  Starting PostgreSQL in Docker");
@@ -115,6 +127,22 @@ if (await databaseIsReachable(process.env.DATABASE_URL)) {
         "  changed DATABASE_URL in .env to use 127.0.0.1",
     );
   }
+}
+
+// Every copy of this code starts with the same DATABASE_URL, so on a copy's first run a database
+// that already has tables is most likely another copy's: migrating and seeding it would mix the
+// two. The same goes for one Docker just started: copies with the same COMPOSE_PROJECT_NAME share
+// its volume. The next run has a .env, so it goes ahead with whatever that names.
+if (firstRun && (await hasTables(process.env.DATABASE_URL))) {
+  fail(
+    "The database in DATABASE_URL already has tables, probably another app's on this computer.\n" +
+      "  Nothing was changed in it. To give this app its own, change these four in .env:\n\n" +
+      "    NEXT_PUBLIC_APP_URL    a free port, such as http://localhost:3001\n" +
+      "    POSTGRES_PORT          a free port, such as 5433\n" +
+      "    DATABASE_URL           the same port as POSTGRES_PORT\n" +
+      "    COMPOSE_PROJECT_NAME   a name of its own\n\n" +
+      "  Then run pnpm dev:setup again. If the database is this app's, just run it again.",
+  );
 }
 
 step("Applying database migrations");

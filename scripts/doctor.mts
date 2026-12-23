@@ -193,7 +193,7 @@ async function checkJobs(env: Env) {
   if (status.failed > 0) {
     warn(
       `${status.failed} job(s) failed recently`,
-      "The app or worker logs say why: look for lines starting with [jobs].",
+      'The app or worker logs say why: search them for "job failed".',
     );
   }
 }

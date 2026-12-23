@@ -1,3 +1,4 @@
+import { site } from "../src/config/site";
 import en from "../src/i18n/messages/en/core.json";
 import zh from "../src/i18n/messages/zh/core.json";
 import {
@@ -70,7 +71,7 @@ test("a Chinese account gets Chinese emails and server messages", async ({ page 
   await signUpInChinese(page, "李雷", email, `测试公司 ${Date.now()}`);
 
   // Welcome email in the saved language.
-  await latestEmailLink(email, /^欢迎使用 Deftbeam$/);
+  await latestEmailLink(email, `欢迎使用 ${site.name}`);
 
   // Validation messages come from the "validation" messages.
   const openNewProject = async (tab: Page) => {

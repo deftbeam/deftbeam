@@ -42,8 +42,8 @@ failed recently.
 (the provider is down, a timeout, a rejected login) is the rendered email queued and retried:
 once as soon as the queue is processed, then three more times with growing gaps, about 5, 10
 and 20 minutes. The fifth and last attempt comes 35 to 70 minutes after the first; if it fails
-too, the error is logged (`[jobs] email job ... failed after 4 attempts`, counting the queue's
-attempts) and the email is dropped. The policy is `emailJob` in `src/lib/jobs/email.ts`.
+too, the error is logged (`job failed, no retries left`, with the job `email` and `attempt` 4,
+counting the queue's attempts) and the email is dropped. The policy is `emailJob` in `src/lib/jobs/email.ts`.
 
 Queued emails contain their sign-in and reset links, so finished email jobs are deleted after a
 day. With `JOBS_RUNNER=cron`, a failed email waits for the next cron call, so call it often

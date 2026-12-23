@@ -113,8 +113,8 @@ code that needs them.
 2. Add the production environment variables (Settings > Environment Variables), including
    `JOBS_RUNNER=cron` and a `CRON_SECRET` (`openssl rand -base64 32`). The build refuses to run
    on Vercel without them.
-3. Run the migrations against the production database (see above).
-4. Deploy, then point the Stripe webhook at `https://<your domain>/api/billing/webhook`.
+3. Deploy: the production build applies the migrations first (`vercel.json`).
+4. Point the Stripe webhook at `https://<your domain>/api/billing/webhook`.
 
 **Background jobs on Vercel:** functions stop between requests, so jobs run when Vercel Cron
 calls `/api/jobs/run`. `vercel.json` schedules it once a day (03:00 UTC), the most the Hobby
@@ -351,8 +351,9 @@ migrations and the app, the same images with the same hardening.
   nothing, where a payment and a refund would cost Stripe's processing fee. Check Settings >
   Billing updates, then cancel.
 - In Stripe, check the webhook endpoint shows successful deliveries.
-- Check the app's (or worker's) logs for lines starting with `[jobs]`: errors there are jobs that
-  failed every attempt.
+- Search the app's (or worker's) logs for `job failed, no retries left`: each line is a job that
+  failed every attempt. Production logs are JSON, one object a line, so a log service can filter on
+  `scope` = `jobs` and `level` = `error`.
 - Turn on backups for the database.
 
 ## When something doesn't work

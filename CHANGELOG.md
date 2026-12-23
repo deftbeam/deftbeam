@@ -50,6 +50,23 @@ one into your customized copy.
   renewals and cancellations were lost (a first purchase still worked, read back from checkout). It
   now logs `webhook refused` with the reason. The `unknown price` error names the price and the
   variable to add it to, and a checkout that can't be read back is logged.
+- **A second copy on one computer doesn't share the first one's database:** every copy starts with
+  the same `DATABASE_URL`, so the second one's `pnpm dev:setup` migrated and seeded the first
+  one's. On a copy's first run it now stops when that database already has tables, and names the
+  four values to change in `.env`.
+- **The end-to-end tests never run against `pnpm dev`:** with one on their port they tested it, and
+  filled its database with test accounts. They now stop and say the port is taken: stop
+  `pnpm dev`, or set `PORT`.
+- **Changing the product's name or a price doesn't break the end-to-end tests:** they read both from
+  `src/config/`, and the README and the `add-plan-or-limit` skill name the specs to run after such
+  a change.
+- **The FAQ on the pricing page says who does what:** owners and billing managers manage billing (it
+  said admins, who can only look), viewers don't count as members, and billing managers are told
+  about a failed payment too. If you rewrote these answers, check yours.
+- **The docs no longer contradict the code:** Stripe's customer portal never switches plans (a step
+  for a new plan said to allow it), a Vercel deploy applies the migrations itself, and a failed
+  background job is found by searching the logs for `job failed` (production logs are JSON, so
+  `[jobs]` is never in them).
 
 ### Upgrade notes
 
