@@ -35,6 +35,19 @@ test("pricing shows every plan, monthly and yearly", async ({ page }) => {
   await expect(pro).toContainText(formatPrice(PLANS.pro.price!.yearly, "en"));
   await expect(pro).toContainText("/ year");
 
+  // One stop for the Tab key, and the arrow keys choose, as in any radio group.
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByRole("radio", { name: "Monthly" })).toBeFocused();
+  await expect(pro).toContainText("/ month");
+
+  // A reload starts over, and the choice made before it can be made again.
+  await page.keyboard.press("ArrowRight");
+  await expect(pro).toContainText("/ year");
+  await page.reload();
+  await expect(page.getByRole("radio", { name: "Monthly" })).toBeChecked();
+  await page.getByRole("radio", { name: /Yearly/ }).click();
+  await expect(pro).toContainText("/ year");
+
   await page
     .getByRole("region", { name: "Free plan" })
     .getByRole("link", { name: "Start free" })

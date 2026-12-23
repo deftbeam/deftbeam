@@ -5,6 +5,7 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { ContactDialog } from "@/components/contact-dialog";
+import { SegmentedControl } from "@/components/segmented-control";
 import { SubmitButton } from "@/components/submit-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -117,29 +118,15 @@ export function PricingPlans(
   return (
     <div className="grid gap-6">
       <div className="flex justify-center">
-        <div
-          role="radiogroup"
-          aria-label={t("intervalLabel")}
-          className="inline-flex rounded-xl border bg-muted/50 p-1"
-        >
-          {(["monthly", "yearly"] as const).map((option) => (
-            <button
-              key={option}
-              type="button"
-              role="radio"
-              aria-checked={interval === option}
-              onClick={() => setBillingInterval(option)}
-              className={cn(
-                "cursor-pointer rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors",
-                interval === option
-                  ? "bg-primary text-primary-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {option === "yearly" ? t(option, { months: yearlyFreeMonths() }) : t(option)}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          label={t("intervalLabel")}
+          value={interval}
+          onValueChange={setBillingInterval}
+          options={[
+            { value: "monthly", label: t("monthly") },
+            { value: "yearly", label: t("yearly", { months: yearlyFreeMonths() }) },
+          ]}
+        />
       </div>
 
       <div className={cn("grid gap-4 md:grid-cols-3", plans.length > 3 && "lg:grid-cols-4")}>

@@ -140,14 +140,9 @@ async function CurrentAppSidebar() {
     ) : null;
 
   const limit = plan.limits.projects;
-  const finite = Number.isFinite(limit) && limit > 0;
-  const pct = finite ? Math.min(100, Math.round((used / limit) * 100)) : 28;
-  const barColor =
-    finite && pct >= 100
-      ? "bg-destructive"
-      : finite && pct >= 80
-        ? "bg-warning"
-        : "bg-foreground/65";
+  // Without a limit there is nothing to fill, so the card shows only the count.
+  const pct =
+    Number.isFinite(limit) && limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : null;
   const quotaInner = (
     <div className="grid gap-2 rounded-xl border border-border/80 bg-muted/60 p-3 text-xs transition-colors hover:border-primary/30">
       <div className="flex items-center justify-between gap-2">
@@ -156,12 +151,17 @@ async function CurrentAppSidebar() {
           {used} / {formatLimit(limit, tCommon("unlimited"))}
         </span>
       </div>
-      <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-border/80">
-        <div
-          className={cn("h-full rounded-full transition-all", barColor)}
-          style={{ width: `${Math.max(pct, used > 0 ? 8 : 0)}%` }}
-        />
-      </div>
+      {pct !== null && (
+        <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-border/80">
+          <div
+            className={cn(
+              "h-full rounded-full transition-all",
+              pct >= 100 ? "bg-destructive" : pct >= 80 ? "bg-warning" : "bg-foreground/65",
+            )}
+            style={{ width: `${Math.max(pct, used > 0 ? 8 : 0)}%` }}
+          />
+        </div>
+      )}
     </div>
   );
   const quotaCard = billingEnabled() ? (

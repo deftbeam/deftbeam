@@ -178,6 +178,7 @@ Reach for these first; they already have the states, the accessible names and th
 | A quick result                   | `toast.success(text)` (`src/components/ui/sonner.tsx`): "Saved", "Invitation sent"; top of the screen, gone in 4 s, with a close button                                                                                                                                                                                                             |
 | A search over a list             | `SearchForm` (`src/components/search-form.tsx`): a GET form, so the search is in the URL; the page's other filters in `params` (kept by the search and by Clear, which shows only while there's a query), `anchor` for the results                                                                                                                  |
 | Filters with a few choices       | `FilterPills` (`src/components/filter-pills.tsx`): links, so a filter is in the URL; `value`, `options` and `href(value)`, usually `buildHref()` with the page's other filters                                                                                                                                                                      |
+| One choice of a few, at once     | `SegmentedControl` (`src/components/segmented-control.tsx`): radio buttons side by side that change what the page shows, as the billing interval on the plan cards; not kept in the URL or saved                                                                                                                                                    |
 | An empty list                    | `EmptyState` (`src/components/empty-state.tsx`): `variant="dashed"` with an icon and the next step for an empty collection; the compact default for no matches                                                                                                                                                                                      |
 | A list's URL                     | read with `parseSearchParams()` (a Zod schema, a `.catch()` per field), links from `buildHref()` (`src/lib/url/search-params.ts`); a search term in SQL: `ilike(column, contains(term))` (`src/lib/db/search.ts`), never `%${term}%`                                                                                                                |
 | A page's top heading             | `PageHeader` (`src/components/page-header.tsx`): optional back link, `h1` title, description/status and right-aligned actions that wrap cleanly on phones                                                                                                                                                                                           |
@@ -310,7 +311,8 @@ line and the primary button; then the list or its empty state.
 
 - **Never stack two paginated lists vertically on one page.** Separate distinct collections (such as
   Users and Organizations) with URL-driven Tabs (`?tab=...`, showing counts and auto-switching to
-  the matching tab on search), so paging one list never bounces the user back over another.
+  the matching tab on search), so paging one list never bounces the user back over another. They
+  are links: a `<nav>` with `aria-current`, never `role="tab"`, which promises arrow keys.
 - **Dual pagination + anchor scroll.** Pair a compact header pager
   (`<Pagination compact anchor="section-id" ... />` inside `CardHeader`) with the full bottom
   `<Pagination anchor="section-id" ... />` (clickable page numbers + `Page X of Y`). Passing

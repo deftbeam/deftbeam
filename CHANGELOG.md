@@ -24,6 +24,10 @@ one into your customized copy.
   account and organization forms use them (`docs/design.md`, "Components"). Nothing to do when you
   update: forms and links written the old way keep working.
 
+- **One choice of a few, side by side:** `SegmentedControl`
+  (`src/components/segmented-control.tsx`), which the plan cards' monthly and yearly switch uses.
+  Nothing to do when you update.
+
 ### Changed
 
 - **Every app page's title looks the same:** the dashboard and Settings use `PageHeader` like
@@ -40,6 +44,10 @@ one into your customized copy.
 
 ### Fixed
 
+- **The arrow keys switch between monthly and yearly prices:** the switch was announced as radio
+  buttons but only answered to clicks, Space and Enter.
+- **No made-up project bar on an unlimited plan:** the sidebar's project count drew a bar 28% full
+  when the plan has no limit. It shows only the count now.
 - **A new Linux server's first account can be confirmed:** Docker created `.outbox/` as root, so the
   app couldn't write emails there and logged no link either. `docs/deployment.md` now creates the
   folder for the app's user, and the links are logged even when the file can't be written.
