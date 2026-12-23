@@ -6,7 +6,7 @@
 // When something fails, `pnpm dev:doctor` checks the whole setup and says how to fix each problem.
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
 import nextEnv from "@next/env";
 import postgres from "postgres";
@@ -14,7 +14,12 @@ import postgres from "postgres";
 import { describeNodeRange, nodeSatisfies, requiredNode } from "./node-version.mjs";
 import { style } from "./terminal-style.mjs";
 
+// Set while a first run hasn't checked its database yet: stopping then takes the new .env away again,
+// so the next run is a first run too and doesn't skip the check.
+let undoEnv = false;
+
 function fail(message) {
+  if (undoEnv) rmSync(".env", { force: true });
   console.error(`\n${style.fail(`✖ ${message}`)}\n`);
   process.exit(1);
 }
@@ -58,6 +63,7 @@ if (/^BETTER_AUTH_SECRET=\s*$/m.test(env)) {
 }
 // Written with LF line endings: Docker and shells choke on CRLF in env files.
 writeFileSync(".env", env.replace(/\r\n/g, "\n"));
+undoEnv = firstRun;
 console.log(`  ${style.ok("✔")} .env is ready`);
 
 async function databaseIsReachable(url) {
@@ -101,13 +107,13 @@ if (await databaseIsReachable(process.env.DATABASE_URL)) {
   if (spawnSync("docker info", { stdio: "ignore", shell: true }).status !== 0) {
     fail(
       "Can't reach the database in DATABASE_URL, and Docker isn't running. Start Docker Desktop\n" +
-        "  (or the Docker daemon), or point DATABASE_URL in .env at a PostgreSQL server, then run\n" +
-        "  pnpm dev:setup again. With another copy of this app on this computer, first give this one\n" +
-        '  its own values in .env (README.md, "Another app on this computer").',
+        "  (or the Docker daemon) and run pnpm dev:setup again. To use a PostgreSQL server you already\n" +
+        "  have, set DATABASE_URL in .env first (copy .env.example to .env if there's none).",
     );
   }
   console.log("  Starting PostgreSQL in Docker");
   run("pnpm db:up");
+  undoEnv = false;
   if (!(await databaseIsReachable(process.env.DATABASE_URL))) {
     const ipv4 = withIpv4Loopback(process.env.DATABASE_URL);
     if (!ipv4 || !(await databaseIsReachable(ipv4))) {
@@ -133,6 +139,7 @@ if (await databaseIsReachable(process.env.DATABASE_URL)) {
 // that already has tables is most likely another copy's: migrating and seeding it would mix the
 // two. The same goes for one Docker just started: copies with the same COMPOSE_PROJECT_NAME share
 // its volume. The next run has a .env, so it goes ahead with whatever that names.
+undoEnv = false;
 if (firstRun && (await hasTables(process.env.DATABASE_URL))) {
   fail(
     "The database in DATABASE_URL already has tables, probably another app's on this computer.\n" +

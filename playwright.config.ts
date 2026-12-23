@@ -35,6 +35,11 @@ const appEnv = {
   ...Object.assign({}, ...testModules.map((module) => module.appEnv)),
 };
 
+// Never an app server that's already there: it would most likely be `pnpm dev`, whose database isn't
+// the tests' own, so they'd fill it with their accounts and test another build. Stop it, or set PORT
+// to a free one. E2E_REUSE_SERVER=1 is for a server started to be tested, such as the Docker image.
+const reuseServers = process.env.E2E_REUSE_SERVER === "1";
+
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
@@ -70,10 +75,7 @@ export default defineConfig({
       // Tests run against a production build so they catch build-only failures too.
       command: `${prepareE2eDatabase} && pnpm build && pnpm start --port ${port}`,
       url: baseURL,
-      // Never a server that's already there: it would most likely be `pnpm dev`, whose database isn't
-      // the tests' own, so they'd fill it with their accounts and test another build. Stop it, or set
-      // PORT to a free one.
-      reuseExistingServer: false,
+      reuseExistingServer: reuseServers,
       timeout: 180_000,
       env: appEnv,
     },
@@ -82,7 +84,7 @@ export default defineConfig({
     ...(Object.keys(CAPTCHA_SERVERS) as (keyof typeof CAPTCHA_SERVERS)[]).map((server) => ({
       command: `pnpm start --port ${CAPTCHA_SERVERS[server].port}`,
       url: captchaUrl(server),
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: reuseServers,
       timeout: 60_000,
       env: { ...appEnv, ...captchaServerEnv(server) },
     })),

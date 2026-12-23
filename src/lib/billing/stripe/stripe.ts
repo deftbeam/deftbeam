@@ -150,8 +150,8 @@ export function createStripeProvider({
   /** Stripe Tax and tax ID collection at checkout (STRIPE_TAX). */
   tax?: boolean;
   /**
-   * The customer portal configuration (STRIPE_PORTAL_CONFIGURATION) `pnpm billing:setup` makes:
-   * plan switching that follows the app's change policy. Unset, the account's default one.
+   * The customer portal configuration (STRIPE_PORTAL_CONFIGURATION) `pnpm billing:setup` makes,
+   * without plan switching, which the app does itself. Unset, the account's default one.
    */
   portalConfiguration?: string;
 }): BillingProvider {

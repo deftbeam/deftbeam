@@ -37,8 +37,8 @@ import { startCheckout } from "../actions";
  * from the plan's limits, so they can't drift from what the app enforces.
  *   - "public":  each card shows the start button it's given (publicStartLinks in
  *                ./public-start-links.tsx): sign-up, or into the app for signed-in visitors.
- *   - "billing": owners and admins get checkout buttons; the plan in use is marked (a granted one
- *                over the subscription's, which is still marked as the subscription).
+ *   - "billing": owners and billing managers get checkout buttons; the plan in use is marked (a
+ *                granted one over the subscription's, which is still marked as the subscription).
  * Plans sold by your sales team (SALES_PLAN_IDS) show "Contact sales" instead of a price.
  */
 /**

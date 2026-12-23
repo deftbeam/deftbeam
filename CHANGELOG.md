@@ -52,11 +52,11 @@ one into your customized copy.
   variable to add it to, and a checkout that can't be read back is logged.
 - **A second copy on one computer doesn't share the first one's database:** every copy starts with
   the same `DATABASE_URL`, so the second one's `pnpm dev:setup` migrated and seeded the first
-  one's. On a copy's first run it now stops when that database already has tables, and names the
-  four values to change in `.env`.
+  one's. Setting up a new copy now stops when that database already has tables, and names
+  the four values to change in `.env`.
 - **The end-to-end tests never run against `pnpm dev`:** with one on their port they tested it, and
   filled its database with test accounts. They now stop and say the port is taken: stop
-  `pnpm dev`, or set `PORT`.
+  `pnpm dev`, or set `PORT`. To test a server you started for it, set `E2E_REUSE_SERVER=1`.
 - **Changing the product's name or a price doesn't break the end-to-end tests:** they read both from
   `src/config/`, and the README and the `add-plan-or-limit` skill name the specs to run after such
   a change.

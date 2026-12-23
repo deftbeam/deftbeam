@@ -107,10 +107,12 @@ Node.js 25 and later don't include Corepack. IDE terminals (VS Code, JetBrains) 
 started with, so restart the IDE after installing Node.js.
 
 **`Docker isn't running`**: start Docker Desktop and run `pnpm dev:setup` again. Or, to use a
-PostgreSQL server you already have, set `DATABASE_URL` in `.env`; setup then skips Docker.
+PostgreSQL server you already have, set `DATABASE_URL` in `.env` (copy `.env.example` if there's none
+yet); setup then skips Docker.
 
 **Port 5432 is already in use**: another PostgreSQL is running. Stop it, or set a different
-`POSTGRES_PORT` in `.env` and the same port in `DATABASE_URL`.
+`POSTGRES_PORT` in `.env` (copy `.env.example` if there's none yet) and the same port in
+`DATABASE_URL`.
 
 **Port 3000 is already in use**: `pnpm dev` runs on the port of `NEXT_PUBLIC_APP_URL` and stops when
 it's taken, since signing in only works at that address. Change the port there.
@@ -353,8 +355,9 @@ The end-to-end tests run against a production build with the local billing provi
 email outbox, so they need no external services. Install the browser once with
 `pnpm exec playwright install chromium`. They use a database of their own, your database's name
 with `_e2e` added (created and migrated before each run), so they leave nothing in the data
-`pnpm dev` shows. A run builds and starts the app itself, and stops at once when its port (3000) is
-taken: stop `pnpm dev` first, or set `PORT` to a free one for the run. Two more runs cover other setups, each with a server of
+`pnpm dev` shows. A run builds and starts the app itself, and stops when its port (3000) or
+one of the next two (3001 and 3002, for the bot check) is taken: stop `pnpm dev` first, or set `PORT`
+to the first of three free ones for the run. Two more runs cover other setups, each with a server of
 its own: `pnpm test:e2e:no-billing` (`BILLING_PROVIDER=none`) and `pnpm test:e2e:demo`
 (`DEMO_MODE`). Run them one after another, not alongside: each builds the app.
 
