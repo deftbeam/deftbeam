@@ -38,6 +38,7 @@ import {
   checkInvitationRate,
   checkInviterStillAllowed,
   checkMemberRequest,
+  checkNotYetMember,
   checkSeatToJoin,
   keepWithinSeatLimit,
   memberLimitError,
@@ -386,6 +387,7 @@ export const auth = betterAuth({
         },
         beforeAcceptInvitation: async ({ invitation, user }) => {
           await keepDemoInvitationInSandbox(invitation, user);
+          await checkNotYetMember(invitation.organizationId, user);
           await checkInviterStillAllowed(invitation, user);
           await checkSeatToJoin(invitation.organizationId, invitation.role);
         },

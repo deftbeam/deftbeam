@@ -801,6 +801,7 @@
     "onlyOwner": "你是 {organization} 唯一的所有者。删除账户前，请先将其他成员设为所有者或删除该组织。",
     "roleNotAllowed": "你不能授予这个角色，也不能更改此人的角色：它拥有你没有的权限。请联系所有者。",
     "invitationNoLongerValid": "此邀请已失效：发送邀请的人已无法再授予该角色。请向该组织索取新的邀请。",
+    "alreadyMember": "你已经是该组织的成员。",
     "deleteFromSettings": "组织需要在“设置 > 组织”中删除，所有者选择删除 30 天后才会真正删除。",
     "demoAddressOnly": "这是在线演示：请使用以 @example.com 结尾的虚构地址。不会发送任何邮件，邮件会出现在演示的收件箱中。",
     "demoOtherSandbox": "这份邀请属于另一位访客的演示，无法在你的演示中接受。",

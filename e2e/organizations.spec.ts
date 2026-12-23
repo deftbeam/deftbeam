@@ -9,7 +9,13 @@ import {
   toastWith,
 } from "./support/fixtures";
 import { hasEmail, latestEmail, latestEmailLink, uniqueEmail } from "./support/outbox";
-import { acceptAsNewUser, invite, openInvite } from "./support/team";
+import {
+  acceptAsNewUser,
+  addMembers,
+  invite,
+  inviteExistingMember,
+  openInvite,
+} from "./support/team";
 
 test("a new user creates an organization and becomes its owner", async ({ page }) => {
   await signUpAndVerify(page, { name: "Olive Owner", email: uniqueEmail("owner") });
@@ -172,6 +178,33 @@ test("an invitation can't be accepted by a different account", async ({ page, br
   await stranger.goto(inviteLink);
   await expect(formError(stranger)).toContainText("sent to a different email address");
   await expect(stranger.getByRole("button", { name: "Accept" })).toHaveCount(0);
+});
+
+test("the 104th member gets in and is listed, and can't join twice", async ({ page, browser }) => {
+  const organization = `Crowd Co ${Date.now()}`;
+  await signUpWithOrganization(
+    page,
+    { name: "Olive Owner", email: uniqueEmail("crowd") },
+    organization,
+  );
+  await addMembers(organization, 102, `crowd${Date.now()}`);
+  // Viewers take no seat, so the plan's member limit doesn't matter.
+  const last = { name: "Lana Last", email: uniqueEmail("last") };
+  await invite(page, last.email, "Viewer");
+  const lastPage = await newPerson(browser);
+  await acceptAsNewUser(lastPage, last, organization);
+  await expect(lastPage.getByText("Your role: Viewer")).toBeVisible();
+
+  await lastPage.goto("/settings/members");
+  await expect(lastPage.getByText(`104 people in ${organization}.`)).toBeVisible();
+  const members = lastPage.getByRole("list", { name: "Members" }).getByRole("listitem");
+  await expect(members).toHaveCount(104);
+  await expect(members.first()).toContainText("Olive Owner");
+
+  const invitation = await inviteExistingMember(organization, last.email);
+  await lastPage.goto(`/accept-invitation/${invitation}`);
+  await lastPage.getByRole("button", { name: "Accept" }).click();
+  await expect(formError(lastPage)).toContainText("You're already a member of this organization.");
 });
 
 test("switch between organizations", async ({ page }) => {

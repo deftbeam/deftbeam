@@ -137,6 +137,19 @@ export async function checkInviterStillAllowed(
 }
 
 /**
+ * Someone can be in the organization before they open an invitation to it (added another way, or
+ * invited at an address they changed to since). Better Auth's `accept-invitation` doesn't check,
+ * and the database refuses a second membership with an error nobody could act on.
+ */
+export async function checkNotYetMember(organizationId: string, invitee: { id: string }) {
+  const [existing] = await db
+    .select({ id: member.id })
+    .from(member)
+    .where(and(eq(member.organizationId, organizationId), eq(member.userId, invitee.id)));
+  if (existing) throw await translatedError("BAD_REQUEST", invitee, "alreadyMember");
+}
+
+/**
  * The member limit, again, once Better Auth has written a row that takes a seat. Its endpoints
  * write invitations and members outside any transaction of ours, so the check before the write
  * (`beforeCreateInvitation`, `checkSeatToJoin`) can't lock, and requests sent at once all pass

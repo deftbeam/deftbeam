@@ -1,11 +1,12 @@
 import "server-only";
 
-import { APIError } from "better-auth/api";
+import { and, eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 
 import { db } from "@/lib/db";
+import { member, organization, session as sessionTable } from "@/lib/db/schema";
 
 import { SESSION_ENDED_PATH } from "./callback-url";
 import { loadOrganizationRoles } from "./organization-roles";
@@ -16,17 +17,20 @@ import { getSession } from "./session";
 
 export const NO_ORGANIZATION_PATH = "/organizations/new";
 
-/** The active organization with its members and invitations, or null. One query per request. */
-const getActiveOrganization = cache(async () => {
-  try {
-    return await auth.api.getFullOrganization({ headers: await headers() });
-  } catch (error) {
-    // A session can still point at an organization the user was removed from; Better Auth
-    // answers that with an error rather than null.
-    if (error instanceof APIError) return null;
-    throw error;
-  }
-});
+/**
+ * An organization with one person's membership in it, or null when it's gone or they aren't in it.
+ * Read directly: Better Auth's `getFullOrganization` loads the member list with it and cuts that
+ * at 100, so in a larger organization some members weren't found and couldn't open the app.
+ */
+async function findMembership(organizationId: string, userId: string) {
+  const [found] = await db
+    .select({ organization, member })
+    .from(member)
+    .innerJoin(organization, eq(organization.id, member.organizationId))
+    .where(and(eq(member.organizationId, organizationId), eq(member.userId, userId)))
+    .limit(1);
+  return found ?? null;
+}
 
 /** Every organization the signed-in user belongs to. */
 export const listOrganizations = cache(async () =>
@@ -47,20 +51,27 @@ export const listOrganizations = cache(async () =>
 export const requireOrg = cache(async () => {
   const session = await getSession();
   if (!session) redirect(SESSION_ENDED_PATH);
-  if (!session.session.activeOrganizationId) redirect(NO_ORGANIZATION_PATH);
+  const { activeOrganizationId } = session.session;
+  if (!activeOrganizationId) redirect(NO_ORGANIZATION_PATH);
 
-  const organization = await getActiveOrganization();
-  const member = organization?.members.find((m) => m.userId === session.user.id);
-  // The active organization was deleted, or the user was removed from it.
-  if (!organization || !member) redirect(NO_ORGANIZATION_PATH);
+  const found = await findMembership(activeOrganizationId, session.user.id);
+  if (!found) {
+    // The active organization was deleted, or the user was removed from it: the session leaves it,
+    // so nothing else that reads the session (error reports, analytics) still names it.
+    await db
+      .update(sessionTable)
+      .set({ activeOrganizationId: null })
+      .where(eq(sessionTable.id, session.session.id));
+    redirect(NO_ORGANIZATION_PATH);
+  }
   // Roles the organization defined for itself, so permission checks know them.
-  await loadOrganizationRoles(db, organization.id);
+  await loadOrganizationRoles(db, found.organization.id);
 
   // What's withheld from them in this request travels with the member to every check.
   return {
     user: session.user,
-    organization,
-    member: { ...member, withheld: await withheldPermissions() },
+    organization: found.organization,
+    member: { ...found.member, withheld: await withheldPermissions() },
   };
 });
 

@@ -1,7 +1,50 @@
 import type { Page } from "@playwright/test";
+import postgres from "postgres";
 
 import { expect, submitSignUp, toastWith, type TestUser } from "./fixtures";
 import { latestEmailLink } from "./outbox";
+
+/**
+ * Adds `count` members to the organization straight in the database (`<prefix>-01@example.com`
+ * and on, joined in that order after its owner): long member lists without inviting each one.
+ */
+export async function addMembers(organizationName: string, count: number, prefix: string) {
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    const [organization] = await sql<{ id: string }[]>`
+      select id from organization where name = ${organizationName}`;
+    const start = Date.now();
+    for (let index = 1; index <= count; index++) {
+      const number = String(index).padStart(2, "0");
+      const userId = `test_${crypto.randomUUID()}`;
+      const at = new Date(start + index * 1000);
+      await sql`
+        insert into "user" (id, name, email, email_verified, created_at, updated_at)
+        values (${userId}, ${`Crowd ${number}`}, ${`${prefix}-${number}@example.com`}, true, ${at}, ${at})`;
+      await sql`
+        insert into member (id, organization_id, user_id, role, created_at)
+        values (${`test_${crypto.randomUUID()}`}, ${organization!.id}, ${userId}, 'member', ${at})`;
+    }
+  } finally {
+    await sql.end();
+  }
+}
+
+/** Leaves a member an open invitation, as when they were added another way after it was sent. */
+export async function inviteExistingMember(organizationName: string, email: string) {
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    const id = `test_${crypto.randomUUID()}`;
+    await sql`
+      insert into invitation (id, organization_id, email, role, status, expires_at, inviter_id)
+      select ${id}, organization.id, ${email}, 'viewer', 'pending', now() + interval '1 day', member.user_id
+      from organization join member on member.organization_id = organization.id and member.role = 'owner'
+      where organization.name = ${organizationName}`;
+    return id;
+  } finally {
+    await sql.end();
+  }
+}
 
 /** Opens the invite dialog in Settings > Members and returns it. */
 export async function openInvite(page: Page) {

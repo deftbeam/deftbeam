@@ -13,5 +13,17 @@ export const auth = betterAuth({
   database: drizzleAdapter({}, { provider: "pg" }),
   emailAndPassword: { enabled: true },
   user: { additionalFields: { locale: { type: "string", required: false } } },
-  plugins: [magicLink({ sendMagicLink: async () => {} }), organization()],
+  plugins: [
+    magicLink({ sendMagicLink: async () => {} }),
+    organization(),
+    // One membership per person and organization. Better Auth checks that before it writes but
+    // declares no index for it, so two requests at once could both add the same person. Only the
+    // database needs to know, so server.ts has no counterpart.
+    {
+      id: "one-membership",
+      schema: {
+        member: { fields: {}, indexes: [{ fields: ["organizationId", "userId"], unique: true }] },
+      },
+    },
+  ],
 });

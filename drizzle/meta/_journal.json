@@ -57,6 +57,13 @@
       "when": 1795415112019,
       "tag": "0007_gray_brother_voodoo",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798049295971,
+      "tag": "0008_one_membership_per_person",
+      "breakpoints": true
     }
   ]
 }

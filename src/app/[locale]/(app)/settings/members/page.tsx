@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { CancelInvitationButton } from "@/features/organizations/components/cancel-invitation-button";
 import { InviteMemberDialog } from "@/features/organizations/components/invite-member-dialog";
 import { MemberActions } from "@/features/organizations/components/member-actions";
-import { openInvitations } from "@/features/organizations/invitations";
+import { listMembers, listOpenInvitations } from "@/features/organizations/queries";
 import { requireOrg } from "@/lib/auth/organization";
 import { hasPermission } from "@/lib/auth/permissions";
 import {
@@ -42,8 +42,9 @@ async function Members() {
   const canInvite = hasPermission(me, { invitation: ["create"] });
   // Withheld in some requests whatever the role (`withheldPermissions`): no role controls then.
   const canChangeMembers = hasPermission(me, { member: ["update"] });
-  const invitations = openInvitations(organization.invitations);
-  const [t, tRoles, format] = await Promise.all([
+  const [members, invitations, t, tRoles, format] = await Promise.all([
+    listMembers(organization.id),
+    listOpenInvitations(organization.id),
     getTranslations("organizations.members"),
     getTranslations("roles"),
     getFormatter(),
@@ -59,14 +60,14 @@ async function Members() {
           <div className="grid gap-1">
             <CardTitle>{t("title")}</CardTitle>
             <CardDescription>
-              {t("count", { count: organization.members.length, organization: organization.name })}
+              {t("count", { count: members.length, organization: organization.name })}
             </CardDescription>
           </div>
           {canInvite && <InviteMemberDialog roles={roles} organization={organization.name} />}
         </CardHeader>
         <CardContent>
           <ul className="divide-y" aria-label={t("listLabel")}>
-            {organization.members.map((member) => {
+            {members.map((member) => {
               const isMe = member.userId === user.id;
               return (
                 <li key={member.id} className="flex items-center justify-between gap-4 py-3">
@@ -121,8 +122,8 @@ async function Members() {
                     <p className="truncate text-sm font-medium">{invitation.email}</p>
                     <p className="text-sm text-muted-foreground">
                       {t("expires", {
-                        role: label(invitation.role),
-                        date: format.dateTime(new Date(invitation.expiresAt), {
+                        role: label(invitation.role ?? "member"),
+                        date: format.dateTime(invitation.expiresAt, {
                           month: "short",
                           day: "numeric",
                         }),
