@@ -29,7 +29,8 @@ order. Only `src/lib/billing/` imports the provider's library.
    (`src/lib/billing/types.ts`), with `stripe.ts` as the model:
    - `id` equal to its `BILLING_PROVIDER` value (it's stored on every record);
    - checkout and the customer portal; `planChange` (`preview` and `apply`, never billing a free
-     trial) if the provider's portal can't switch plans;
+     trial; a change that waits for a payment returns its page as `paymentUrl`) if the provider's
+     portal can't switch plans;
      `updateQuantity` for per-member plans; `createPurchaseCheckout` and `chargeOnNextInvoice`
      only if one-time purchases or invoice charges are wanted (`createPurchaseCheckout` reads its
      price from the provider and passes it to `checkPurchasePrice()` before creating anything,

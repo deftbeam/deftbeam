@@ -190,8 +190,12 @@ export interface BillingProvider {
   planChange?: {
     /** What the change would charge or credit now, asked of the provider; changes nothing. */
     preview(input: PlanChangeInput): Promise<PlanChangePreview>;
-    /** Moves the subscription to the plan and interval now, billed as `billing` says. Never bills a free trial. */
-    apply(input: PlanChangeInput): Promise<void>;
+    /**
+     * Moves the subscription to the plan and interval now, billed as `billing` says. Never bills a
+     * free trial. A change that waits for the person to pay (their bank asks them to confirm)
+     * returns the provider's page to do it on; the webhook stores the change once it's paid.
+     */
+    apply(input: PlanChangeInput): Promise<{ paymentUrl: string } | void>;
   };
   /**
    * Sets how many units of its price a subscription pays for (per-member plans), prorated by the

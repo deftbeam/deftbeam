@@ -1,0 +1,99 @@
+import type { ReactElement, ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import ChangePlanPage from "@/app/[locale]/(app)/settings/billing/change/page";
+import en from "@/i18n/messages/en/core.json";
+
+// The page that confirms a plan change, when the payment provider can't price it (an outage, a
+// price archived in its dashboard): a message with a way back, not the general error page.
+
+const mocks = vi.hoisted(() => ({ preview: vi.fn(), reportError: vi.fn(), logError: vi.fn() }));
+
+vi.mock("server-only", () => ({}));
+vi.mock("next-intl/server", async () => {
+  const { createFormatter, createTranslator } = await import("next-intl");
+  const { default: messages } = await import("@/i18n/messages/en/core.json");
+  return {
+    getLocale: async () => "en",
+    getFormatter: async () => createFormatter({ locale: "en", timeZone: "UTC" }),
+    getTranslations: async (namespace: "billing.change") =>
+      createTranslator({ locale: "en", messages, namespace }),
+  };
+});
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ href, children }: { href: string; children: ReactNode }) => (
+    <a href={href}>{children}</a>
+  ),
+}));
+vi.mock("@/components/contact-dialog", () => ({ ContactDialog: () => null }));
+vi.mock("@/features/billing/actions", () => ({ startCheckout: vi.fn() }));
+vi.mock("@/lib/env", () => ({ env: {} }));
+vi.mock("@/lib/errors", () => ({ reportError: mocks.reportError }));
+vi.mock("@/lib/logger", () => ({ createLogger: () => ({ error: mocks.logError }) }));
+vi.mock("@/lib/auth/organization", () => ({
+  requireOrg: async () => ({ organization: { id: "org-1" }, member: { role: "owner" } }),
+}));
+vi.mock("@/lib/billing/server", () => ({
+  billingProvider: () => ({
+    id: "stripe",
+    planChange: { preview: mocks.preview, apply: vi.fn() },
+  }),
+  countMembers: async () => 1,
+  getBillingAccount: async () => ({
+    organizationId: "org-1",
+    provider: "stripe",
+    customerId: "cus_1",
+    subscriptionId: "sub_1",
+    plan: "pro",
+    interval: "monthly",
+    status: "active",
+    currentPeriodEnd: new Date("2027-01-07T00:00:00Z"),
+    cancelAt: null,
+    quantity: 1,
+    trialEnd: null,
+  }),
+}));
+
+/** The page's HTML: its content is an async component under Suspense, awaited here. */
+async function render() {
+  const props = {
+    params: Promise.resolve({ locale: "en" }),
+    searchParams: Promise.resolve({ plan: "business", interval: "monthly" }),
+  } as unknown as Parameters<typeof ChangePlanPage>[0];
+  const page = ChangePlanPage(props) as ReactElement<{
+    children: ReactElement<typeof props, (props: object) => Promise<ReactElement>>;
+  }>;
+  const content = page.props.children;
+  return renderToStaticMarkup(await content.type(content.props));
+}
+
+describe("confirming a plan change", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("shows the provider's price and the button that makes the change", async () => {
+    mocks.preview.mockResolvedValue({
+      currency: "USD",
+      chargedNow: 1_200,
+      creditedNow: 0,
+      next: null,
+    });
+    const html = await render();
+    expect(html).toContain("Confirm and pay $12.00");
+    expect(mocks.reportError).not.toHaveBeenCalled();
+  });
+
+  it("says so, with a way back and nothing to confirm, when there's no price", async () => {
+    const outage = new Error("Stripe is unreachable");
+    mocks.preview.mockRejectedValue(outage);
+    const html = await render();
+    expect(html).toContain(en.billing.change.noPrice.replaceAll("'", "&#x27;"));
+    expect(html).toContain('<a href="/settings/billing">Keep my current plan</a>');
+    expect(html).not.toContain("<form");
+    expect(mocks.logError).toHaveBeenCalledWith(
+      "the payment provider didn't price a plan change",
+      expect.objectContaining({ organizationId: "org-1", error: outage }),
+    );
+    expect(mocks.reportError).toHaveBeenCalledWith(outage, expect.anything(), expect.anything());
+  });
+});

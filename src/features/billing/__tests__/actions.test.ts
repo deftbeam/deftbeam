@@ -253,6 +253,15 @@ describe("after a plan change made in the app", () => {
     expect(applyBillingEvent).not.toHaveBeenCalled();
   });
 
+  it("sends the person to pay when the change waits for it, storing nothing yet", async () => {
+    apply.mockResolvedValueOnce({ paymentUrl: "https://invoice.stripe.test/in_1" });
+    await expect(startCheckout(yearlyForm())).rejects.toThrow(
+      "redirect https://invoice.stripe.test/in_1",
+    );
+    expect(readSubscription).not.toHaveBeenCalled();
+    expect(applyBillingEvent).not.toHaveBeenCalled();
+  });
+
   it("reads nothing back when the change failed at the provider", async () => {
     apply.mockRejectedValueOnce(new Error("Your card was declined."));
     await expect(startCheckout(yearlyForm())).rejects.toThrow("failed=1");

@@ -476,12 +476,30 @@ export function createStripeProvider({
             typeof current.schedule === "string" ? current.schedule : current.schedule.id,
           );
         }
-        await stripe.subscriptions.update(current.id, {
+        if (input.billing !== "now") {
+          await stripe.subscriptions.update(current.id, {
+            items,
+            proration_behavior: PRORATION[input.billing],
+          });
+          return;
+        }
+        // Charged now: Stripe holds the change until its invoice is paid. When the bank asks for a
+        // confirmation (3-D Secure) or declines the card, the person finishes on the invoice's
+        // page; left unpaid, Stripe drops the change within a day and the plan stays as it was.
+        const updated = await stripe.subscriptions.update(current.id, {
           items,
           proration_behavior: PRORATION[input.billing],
-          // Charged now and declined: nothing changes, and the confirmation page says so.
-          ...(input.billing === "now" ? { payment_behavior: "error_if_incomplete" as const } : {}),
+          payment_behavior: "pending_if_incomplete",
+          expand: ["latest_invoice"],
         });
+        if (!updated.pending_update) return;
+        const invoice = updated.latest_invoice;
+        const paymentUrl =
+          invoice && typeof invoice !== "string" ? invoice.hosted_invoice_url : null;
+        if (!paymentUrl) {
+          throw new Error(`Stripe gave no payment page for the change to ${current.id}`);
+        }
+        return { paymentUrl };
       },
     },
 
@@ -555,11 +573,17 @@ export function createStripeProvider({
         }
 
         case "invoice.payment_failed": {
-          const subscription = event.data.object.parent?.subscription_details?.subscription;
+          const invoice = event.data.object;
+          const subscription = invoice.parent?.subscription_details?.subscription;
           if (!subscription) return { id: event.id, type: "ignored", providerType: event.type };
           const snapshot = await currentSnapshot(
             typeof subscription === "string" ? subscription : subscription.id,
           );
+          // A plan change waiting for its payment (planChange.apply): the plan they have is still
+          // paid for, so "your payment failed" would be wrong.
+          if (invoice.billing_reason === "subscription_update" && snapshot.status === "active") {
+            return { id: event.id, type: "ignored", providerType: event.type };
+          }
           return { id: event.id, type: "payment.failed", organizationId: snapshot.organizationId };
         }
 

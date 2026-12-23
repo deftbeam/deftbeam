@@ -22,6 +22,11 @@ import { decideChange } from "@/lib/billing/internal/plan-change-policy";
 import { billableQuantity, INTERVALS, majorUnits, PAID_PLAN_IDS, PLANS } from "@/lib/billing/plans";
 import { billingProvider, countMembers, getBillingAccount } from "@/lib/billing/server";
 import { snapshotFromAccount } from "@/lib/billing/internal/snapshot";
+import { env } from "@/lib/env";
+import { reportError } from "@/lib/errors";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("billing");
 
 // Confirms a plan change made in the app (providers with `planChange`: Stripe, Paddle) before it
 // happens: the price the provider works out, then one button that makes the change, as the change
@@ -132,13 +137,40 @@ async function ChangePlan({ searchParams }: PageProps<"/[locale]/settings/billin
     );
   }
 
-  const preview = await provider.planChange.preview({
-    subscriptionId: current.subscriptionId,
-    plan,
-    interval,
-    quantity,
-    billing: decision.billing,
-  });
+  const preview = await provider.planChange
+    .preview({
+      subscriptionId: current.subscriptionId,
+      plan,
+      interval,
+      quantity,
+      billing: decision.billing,
+    })
+    .catch(async (error: unknown) => {
+      log.error("the payment provider didn't price a plan change", {
+        organizationId: organization.id,
+        plan,
+        interval,
+        error,
+      });
+      await reportError(
+        error,
+        { source: "request", request: { method: "GET", path: `${billingPage}/change` } },
+        env,
+      );
+      return null;
+    });
+  // Without a price there's nothing to confirm: say so, with the way back.
+  if (!preview) {
+    return (
+      <Card className="max-w-xl" role="region" aria-labelledby="change-plan-title">
+        {header}
+        <CardContent className="grid gap-5">
+          <FormMessage tone="error">{t("noPrice")}</FormMessage>
+          <div className="flex flex-wrap gap-2">{keep}</div>
+        </CardContent>
+      </Card>
+    );
+  }
   const money = (amount: number) =>
     format.number(majorUnits(amount, preview.currency), {
       style: "currency",

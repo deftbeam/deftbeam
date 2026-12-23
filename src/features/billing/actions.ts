@@ -64,8 +64,9 @@ export async function startCheckout(formData: FormData) {
     const decision = current ? decideChange(current, { plan, interval }) : null;
     // Refused (a payment due) or at the renewal (support makes it): the page says which.
     if (!decision || !("when" in decision) || decision.when !== "now") redirect(changePage);
+    let unpaid: Awaited<ReturnType<typeof provider.planChange.apply>>;
     try {
-      await provider.planChange.apply({
+      unpaid = await provider.planChange.apply({
         subscriptionId: own.subscriptionId,
         plan,
         interval,
@@ -73,11 +74,13 @@ export async function startCheckout(formData: FormData) {
         billing: decision.billing,
       });
     } catch (error) {
-      // Usually a declined card on a change charged now: the provider changed nothing. The page
-      // says so; the error is still logged for anything else.
+      // The provider refused the change (a declined card, where it has no page to pay on) and
+      // changed nothing. The page says so; the error is still logged for anything else.
       log.warn("plan change failed", { organizationId: organization.id, plan, interval, error });
       redirect(`${changePage}&failed=1`);
     }
+    // Nothing has changed yet: the webhook stores the new plan once the person has paid there.
+    if (unpaid) redirect(unpaid.paymentUrl);
     await storeChangedSubscription(own.subscriptionId, organization.id);
     redirect(`${BILLING_PAGE}?changed=${plan}&interval=${interval}`);
   }

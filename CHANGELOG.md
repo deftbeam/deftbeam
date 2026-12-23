@@ -49,6 +49,13 @@ one into your customized copy.
 
 ### Fixed
 
+- **An upgrade works when the bank asks for a confirmation (Stripe):** with a card that needs 3-D
+  Secure, changing plans said the payment didn't go through and gave no way to confirm it. The
+  person now goes to the invoice's page at Stripe to confirm, or to pay with another card after a
+  decline, and the plan changes once it's paid. See `docs/billing.md`, "Changing plans".
+- **A plan change the provider can't price says so:** during an outage, or with a price archived in
+  its dashboard, the confirmation page showed the general error page. It now says nothing changed,
+  with a link back.
 - **Organizations with more than 100 members open for all of them:** `requireOrg()` looked the
   person up in a member list Better Auth cuts at 100, so some members, owners included, were sent
   to "create an organization". It reads their own membership now, and Settings > Members lists
@@ -124,7 +131,8 @@ one into your customized copy.
   `listMembers()` and `listOpenInvitations()` in `src/features/organizations/queries.ts`:
   `requireOrg()` returns only the organization and the person's own membership.
 - **If you wrote a billing store or provider:** `saveSubscription` returns whether it stored the
-  subscription. A provider's `createCustomer` and a snapshot's `createdAt` are optional.
+  subscription. A provider's `createCustomer` and a snapshot's `createdAt` are optional, and so is
+  the `paymentUrl` its `planChange.apply` can return.
 - **On a Linux server with Docker Compose and `EMAIL_TRANSPORT=outbox`**, give the folder the app
   writes to its new user, or emails can't be saved there. Do it once this version is built and
   before it starts, since the running one may lose access. In the repository's folder on the server:

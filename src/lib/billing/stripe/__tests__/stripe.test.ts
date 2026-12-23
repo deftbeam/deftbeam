@@ -581,6 +581,23 @@ describe("Stripe webhooks", () => {
     expect(event).toEqual({ id: "evt_1", type: "payment.failed", organizationId: "org_1" });
   });
 
+  it("doesn't report a plan change waiting for its payment as a failed one", async () => {
+    const invoice = {
+      billing_reason: "subscription_update",
+      parent: { subscription_details: { subscription: "sub_1" } },
+    };
+    expect(await setup().deliver("invoice.payment_failed", invoice)).toEqual({
+      id: "evt_1",
+      type: "ignored",
+      providerType: "invoice.payment_failed",
+    });
+    // Changed in Stripe's dashboard, which can leave the subscription itself unpaid.
+    const unpaid = setup(subscription({ status: "past_due" }));
+    expect(await unpaid.deliver("invoice.payment_failed", invoice)).toMatchObject({
+      type: "payment.failed",
+    });
+  });
+
   it("ignores event types the app doesn't use", async () => {
     const { deliver } = setup();
     expect(await deliver("customer.created", {})).toEqual({
@@ -1018,10 +1035,41 @@ describe("Stripe plan changes in the app", () => {
       expect(update).toHaveBeenCalledWith("sub_1", {
         items: [{ id: "si_1", price: "price_biz_y", quantity: 3 }],
         proration_behavior: proration,
-        // Charged now: a declined card changes nothing, rather than leaving it unpaid.
-        ...(billing === "now" ? { payment_behavior: "error_if_incomplete" } : {}),
+        // Charged now: the change waits until it's paid, rather than leaving it unpaid.
+        ...(billing === "now"
+          ? { payment_behavior: "pending_if_incomplete", expand: ["latest_invoice"] }
+          : {}),
       });
     }
+  });
+
+  it("returns the invoice's page when the bank asks for a confirmation or declines", async () => {
+    const { stripe, provider } = setup();
+    const update = vi.spyOn(stripe.subscriptions, "update");
+    const answer = (latest_invoice: Partial<Stripe.Invoice> | string) =>
+      update.mockResolvedValueOnce(
+        subscription({
+          pending_update: { expires_at: periodEnd } as Stripe.Subscription.PendingUpdate,
+          latest_invoice: latest_invoice as Stripe.Invoice,
+        }) as Stripe.Response<Stripe.Subscription>,
+      );
+
+    answer({ id: "in_1", hosted_invoice_url: "https://invoice.stripe.test/in_1" });
+    expect(await provider.planChange!.apply(change)).toEqual({
+      paymentUrl: "https://invoice.stripe.test/in_1",
+    });
+
+    // With no page to pay on it's an error, never taken for a change that was made.
+    answer({ id: "in_1", hosted_invoice_url: null });
+    await expect(provider.planChange!.apply(change)).rejects.toThrow("no payment page");
+  });
+
+  it("returns nothing to pay when the change was made", async () => {
+    const { stripe, provider } = setup();
+    vi.spyOn(stripe.subscriptions, "update").mockResolvedValue(
+      subscription({ pending_update: null }) as Stripe.Response<Stripe.Subscription>,
+    );
+    expect(await provider.planChange!.apply(change)).toBeUndefined();
   });
 
   it("releases a change scheduled earlier, which the person's choice replaces", async () => {

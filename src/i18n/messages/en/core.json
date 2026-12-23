@@ -703,7 +703,8 @@
       "atRenewalUpgrade": "Moving from yearly to monthly billing waits for your renewal. To get {plan} now, choose its yearly billing; or write to us to switch at your renewal.",
       "askSupport": "Email support",
       "supportSubject": "Switch to {plan}, billed {interval, select, monthly {monthly} other {yearly}}",
-      "failed": "The change wasn't made: the payment didn't go through. Update your card in Manage billing, then try again."
+      "failed": "The change wasn't made: the payment didn't go through. Update your card in Manage billing, then try again.",
+      "noPrice": "We couldn't get the price of this change from the payment provider. Your plan hasn't changed and nothing was charged. Try again in a few minutes."
     }
   },
   "account": {

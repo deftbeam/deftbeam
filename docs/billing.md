@@ -97,8 +97,21 @@ cancellation would leave it stranded.
 
 How it's carried out: "Switch to …" opens `/settings/billing/change`, which asks the provider
 what the change costs now (Stripe's preview invoice, Paddle's preview), with the member count for
-a per-member plan, and makes it only when the person confirms ("Confirm and pay $X"). A declined
-card changes nothing, and the page says so. A change made is read back from the provider
+a per-member plan, and makes it only when the person confirms ("Confirm and pay $X"). When the
+provider can't give a price (an outage, a price archived in its dashboard), the page says so and
+nothing can be confirmed; the error is logged and reported.
+
+With Stripe, a change charged now waits until it's paid (`payment_behavior: pending_if_incomplete`).
+When the customer's bank asks for a confirmation (3-D Secure) or declines the card, they go to
+the invoice's page at Stripe to confirm or pay with another card. The plan changes once that
+payment arrives, by the webhook; an invoice left unpaid is dropped by Stripe within a day, the
+plan stays, and choosing the change again starts over with a new invoice. No "payment failed"
+email goes out for it, since the plan they have is still paid for. Try it with Stripe's test card
+`4000 0027 6000 3184`, which always asks for the confirmation. Stripe allows this for cards,
+wallets and [some other payment methods](https://docs.stripe.com/billing/subscriptions/pending-updates);
+for a subscription paid another way (a bank debit), make the change in Stripe's dashboard.
+
+A change made is read back from the provider
 (`readSubscription`) and stored before Billing shows, the way the return from checkout is, so it
 doesn't wait for the webhook (or `stripe listen` locally); the webhook that follows stores the same
 state, and stores it on its own if the read-back failed. A change that waits for the period end isn't made
