@@ -16,6 +16,7 @@ import {
   billingProvider,
   countMembers,
   getBillingAccount,
+  readBillingAccount,
 } from "@/lib/billing/server";
 import { snapshotFromAccount } from "@/lib/billing/internal/snapshot";
 import { env } from "@/lib/env";
@@ -96,11 +97,11 @@ export async function startCheckout(formData: FormData) {
   const locale = await getLocale();
   await goToProvider(
     { page: "checkout", organizationId: organization.id, back: BILLING_PAGE },
-    () =>
+    async () =>
       provider.createCheckout({
         organizationId: organization.id,
         email: user.email,
-        customerId: own?.customerId ?? null,
+        customerId: await customerForCheckout(account, organization, user.email),
         plan,
         interval,
         quantity,
@@ -110,6 +111,39 @@ export async function startCheckout(formData: FormData) {
         cancelUrl: BILLING_PAGE,
       }),
   );
+}
+
+/**
+ * The organization's customer at the provider, made and stored before its first checkout where the
+ * provider supports it (`createCustomer`). Of two first checkouts started at once, both use the
+ * customer stored first; the other is left empty at the provider.
+ */
+async function customerForCheckout(
+  account: Awaited<ReturnType<typeof getBillingAccount>>,
+  organization: { id: string; name: string },
+  email: string,
+): Promise<string | null> {
+  const provider = billingProvider();
+  const own = accountAtProvider(account, provider.id);
+  if (own?.customerId) return own.customerId;
+  // Another provider's subscription keeps the account until this checkout is paid.
+  if (!provider.createCustomer || account?.subscriptionId) return null;
+  const customerId = await provider.createCustomer({
+    organizationId: organization.id,
+    name: organization.name,
+    email,
+  });
+  await applyBillingEvent(
+    {
+      id: `customer_${customerId}`,
+      type: "checkout.completed",
+      organizationId: organization.id,
+      customerId,
+    },
+    provider.id,
+  );
+  const stored = await readBillingAccount(organization.id);
+  return accountAtProvider(stored, provider.id)?.customerId ?? customerId;
 }
 
 /**

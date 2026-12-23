@@ -38,6 +38,13 @@ Members.
   retry.
 - **Events can arrive out of order**, so for subscription events each provider reads the
   subscription's current state from its API instead of trusting the event's copy.
+- **One customer, one subscription (Stripe).** The organization's Stripe customer is made and
+  stored before its first checkout opens (`createCustomer`), so every checkout is for the same
+  one. A new checkout first closes the ones left open, and opens nothing when a subscription is
+  already paid. Two people paying within the same second can still make two: then the newest one
+  that gives access counts, whichever an event is about, and the server's log says
+  `paying for more than one subscription` with both IDs. Cancel and refund the extra one in the
+  Dashboard.
 
 | Situation             | What happens                                                                                                       |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------ |
@@ -197,7 +204,8 @@ made by hand in the Dashboard can have any amount, while the app shows the `conf
 any price differs from `config/plans.ts`, it says which and exits with an error. A Stripe price can't be changed, so
 `--replace deftbeam_pro_monthly` creates a new one and moves the lookup key to it; put its ID in
 `STRIPE_PRICE_PRO_MONTHLY`. Existing subscribers stay on the old price until you move them in the
-Dashboard. Live keys work only with `--live`, after the command lists what it will create and
+Dashboard, and keep their plan: the command writes `plan_id` (`pro`) in the metadata of each
+plan's product, which tells the app the plan of a price it no longer lists. Live keys work only with `--live`, after the command lists what it will create and
 you confirm.
 
 Prices are in US dollars. To sell in another currency, change `CURRENCY` in `config/plans.ts` before
@@ -239,7 +247,9 @@ the merchant of record and handles tax itself.
 
 1. **Create the prices.** In the Stripe Dashboard (test mode), create two products, Pro and
    Business, each with a monthly and a yearly recurring price. Match the amounts in
-   `config/plans.ts`, or change `config/plans.ts` to match.
+   `config/plans.ts`, or change `config/plans.ts` to match. Give each product the metadata
+   `plan_id` with its plan's ID (`pro`, `business`), so subscribers keep their plan when you
+   replace a price.
 2. **Configure the Customer Portal** (Settings > Billing > Customer portal): allow updating
    payment methods, viewing invoices and canceling at the end of the period; leave plan
    switching off (plans change in the app, "Changing plans", above).
@@ -263,6 +273,9 @@ the merchant of record and handles tax itself.
 Customers can enter a discount code at checkout: create a coupon with a promotion code in the
 Stripe Dashboard. Checkout accepts it without changes to the app, for plans and one-time purchases
 alike; a purchase a code makes free is recorded like a paid one.
+
+A restricted key instead of the secret key needs write access to customers, checkout sessions,
+subscriptions and the customer portal, and read access to products and prices.
 
 **Testing locally with Stripe:** run
 `stripe listen --forward-to localhost:3000/api/billing/webhook` with the
@@ -386,6 +399,7 @@ What the app does when a provider leaves out an optional member:
 
 | Member                   | Without it                                                                      |
 | ------------------------ | ------------------------------------------------------------------------------- |
+| `createCustomer`         | The first checkout makes the customer, so two opened at once can both be paid   |
 | `planChange`             | Plans change in the provider's customer portal, which shows the price itself    |
 | `createPurchaseCheckout` | One-time purchases aren't offered                                               |
 | `chargeOnNextInvoice`    | Charges on the next invoice aren't made                                         |

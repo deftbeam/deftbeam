@@ -375,7 +375,8 @@ webhook endpoint's deliveries in the payment provider's dashboard:
   first purchase can still work then, because the billing page reads the checkout back itself, so
   don't take it as proof that webhooks arrive.
 - **500:** the event was accepted but processing it failed. The log has the error, such as
-  `uses an unknown price` with the price ID and the variable to add it to.
+  `uses an unknown price` with the price ID and what to set (often `pnpm billing:setup`, which
+  labels the products).
 - **No deliveries:** the endpoint's address is wrong, or it isn't subscribed to the events in
   [billing.md](billing.md).
 

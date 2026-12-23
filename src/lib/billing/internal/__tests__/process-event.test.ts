@@ -16,7 +16,7 @@ type Account = { provider: string; customerId: string | null } & Partial<Subscri
  * An in-memory store with real transaction semantics: a failed transaction leaves no trace. Its
  * writes behave like the database store's (./store.ts): a purchase is recorded once, its first
  * refund stays, a stale snapshot never replaces a subscription that has access, and a customer is
- * linked only to an account without a subscription.
+ * linked only to an account without a subscription or a customer of the same provider.
  * `failWrite`, when given, is asked before every write and fails the transaction when it says so.
  */
 function memoryStore(
@@ -69,14 +69,16 @@ function memoryStore(
               subscription,
             )
           ) {
-            return;
+            return false;
           }
           draft.accounts.set(subscription.organizationId, { provider, ...subscription });
+          return true;
         },
         async saveCustomer(provider, organizationId, customerId) {
           write();
           const existing = draft.accounts.get(organizationId);
           if (existing?.subscriptionId != null) return;
+          if (existing?.customerId != null && existing.provider === provider) return;
           draft.accounts.set(organizationId, { ...existing, provider, customerId });
         },
         async recordPurchase({ purchaseId, organizationId, product, units }) {
@@ -167,6 +169,31 @@ describe("processBillingEvent", () => {
       store,
     );
     expect(state.accounts.get("org_1")).toMatchObject({ customerId: "cus_9" });
+  });
+
+  it("keeps the first customer when two checkouts start at once", async () => {
+    const { store, state } = memoryStore(["org_1"]);
+    for (const customerId of ["cus_first", "cus_second"]) {
+      await processBillingEvent(
+        {
+          id: `customer_${customerId}`,
+          type: "checkout.completed",
+          organizationId: "org_1",
+          customerId,
+        },
+        "stripe",
+        store,
+      );
+    }
+    expect(state.accounts.get("org_1")?.customerId).toBe("cus_first");
+  });
+
+  it("says an event was ignored when another subscription is kept", async () => {
+    const { store, state } = memoryStore(["org_1"]);
+    await processBillingEvent(changed("evt_1", { subscriptionId: "sub_new" }), "stripe", store);
+    const ended = changed("evt_2", { subscriptionId: "sub_old", status: "canceled" });
+    expect(await processBillingEvent(ended, "stripe", store)).toMatchObject({ status: "ignored" });
+    expect(state.accounts.get("org_1")?.subscriptionId).toBe("sub_new");
   });
 
   it("asks for a notification on a failed payment, once", async () => {

@@ -49,6 +49,22 @@ one into your customized copy.
 
 ### Fixed
 
+- **Organizations with more than 100 members open for all of them:** `requireOrg()` looked the
+  person up in a member list Better Auth cuts at 100, so some members, owners included, were sent
+  to "create an organization". It reads their own membership now, and Settings > Members lists
+  everyone, in the order they joined.
+- **Nobody is a member of one organization twice:** the database refuses it, and accepting an
+  invitation to an organization you're already in says so. Two requests at once could add someone
+  twice, which counted (and could bill) them twice.
+- **Replacing a price no longer breaks its subscribers:** after `pnpm billing:setup --replace`, or a
+  new price in the environment, every event about someone on the old price failed with
+  `unknown price`, so their cancellations were never stored. The plan is now also read from the
+  price's product.
+- **Two tabs, one subscription (Stripe):** two checkouts opened before either was paid could both be
+  paid, and the organization was charged twice. See `docs/billing.md`, "How it works".
+- **An older subscription doesn't replace a newer one:** with two active, any event about the older
+  one stored it, and the organization dropped to Free when it ended while the newer one was still
+  being paid.
 - **Phones show what was cut off:** the public header shortened the product's own name at 375px (it
   now leaves out the theme button on phones, which follow the system's theme), and a long file path
   in a blog post made the page scroll sideways.
@@ -95,6 +111,20 @@ one into your customized copy.
 
 ### Upgrade notes
 
+- **Database:** run `pnpm db:migrate`. It first removes duplicate memberships, keeping the one that
+  makes the person an owner, else the oldest, then adds the unique index. To see them beforehand:
+  `select organization_id, user_id, count(*) from member group by 1, 2 having count(*) > 1;` With
+  migrations of your own, regenerate (`pnpm db:generate`) and copy the `DELETE` from
+  `drizzle/0008_one_membership_per_person.sql` above the new index.
+- **Stripe:** run `pnpm billing:setup` once with the keys of each account you use (`--live` for live
+  ones). It writes each plan's ID on its product, and creates nothing you already have. If you
+  replaced a price before, resend its failed webhooks from Stripe afterwards. A restricted key now
+  also needs write access to customers and read access to products.
+- **If your code reads `organization.members` or `organization.invitations` from `requireOrg()`**, use
+  `listMembers()` and `listOpenInvitations()` in `src/features/organizations/queries.ts`:
+  `requireOrg()` returns only the organization and the person's own membership.
+- **If you wrote a billing store or provider:** `saveSubscription` returns whether it stored the
+  subscription. A provider's `createCustomer` and a snapshot's `createdAt` are optional.
 - **On a Linux server with Docker Compose and `EMAIL_TRANSPORT=outbox`**, give the folder the app
   writes to its new user, or emails can't be saved there. Do it once this version is built and
   before it starts, since the running one may lose access. In the repository's folder on the server:

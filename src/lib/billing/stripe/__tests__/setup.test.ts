@@ -113,6 +113,11 @@ function fakeStripe() {
         created.push(`product ${params.name}`);
         return product;
       },
+      update: async (id, params) => {
+        const product = products.find((p) => p.id === id)!;
+        Object.assign(product.metadata, params.metadata);
+        return product;
+      },
     },
     webhookEndpoints: {
       list: async () => ({ data: endpoints, has_more: false }),
@@ -177,6 +182,30 @@ describe("setUpStripe", () => {
     expect(stripe.created).toEqual([]);
     expect(second.prices.every((p) => p.status === "found")).toBe(true);
     expect(second.prices.map((p) => p.id)).toEqual(first.prices.map((p) => p.id));
+  });
+
+  it("writes the plan on each product, on ones made before it did too", async () => {
+    const stripe = fakeStripe();
+    await setUpStripe(stripe.client, catalog, none);
+    const plans = () => stripe.products.map((product) => product.metadata.plan_id);
+    expect(plans()).toEqual(["pro", "business"]);
+
+    for (const product of stripe.products) delete product.metadata.plan_id;
+    await setUpStripe(stripe.client, catalog, none);
+    expect(plans()).toEqual(["pro", "business"]);
+  });
+
+  it("writes no plan on a product that sells two, or already names one", async () => {
+    const stripe = fakeStripe();
+    await setUpStripe(stripe.client, catalog, none);
+    const [pro, business] = stripe.products;
+    // One product for everything, as someone might make by hand.
+    delete pro!.metadata.plan_id;
+    for (const price of stripe.prices) price.product = pro!.id;
+    business!.metadata.plan_id = "custom";
+    await setUpStripe(stripe.client, catalog, none);
+    expect(pro!.metadata).not.toHaveProperty("plan_id");
+    expect(business!.metadata.plan_id).toBe("custom");
   });
 
   it("reports a price that differs from config/plans.ts, and replaces it only when asked", async () => {

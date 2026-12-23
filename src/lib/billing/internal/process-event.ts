@@ -17,12 +17,15 @@ export function shouldOverwriteSubscription(
 export interface BillingStoreTx {
   /** Records the event; returns false if it was already recorded (a duplicate delivery). */
   recordEvent(event: { id: string; type: string; provider: string }): Promise<boolean>;
+  /** Also locks the organization until the end, so its events are applied one at a time. */
   organizationExists(organizationId: string): Promise<boolean>;
-  saveSubscription(provider: string, subscription: SubscriptionSnapshot): Promise<void>;
+  /** Returns false when it kept the stored subscription (`shouldOverwriteSubscription`). */
+  saveSubscription(provider: string, subscription: SubscriptionSnapshot): Promise<boolean>;
   /**
-   * Links the customer to an account without a subscription, creating the account if needed. An
-   * account holding a subscription (from any provider) is left as it is: its customer was saved
-   * with the subscription, and only `saveSubscription` replaces it.
+   * Links the customer to an account that has none from this provider, creating the account if
+   * needed: the first one stays, so two checkouts started at once end up with the same customer.
+   * An account holding a subscription (from any provider) is left as it is: its customer was
+   * saved with the subscription, and only `saveSubscription` replaces it.
    */
   saveCustomer(provider: string, organizationId: string, customerId: string): Promise<void>;
   /** Records a completed one-time purchase once per purchase ID; a repeat does nothing. */
@@ -88,8 +91,9 @@ export async function processBillingEvent(
 
     switch (event.type) {
       case "subscription.changed":
-        await tx.saveSubscription(provider, event.subscription);
-        return { status: "processed" };
+        return (await tx.saveSubscription(provider, event.subscription))
+          ? { status: "processed" }
+          : { status: "ignored", reason: "another subscription gives access" };
       case "checkout.completed":
         await tx.saveCustomer(provider, event.organizationId, event.customerId);
         return { status: "processed" };

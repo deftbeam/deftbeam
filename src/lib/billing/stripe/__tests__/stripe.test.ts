@@ -17,12 +17,14 @@ const prices: PriceIds = {
 };
 const webhookSecret = "whsec_test_secret";
 const periodEnd = 1_800_000_000; // seconds, as Stripe sends them
+const createdAt = 1_780_000_000;
 
 function subscription(overrides: Partial<Stripe.Subscription> = {}) {
   return {
     id: "sub_1",
     object: "subscription",
     customer: "cus_1",
+    created: createdAt,
     status: "active",
     metadata: { organizationId: "org_1" },
     cancel_at: null,
@@ -57,6 +59,20 @@ function stubCatalog(stripe: Stripe) {
   return vi.spyOn(stripe.prices, "retrieve").mockImplementation(async (id) => catalogPrice(id));
 }
 
+/** Stubs what a customer has at Stripe: its subscriptions and its open checkouts. */
+function stubCustomer(
+  stripe: Stripe,
+  subscriptions: Stripe.Subscription[] = [],
+  sessions: Partial<Stripe.Checkout.Session>[] = [],
+) {
+  vi.spyOn(stripe.subscriptions, "list").mockResolvedValue({ data: subscriptions } as never);
+  const listSessions = vi
+    .spyOn(stripe.checkout.sessions, "list")
+    .mockResolvedValue({ data: sessions } as never);
+  const expire = vi.spyOn(stripe.checkout.sessions, "expire").mockResolvedValue({} as never);
+  return { listSessions, expire };
+}
+
 function setup(current = subscription(), salesPrices: SalesPrices = {}) {
   // A real Stripe client: signatures are checked by the SDK itself. Only the API calls are
   // stubbed (the current subscription, the catalog's prices), so the tests run offline.
@@ -64,6 +80,7 @@ function setup(current = subscription(), salesPrices: SalesPrices = {}) {
   const retrieve = vi
     .spyOn(stripe.subscriptions, "retrieve")
     .mockResolvedValue(current as Stripe.Response<Stripe.Subscription>);
+  stubCustomer(stripe, [current]);
   stubCatalog(stripe);
   const provider = createStripeProvider({ stripe, webhookSecret, prices, salesPrices });
 
@@ -109,7 +126,7 @@ describe("Stripe webhooks", () => {
       status: "incomplete",
     });
 
-    expect(retrieve).toHaveBeenCalledWith("sub_1");
+    expect(retrieve).toHaveBeenCalledWith("sub_1", expect.anything());
     expect(event).toEqual({
       id: "evt_1",
       type: "subscription.changed",
@@ -117,6 +134,7 @@ describe("Stripe webhooks", () => {
         organizationId: "org_1",
         customerId: "cus_1",
         subscriptionId: "sub_1",
+        createdAt: new Date(createdAt * 1000),
         plan: "pro",
         interval: "yearly",
         // From the current subscription, not the stale "incomplete" copy in the event.
@@ -178,6 +196,66 @@ describe("Stripe webhooks", () => {
     await expect(deliver("customer.subscription.updated", { id: "sub_1" })).rejects.toThrow(
       /unknown price/,
     );
+  });
+
+  it("finds the plan of a replaced price by its product", async () => {
+    const onProduct = (metadata: Record<string, string>) =>
+      subscription({
+        items: {
+          data: [
+            {
+              id: "si_1",
+              price: {
+                id: "price_retired",
+                recurring: { interval: "year" },
+                product: { id: "prod_1", metadata },
+              },
+              current_period_end: periodEnd,
+            },
+          ],
+        } as unknown as Stripe.Subscription["items"],
+      });
+    const { deliver, retrieve } = setup(onProduct({ plan_id: "business" }));
+    expect(await deliver("customer.subscription.updated", { id: "sub_1" })).toMatchObject({
+      subscription: { plan: "business", interval: "yearly" },
+    });
+    expect(retrieve).toHaveBeenCalledWith("sub_1", { expand: ["items.data.price.product"] });
+
+    // A plan the app doesn't have is still an error, not a guess.
+    const unknown = setup(onProduct({ plan_id: "gold" }));
+    await expect(unknown.deliver("customer.subscription.updated", { id: "sub_1" })).rejects.toThrow(
+      /unknown price/,
+    );
+  });
+
+  describe("when a customer has more than one subscription", () => {
+    const older = subscription({ id: "sub_old", created: createdAt - 100 });
+    const newer = subscription({ id: "sub_new" });
+
+    async function eventAbout(asked: Stripe.Subscription, listed: Stripe.Subscription[]) {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const { deliver, retrieve, stripe } = setup(asked);
+      stubCustomer(stripe, listed);
+      retrieve.mockImplementation((async (id: string) =>
+        [asked, ...listed].find((s) => s.id === id)) as never);
+      const event = await deliver("customer.subscription.updated", { id: asked.id });
+      return event.type === "subscription.changed" ? event.subscription.subscriptionId : event;
+    }
+
+    it("stores the newest that gives access, whichever the event is about", async () => {
+      expect(await eventAbout(older, [older, newer])).toBe("sub_new");
+      expect(await eventAbout(newer, [older, newer])).toBe("sub_new");
+    });
+
+    it("goes back to the older one when the newer ends", async () => {
+      expect(await eventAbout({ ...newer, status: "canceled" }, [older])).toBe("sub_old");
+      expect(await eventAbout(older, [older, { ...newer, status: "incomplete" }])).toBe("sub_old");
+    });
+
+    it("leaves another organization's subscription out", async () => {
+      const others = { ...newer, metadata: { organizationId: "org_2" } };
+      expect(await eventAbout(older, [older, others])).toBe("sub_old");
+    });
   });
 
   it("maps a deleted subscription to its canceled state", async () => {
@@ -499,7 +577,7 @@ describe("Stripe webhooks", () => {
     const event = await deliver("invoice.payment_failed", {
       parent: { subscription_details: { subscription: "sub_1" } },
     });
-    expect(retrieve).toHaveBeenCalledWith("sub_1");
+    expect(retrieve).toHaveBeenCalledWith("sub_1", expect.anything());
     expect(event).toEqual({ id: "evt_1", type: "payment.failed", organizationId: "org_1" });
   });
 
@@ -617,6 +695,83 @@ describe("Stripe trials and quantities", () => {
     );
   });
 
+  describe("for an organization that already has a customer", () => {
+    const input = {
+      organizationId: "org_1",
+      email: "owner@example.com",
+      customerId: "cus_1",
+      plan: "pro" as const,
+      interval: "monthly" as const,
+      quantity: 1,
+      trialDays: 0,
+      locale: "en",
+      successUrl: "https://app.example.com/settings/billing?checkout=success",
+      cancelUrl: "https://app.example.com/settings/billing",
+    };
+    function opening(...stubs: [Stripe.Subscription[]?, Partial<Stripe.Checkout.Session>[]?]) {
+      const { provider, stripe } = setup();
+      const create = vi
+        .spyOn(stripe.checkout.sessions, "create")
+        .mockResolvedValue({ url: "https://checkout.stripe.test/s" } as never);
+      return { provider, create, ...stubCustomer(stripe, ...stubs) };
+    }
+
+    it("makes the customer with the organization on it", async () => {
+      const { provider, stripe } = setup();
+      const create = vi
+        .spyOn(stripe.customers, "create")
+        .mockResolvedValue({ id: "cus_9" } as never);
+      const made = { organizationId: "org_1", name: "Acme", email: "owner@example.com" };
+      expect(await provider.createCustomer!(made)).toBe("cus_9");
+      expect(create).toHaveBeenCalledWith({
+        name: "Acme",
+        email: "owner@example.com",
+        metadata: { organizationId: "org_1" },
+      });
+    });
+
+    it("closes its open subscription checkouts first, and only those", async () => {
+      const { provider, create, expire } = opening(
+        [],
+        [
+          { id: "cs_open", mode: "subscription", client_reference_id: "org_1" },
+          { id: "cs_credits", mode: "payment", client_reference_id: "org_1" },
+          { id: "cs_other", mode: "subscription", client_reference_id: "org_2" },
+        ],
+      );
+      // Paid or expired between the list and this call.
+      expire.mockRejectedValueOnce({ type: "StripeInvalidRequestError" });
+      expect(await provider.createCheckout(input)).toEqual({
+        url: "https://checkout.stripe.test/s",
+      });
+      expect(expire.mock.calls.map(([id]) => id)).toEqual(["cs_open"]);
+      expect(create).toHaveBeenCalledWith(expect.objectContaining({ customer: "cus_1" }));
+    });
+
+    it("opens nothing while a checkout may still be open", async () => {
+      const { provider, create, expire } = opening(
+        [],
+        [{ id: "cs_open", mode: "subscription", client_reference_id: "org_1" }],
+      );
+      expire.mockRejectedValueOnce({ type: "StripeConnectionError" });
+      await expect(provider.createCheckout(input)).rejects.toMatchObject({
+        type: "StripeConnectionError",
+      });
+      expect(create).not.toHaveBeenCalled();
+    });
+
+    it("never sells a second subscription: it goes back to the one just paid", async () => {
+      const { provider, create, listSessions } = opening([subscription()]);
+      listSessions
+        .mockResolvedValueOnce({ data: [] } as never)
+        .mockResolvedValueOnce({ data: [{ id: "cs_paid" }] } as never);
+      expect(await provider.createCheckout(input)).toEqual({
+        url: `${input.successUrl}&checkout_id=cs_paid`,
+      });
+      expect(create).not.toHaveBeenCalled();
+    });
+  });
+
   it("says which price Stripe refused and what to run, keeping Stripe's error as the cause", async () => {
     const { provider, stripe } = setup();
     const refusal = Object.assign(
@@ -700,7 +855,7 @@ describe("Stripe trials and quantities", () => {
       organizationId: "org_1",
       subscriptionId: "sub_1",
     });
-    expect(retrieve).toHaveBeenCalledWith("sub_1");
+    expect(retrieve).toHaveBeenCalledWith("sub_1", expect.anything());
 
     read.mockResolvedValueOnce({
       mode: "subscription",

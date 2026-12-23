@@ -1,4 +1,11 @@
-import { isSalesPlan, type Interval, type PaidPlanId, type SalesPlanId } from "../plans";
+import {
+  isSalesPlan,
+  SUBSCRIPTION_PLAN_IDS,
+  type Interval,
+  type PaidPlanId,
+  type SalesPlanId,
+  type SubscriptionPlanId,
+} from "../plans";
 
 /** The provider's price ID for each paid plan and interval (from the provider's price variables). */
 export type PriceIds = Record<PaidPlanId, Record<Interval, string>>;
@@ -14,6 +21,19 @@ export function planForPrice(prices: PriceIds, priceId: string) {
     }
   }
   return null;
+}
+
+/** The key `pnpm billing:setup` writes a plan's ID under, on the plan's product at the provider. */
+export const PRODUCT_PLAN_KEY = "plan_id";
+
+/**
+ * The plan a product says it is (`PRODUCT_PLAN_KEY`), with the interval the provider bills. A
+ * replaced price keeps its subscribers but leaves the environment, so this is what still tells
+ * their plan: the product stays the same when its price changes.
+ */
+export function planForProduct(planId: unknown, interval: Interval) {
+  const plan = SUBSCRIPTION_PLAN_IDS.find((id: SubscriptionPlanId) => id === planId);
+  return plan ? { plan, interval } : null;
 }
 
 /**

@@ -44,7 +44,8 @@ order. Only `src/lib/billing/` imports the provider's library.
      `SubscriptionSnapshot`, with `status` in Stripe's words (`active`, `trialing`, `past_due`,
      `canceled`; `ACCESS_STATUSES` in `src/lib/billing/entitlements.ts` decides access). Map
      the provider's own statuses onto these; one passed through as-is cuts customers off.
-   - **The plan** from the price with `planForPrice` / `salesPlanForPrice`
+   - **The plan** from the price with `planForPrice` / `salesPlanForPrice`, else from its
+     product with `planForProduct`, so a replaced price keeps its subscribers' plan
      (`src/lib/billing/internal/price-ids.ts`), throwing on an unknown price so the webhook fails and is
      retried, as Stripe's does.
    - **The organization:** checkout stores `organizationId` on the provider's subscription

@@ -16,8 +16,10 @@ const mocks = vi.hoisted(() => ({
     planChange?: { preview: ReturnType<typeof vi.fn>; apply: ReturnType<typeof vi.fn> };
     readSubscription?: ReturnType<typeof vi.fn>;
     readCheckout?: ReturnType<typeof vi.fn>;
+    createCustomer?: ReturnType<typeof vi.fn>;
   },
   account: null as null | Record<string, unknown>,
+  storedAccount: null as null | Record<string, unknown>,
   reportError: vi.fn(),
   logError: vi.fn(),
   logWarn: vi.fn(),
@@ -35,7 +37,7 @@ vi.mock("@/lib/auth/organization", () => ({
   requireOrg: async () => ({ organization: { id: "org-1" }, member: { role: "owner" } }),
   requirePermission: async () => ({
     user: { id: "user-1", email: "ada@example.com" },
-    organization: { id: "org-1" },
+    organization: { id: "org-1", name: "Acme" },
   }),
 }));
 vi.mock("@/lib/billing/server", () => ({
@@ -43,6 +45,7 @@ vi.mock("@/lib/billing/server", () => ({
   billingProvider: () => mocks.provider,
   countMembers: async () => 1,
   getBillingAccount: async () => mocks.account,
+  readBillingAccount: async () => mocks.storedAccount,
 }));
 vi.mock("@/features/billing/apply-event", () => ({ applyBillingEvent: vi.fn() }));
 vi.mock("@/lib/events/server", () => ({ recordEvent: vi.fn() }));
@@ -70,6 +73,40 @@ describe("opening the provider's checkout or portal", () => {
       "redirect https://checkout.test/cs_1",
     );
     expect(mocks.reportError).not.toHaveBeenCalled();
+  });
+
+  describe("where the provider makes customers", () => {
+    beforeEach(() => {
+      mocks.provider.createCustomer = vi.fn().mockResolvedValue("cus_mine");
+      mocks.provider.createCheckout.mockResolvedValue({ url: "https://checkout.test/cs_1" });
+    });
+    afterEach(() => {
+      delete mocks.provider.createCustomer;
+    });
+    const customerSent = () => mocks.provider.createCheckout.mock.lastCall?.[0].customerId;
+
+    it("stores a customer before the first checkout, and uses the one stored first", async () => {
+      // Someone else's checkout stored theirs a moment earlier.
+      mocks.storedAccount = { provider: "stripe", customerId: "cus_first" };
+      await expect(startCheckout(checkoutForm())).rejects.toThrow("redirect https://checkout");
+      expect(applyBillingEvent).toHaveBeenCalledWith(
+        {
+          id: "customer_cus_mine",
+          type: "checkout.completed",
+          organizationId: "org-1",
+          customerId: "cus_mine",
+        },
+        "stripe",
+      );
+      expect(customerSent()).toBe("cus_first");
+    });
+
+    it("makes none when the organization has one", async () => {
+      mocks.account = { provider: "stripe", customerId: "cus_1", status: null };
+      await expect(startCheckout(checkoutForm())).rejects.toThrow("redirect https://checkout");
+      expect(mocks.provider.createCustomer).not.toHaveBeenCalled();
+      expect(customerSent()).toBe("cus_1");
+    });
   });
 
   it("comes back to Billing with a message when the provider refuses, and reports it", async () => {

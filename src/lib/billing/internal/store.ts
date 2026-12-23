@@ -1,6 +1,6 @@
 import "server-only";
 
-import { eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, ne, or } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 import { billingAccount, billingEvent, billingPurchase, organization } from "@/lib/db/schema";
@@ -25,7 +25,7 @@ export const billingStore: BillingStore = {
             .select({ id: organization.id })
             .from(organization)
             .where(eq(organization.id, organizationId))
-            .limit(1);
+            .for("update");
           return rows.length > 0;
         },
 
@@ -38,7 +38,7 @@ export const billingStore: BillingStore = {
             .from(billingAccount)
             .where(eq(billingAccount.organizationId, s.organizationId))
             .for("update");
-          if (!shouldOverwriteSubscription(existing, s)) return;
+          if (!shouldOverwriteSubscription(existing, s)) return false;
 
           const values = {
             provider,
@@ -56,6 +56,7 @@ export const billingStore: BillingStore = {
             .insert(billingAccount)
             .values({ organizationId: s.organizationId, ...values })
             .onConflictDoUpdate({ target: billingAccount.organizationId, set: values });
+          return true;
         },
 
         async recordPurchase({ purchaseId, provider, organizationId, product, units }) {
@@ -91,7 +92,10 @@ export const billingStore: BillingStore = {
             .onConflictDoUpdate({
               target: billingAccount.organizationId,
               set: { provider, customerId },
-              setWhere: isNull(billingAccount.subscriptionId),
+              setWhere: and(
+                isNull(billingAccount.subscriptionId),
+                or(isNull(billingAccount.customerId), ne(billingAccount.provider, provider)),
+              ),
             });
         },
       }),

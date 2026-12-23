@@ -2,11 +2,12 @@ import Stripe from "stripe";
 
 import { describePrice, type CatalogPrice } from "../internal/catalog";
 import { CURRENCY, currencyDigits, majorUnits } from "../plans";
+import { PRODUCT_PLAN_KEY } from "../internal/price-ids";
 import type { ProviderSetup, SetupOptions, SetupResult } from "../internal/setup";
 import { STRIPE_WEBHOOK_EVENTS } from "./events";
 
 // Stripe's part of `pnpm billing:setup`: finds each catalog price by its lookup key, or creates
-// it (with its product, found by metadata or created), checks the prices the environment names,
+// it (with its product, found by metadata or created), writes on each product the plan it sells, checks the prices the environment names,
 // sets up the customer portal and the webhook endpoint. Safe to run again: nothing is created
 // twice. A price under a product archived in the Dashboard can't be bought, so it's replaced and,
 // when the environment names it, reported as unusable.
@@ -37,6 +38,7 @@ export type StripeSetupClient = {
       params: Stripe.ProductListParams,
     ): PromiseLike<{ data: Stripe.Product[]; has_more: boolean }>;
     create(params: Stripe.ProductCreateParams): PromiseLike<Stripe.Product>;
+    update(id: string, params: Stripe.ProductUpdateParams): PromiseLike<Stripe.Product>;
   };
   webhookEndpoints: {
     list(
@@ -212,6 +214,7 @@ export async function setUpStripe(
     catalog.map((price) => price.key),
   );
   const products = await findProducts(client);
+  const sold: { product: Stripe.Price["product"]; plan: string }[] = [];
 
   for (const wanted of catalog) {
     const variable = `STRIPE_PRICE_${wanted.variable}`;
@@ -223,6 +226,12 @@ export async function setUpStripe(
         ? await retrieveNamed(client, configuredId)
         : found;
     const id = await priceFor(client, products, result, wanted, variable, found, replace);
+
+    if (wanted.product.plan) {
+      for (const price of [found, named]) {
+        if (price) sold.push({ product: price.product, plan: wanted.product.plan });
+      }
+    }
 
     if (!configuredId) continue;
     const refused = named ? whyRefused(named) : "it isn't in this Stripe account";
@@ -242,9 +251,32 @@ export async function setUpStripe(
     }
   }
 
+  await labelProducts(client, sold);
   result.portal = await setUpPortal(client);
   if (webhookUrl) result.webhook = await setUpWebhook(client, webhookUrl);
   return result;
+}
+
+/**
+ * Writes the plan on products that don't say it yet: made before this setup wrote it, or by hand
+ * in the Dashboard. The webhook reads it for subscribers whose price has been replaced since. A
+ * product that already names a plan keeps it, and one that sells several can't name one.
+ */
+async function labelProducts(
+  client: StripeSetupClient,
+  sold: { product: Stripe.Price["product"]; plan: string }[],
+) {
+  const plans = new Map<string, Set<string>>();
+  for (const { product, plan } of sold) {
+    if (typeof product === "string" || ("deleted" in product && product.deleted)) continue;
+    if (product.metadata?.[PRODUCT_PLAN_KEY]) continue;
+    plans.set(product.id, (plans.get(product.id) ?? new Set()).add(plan));
+  }
+  for (const [id, [plan, another]] of plans) {
+    if (plan && !another) {
+      await client.products.update(id, { metadata: { [PRODUCT_PLAN_KEY]: plan } });
+    }
+  }
 }
 
 /**
@@ -288,7 +320,10 @@ async function priceFor(
     const product = await client.products.create({
       name: wanted.product.name,
       ...(wanted.product.description ? { description: wanted.product.description } : {}),
-      metadata: { [PRODUCT_KEY]: wanted.product.key },
+      metadata: {
+        [PRODUCT_KEY]: wanted.product.key,
+        ...(wanted.product.plan ? { [PRODUCT_PLAN_KEY]: wanted.product.plan } : {}),
+      },
     });
     productId = product.id;
     products.set(wanted.product.key, productId);

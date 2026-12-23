@@ -35,14 +35,17 @@ export function localBillingTools(): LocalBilling | null {
   return localBilling;
 }
 
-export const getBillingAccount = cache(async (organizationId: string) => {
+/** The account as it is now, for code that has just written it: `getBillingAccount` is cached. */
+export async function readBillingAccount(organizationId: string) {
   const [account] = await db
     .select()
     .from(billingAccount)
     .where(eq(billingAccount.organizationId, organizationId))
     .limit(1);
   return account ?? null;
-});
+}
+
+export const getBillingAccount = cache(readBillingAccount);
 
 /**
  * What the organization's plan allows: its stored subscription's plan, or a higher one granted by

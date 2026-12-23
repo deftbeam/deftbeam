@@ -6,6 +6,8 @@ export type SubscriptionSnapshot = {
   organizationId: string;
   customerId: string;
   subscriptionId: string;
+  /** When it was made, from providers that say: the newer of two is the one that counts. */
+  createdAt?: Date;
   plan: SubscriptionPlanId;
   interval: Interval;
   /** The provider's status: active, trialing, past_due, canceled, incomplete, unpaid, ... */
@@ -152,6 +154,12 @@ export type PlanChangePreview = {
 export interface BillingProvider {
   /** Its BILLING_PROVIDER value. */
   readonly id: string;
+  /**
+   * Makes the organization's customer and returns its ID. It's stored before the first checkout
+   * opens (`startCheckout`), so every checkout is for the same customer and the provider can see
+   * one that's already open or paid. Left out, the first checkout makes the customer.
+   */
+  createCustomer?(input: { organizationId: string; name: string; email: string }): Promise<string>;
   createCheckout(input: CheckoutInput): Promise<{ url: string }>;
   /**
    * Sends the organization to pay once for a product (see PurchaseProduct). The provider's

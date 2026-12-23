@@ -1,7 +1,12 @@
 import type Stripe from "stripe";
 
+import { createLogger } from "@/lib/logger";
+
+import { hasAccess } from "../entitlements";
 import {
   planForPrice,
+  planForProduct,
+  PRODUCT_PLAN_KEY,
   salesPlanForPrice,
   type PriceIds,
   type SalesPrices,
@@ -17,6 +22,11 @@ import {
   type PlanChangePreview,
   type SubscriptionSnapshot,
 } from "../types";
+
+const log = createLogger("billing");
+
+/** Stripe gives a related object as its ID, or whole when it was asked to expand it. */
+const idOf = (object: string | { id: string }) => (typeof object === "string" ? object : object.id);
 
 /**
  * Stripe's refusal of a checkout's price (archived, under an archived product, from another
@@ -94,31 +104,33 @@ export function toSnapshot(
     throw new Error(`Stripe subscription ${subscription.id} has no organizationId metadata`);
   }
   const item = subscription.items.data[0];
-  const match = item
-    ? (planForPrice(prices, item.price.id) ??
-      salesPlanForPrice(
-        salesPrices,
-        item.price.id,
-        item.price.recurring?.interval === "year" ? "yearly" : "monthly",
-        typeof item.price.product === "string" ? item.price.product : item.price.product?.id,
-      ))
-    : null;
   if (!item) throw new Error(`Stripe subscription ${subscription.id} has no items`);
+  const { product } = item.price;
+  const interval = item.price.recurring?.interval === "year" ? "yearly" : "monthly";
+  const match =
+    planForPrice(prices, item.price.id) ??
+    salesPlanForPrice(salesPrices, item.price.id, interval, product && idOf(product)) ??
+    // A price since replaced: its product still says the plan.
+    (typeof product === "object" && !product.deleted
+      ? planForProduct(product.metadata[PRODUCT_PLAN_KEY], interval)
+      : null);
   if (!match) {
     // Loud on purpose: it's a configuration error, and the failed webhook makes Stripe retry.
     throw new Error(
-      `Stripe subscription ${subscription.id} uses an unknown price, ${item.price.id}: add it to ` +
-        "the STRIPE_PRICE_* variable of its plan (or STRIPE_SALES_PRICES for a plan sold by " +
-        "sales) and restart. Stripe sends a webhook that failed on it again.",
+      `Stripe subscription ${subscription.id} uses an unknown price, ${item.price.id}: set ` +
+        `${PRODUCT_PLAN_KEY} in its product's metadata to the plan's ID (pnpm billing:setup does it for ` +
+        "the products it finds), or add it to the STRIPE_PRICE_* variable of its plan (or " +
+        "STRIPE_SALES_PRICES for a plan sold by sales) and restart. Stripe sends a webhook that " +
+        "failed on it again.",
     );
   }
   const currentPeriodEnd = new Date(item.current_period_end * 1000);
-  const customer = subscription.customer;
 
   return {
     organizationId,
-    customerId: typeof customer === "string" ? customer : customer.id,
+    customerId: idOf(subscription.customer),
     subscriptionId: subscription.id,
+    createdAt: new Date(subscription.created * 1000),
     plan: match.plan,
     interval: match.interval,
     status: subscription.status,
@@ -178,12 +190,57 @@ export function createStripeProvider({
     return { current, items: [{ id: item.id, price: prices[plan][interval], quantity }] };
   }
 
+  /** The customer's subscriptions that give this organization its plan, newest first. */
+  async function liveSubscriptions(customer: string, organizationId: string | undefined) {
+    // Stripe leaves out the canceled ones unless asked.
+    const { data } = await stripe.subscriptions.list({ customer, limit: 100 });
+    return data
+      .filter((s) => s.metadata.organizationId === organizationId && hasAccess(s.status))
+      .sort((a, b) => b.created - a.created || (a.id < b.id ? 1 : -1));
+  }
+
   // Subscription events are not guaranteed to arrive in order, so instead of trusting the
   // event's copy, always read the subscription's CURRENT state. Processing an old event late
   // then still writes the latest state.
+  // An organization should have one subscription. If it ever has more (made in the Dashboard, or
+  // two checkouts paid at the same moment), an event about any of them stores the newest one that
+  // gives access: an older one never replaces it, and takes over again when the newer one ends.
   async function currentSnapshot(subscriptionId: string) {
-    return toSnapshot(await stripe.subscriptions.retrieve(subscriptionId), prices, salesPrices);
+    const read = (id: string) =>
+      stripe.subscriptions.retrieve(id, { expand: ["items.data.price.product"] });
+    const asked = await read(subscriptionId);
+    const { organizationId } = asked.metadata;
+    const live = await liveSubscriptions(idOf(asked.customer), organizationId);
+    if (live.length > 1) {
+      log.error("an organization is paying for more than one subscription: cancel the extra one", {
+        organizationId,
+        subscriptions: live.map((s) => s.id).join(", "),
+      });
+    }
+    const current = live[0] && live[0].id !== asked.id ? await read(live[0].id) : asked;
+    return toSnapshot(current, prices, salesPrices);
   }
+
+  /**
+   * Closes the subscription checkouts this organization left open, so an older tab can't pay for
+   * a second subscription.
+   */
+  async function expireOpenCheckouts(customer: string, organizationId: string) {
+    const open = await stripe.checkout.sessions.list({ customer, status: "open", limit: 100 });
+    for (const session of open.data) {
+      if (session.mode !== "subscription" || session.client_reference_id !== organizationId) {
+        continue;
+      }
+      await stripe.checkout.sessions.expire(session.id).catch((error: { type?: string }) => {
+        // Paid or expired since the list was read.
+        if (error.type !== "StripeInvalidRequestError") throw error;
+      });
+    }
+  }
+
+  // Stripe fills in {CHECKOUT_SESSION_ID} (unencoded, so not through URL): readCheckout.
+  const withCheckoutId = (successUrl: string, id = "{CHECKOUT_SESSION_ID}") =>
+    `${successUrl}${successUrl.includes("?") ? "&" : "?"}checkout_id=${id}`;
 
   // A one-time purchase counts only once it's paid: some payment methods complete the checkout
   // first and pay later (async_payment_succeeded), so the session's current state is read back.
@@ -271,10 +328,25 @@ export function createStripeProvider({
       if (session.mode !== "subscription" || session.status !== "complete" || !subscription) {
         return null;
       }
-      return currentSnapshot(typeof subscription === "string" ? subscription : subscription.id);
+      return currentSnapshot(idOf(subscription));
+    },
+
+    async createCustomer({ organizationId, name, email }) {
+      const customer = await stripe.customers.create({ name, email, metadata: { organizationId } });
+      return customer.id;
     },
 
     async createCheckout(input) {
+      if (input.customerId) {
+        await expireOpenCheckouts(input.customerId, input.organizationId);
+        const [paid] = await liveSubscriptions(input.customerId, input.organizationId);
+        if (paid) {
+          // Paid a moment ago, in another tab or by someone else, and the webhook isn't here yet:
+          // Billing reads that checkout back instead of selling a second subscription.
+          const { data } = await stripe.checkout.sessions.list({ subscription: paid.id, limit: 1 });
+          return { url: data[0] ? withCheckoutId(input.successUrl, data[0].id) : input.successUrl };
+        }
+      }
       const price = prices[input.plan][input.interval];
       const session = await stripe.checkout.sessions
         .create({
@@ -294,8 +366,7 @@ export function createStripeProvider({
           // Stripe Checkout speaks every language the app ships with (en, zh); check its list of
           // locales when adding one.
           locale: input.locale as Stripe.Checkout.SessionCreateParams.Locale,
-          // Stripe fills in {CHECKOUT_SESSION_ID} (unencoded, so not through URL): readCheckout.
-          success_url: `${input.successUrl}${input.successUrl.includes("?") ? "&" : "?"}checkout_id={CHECKOUT_SESSION_ID}`,
+          success_url: withCheckoutId(input.successUrl),
           cancel_url: input.cancelUrl,
         })
         .catch((error: unknown) => {

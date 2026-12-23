@@ -1,7 +1,15 @@
 import { site } from "../../../config/site";
 import messages from "../../../i18n/messages/en/core.json";
 
-import { CURRENCY, INTERVALS, majorUnits, PAID_PLAN_IDS, PLANS, type Interval } from "../plans";
+import {
+  CURRENCY,
+  INTERVALS,
+  majorUnits,
+  PAID_PLAN_IDS,
+  PLANS,
+  type Interval,
+  type PaidPlanId,
+} from "../plans";
 
 // Every price the app needs from the payment provider, built from config/plans.ts: what
 // `pnpm billing:setup` creates or finds (docs/billing.md, "Setting up the prices"). Plain
@@ -12,7 +20,8 @@ export type CatalogPrice = {
   key: string;
   /** Its variable without the provider's prefix: PRO_MONTHLY for STRIPE_PRICE_PRO_MONTHLY. */
   variable: string;
-  product: { key: string; name: string; description?: string };
+  /** `plan`: the plan it sells, written on the product (PRODUCT_PLAN_KEY in ./price-ids). */
+  product: { key: string; name: string; description?: string; plan?: PaidPlanId };
   /**
    * In the smallest unit of `CURRENCY` (cents for USD, yen for JPY): the price of one unit (one
    * member, for a per-member plan).
@@ -41,6 +50,7 @@ export function planPrices(): CatalogPrice[] {
         key: `${CATALOG_PREFIX}_${id}`,
         name: `${site.name} ${messages.plans[id].name}`,
         description: messages.plans[id].description,
+        plan: id,
       },
       amountCents: PLANS[id].price![interval],
       interval: INTERVAL[interval],
