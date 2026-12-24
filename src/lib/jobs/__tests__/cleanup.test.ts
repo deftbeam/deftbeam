@@ -6,6 +6,7 @@ import type { Env } from "@/lib/env/schema";
 import { removeDueOrganizations, removeExpiredSandboxes } from "../cleanup";
 import type { JobDatabase } from "../define";
 import type { OrganizationCleanup } from "../organization-cleanup";
+import type { SandboxCleanup } from "../sandbox-cleanup";
 
 /** A database that returns `expired` sandboxes and records every delete, in order. */
 function fakeDatabase(expired: { organizationId: string; userIds: string[] }[], log: string[]) {
@@ -29,7 +30,7 @@ function fakeDatabase(expired: { organizationId: string; userIds: string[] }[], 
 const env = {} as Env;
 
 describe("removeExpiredSandboxes", () => {
-  it("runs features' cleanups with the sandboxes' IDs before deleting their rows", async () => {
+  it("runs features' cleanups for each sandbox before deleting its rows", async () => {
     const log: string[] = [];
     const db = fakeDatabase(
       [
@@ -38,16 +39,43 @@ describe("removeExpiredSandboxes", () => {
       ],
       log,
     );
-    const cleanup = vi.fn(async () => {
+    const cleanup = vi.fn<SandboxCleanup>(async () => {
       log.push("feature cleanup");
     });
 
     expect(await removeExpiredSandboxes({ env, db }, new Date(), [cleanup])).toBe(2);
-    expect(cleanup).toHaveBeenCalledWith(
-      { organizationIds: ["org-1", "org-2"], userIds: ["owner-1", "teammate-1", "owner-2"] },
-      { env, db },
+    expect(cleanup.mock.calls).toEqual([
+      [
+        { organizationIds: ["org-1"], userIds: ["owner-1", "teammate-1"] },
+        { env, db },
+      ],
+      [
+        { organizationIds: ["org-2"], userIds: ["owner-2"] },
+        { env, db },
+      ],
+    ]);
+    const steps = ["feature cleanup", "delete organizations", "delete users"];
+    expect(log).toEqual([...steps, ...steps]);
+  });
+
+  it("keeps only the sandbox whose cleanup fails, and reports it after the others", async () => {
+    const log: string[] = [];
+    const db = fakeDatabase(
+      [
+        { organizationId: "locked", userIds: ["owner-1"] },
+        { organizationId: "org-2", userIds: ["owner-2"] },
+      ],
+      log,
     );
-    expect(log).toEqual(["feature cleanup", "delete organizations", "delete users"]);
+    const cleanup: SandboxCleanup = async ({ organizationIds }) => {
+      if (organizationIds.includes("locked")) {
+        throw new Error("the storage refused to delete a file");
+      }
+    };
+    await expect(removeExpiredSandboxes({ env, db }, new Date(), [cleanup])).rejects.toThrow(
+      "the storage refused",
+    );
+    expect(log).toEqual(["delete organizations", "delete users"]);
   });
 
   it("deletes nothing when a cleanup fails, so the next run tries again", async () => {

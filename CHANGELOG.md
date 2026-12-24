@@ -65,8 +65,9 @@ one into your customized copy.
   longer right shows the new one first.
 - **One organization that can't be deleted no longer holds up the others:** when a feature's cleanup
   failed for one whose 30 days were over, none of that day's were deleted. The daily job now deletes
-  them one at a time and reports the failure at the end. Upgrade note: a cleanup of yours in
-  `organizationCleanups` is now called once for each organization, still with a list.
+  them one at a time and reports the failure at the end, and the public demo's expired sandboxes the
+  same way. Upgrade note: a cleanup of yours in `organizationCleanups` or `sandboxCleanups` is now
+  called once for each organization or sandbox, still with a list.
 - **`?q=%00` in an address no longer fails a page that searches:** `firstParam()` and
   `parseSearchParams()` drop NUL characters, which PostgreSQL refuses. Nothing to do for any of these
   when you update.
