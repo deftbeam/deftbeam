@@ -64,6 +64,13 @@
       "when": 1798049295971,
       "tag": "0008_one_membership_per_person",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798095001007,
+      "tag": "0009_database_indexes",
+      "breakpoints": true
     }
   ]
 }

@@ -24,7 +24,11 @@ export const project = pgTable(
       .defaultNow()
       .$onUpdate(() => new Date()),
   },
-  (table) => [index("project_organization_id_idx").on(table.organizationId)],
+  (table) => [
+    // In the list's order, so a page reads only its own rows however many projects there are.
+    index("project_organization_created_idx").on(table.organizationId, table.createdAt, table.id),
+    index("project_created_by_idx").on(table.createdById),
+  ],
 );
 
 // An organization an owner chose to delete: it stays, working as before, until `deleteAfter`, when

@@ -79,6 +79,8 @@ The copy still has the Projects fields (`name`, `description`) and rules. Change
 running anything against the database:
 
 1. **Columns** in `src/lib/db/app-schema.ts`. Keep `organizationId` (it cascades on delete).
+   Start an index with every foreign key, and continue the organization's with the columns the list
+   sorts by, as `project` does: the first page is then read in order, not sorted.
    Then generate the migration **once**, with the final columns: `pnpm db:generate`, then
    `pnpm db:migrate` (Postgres must be up: `pnpm db:up`). Generating before and after a column
    change makes drizzle-kit ask whether a column was renamed, which needs a terminal, and leaves

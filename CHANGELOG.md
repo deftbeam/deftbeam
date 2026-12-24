@@ -35,6 +35,15 @@ one into your customized copy.
 
 ### Changed
 
+- **The database stays quick with many rows:** a page of projects is read in order from an index
+  instead of sorting all of the organization's projects, and deleting an account or an organization
+  no longer reads whole tables to find its rows. A test
+  (`src/lib/db/__tests__/foreign-key-indexes.test.ts`) asks for an index on each new foreign key, or
+  the reason it needs none. See the upgrade note.
+- **Actions in one organization wait for each other less:** while one of its members was
+  acting at a plan limit, every other write that points at that organization waited,
+  such as a notification. With `lockOrganization()` they no longer do, and still only one such action
+  gets through at a time.
 - **Every app page's title looks the same:** the dashboard and Settings use `PageHeader` like
   Projects, so their titles are semibold instead of bold, as `docs/design.md` says. The demo's
   empty inbox uses `EmptyState`.
@@ -125,6 +134,9 @@ one into your customized copy.
 
 ### Upgrade notes
 
+- **New indexes:** `pnpm db:migrate` also adds three and replaces one. Building them holds up writes to
+  `project` and `notification` for a moment; with millions of rows, migrate at a quiet time. If the new
+  foreign key test names a table of your own, add the index it asks for.
 - **Database:** run `pnpm db:migrate`. It first removes duplicate memberships, keeping the one that
   makes the person an owner, else the oldest, then adds the unique index. To see them beforehand:
   `select organization_id, user_id, count(*) from member group by 1, 2 having count(*) > 1;` With

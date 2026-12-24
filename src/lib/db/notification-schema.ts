@@ -25,6 +25,7 @@ export const notification = pgTable(
   },
   (table) => [
     index("notification_recipient_idx").on(table.userId, table.organizationId, table.createdAt),
+    index("notification_organization_idx").on(table.organizationId),
   ],
 );
 

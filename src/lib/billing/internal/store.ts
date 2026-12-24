@@ -25,7 +25,8 @@ export const billingStore: BillingStore = {
             .select({ id: organization.id })
             .from(organization)
             .where(eq(organization.id, organizationId))
-            .for("update");
+            // The lock lockOrganization() takes (lib/db/locks.ts).
+            .for("no key update");
           return rows.length > 0;
         },
 
