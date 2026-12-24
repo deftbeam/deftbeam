@@ -55,6 +55,10 @@ one into your customized copy.
   made as if the trial were still running, without charging for it. The confirmation page and the
   change itself now go by the subscription's state at the provider, and confirming a price that's no
   longer right shows the new one first.
+- **One organization that can't be deleted no longer holds up the others:** when a feature's cleanup
+  failed for one whose 30 days were over, none of that day's were deleted. The daily job now deletes
+  them one at a time and reports the failure at the end. Upgrade note: a cleanup of yours in
+  `organizationCleanups` is now called once for each organization, still with a list.
 - **`?q=%00` in an address no longer fails a page that searches:** `firstParam()` and
   `parseSearchParams()` drop NUL characters, which PostgreSQL refuses. Nothing to do for any of these
   when you update.

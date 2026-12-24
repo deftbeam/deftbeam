@@ -93,7 +93,9 @@ export async function removeExpiredSandboxes(
  * src/features/organizations/deletion.ts): first what features keep outside the database
  * (`organizationCleanups`), then the organizations, which takes everything they own. One that
  * subscribed again meanwhile keeps going: its deletion is canceled instead, so no paid
- * subscription is left without its organization.
+ * subscription is left without its organization. One whose cleanup fails (a stored file that can't be
+ * deleted, say) stays for the next run without holding up the others; the job then fails, so it's
+ * reported.
  */
 export async function removeDueOrganizations(
   context: { env: Env; db: JobDatabase },
@@ -122,9 +124,17 @@ export async function removeDueOrganizations(
       .where(inArray(organizationDeletion.organizationId, paying));
     log.warn("organization deletion canceled: subscribed again", { organizationIds: paying });
   }
-  if (toDelete.length === 0) return 0;
-  for (const cleanup of cleanups) await cleanup(toDelete, context);
-  await db.delete(organization).where(inArray(organization.id, toDelete));
+  const failures: unknown[] = [];
+  for (const organizationId of toDelete) {
+    try {
+      for (const cleanup of cleanups) await cleanup([organizationId], context);
+      await db.delete(organization).where(eq(organization.id, organizationId));
+    } catch (error) {
+      log.error("organization not deleted", { organizationId, error });
+      failures.push(error);
+    }
+  }
+  if (failures.length > 0) throw failures[0];
   return toDelete.length;
 }
 

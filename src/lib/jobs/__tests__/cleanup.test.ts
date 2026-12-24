@@ -5,6 +5,7 @@ import type { Env } from "@/lib/env/schema";
 
 import { removeDueOrganizations, removeExpiredSandboxes } from "../cleanup";
 import type { JobDatabase } from "../define";
+import type { OrganizationCleanup } from "../organization-cleanup";
 
 /** A database that returns `expired` sandboxes and records every delete, in order. */
 function fakeDatabase(expired: { organizationId: string; userIds: string[] }[], log: string[]) {
@@ -102,7 +103,7 @@ function dueDatabase(due: Due[], log: string[]) {
 const free = { plan: null, status: null, cancelAt: null };
 
 describe("removeDueOrganizations", () => {
-  it("runs features' cleanups with the due organizations, then deletes them", async () => {
+  it("runs features' cleanups for each due organization, then deletes it", async () => {
     const log: string[] = [];
     const db = dueDatabase(
       [
@@ -112,12 +113,39 @@ describe("removeDueOrganizations", () => {
       ],
       log,
     );
-    const cleanup = vi.fn(async () => {
+    const cleanup = vi.fn<OrganizationCleanup>(async () => {
       log.push("feature cleanup");
     });
     expect(await removeDueOrganizations({ env, db }, new Date(), [cleanup])).toBe(2);
-    expect(cleanup).toHaveBeenCalledWith(["org-1", "org-2"], { env, db });
-    expect(log).toEqual(["feature cleanup", "delete organizations"]);
+    expect(cleanup.mock.calls).toEqual([
+      [["org-1"], { env, db }],
+      [["org-2"], { env, db }],
+    ]);
+    expect(log).toEqual([
+      "feature cleanup",
+      "delete organizations",
+      "feature cleanup",
+      "delete organizations",
+    ]);
+  });
+
+  it("keeps only the organization whose cleanup fails, and reports it after the others", async () => {
+    const log: string[] = [];
+    const db = dueDatabase(
+      [
+        { organizationId: "locked", ...free },
+        { organizationId: "org-2", ...free },
+      ],
+      log,
+    );
+    const cleanup: OrganizationCleanup = async ([organizationId]) => {
+      if (organizationId === "locked") throw new Error("the storage refused to delete a file");
+      log.push(`cleaned ${organizationId}`);
+    };
+    await expect(removeDueOrganizations({ env, db }, new Date(), [cleanup])).rejects.toThrow(
+      "the storage refused",
+    );
+    expect(log).toEqual(["cleaned org-2", "delete organizations"]);
   });
 
   it("cancels the deletion of one that subscribed again, and keeps it", async () => {
