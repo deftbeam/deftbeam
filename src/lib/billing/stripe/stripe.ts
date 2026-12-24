@@ -146,6 +146,11 @@ export function toSnapshot(
   };
 }
 
+/** Whether a secret or restricted key belongs to Stripe's test mode or a sandbox. */
+export function isStripeTestKey(key: string | undefined): boolean {
+  return /^(sk|rk)_test_/.test(key ?? "");
+}
+
 export function createStripeProvider({
   stripe,
   webhookSecret,
@@ -153,6 +158,7 @@ export function createStripeProvider({
   salesPrices = {},
   tax = false,
   portalConfiguration,
+  testMode = false,
 }: {
   stripe: Stripe;
   webhookSecret: string;
@@ -166,6 +172,8 @@ export function createStripeProvider({
    * without plan switching, which the app does itself. Unset, the account's default one.
    */
   portalConfiguration?: string;
+  /** The secret key is a test one (isStripeTestKey). */
+  testMode?: boolean;
 }): BillingProvider {
   // With Stripe Tax, checkout needs the customer's billing address to calculate tax, and offers
   // a field for a business tax ID, which then appears on every invoice. An existing customer's
@@ -319,6 +327,7 @@ export function createStripeProvider({
 
   return {
     id: "stripe",
+    testMode,
 
     readSubscription: currentSnapshot,
 

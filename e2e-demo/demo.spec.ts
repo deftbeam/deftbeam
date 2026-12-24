@@ -40,7 +40,7 @@ test("a visitor goes from the home page into a sandbox full of sample data", asy
   await expect(page.getByRole("list", { name: "Pending invitations" })).toContainText("diego");
 
   await page.goto("/settings/billing");
-  await expect(page.getByText("Nothing is charged")).toBeVisible();
+  await expect(page.getByTestId("payment-mode")).toBeVisible();
 });
 
 test("there are no accounts to create or sign into", async ({ page }) => {

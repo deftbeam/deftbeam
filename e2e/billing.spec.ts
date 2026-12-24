@@ -20,6 +20,10 @@ test("upgrade unlocks the plan; canceling keeps it until the end; ending reverts
   await page.goto("/settings/billing");
   await expect(currentPlan(page)).toContainText("Free plan");
   await expect(usage(page)).toHaveText("1 of 3");
+  // Next to the buttons that lead to a payment: this deployment's payments aren't real.
+  await expect(page.getByTestId("payment-mode")).toHaveText(
+    "Test payments: no real money is charged.",
+  );
 
   await subscribe(page, "Pro");
   await expect(currentPlan(page)).toContainText("Pro plan");

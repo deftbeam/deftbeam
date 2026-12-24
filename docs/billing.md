@@ -131,6 +131,12 @@ it into the app.
 The plan model supports both, but the default plans don't use them: every plan has
 `pricing: "flat"` and `trialDays: 0`.
 
+**Test or real.** Next to the buttons that lead to a payment, `PaymentMode`
+(`src/features/billing/components/payment-mode.tsx`) says whether real money moves, from the
+provider's `testMode`: true for Stripe's `sk_test_` and `rk_test_` keys and for the local provider.
+A key it doesn't recognize counts as real, so a real charge is never announced as a test. Put it
+beside any new button that takes a payment.
+
 **Free trials.** Give a plan `trialDays` and its checkout starts with a free trial, once per
 organization (`trialDaysFor()`): an organization that has had a subscription before, even a
 canceled one, pays from the start. The pricing cards and the checkout button then mention the

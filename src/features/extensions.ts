@@ -9,7 +9,6 @@ import type { UserMenuLink } from "@/features/auth/components/user-menu";
 import { billingExports } from "@/features/billing/export";
 import { DeletionBanner } from "@/features/organizations/components/deletion-banner";
 import { DemoBanner } from "@/features/demo/components/demo-banner";
-import { DemoBillingNotice } from "@/features/demo/components/demo-billing-notice";
 import { DemoTryList } from "@/features/demo/components/demo-try-list";
 import type { DemoSandbox } from "@/features/demo/types";
 import { notificationExports } from "@/features/notifications/export";
@@ -34,7 +33,7 @@ import type { AccountExporter, OrganizationExporter } from "@/lib/data-export/ty
 export const billingUsage: ComponentType[] = [];
 
 /** Notices above the plans on Settings > Billing. */
-export const billingNotices: ComponentType[] = [DemoBillingNotice];
+export const billingNotices: ComponentType[] = [];
 
 /** Panels on the dashboard, after the welcome line. */
 export const dashboardPanels: ComponentType[] = [DemoTryList];

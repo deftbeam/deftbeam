@@ -155,6 +155,12 @@ export interface BillingProvider {
   /** Its BILLING_PROVIDER value. */
   readonly id: string;
   /**
+   * No real money moves: test keys, a sandbox account or the local provider. Pages where people
+   * pay say so (PaymentMode in features/billing). When a provider can't tell, it's false: a real
+   * charge must never be announced as a test.
+   */
+  readonly testMode: boolean;
+  /**
    * Makes the organization's customer and returns its ID. It's stored before the first checkout
    * opens (`startCheckout`), so every checkout is for the same customer and the provider can see
    * one that's already open or paid. Left out, the first checkout makes the customer.

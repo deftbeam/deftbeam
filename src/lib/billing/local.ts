@@ -142,6 +142,7 @@ export function createLocalBilling({ secret, appUrl }: { secret: string; appUrl:
 
   const provider: BillingProvider = {
     id: "local",
+    testMode: true,
 
     async createCheckout(input) {
       const token = encode({ kind: "checkout", ...input, exp: Date.now() + TOKEN_TTL_MS });

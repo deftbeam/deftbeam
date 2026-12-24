@@ -11,6 +11,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { startCheckout } from "@/features/billing/actions";
+import { PaymentMode } from "@/features/billing/components/payment-mode";
 import { planChangeOutcome } from "@/features/billing/plan-change";
 import { Link } from "@/i18n/navigation";
 import { localizedPath } from "@/i18n/paths";
@@ -224,6 +225,7 @@ async function ChangePlan({ searchParams }: PageProps<"/[locale]/settings/billin
           <p className="text-sm">{t("downgradeNow", { plan: planName(current.plan) })}</p>
         )}
         <p className="text-sm text-muted-foreground">{t("providerNote")}</p>
+        <PaymentMode />
         <div className="flex flex-wrap gap-2">
           <form action={startCheckout}>
             <input type="hidden" name="plan" value={plan} />

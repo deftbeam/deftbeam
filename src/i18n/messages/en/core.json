@@ -626,6 +626,10 @@
     "projectsLimit": "up to {limit}",
     "paymentFailed": "Your last payment failed. Update your payment details to keep your plan.",
     "checkoutFailed": "Checkout couldn't open, and nothing was charged. Try again in a few minutes; if it keeps happening, contact us.",
+    "paymentMode": {
+      "test": "<strong>Test payments:</strong> no real money is charged.{provider, select, local {} other { Real cards don't work here; pay with card 4242 4242 4242 4242, any future expiry date and any CVC.}}",
+      "live": "Real payments, handled securely by {provider, select, stripe {Stripe} other {our payment provider}}."
+    },
     "manage": "Manage billing",
     "billingManagersOnly": "Only owners and billing managers can change the plan.",
     "notSetUp": "Paid plans aren't available yet; everyone is on the Free plan for now.",

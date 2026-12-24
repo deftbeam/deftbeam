@@ -28,6 +28,10 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 vi.mock("@/components/contact-dialog", () => ({ ContactDialog: () => null }));
 vi.mock("@/features/billing/actions", () => ({ startCheckout: vi.fn() }));
+// Async, so it can't render here; its text is covered by e2e/billing.spec.ts.
+vi.mock("@/features/billing/components/payment-mode", () => ({
+  PaymentMode: () => <p>test or real</p>,
+}));
 vi.mock("@/lib/env", () => ({ env: {} }));
 vi.mock("@/lib/errors", () => ({ reportError: mocks.reportError }));
 vi.mock("@/lib/logger", () => ({ createLogger: () => ({ error: mocks.logError }) }));
@@ -80,6 +84,7 @@ describe("confirming a plan change", () => {
     });
     const html = await render();
     expect(html).toContain("Confirm and pay $12.00");
+    expect(html).toContain("test or real");
     expect(mocks.reportError).not.toHaveBeenCalled();
   });
 

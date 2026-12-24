@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { openBillingPortal } from "@/features/billing/actions";
 import { CheckoutPending } from "@/features/billing/components/checkout-pending";
+import { PaymentMode } from "@/features/billing/components/payment-mode";
 import { PricingPlans } from "@/features/billing/components/pricing-plans";
 import { billingNotices, billingUsage } from "@/features/extensions";
 import { requireOrg } from "@/lib/auth/organization";
@@ -167,6 +168,8 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
       {billingNotices.map((Notice, index) => (
         <Notice key={index} />
       ))}
+
+      {canManage && canBuy && <PaymentMode />}
 
       {/* Keyed by the subscription: Next.js keeps this page mounted between visits, and the
           cards' interval toggle must start over when the plan changes. */}

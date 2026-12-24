@@ -11,6 +11,7 @@ export function createNoBilling(): BillingProvider {
   };
   return {
     id: "none",
+    testMode: false,
     createCheckout: notSetUp,
     updateQuantity: notSetUp,
     createPortal: notSetUp,
