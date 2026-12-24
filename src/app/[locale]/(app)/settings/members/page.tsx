@@ -77,11 +77,13 @@ async function Members() {
                       <AvatarFallback>{member.user.name.charAt(0).toUpperCase()}</AvatarFallback>
                     </Avatar>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium">
+                      <p className="text-sm font-medium wrap-anywhere sm:truncate">
                         {member.user.name}{" "}
                         {isMe && <span className="text-muted-foreground">{t("you")}</span>}
                       </p>
-                      <p className="truncate text-sm text-muted-foreground">{member.user.email}</p>
+                      <p className="text-sm wrap-anywhere text-muted-foreground sm:truncate">
+                        {member.user.email}
+                      </p>
                     </div>
                   </div>
                   {!isMe && canChangeMembers && canManageMember(me.role, member.role) ? (

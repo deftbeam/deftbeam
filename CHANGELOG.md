@@ -44,6 +44,8 @@ one into your customized copy.
 
 - **A confirmation dialog stays open until its answer is in:** Escape or Cancel closed `ConfirmAction` while
   the action was still running, and an error that came back showed the next time it was opened.
+- **On a phone, Settings > Members shows each person's role:** the picker was squeezed to an empty box. It now
+  sits above Remove, and long names and addresses wrap.
 - **The usage analytics choice names your product** instead of showing `{product}`.
 - **"Start over" at sign-up works with the bot check on:** the form came back without its check, so the next
   try waited 15 seconds and was refused until a reload.

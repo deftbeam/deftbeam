@@ -87,10 +87,12 @@ export function MemberActions({
   }
 
   return (
-    <div className="flex flex-col items-end gap-1">
-      <div className="flex items-center gap-2">
+    <div className="flex shrink-0 flex-col items-end gap-1">
+      {/* One above the other on a phone, where side by side squeezes the role to nothing. */}
+      <div className="flex flex-col items-end gap-2 sm:flex-row sm:items-center">
         <NativeSelect
           size="sm"
+          className="w-32 sm:w-36"
           aria-label={t("roleFor", { name: memberName })}
           // Stays on the current role until the change is confirmed and saved.
           value={current}

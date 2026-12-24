@@ -230,6 +230,23 @@ test("the 104th member gets in and is listed, and can't join twice", async ({ pa
   await expect(formError(lastPage)).toContainText("You're already a member of this organization.");
 });
 
+test("on a phone, a member's role and Remove are both readable", async ({ page }) => {
+  const organization = `Pocket ${Date.now()}`;
+  await signUpWithOrganization(
+    page,
+    { name: "Olga Owner", email: uniqueEmail("pocket") },
+    organization,
+  );
+  await addMembers(organization, 1, `a-rather-long-address-${Date.now()}`);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/settings/members");
+  const role = page.getByRole("list", { name: "Members" }).getByRole("combobox");
+  await expect(role).toBeInViewport({ ratio: 1 });
+  // Squeezed beside Remove it was an empty box of 44 pixels.
+  expect((await role.boundingBox())!.width).toBeGreaterThan(100);
+  await expect(page.getByRole("button", { name: "Remove" })).toBeInViewport({ ratio: 1 });
+});
+
 test("switch between organizations", async ({ page }) => {
   await signUpWithOrganization(
     page,
