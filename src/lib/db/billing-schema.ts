@@ -1,4 +1,5 @@
-import { index, integer, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { bigint, check, index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 import { organization } from "./auth-schema";
 
@@ -56,6 +57,13 @@ export const billingPurchase = pgTable(
     provider: text().notNull(),
     product: text().notNull(),
     units: integer().notNull(),
+    /**
+     * What was charged, after discounts and before tax, in the smallest unit of `currency`. Both are
+     * null for purchases from before this was kept, or when the provider didn't say.
+     */
+    amountCents: bigint({ mode: "number" }),
+    /** Upper case, such as USD. */
+    currency: text(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     /**
      * Set when the purchase was refunded in full or lost a chargeback: what it gave is taken
@@ -65,20 +73,14 @@ export const billingPurchase = pgTable(
     /** "refund" or "chargeback". */
     refundReason: text(),
   },
-  (table) => [index("billing_purchase_organization_idx").on(table.organizationId, table.product)],
-);
-
-// The "your trial ends soon" emails already sent, one row per trial, so the daily reminder job
-// (src/lib/billing/jobs.ts) sends each one once. Kept apart from billing_account, which only the
-// webhook writes.
-export const trialReminder = pgTable(
-  "trial_reminder",
-  {
-    organizationId: text()
-      .notNull()
-      .references(() => organization.id, { onDelete: "cascade" }),
-    trialEnd: timestamp({ withTimezone: true }).notNull(),
-    sentAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => [primaryKey({ columns: [table.organizationId, table.trialEnd] })],
+  (table) => [
+    index("billing_purchase_organization_idx").on(table.organizationId, table.product),
+    check("billing_purchase_units_check", sql`${table.units} > 0`),
+    check("billing_purchase_amount_check", sql`${table.amountCents} >= 0`),
+    // An amount says nothing without its currency.
+    check(
+      "billing_purchase_currency_check",
+      sql`(${table.amountCents} is null) = (${table.currency} is null)`,
+    ),
+  ],
 );

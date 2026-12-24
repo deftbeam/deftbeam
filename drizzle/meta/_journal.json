@@ -71,6 +71,13 @@
       "when": 1798095001007,
       "tag": "0009_database_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798133824709,
+      "tag": "0010_purchase_amounts",
+      "breakpoints": true
     }
   ]
 }

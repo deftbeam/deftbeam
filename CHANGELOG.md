@@ -17,6 +17,10 @@ one into your customized copy.
   provider you added yourself needs the new `testMode` in `BillingProvider`; return `false` unless
   you know its account is a test one.
 
+- **A one-time purchase keeps what was charged for it:** `billing_purchase` now has the amount, after
+  discounts and before tax, and its currency, so changing a price later doesn't change what past
+  purchases cost. An organization's data export has both. See the upgrade note.
+
 ### Changed
 
 - **The database stays quick with many rows:** a page of projects is read in order from an index
@@ -31,6 +35,10 @@ one into your customized copy.
 - **CI skips the end-to-end suites on a push to `main` that changes only documentation**
   (`.github/workflows/ci.yml`), once the push before it passed; `pnpm check` still runs, and pull
   requests always run every suite. Nothing to do when you update.
+
+### Removed
+
+- **The table `trial_reminder`**, which nothing here used. See the upgrade note.
 
 ### Fixed
 
@@ -65,6 +73,13 @@ one into your customized copy.
 
 ### Upgrade notes
 
+- **What a purchase cost:** run `pnpm db:migrate`. Purchases you already have keep an empty amount: the
+  provider's dashboard has it. A payment provider you added needs `paid` in its `purchase.completed`
+  and `purchase.refunded` events (`paidAmount()` in `src/lib/billing/purchase-price.ts`, or `null`), and
+  a `BillingStore` you wrote gets it to store. The database now refuses a purchase without units or with
+  a negative amount.
+- **If code of yours uses `trial_reminder`:** keep its definition from the previous version in a schema
+  file of your own, or the migration deletes the table and its rows.
 - **Billing code of your own:** a `BillingStore` you wrote (a test's, say) needs the new
   `accountVersion()`. A form of yours that confirms a plan change through `startCheckout` sends how it's
   billed (`decideChange()`) as `confirmed`, as the confirmation page does, instead of `yes`.

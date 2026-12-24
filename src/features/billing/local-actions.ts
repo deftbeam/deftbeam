@@ -7,7 +7,7 @@ import { requireUser } from "@/lib/auth/session";
 import { billingExtensions } from "@/lib/billing/extensions";
 import { snapshotFromAccount } from "@/lib/billing/internal/snapshot";
 import { localId } from "@/lib/billing/local";
-import { INTERVALS, SUBSCRIPTION_PLAN_IDS, type Interval } from "@/lib/billing/plans";
+import { CURRENCY, INTERVALS, SUBSCRIPTION_PLAN_IDS, type Interval } from "@/lib/billing/plans";
 import { getBillingAccount, localBillingTools } from "@/lib/billing/server";
 import type { SubscriptionSnapshot } from "@/lib/billing/types";
 
@@ -78,6 +78,7 @@ export async function payLocalPurchase(formData: FormData) {
     customerId: purchase.customerId ?? localId("cus"),
     product: purchase.product.id,
     units: purchase.product.units,
+    paid: { amountCents: purchase.product.priceCents, currency: CURRENCY },
   });
   redirect(purchase.successUrl);
 }

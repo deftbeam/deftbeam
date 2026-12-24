@@ -80,6 +80,8 @@ const snapshot = z.object({
   trialEnd: z.coerce.date().nullable(),
 });
 
+const paid = z.object({ amountCents: z.number().int().min(0), currency: z.string() }).nullable();
+
 const eventSchema = z.discriminatedUnion("type", [
   z.object({ id: z.string(), type: z.literal("subscription.changed"), subscription: snapshot }),
   z.object({
@@ -97,6 +99,7 @@ const eventSchema = z.discriminatedUnion("type", [
     customerId: z.string().nullable(),
     product: z.string(),
     units: z.number().int().min(1),
+    paid,
   }),
   z.object({
     id: z.string(),
@@ -105,6 +108,7 @@ const eventSchema = z.discriminatedUnion("type", [
     organizationId: z.string(),
     product: z.string(),
     units: z.number().int().min(1),
+    paid,
     reason: z.enum(["refund", "chargeback"]),
   }),
 ]);

@@ -1,5 +1,5 @@
 import { hasAccess } from "../entitlements";
-import type { BillingEvent, SubscriptionSnapshot } from "../types";
+import type { BillingEvent, PaidAmount, SubscriptionSnapshot } from "../types";
 
 /**
  * Prevents a delayed or replayed webhook/checkout for an older canceled subscription from
@@ -50,6 +50,7 @@ export interface BillingStoreTx {
     organizationId: string;
     product: string;
     units: number;
+    paid: PaidAmount | null;
   }): Promise<void>;
   /**
    * Marks a purchase refunded or charged back, recording it first if its completion hasn't
@@ -61,6 +62,7 @@ export interface BillingStoreTx {
     organizationId: string;
     product: string;
     units: number;
+    paid: PaidAmount | null;
     reason: "refund" | "chargeback";
   }): Promise<void>;
 }
@@ -133,6 +135,7 @@ export async function processBillingEvent(
           organizationId,
           product: event.product,
           units: event.units,
+          paid: event.paid,
         });
         return { status: "processed" };
       case "purchase.refunded":
@@ -142,6 +145,7 @@ export async function processBillingEvent(
           organizationId,
           product: event.product,
           units: event.units,
+          paid: event.paid,
           reason: event.reason,
         });
         return { status: "processed" };

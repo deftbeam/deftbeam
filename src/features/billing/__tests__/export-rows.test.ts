@@ -51,6 +51,8 @@ describe("billing in an organization's export", () => {
       provider: "stripe",
       product: "credits",
       units: 500,
+      amountCents: 1900,
+      currency: "USD",
       createdAt: at,
       refundedAt: at,
       refundReason: "refund",
@@ -60,6 +62,8 @@ describe("billing in an organization's export", () => {
       {
         product: "credits",
         units: 500,
+        amountCents: 1900,
+        currency: "USD",
         purchasedAt: at.toISOString(),
         refundedAt: at.toISOString(),
         refundReason: "refund",

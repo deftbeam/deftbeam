@@ -68,18 +68,34 @@ export const billingStore: BillingStore = {
           return true;
         },
 
-        async recordPurchase({ purchaseId, provider, organizationId, product, units }) {
+        async recordPurchase({ purchaseId, provider, organizationId, product, units, paid }) {
           await trx
             .insert(billingPurchase)
-            .values({ id: purchaseId, provider, organizationId, product, units })
+            .values({ id: purchaseId, provider, organizationId, product, units, ...paid })
             .onConflictDoNothing();
         },
 
-        async refundPurchase({ purchaseId, provider, organizationId, product, units, reason }) {
+        async refundPurchase({
+          purchaseId,
+          provider,
+          organizationId,
+          product,
+          units,
+          paid,
+          reason,
+        }) {
           const refunded = { refundedAt: new Date(), refundReason: reason };
           await trx
             .insert(billingPurchase)
-            .values({ id: purchaseId, provider, organizationId, product, units, ...refunded })
+            .values({
+              id: purchaseId,
+              provider,
+              organizationId,
+              product,
+              units,
+              ...paid,
+              ...refunded,
+            })
             // The first refund's date stays; a later chargeback of the same purchase doesn't
             // move it.
             .onConflictDoUpdate({

@@ -387,7 +387,9 @@ restricted Stripe key therefore needs to read prices. Nothing is granted from th
 processing records it in `billing_purchase`, once per purchase (Stripe's checkout session), in
 the same transaction as the event. Stripe's session is read back from its API, and only a paid
 one counts; payments that settle later arrive as `checkout.session.async_payment_succeeded`, so
-subscribe the webhook to that event too.
+subscribe the webhook to that event too. The row also keeps what was charged (`amountCents`, after
+discounts and before tax) and its `currency`, so changing a price later doesn't change what past
+purchases cost. Both are null for purchases from before this was kept.
 
 **Refunds and chargebacks take a purchase back.** A refund in full (`charge.refunded`) or a lost
 dispute (`charge.dispute.closed`) is read back from Stripe and recorded on the purchase's row
