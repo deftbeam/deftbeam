@@ -28,6 +28,9 @@ one into your customized copy.
   acting at a plan limit, every other write that points at that organization waited,
   such as a notification. With `lockOrganization()` they no longer do, and still only one such action
   gets through at a time.
+- **CI skips the end-to-end suites on a push to `main` that changes only documentation**
+  (`.github/workflows/ci.yml`), once the push before it passed; `pnpm check` still runs, and pull
+  requests always run every suite. Nothing to do when you update.
 
 ### Upgrade notes
 

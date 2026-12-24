@@ -413,8 +413,9 @@ Read its message first: some say what to look at. Then decide which kind of test
 `.github/workflows/ci.yml` runs the same checks on GitHub Actions for every pull request and every
 push to `main`, all at once: `pnpm check` on Node.js 22 and 24, and each end-to-end suite (with
 billing, without it, and the demo) in a job of its own, on the database `pnpm db:up` starts. It
-needs no secrets or configuration; what it depends on is in the `env` block at its top, and the
-setup every job shares is in `.github/actions/setup`. When a suite fails, its traces are attached
+needs no secrets or configuration. A push to `main` that changes only documentation skips the
+end-to-end suites once the push before it passed; a pull request never does. What it depends on is in the `env` block at its top,
+and the setup every job shares is in `.github/actions/setup`. When a suite fails, its traces are attached
 to the run (open them with `pnpm exec playwright show-trace <file>`). To require it before
 merging, add the CI checks as required status checks in your repository's branch protection
 settings.
