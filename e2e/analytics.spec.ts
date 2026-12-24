@@ -3,6 +3,7 @@ import path from "node:path";
 
 import type { APIRequestContext, Page } from "@playwright/test";
 
+import { site } from "../src/config/site";
 import { expect, signUpWithOrganization, test, toastWith } from "./support/fixtures";
 import { uniqueEmail } from "./support/outbox";
 
@@ -117,6 +118,7 @@ test("someone who opts out, or whose browser declines tracking, isn't counted", 
   );
   await page.goto("/account");
   const section = page.locator("#analytics");
+  await expect(section).toContainText(`how you use ${site.name}.`);
   await section.getByRole("checkbox", { name: /Include my usage/ }).uncheck();
   await section.getByRole("button", { name: "Save" }).click();
   await expect(toastWith(page, "Saved.")).toBeVisible();

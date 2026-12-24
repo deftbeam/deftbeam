@@ -104,7 +104,9 @@ export function ConfirmAction({
   return (
     <AlertDialog
       open={open}
-      onOpenChange={(next) => {
+      onOpenChange={(next, details) => {
+        // Escape can't cancel what's already on its way: the answer shows here.
+        if (pending) return details.cancel();
         setOpen(next);
         if (!next) {
           setTyped("");
@@ -143,7 +145,7 @@ export function ConfirmAction({
             </Field>
           )}
           <AlertDialogFooter>
-            <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>{t("cancel")}</AlertDialogCancel>
             <AlertDialogAction
               type="submit"
               variant="destructive"

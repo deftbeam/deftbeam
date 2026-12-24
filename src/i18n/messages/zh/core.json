@@ -521,6 +521,7 @@
       "join": "加入 {organization}",
       "title": "邀请",
       "invitedYou": "{inviter} 邀请你以{role, select, owner {所有者} admin {管理员} billing {账单管理员} viewer {查看者} other {成员}}身份加入。",
+      "invitedYouOwnRole": "{inviter} 邀请你以“{role}”角色加入。",
       "wrongRecipient": "此邀请发送给了其他电子邮件地址。你当前以 <strong>{email}</strong> 登录；请退出后使用受邀地址登录。",
       "invalid": "此邀请无效、已过期或已被使用。请重新获取邀请。",
       "toDashboard": "前往控制台",
@@ -789,6 +790,7 @@
       "preview": "加入 {product} 上的 {organization}",
       "heading": "加入 {organization}",
       "body": "{inviter} 邀请你以{role, select, owner {所有者} admin {管理员} billing {账单管理员} viewer {查看者} other {成员}}身份加入 {organization}。邀请将在七天后失效。",
+      "bodyOwnRole": "{inviter} 邀请你以“{role}”角色加入 {organization}。邀请将在七天后失效。",
       "action": "接受邀请",
       "footnote": "如果你没有预期收到此邀请，请忽略此邮件。"
     },

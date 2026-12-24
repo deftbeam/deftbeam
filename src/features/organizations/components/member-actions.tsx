@@ -134,8 +134,9 @@ export function MemberActions({
 
       <AlertDialog
         open={proposed !== null}
-        onOpenChange={(open) => {
-          if (!open && !pending) setProposed(null);
+        onOpenChange={(open, details) => {
+          if (pending) return details.cancel();
+          if (!open) setProposed(null);
         }}
       >
         <AlertDialogContent>

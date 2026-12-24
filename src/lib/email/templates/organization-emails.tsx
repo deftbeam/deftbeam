@@ -7,12 +7,15 @@ export function InvitationEmail({
   inviterName,
   organizationName,
   role,
+  ownRole,
   url,
   ...i18n
 }: {
   inviterName: string;
   organizationName: string;
   role: string;
+  /** The label of the organization's own role, when the invitation gives one (ownRoleLabel()). */
+  ownRole?: string | null;
   url: string;
 } & Translated) {
   const { t } = i18n;
@@ -22,7 +25,11 @@ export function InvitationEmail({
       {...emailBasics(i18n)}
       preview={t("emails.invitation.preview", names)}
       heading={t("emails.invitation.heading", names)}
-      body={t("emails.invitation.body", { ...names, role })}
+      body={
+        ownRole
+          ? t("emails.invitation.bodyOwnRole", { ...names, role: ownRole })
+          : t("emails.invitation.body", { ...names, role })
+      }
       actionLabel={t("emails.invitation.action")}
       actionUrl={url}
       footnote={t("emails.invitation.footnote")}

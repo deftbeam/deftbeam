@@ -6,6 +6,7 @@ import { useActionState, useEffect, useId } from "react";
 import { FormMessage } from "@/components/form-message";
 import { SubmitButton } from "@/components/submit-button";
 import { toast } from "@/components/ui/sonner";
+import { site } from "@/config/site";
 
 import { saveAnalyticsPreference, type AnalyticsPreferenceState } from "../actions";
 
@@ -34,7 +35,7 @@ export function AnalyticsPreferenceForm({ include }: { include: boolean }) {
         />
         <label htmlFor={id} className="grid gap-1">
           <span>{t("include")}</span>
-          <span className="text-muted-foreground">{t("includeHint")}</span>
+          <span className="text-muted-foreground">{t("includeHint", { product: site.name })}</span>
         </label>
       </div>
       <SubmitButton className="justify-self-start">{t("save")}</SubmitButton>

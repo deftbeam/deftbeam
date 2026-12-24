@@ -521,6 +521,7 @@
       "join": "Join {organization}",
       "title": "Invitation",
       "invitedYou": "{inviter} invited you to join as {role, select, owner {an owner} admin {an admin} billing {a billing manager} viewer {a viewer} other {a member}}.",
+      "invitedYouOwnRole": "{inviter} invited you to join with the {role} role.",
       "wrongRecipient": "This invitation was sent to a different email address. You're signed in as <strong>{email}</strong>; sign out and sign in with the invited address.",
       "invalid": "This invitation is invalid, has expired, or was already used. Ask for a new one.",
       "toDashboard": "Go to dashboard",
@@ -789,6 +790,7 @@
       "preview": "Join {organization} on {product}",
       "heading": "Join {organization}",
       "body": "{inviter} invited you to join {organization} as {role, select, owner {an owner} admin {an admin} billing {a billing manager} viewer {a viewer} other {a member}}. The invitation expires in seven days.",
+      "bodyOwnRole": "{inviter} invited you to join {organization} with the {role} role. The invitation expires in seven days.",
       "action": "Accept invitation",
       "footnote": "If you weren't expecting this invitation, you can ignore this email."
     },

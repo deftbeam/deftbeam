@@ -11,7 +11,7 @@ afterEach(cleanup);
 
 const button = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name });
 
-async function openAndConfirm(onConfirm: () => Promise<null>) {
+async function openAndConfirm(onConfirm: () => Promise<string | null>) {
   render(
     <NextIntlClientProvider locale="en" messages={core}>
       <ConfirmAction
@@ -39,4 +39,17 @@ it.each([
   await act(async () => void fireEvent.click(button("Yes, delete")));
   expect(onConfirm).toHaveBeenCalledTimes(2);
   expect(screen.queryByText(message)).toBeNull();
+});
+
+it("stays open until the answer is in, so a refusal is seen where it was asked for", async () => {
+  let answer!: (error: string | null) => void;
+  await openAndConfirm(() => new Promise((resolve) => (answer = resolve)));
+  expect(button("Cancel").disabled).toBe(true);
+  await act(async () => void fireEvent.keyDown(document.body, { key: "Escape" }));
+  expect(screen.getByText("Delete Apollo?")).toBeTruthy();
+
+  await act(async () => answer("Someone still uses it."));
+  expect(screen.getByText("Someone still uses it.")).toBeTruthy();
+  await act(async () => void fireEvent.click(button("Cancel")));
+  expect(screen.queryByText("Delete Apollo?")).toBeNull();
 });

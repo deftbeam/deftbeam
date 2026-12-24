@@ -45,7 +45,7 @@ import {
 } from "./internal/member-rules";
 import { organizationEvent } from "./internal/organization-events";
 import { organizationAccess } from "./permissions";
-import { findSoleOwnedOrganizations, takesSeat, topRole } from "./roles";
+import { findSoleOwnedOrganizations, ownRoleLabel, takesSeat, topRole } from "./roles";
 import { builtInSocialProviders } from "./providers";
 
 const log = createLogger("notifications");
@@ -526,6 +526,7 @@ export const auth = betterAuth({
             inviterName: inviter.user.name,
             organizationName: organization.name,
             role: topRole(role),
+            ownRole: ownRoleLabel(role),
             url: `${env.NEXT_PUBLIC_APP_URL}/accept-invitation/${id}`,
             t,
             locale,

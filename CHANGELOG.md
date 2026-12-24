@@ -42,6 +42,13 @@ one into your customized copy.
 
 ### Fixed
 
+- **A confirmation dialog stays open until its answer is in:** Escape or Cancel closed `ConfirmAction` while
+  the action was still running, and an error that came back showed the next time it was opened.
+- **The usage analytics choice names your product** instead of showing `{product}`.
+- **"Start over" at sign-up works with the bot check on:** the form came back without its check, so the next
+  try waited 15 seconds and was refused until a reload.
+- **An invitation names an organization's own role**, in the email and on its page, when a feature of yours
+  adds roles (`organizationRoleSources`). It said "a member". Nothing to do when you update.
 - **Changing your password no longer moves you to another organization:** Better Auth replaces the
   session, and the new one started in the organization joined last; it now stays in the one you were
   working in. The same goes for any plugin that replaces the session. Nothing to do when you update.

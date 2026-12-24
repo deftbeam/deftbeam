@@ -3,6 +3,9 @@ import "server-only";
 import { APIError } from "better-auth/api";
 import { headers } from "next/headers";
 
+import { db } from "@/lib/db";
+
+import { loadOrganizationRoles } from "./organization-roles";
 import { auth } from "./server";
 
 export type InvitationLookup =
@@ -21,6 +24,8 @@ export async function getInvitationForCurrentUser(id: string): Promise<Invitatio
   try {
     const invitation = await auth.api.getInvitation({ query: { id }, headers: await headers() });
     if (invitation.status !== "pending") return { status: "invalid" };
+    // The invitee isn't a member yet, so requireOrg() hasn't loaded the role they're given.
+    await loadOrganizationRoles(db, invitation.organizationId);
     return {
       status: "ok",
       invitation: {

@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { InvitationActions } from "@/features/organizations/components/invitation-actions";
 import { Link } from "@/i18n/navigation";
 import { getInvitationForCurrentUser } from "@/lib/auth/invitations";
-import { topRole } from "@/lib/auth/roles";
+import { ownRoleLabel, topRole } from "@/lib/auth/roles";
 import { requireUser } from "@/lib/auth/session";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -33,6 +33,7 @@ async function AcceptInvitation({ params }: PageProps<"/[locale]/accept-invitati
   const [{ id }, user] = await Promise.all([params, requireUser()]);
   const lookup = await getInvitationForCurrentUser(id);
   const t = await getTranslations("organizations.invitation");
+  const ownRole = lookup.status === "ok" ? ownRoleLabel(lookup.invitation.role) : null;
 
   return (
     <Card className="w-full max-w-sm">
@@ -46,10 +47,12 @@ async function AcceptInvitation({ params }: PageProps<"/[locale]/accept-invitati
         </CardTitle>
         {lookup.status === "ok" && (
           <CardDescription>
-            {t("invitedYou", {
-              inviter: lookup.invitation.inviterEmail,
-              role: topRole(lookup.invitation.role),
-            })}
+            {ownRole
+              ? t("invitedYouOwnRole", { inviter: lookup.invitation.inviterEmail, role: ownRole })
+              : t("invitedYou", {
+                  inviter: lookup.invitation.inviterEmail,
+                  role: topRole(lookup.invitation.role),
+                })}
           </CardDescription>
         )}
       </CardHeader>
