@@ -56,6 +56,15 @@ export type AuthExtension = {
    * per request by `requireOrg()` (./organization.ts), which hands them to every check.
    */
   withheldPermissions?: () => Promise<PermissionRequest | null>;
+  /**
+   * Whether this session may work in the organization, beyond the person being a member of it:
+   * false when the organization asks for something the session lacks, such as a second factor.
+   * Asked by `getSession()` (./session.ts), so it holds on every page, action and route.
+   */
+  mayOpenOrganization?: (
+    session: { user: UserRecord; session: { id: string } & Record<string, unknown> },
+    organizationId: string,
+  ) => Promise<boolean>;
 };
 
 // Emails go out after the response is sent. Awaiting them would make "no such account" answer

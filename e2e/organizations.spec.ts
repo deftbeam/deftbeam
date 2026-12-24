@@ -122,22 +122,15 @@ test("an invitation is confirmed before it goes, and one address is invited at m
         body: JSON.stringify(body),
       });
     const statuses: number[] = [];
+    let invitationId = "";
     for (let round = 0; round < 3; round++) {
+      if (invitationId) await post("cancel-invitation", { invitationId });
       const sent = await post("invite-member", { email, role: "viewer" });
       statuses.push(sent.status);
-      const { id } = (await sent.json()) as { id: string };
-      if (round < 2) await post("cancel-invitation", { invitationId: id });
+      invitationId = ((await sent.json()) as { id: string }).id;
     }
     const resend = await post("invite-member", { email, role: "viewer", resend: true });
-    await post("cancel-invitation", {
-      invitationId: (
-        (await (await fetch("/api/auth/organization/list-invitations")).json()) as {
-          id: string;
-          email: string;
-          status: string;
-        }[]
-      ).find((entry) => entry.email === email && entry.status === "pending")?.id,
-    });
+    await post("cancel-invitation", { invitationId });
     const fourth = await post("invite-member", { email, role: "viewer" });
     return {
       statuses,
@@ -258,8 +251,7 @@ test("rename, then delete an organization: scheduled, then canceled", async ({ p
   await expect(page.getByRole("button", { name: "Delete organization" })).toBeVisible();
   await expect(banner).toHaveCount(0);
 
-  // Better Auth's own immediate delete is refused, so the 30 days can't be skipped. (Better Auth
-  // clears the session's active organization first; the organization itself stays.)
+  // Better Auth's own immediate delete is closed, so the 30 days can't be skipped.
   const direct = await page.evaluate(async () => {
     const organizations = await fetch("/api/auth/organization/list").then((r) => r.json());
     const response = await fetch("/api/auth/organization/delete", {
@@ -269,7 +261,13 @@ test("rename, then delete an organization: scheduled, then canceled", async ({ p
     });
     return response.status;
   });
-  expect(direct).toBe(400);
-  await page.goto("/organizations/new");
-  await expect(page.getByRole("button", { name: "New Name" })).toBeVisible();
+  expect(direct).toBe(404);
+  await page.goto("/settings/organization");
+  await expect(page.getByRole("button", { name: "Delete organization" })).toBeVisible();
+
+  // So are the others the app doesn't use: they'd read or change things past its own pages.
+  const { request } = page;
+  for (const path of ["list-sessions", "list-accounts", "organization/list-members"]) {
+    expect((await request.get(`/api/auth/${path}`)).status(), path).toBe(404);
+  }
 });

@@ -113,6 +113,39 @@ export const auth = betterAuth({
   advanced: { cookiePrefix: authCookiePrefix(env.NEXT_PUBLIC_APP_URL) },
   database: drizzleAdapter(db, { provider: "pg", schema }),
 
+  // Better Auth's endpoints the app doesn't use answer 404 over HTTP: each is one more way in
+  // that every rule would have to cover. Server code still calls them through `auth.api`. To use
+  // one from the browser, take its line out and check who may call it. Auth modules close their
+  // own the same way (`disabledPaths` in a plugin's `init` options, which adds to this list).
+  disabledPaths: [
+    // Sign-in methods and sessions; the session list and provider tokens are credentials.
+    "/account-info",
+    "/change-email",
+    "/get-access-token",
+    "/link-social",
+    "/list-accounts",
+    "/list-sessions",
+    "/refresh-token",
+    "/revoke-other-sessions",
+    "/revoke-session",
+    "/revoke-sessions",
+    "/unlink-account",
+    "/update-session",
+    "/verify-password",
+    // Emails any unconfirmed address with no bot check; signing in sends that link again anyway.
+    "/send-verification-email",
+    // Organizations. Deleting one goes through Settings, 30 days ahead.
+    "/organization/check-slug",
+    "/organization/delete",
+    "/organization/get-active-member-role",
+    "/organization/get-full-organization",
+    "/organization/get-organization",
+    "/organization/has-permission",
+    "/organization/list-invitations",
+    "/organization/list-members",
+    "/organization/list-user-invitations",
+  ],
+
   emailAndPassword: {
     enabled: true,
     // A public demo creates its sandbox accounts itself (./demo.ts); nobody signs up.

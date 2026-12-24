@@ -47,6 +47,13 @@ one into your customized copy.
 - **Setup installs pnpm with `npm install -g pnpm@12`:** Node.js 25 and later don't include Corepack,
   so `corepack enable`, the first command in the README, failed on Node.js 26.
 
+- **Better Auth's endpoints the app doesn't use are closed:** they answer 404 over HTTP
+  (`disabledPaths` in `src/lib/auth/server.ts`). Among them was one that emailed any unconfirmed
+  address with no bot check, and one that gave the browser its session tokens. See the upgrade note.
+- **An auth module can keep a session out of an organization:** `mayOpenOrganization`
+  (`src/lib/auth/extension.ts`), asked by `getSession()`, so it holds on every page, action and
+  route. Nothing to do when you update.
+
 ### Fixed
 
 - **An upgrade works when the bank asks for a confirmation (Stripe):** with a card that needs 3-D
@@ -130,6 +137,9 @@ one into your customized copy.
 - **If your code reads `organization.members` or `organization.invitations` from `requireOrg()`**, use
   `listMembers()` and `listOpenInvitations()` in `src/features/organizations/queries.ts`:
   `requireOrg()` returns only the organization and the person's own membership.
+- **If your browser code calls a Better Auth endpoint the kit doesn't** (`authClient.listSessions()`,
+  `linkSocial()`, `organization.getFullOrganization()`, ...), take its line out of `disabledPaths` in
+  `src/lib/auth/server.ts`, or call it from the server through `auth.api`.
 - **If you wrote a billing store or provider:** `saveSubscription` returns whether it stored the
   subscription. A provider's `createCustomer` and a snapshot's `createdAt` are optional, and so is
   the `paymentUrl` its `planChange.apply` can return.

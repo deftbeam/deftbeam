@@ -253,8 +253,8 @@ Symptom: deleting an organization was refused with a clear message, yet the next
 `/organizations/new`, the organization still listed there. Cause: Better Auth's
 `/organization/delete` sets the session's active organization to null before it calls
 `beforeDeleteOrganization`, so throwing there leaves the session pointing nowhere and
-`requireOrg()` redirects. (This kit refuses that endpoint for everyone, in favor of the 30-day
-deletion; an API call to it still loses the caller's active organization.) Do: a refusal that
+`requireOrg()` redirects. (This kit closes that endpoint in `disabledPaths`, in favor of the
+30-day deletion.) Do: a refusal that
 must leave everything as it was goes in `hooks.before`, matched on the endpoint's path, as
 `checkMemberRequest()` (`lib/auth/internal/member-rules.ts`) does for roles; read the endpoint's code in
 `node_modules/better-auth` before relying on one of its `before…` hooks to refuse cleanly.

@@ -14,7 +14,20 @@ import { auth } from "./server";
 
 // The Data Access Layer for sessions: every server-side session check goes through here.
 // `cache` makes repeated calls within one request hit the database once.
-export const getSession = cache(async () => auth.api.getSession({ headers: await headers() }));
+export const getSession = cache(async () => {
+  const session = await auth.api.getSession({ headers: await headers() });
+  const organizationId = session?.session.activeOrganizationId;
+  if (!session || !organizationId) return session;
+  // An organization the session may not open isn't its active one, for everything that reads it.
+  // Loaded when called: the extensions import modules that import this file and ./server.
+  const { authExtensions } = await import("./extensions");
+  for (const extension of authExtensions) {
+    if ((await extension.mayOpenOrganization?.(session, organizationId)) === false) {
+      return { ...session, session: { ...session.session, activeOrganizationId: null } };
+    }
+  }
+  return session;
+});
 
 /**
  * On the sign-in and sign-up pages: someone already signed in goes where they were headed
