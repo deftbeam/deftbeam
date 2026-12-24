@@ -6,6 +6,26 @@ one into your customized copy.
 
 ## Unreleased
 
+### Changed
+
+- **The database stays quick with many rows:** a page of projects is read in order from an index
+  instead of sorting all of the organization's projects, and deleting an account or an organization
+  no longer reads whole tables to find its rows. A test
+  (`src/lib/db/__tests__/foreign-key-indexes.test.ts`) asks for an index on each new foreign key, or
+  the reason it needs none. See the upgrade note.
+- **Actions in one organization wait for each other less:** while one of its members was
+  acting at a plan limit, every other write that points at that organization waited,
+  such as a notification. With `lockOrganization()` they no longer do, and still only one such action
+  gets through at a time.
+
+### Upgrade notes
+
+- **New indexes:** run `pnpm db:migrate`; it adds three and replaces one. Building them holds up writes to
+  `project` and `notification` for a moment; with millions of rows, migrate at a quiet time. If the new
+  foreign key test names a table of your own, add the index it asks for.
+
+## 1.2.0 (2026-12-23)
+
 ### Added
 
 - **A click on a link shows that it worked:** on a slow connection nothing changed until the next
@@ -35,15 +55,9 @@ one into your customized copy.
 
 ### Changed
 
-- **The database stays quick with many rows:** a page of projects is read in order from an index
-  instead of sorting all of the organization's projects, and deleting an account or an organization
-  no longer reads whole tables to find its rows. A test
-  (`src/lib/db/__tests__/foreign-key-indexes.test.ts`) asks for an index on each new foreign key, or
-  the reason it needs none. See the upgrade note.
-- **Actions in one organization wait for each other less:** while one of its members was
-  acting at a plan limit, every other write that points at that organization waited,
-  such as a notification. With `lockOrganization()` they no longer do, and still only one such action
-  gets through at a time.
+- **Better Auth 1.7.30 (was 1.7.14):** sixteen releases of fixes. It clears the high-severity advisory
+  GHSA-q747-mqgr-4gh7 from `pnpm audit`; that one is about signing in with a phone number, which
+  the kit doesn't use. The auth tables stay the same, so there is no migration for it.
 - **Every app page's title looks the same:** the dashboard and Settings use `PageHeader` like
   Projects, so their titles are semibold instead of bold, as `docs/design.md` says. The demo's
   empty inbox uses `EmptyState`.
@@ -134,9 +148,6 @@ one into your customized copy.
 
 ### Upgrade notes
 
-- **New indexes:** `pnpm db:migrate` also adds three and replaces one. Building them holds up writes to
-  `project` and `notification` for a moment; with millions of rows, migrate at a quiet time. If the new
-  foreign key test names a table of your own, add the index it asks for.
 - **Database:** run `pnpm db:migrate`. It first removes duplicate memberships, keeping the one that
   makes the person an owner, else the oldest, then adds the unique index. To see them beforehand:
   `select organization_id, user_id, count(*) from member group by 1, 2 having count(*) > 1;` With
@@ -146,6 +157,12 @@ one into your customized copy.
   ones). It writes each plan's ID on its product, and creates nothing you already have. If you
   replaced a price before, resend its failed webhooks from Stripe afterwards. A restricted key now
   also needs write access to customers and read access to products.
+- **If you added Better Auth plugins of your own**, set them to the same version
+  (`pnpm add @better-auth/<plugin>@1.7.30`), and read the "Action required" notes of
+  [its releases](https://github.com/better-auth/better-auth/releases) from 1.7.15 to 1.7.30.
+- **If your `sendVerificationEmail` throws to refuse a sign-up**, refuse it in a
+  `databaseHooks.user.create.before` hook instead: Better Auth now logs that error and signs the
+  person up.
 - **If your code reads `organization.members` or `organization.invitations` from `requireOrg()`**, use
   `listMembers()` and `listOpenInvitations()` in `src/features/organizations/queries.ts`:
   `requireOrg()` returns only the organization and the person's own membership.
