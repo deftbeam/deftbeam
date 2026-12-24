@@ -187,30 +187,28 @@ describe("after a plan change made in the app", () => {
   };
   const apply = vi.fn();
   const readSubscription = vi.fn();
+  /** The subscription at the provider before the change. */
+  const before = {
+    ...changed,
+    interval: "monthly",
+    currentPeriodEnd: new Date("2027-01-07T00:00:00Z"),
+  };
 
   function yearlyForm() {
     const form = new FormData();
     form.set("plan", "pro");
     form.set("interval", "yearly");
-    form.set("confirmed", "yes");
+    form.set("confirmed", "now");
     return form;
   }
 
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.account = {
-      organizationId: "org-1",
+      ...before,
       provider: "stripe",
-      customerId: "cus_1",
-      subscriptionId: "sub_1",
-      plan: "pro",
-      interval: "monthly",
-      status: "active",
-      currentPeriodEnd: new Date("2027-01-07T00:00:00Z"),
-      cancelAt: null,
-      quantity: 1,
-      trialEnd: null,
     };
+    readSubscription.mockReset().mockResolvedValueOnce(before);
     mocks.provider.planChange = { preview: vi.fn(), apply };
     mocks.provider.readSubscription = readSubscription;
   });
@@ -258,15 +256,46 @@ describe("after a plan change made in the app", () => {
     await expect(startCheckout(yearlyForm())).rejects.toThrow(
       "redirect https://invoice.stripe.test/in_1",
     );
-    expect(readSubscription).not.toHaveBeenCalled();
+    expect(readSubscription).toHaveBeenCalledTimes(1);
     expect(applyBillingEvent).not.toHaveBeenCalled();
   });
 
   it("reads nothing back when the change failed at the provider", async () => {
     apply.mockRejectedValueOnce(new Error("Your card was declined."));
     await expect(startCheckout(yearlyForm())).rejects.toThrow("failed=1");
-    expect(readSubscription).not.toHaveBeenCalled();
+    expect(readSubscription).toHaveBeenCalledTimes(1);
     expect(applyBillingEvent).not.toHaveBeenCalled();
+  });
+
+  // The trial ended at the provider and the webhook isn't here yet.
+  describe("just after a free trial ended", () => {
+    const changePage =
+      "redirect http://localhost:3000/settings/billing/change?plan=pro&interval=yearly";
+
+    beforeEach(() => {
+      mocks.account = { ...before, provider: "stripe", status: "trialing" };
+    });
+
+    it("bills the change by the subscription's status at the provider", async () => {
+      readSubscription.mockResolvedValue(changed);
+      await expect(startCheckout(yearlyForm())).rejects.toThrow("changed=pro&interval=yearly");
+      expect(apply).toHaveBeenCalledWith(expect.objectContaining({ billing: "now" }));
+    });
+
+    it("shows the price first when it was confirmed as free", async () => {
+      const form = yearlyForm();
+      form.set("confirmed", "none");
+      await expect(startCheckout(form)).rejects.toThrow(changePage);
+      expect(apply).not.toHaveBeenCalled();
+    });
+
+    it("changes nothing when the provider can't be asked", async () => {
+      readSubscription.mockReset().mockRejectedValue(new Error("Stripe is unreachable"));
+      const form = yearlyForm();
+      form.set("confirmed", "none");
+      await expect(startCheckout(form)).rejects.toThrow(changePage);
+      expect(apply).not.toHaveBeenCalled();
+    });
   });
 });
 
@@ -274,6 +303,12 @@ describe("coming back from checkout", () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(() => {
     delete mocks.provider.readCheckout;
+  });
+
+  it("keeps waiting for the webhook when what it read couldn't be stored", async () => {
+    mocks.provider.readCheckout = vi.fn().mockResolvedValue({ organizationId: "org-1" });
+    vi.mocked(applyBillingEvent).mockRejectedValueOnce(new Error("Stripe is unreachable"));
+    expect(await confirmCheckout("cs_1")).toBe(false);
   });
 
   it("logs why the checkout couldn't be read, and keeps waiting for the webhook", async () => {

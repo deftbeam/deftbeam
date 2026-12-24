@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { applyBillingEvent } from "@/features/billing/apply-event";
+import { currentSubscription } from "@/features/billing/current-subscription";
 import { goToProvider } from "@/features/billing/go-to-provider";
 import { requireOrg, requirePermission } from "@/lib/auth/organization";
 import { hasPermission } from "@/lib/auth/permissions";
@@ -18,7 +19,6 @@ import {
   getBillingAccount,
   readBillingAccount,
 } from "@/lib/billing/server";
-import { snapshotFromAccount } from "@/lib/billing/internal/snapshot";
 import { env } from "@/lib/env";
 import { recordEvent } from "@/lib/events/server";
 import { createLogger } from "@/lib/logger";
@@ -51,23 +51,40 @@ export async function startCheckout(formData: FormData) {
 
   // Never open a second subscription. Plans change in place where the provider supports it, and
   // in its customer portal otherwise. In place, the change is shown with its price first (the
-  // confirmation page) and made only when that page sends it back confirmed, and only when the
-  // change policy says it's made now (docs/billing.md, "Changing plans").
+  // confirmation page) and made only when that page sends it back confirmed, billed the way it
+  // was shown, and only when the change policy says it's made now (docs/billing.md, "Changing
+  // plans").
   const provider = billingProvider();
   // Another provider's account (BILLING_PROVIDER was switched) starts a new checkout here; the
   // full account still decides the trial below.
   const own = accountAtProvider(account, provider.id);
   if (own?.subscriptionId && hasAccess(own.status) && provider.planChange) {
     const changePage = `${BILLING_PAGE}/change?${new URLSearchParams({ plan, interval })}`;
-    if (formData.get("confirmed") !== "yes") redirect(changePage);
-    const current = snapshotFromAccount(own);
+    const confirmed = formData.get("confirmed");
+    if (!confirmed) redirect(changePage);
+    const current = await currentSubscription(own).catch((error: unknown) => {
+      log.warn("plan change not made, reading the subscription failed", {
+        organizationId: organization.id,
+        error,
+      });
+      return null;
+    });
     const decision = current ? decideChange(current, { plan, interval }) : null;
-    // Refused (a payment due) or at the renewal (support makes it): the page says which.
-    if (!decision || !("when" in decision) || decision.when !== "now") redirect(changePage);
+    // Refused (a payment due) or at the renewal (support makes it): the page says which. Billed
+    // another way than they confirmed (the trial ended meanwhile): it shows the new price first.
+    if (
+      !current ||
+      !decision ||
+      !("when" in decision) ||
+      decision.when !== "now" ||
+      decision.billing !== confirmed
+    ) {
+      redirect(changePage);
+    }
     let unpaid: Awaited<ReturnType<typeof provider.planChange.apply>>;
     try {
       unpaid = await provider.planChange.apply({
-        subscriptionId: own.subscriptionId,
+        subscriptionId: current.subscriptionId,
         plan,
         interval,
         quantity,
@@ -81,7 +98,7 @@ export async function startCheckout(formData: FormData) {
     }
     // Nothing has changed yet: the webhook stores the new plan once the person has paid there.
     if (unpaid) redirect(unpaid.paymentUrl);
-    await storeChangedSubscription(own.subscriptionId, organization.id);
+    await storeChangedSubscription(current.subscriptionId, organization.id);
     redirect(`${BILLING_PAGE}?changed=${plan}&interval=${interval}`);
   }
   if (own?.customerId && hasAccess(own.status)) {
@@ -203,9 +220,14 @@ export async function confirmCheckout(checkoutId: string): Promise<boolean> {
   if (!hasPermission(member, { billing: ["manage"] })) return false;
   const provider = billingProvider();
   if (!provider.readCheckout || !/^[\w-]{1,255}$/.test(checkoutId)) return false;
-  let subscription;
   try {
-    subscription = await provider.readCheckout(checkoutId);
+    const subscription = await provider.readCheckout(checkoutId);
+    if (!subscription || subscription.organizationId !== organization.id) return false;
+    await applyBillingEvent(
+      { id: `checkout_${checkoutId}`, type: "subscription.changed", subscription },
+      provider.id,
+    );
+    return true;
   } catch (error) {
     // An unknown ID, or the provider can't be reached: the page keeps waiting for the webhook.
     log.warn("reading the checkout back failed, waiting for the webhook", {
@@ -215,10 +237,4 @@ export async function confirmCheckout(checkoutId: string): Promise<boolean> {
     });
     return false;
   }
-  if (!subscription || subscription.organizationId !== organization.id) return false;
-  await applyBillingEvent(
-    { id: `checkout_${checkoutId}`, type: "subscription.changed", subscription },
-    provider.id,
-  );
-  return true;
 }

@@ -37,7 +37,10 @@ Members.
   effect, so duplicate deliveries are skipped and a failure is rolled back for the provider to
   retry.
 - **Events can arrive out of order**, so for subscription events each provider reads the
-  subscription's current state from its API instead of trusting the event's copy.
+  subscription's current state from its API instead of trusting the event's copy. Two can also be
+  handled at the same moment, so `applyBillingEvent()` reads it again (`readSubscription`) after
+  noting when the account was last written, and again if another event wrote it in between. An
+  answer that's already old is never stored, and the database isn't held while the provider answers.
 - **One customer, one subscription (Stripe).** The organization's Stripe customer is made and
   stored before its first checkout opens (`createCustomer`), so every checkout is for the same
   one. A new checkout first closes the ones left open, and opens nothing when a subscription is
@@ -97,7 +100,10 @@ cancellation would leave it stranded.
 
 How it's carried out: "Switch to …" opens `/settings/billing/change`, which asks the provider
 what the change costs now (Stripe's preview invoice, Paddle's preview), with the member count for
-a per-member plan, and makes it only when the person confirms ("Confirm and pay $X"). When the
+a per-member plan, and makes it only when the person confirms ("Confirm and pay $X"). Both go by the
+subscription as the provider has it at that moment (`currentSubscription()`), not by the stored copy:
+just after a trial ends, that one still says `trialing` until the webhook arrives. If how the change is
+billed is no longer what the page showed, confirming shows the page again with the new price. When the
 provider can't give a price (an outage, a price archived in its dashboard), the page says so and
 nothing can be confirmed; the error is logged and reported.
 
@@ -423,7 +429,7 @@ What the app does when a provider leaves out an optional member:
 | `createPurchaseCheckout` | One-time purchases aren't offered                                               |
 | `chargeOnNextInvoice`    | Charges on the next invoice aren't made                                         |
 | `idempotentCharges`      | A charge that failed is marked failed for a person to check, never retried      |
-| `readSubscription`       | No repair from the provider's current state; the webhook alone keeps it in step |
+| `readSubscription`       | No repair; the webhook's own read is stored, even when two events are racing it |
 | `readCheckout`           | The plan shows when the webhook arrives, not as soon as the buyer is back       |
 
 ### Switching providers

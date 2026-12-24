@@ -8,7 +8,13 @@ import en from "@/i18n/messages/en/core.json";
 // The page that confirms a plan change, when the payment provider can't price it (an outage, a
 // price archived in its dashboard): a message with a way back, not the general error page.
 
-const mocks = vi.hoisted(() => ({ preview: vi.fn(), reportError: vi.fn(), logError: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  status: "active",
+  readSubscription: vi.fn(),
+  preview: vi.fn(),
+  reportError: vi.fn(),
+  logError: vi.fn(),
+}));
 
 vi.mock("server-only", () => ({}));
 vi.mock("next-intl/server", async () => {
@@ -41,23 +47,25 @@ vi.mock("@/lib/auth/organization", () => ({
 vi.mock("@/lib/billing/server", () => ({
   billingProvider: () => ({
     id: "stripe",
+    readSubscription: mocks.readSubscription,
     planChange: { preview: mocks.preview, apply: vi.fn() },
   }),
   countMembers: async () => 1,
-  getBillingAccount: async () => ({
-    organizationId: "org-1",
-    provider: "stripe",
-    customerId: "cus_1",
-    subscriptionId: "sub_1",
-    plan: "pro",
-    interval: "monthly",
-    status: "active",
-    currentPeriodEnd: new Date("2027-01-07T00:00:00Z"),
-    cancelAt: null,
-    quantity: 1,
-    trialEnd: null,
-  }),
+  getBillingAccount: async () => ({ ...subscription(mocks.status), provider: "stripe" }),
 }));
+
+const subscription = (status: string) => ({
+  organizationId: "org-1",
+  customerId: "cus_1",
+  subscriptionId: "sub_1",
+  plan: "pro",
+  interval: "monthly",
+  status,
+  currentPeriodEnd: new Date("2027-01-07T00:00:00Z"),
+  cancelAt: null,
+  quantity: 1,
+  trialEnd: null,
+});
 
 /** The page's HTML: its content is an async component under Suspense, awaited here. */
 async function render() {
@@ -73,7 +81,25 @@ async function render() {
 }
 
 describe("confirming a plan change", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.status = "active";
+    mocks.readSubscription.mockResolvedValue(subscription("active"));
+  });
+
+  it("prices the change as the provider has the subscription, not as it's stored", async () => {
+    // The trial just ended, and the webhook isn't here yet.
+    mocks.status = "trialing";
+    mocks.preview.mockResolvedValue({
+      currency: "USD",
+      chargedNow: 1_200,
+      creditedNow: 0,
+      next: null,
+    });
+    const html = await render();
+    expect(mocks.preview).toHaveBeenCalledWith(expect.objectContaining({ billing: "now" }));
+    expect(html).toContain('<input type="hidden" name="confirmed" value="now"/>');
+  });
 
   it("shows the provider's price and the button that makes the change", async () => {
     mocks.preview.mockResolvedValue({
@@ -90,6 +116,7 @@ describe("confirming a plan change", () => {
 
   it("says so, with a way back and nothing to confirm, when there's no price", async () => {
     const outage = new Error("Stripe is unreachable");
+    mocks.readSubscription.mockRejectedValue(outage);
     mocks.preview.mockRejectedValue(outage);
     const html = await render();
     expect(html).toContain(en.billing.change.noPrice.replaceAll("'", "&#x27;"));

@@ -47,12 +47,23 @@ one into your customized copy.
   later date than the real one.
 - **Leaving an organization** goes straight to the page that opens or creates another, instead of
   through the dashboard.
+- **Two billing events at the same moment can't leave an old plan active:** the one that asked the
+  provider first could be stored last, such as an active subscription over its cancellation.
+  `applyBillingEvent()` now reads the subscription again if the account changed meanwhile. A
+  subscription event asks the provider once more than before.
+- **A plan change just after a free trial ended is billed:** until the webhook arrived, the change was
+  made as if the trial were still running, without charging for it. The confirmation page and the
+  change itself now go by the subscription's state at the provider, and confirming a price that's no
+  longer right shows the new one first.
 - **`?q=%00` in an address no longer fails a page that searches:** `firstParam()` and
   `parseSearchParams()` drop NUL characters, which PostgreSQL refuses. Nothing to do for any of these
   when you update.
 
 ### Upgrade notes
 
+- **Billing code of your own:** a `BillingStore` you wrote (a test's, say) needs the new
+  `accountVersion()`. A form of yours that confirms a plan change through `startCheckout` sends how it's
+  billed (`decideChange()`) as `confirmed`, as the confirmation page does, instead of `yes`.
 - **New indexes:** run `pnpm db:migrate`; it adds three and replaces one. Building them holds up writes to
   `project` and `notification` for a moment; with millions of rows, migrate at a quiet time. If the new
   foreign key test names a table of your own, add the index it asks for.

@@ -30,6 +30,14 @@ export const billingStore: BillingStore = {
           return rows.length > 0;
         },
 
+        async accountVersion(organizationId) {
+          const [account] = await trx
+            .select({ updatedAt: billingAccount.updatedAt })
+            .from(billingAccount)
+            .where(eq(billingAccount.organizationId, organizationId));
+          return account?.updatedAt ?? null;
+        },
+
         async saveSubscription(provider, s) {
           const [existing] = await trx
             .select({

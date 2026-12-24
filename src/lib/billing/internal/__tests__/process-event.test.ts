@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  AccountChangedError,
   processBillingEvent,
   shouldOverwriteSubscription,
   type BillingStore,
@@ -10,7 +11,11 @@ import { accountAtProvider, trialDaysFor } from "../../entitlements";
 import { PLANS } from "../../plans";
 import type { BillingEvent, SubscriptionSnapshot } from "../../types";
 
-type Account = { provider: string; customerId: string | null } & Partial<SubscriptionSnapshot>;
+type Account = {
+  provider: string;
+  customerId: string | null;
+  updatedAt?: Date;
+} & Partial<SubscriptionSnapshot>;
 
 /**
  * An in-memory store with real transaction semantics: a failed transaction leaves no trace. Its
@@ -52,6 +57,9 @@ function memoryStore(
         },
         async organizationExists(id) {
           return organizations.includes(id);
+        },
+        async accountVersion(organizationId) {
+          return draft.accounts.get(organizationId)?.updatedAt ?? null;
         },
         async saveSubscription(provider, subscription) {
           write();
@@ -133,6 +141,24 @@ describe("processBillingEvent", () => {
       status: "processed",
     });
     expect(state.accounts.get("org_1")).toMatchObject({ plan: "pro", status: "active" });
+  });
+
+  it("writes nothing read before the account's last change, so it can be read again", async () => {
+    const { store, state } = memoryStore(["org_1"]);
+    // Noted before the provider was asked; the cancellation was stored before its answer came.
+    const before = new Date(1);
+    const canceled = { ...subscription, provider: "stripe", status: "canceled" };
+    state.accounts.set("org_1", { ...canceled, updatedAt: new Date(2) });
+    for (const readAgainst of [before, null]) {
+      await expect(
+        processBillingEvent(changed("evt_1"), "stripe", store, readAgainst),
+      ).rejects.toThrow(AccountChangedError);
+    }
+    expect(state.accounts.get("org_1")?.status).toBe("canceled");
+    // The event isn't taken for processed: read again, it's stored.
+    expect(await processBillingEvent(changed("evt_1"), "stripe", store, new Date(2))).toEqual({
+      status: "processed",
+    });
   });
 
   it("skips a duplicate delivery of the same event", async () => {

@@ -12,6 +12,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { startCheckout } from "@/features/billing/actions";
 import { PaymentMode } from "@/features/billing/components/payment-mode";
+import { currentSubscription } from "@/features/billing/current-subscription";
 import { planChangeOutcome } from "@/features/billing/plan-change";
 import { Link } from "@/i18n/navigation";
 import { localizedPath } from "@/i18n/paths";
@@ -70,7 +71,8 @@ async function ChangePlan({ searchParams }: PageProps<"/[locale]/settings/billin
   ]);
   const parsed = changeSchema.safeParse(params);
   const own = accountAtProvider(account, provider.id);
-  const current = own ? snapshotFromAccount(own) : null;
+  // A provider that can't be asked can't price the change either, which the page then says.
+  const current = own ? await currentSubscription(own).catch(() => snapshotFromAccount(own)) : null;
   // Anything else (no subscription, one another provider stored, a provider without in-app
   // changes, the plan it's already on) belongs on the billing page, which offers what's possible.
   if (!parsed.success || !provider.planChange || !current || !hasAccess(current.status)) {
@@ -230,7 +232,8 @@ async function ChangePlan({ searchParams }: PageProps<"/[locale]/settings/billin
           <form action={startCheckout}>
             <input type="hidden" name="plan" value={plan} />
             <input type="hidden" name="interval" value={interval} />
-            <input type="hidden" name="confirmed" value="yes" />
+            {/* How it's billed, as shown here: if that changes meanwhile, the page asks again. */}
+            <input type="hidden" name="confirmed" value={decision.billing} />
             <SubmitButton>
               {outcome.kind === "charge"
                 ? t("confirmPay", { amount: money(outcome.amount) })
