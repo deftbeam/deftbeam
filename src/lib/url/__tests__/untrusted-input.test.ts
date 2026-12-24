@@ -80,6 +80,7 @@ describe("parseSearchParams", () => {
       expect(["all", "active", "archived"]).toContain(parsed.status);
       expect(Number.isInteger(parsed.page) && parsed.page >= 1).toBe(true);
       expect(parsed.q.length).toBeLessThanOrEqual(100);
+      expect(parsed.q, JSON.stringify(input)).not.toContain("\0");
     }
   });
 });

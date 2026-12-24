@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { unstable_rethrow } from "next/navigation";
 import { useId, useState } from "react";
 
 import { FormMessage } from "@/components/form-message";
@@ -62,6 +63,7 @@ export function ConfirmAction({
   triggerVariant?: "destructive" | "outline";
 }) {
   const t = useTranslations("confirm");
+  const tErrors = useTranslations("authErrors");
   const confirmInputId = useId();
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
@@ -74,8 +76,18 @@ export function ConfirmAction({
     setPending(true);
     setError(null);
     setFieldErrors({});
-    const result = await onConfirm(new FormData(event.currentTarget));
-    setPending(false);
+    let result: ConfirmActionResult;
+    try {
+      result = await onConfirm(new FormData(event.currentTarget));
+    } catch (thrown) {
+      // A redirect (the session ended) travels as an error: Next.js has to get it back.
+      unstable_rethrow(thrown);
+      // A Server Action that got no answer throws `fetch`'s TypeError; one that failed on the
+      // server, an error the server has reported.
+      result = tErrors(thrown instanceof TypeError ? "NO_CONNECTION" : "UNKNOWN_ERROR");
+    } finally {
+      setPending(false);
+    }
     if (typeof result === "string") {
       setError(result);
     } else if (

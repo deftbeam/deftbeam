@@ -312,15 +312,23 @@ export const auth = betterAuth({
     session: {
       create: {
         // Start every new session in the organization the user joined most recently, so
-        // signing in lands on a workspace instead of the "pick an organization" screen.
-        before: async (session) => {
-          const [latest] = await db
+        // signing in lands on a workspace instead of the "pick an organization" screen. A session
+        // that replaces the person's current one (changing the password does that) stays in the
+        // organization they were working in, unless they're no longer a member.
+        before: async (session, ctx) => {
+          const replaced = ctx?.context.session?.session;
+          const current =
+            replaced?.userId === session.userId ? replaced?.activeOrganizationId : undefined;
+          const [first] = await db
             .select({ organizationId: schema.member.organizationId })
             .from(schema.member)
             .where(eq(schema.member.userId, session.userId))
-            .orderBy(desc(schema.member.createdAt))
+            .orderBy(
+              ...(current ? [desc(eq(schema.member.organizationId, current))] : []),
+              desc(schema.member.createdAt),
+            )
             .limit(1);
-          return { data: { ...session, activeOrganizationId: latest?.organizationId ?? null } };
+          return { data: { ...session, activeOrganizationId: first?.organizationId ?? null } };
         },
       },
     },

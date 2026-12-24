@@ -26,7 +26,7 @@ export async function scheduleOrganizationDeletion(): Promise<string | null> {
   if (blocksDeletion(await getBillingAccount(organization.id))) return t("cancelSubscriptionFirst");
   const now = new Date();
   const deleteAfter = deletionDate(now);
-  await db
+  const [scheduled] = await db
     .insert(organizationDeletion)
     .values({
       organizationId: organization.id,
@@ -34,7 +34,13 @@ export async function scheduleOrganizationDeletion(): Promise<string | null> {
       requestedAt: now,
       deleteAfter,
     })
-    .onConflictDoNothing();
+    .onConflictDoNothing()
+    .returning({ organizationId: organizationDeletion.organizationId });
+  // Already scheduled (another owner, a second tab): the first date stands, and everyone was told it.
+  if (!scheduled) {
+    refresh();
+    return null;
+  }
   await recordEvent({
     type: "organization.deletionScheduled",
     organizationId: organization.id,

@@ -1,0 +1,102 @@
+import type { ReactElement } from "react";
+import { renderToReadableStream } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import BillingPage from "@/app/[locale]/(app)/settings/billing/page";
+import { PLANS, type PlanId } from "@/lib/billing/plans";
+
+// What the page says after a checkout or a plan change while a plan given by hand, higher than the
+// subscription's, is the one in use: the subscription's own plan is what changed, so waiting for
+// the plan in use to change would never end.
+
+const mocks = vi.hoisted(() => ({ entitlements: {} as Record<string, unknown> }));
+
+vi.mock("server-only", () => ({}));
+vi.mock("next-intl/server", async () => {
+  const { createFormatter, createTranslator } = await import("next-intl");
+  const { default: messages } = await import("@/i18n/messages/en/core.json");
+  return {
+    getFormatter: async () => createFormatter({ locale: "en", timeZone: "UTC" }),
+    getTranslations: async (namespace?: "billing") =>
+      createTranslator({ locale: "en", messages, namespace }),
+  };
+});
+vi.mock("@/features/billing/actions", () => ({ openBillingPortal: vi.fn() }));
+vi.mock("@/features/billing/components/checkout-pending", () => ({
+  CheckoutPending: () => <p>still waiting</p>,
+}));
+vi.mock("@/features/billing/components/payment-mode", () => ({ PaymentMode: () => null }));
+vi.mock("@/features/billing/components/pricing-plans", () => ({ PricingPlans: () => null }));
+vi.mock("@/features/extensions", () => ({ billingNotices: [], billingUsage: [] }));
+vi.mock("@/lib/auth/organization", () => ({
+  // A viewer of the page: without the buttons, which need the browser.
+  requireOrg: async () => ({ organization: { id: "org-1" }, member: { role: "member" } }),
+}));
+vi.mock("@/lib/billing/server", () => ({
+  billingEnabled: () => true,
+  billingProvider: () => ({ id: "local" }),
+  countMembers: async () => 1,
+  countSeats: async () => 1,
+  getEntitlements: async () => mocks.entitlements,
+}));
+
+const subscription = (plan: PlanId, status = "active") => ({
+  plan,
+  status,
+  provider: "local",
+  interval: "monthly",
+  currentPeriodEnd: null,
+  cancelAt: null,
+  quantity: 1,
+  trialEnd: null,
+});
+
+async function render(query: Record<string, string>) {
+  const props = {
+    params: Promise.resolve({ locale: "en" }),
+    searchParams: Promise.resolve(query),
+  } as unknown as Parameters<typeof BillingPage>[0];
+  const page = BillingPage(props) as ReactElement<{
+    children: ReactElement<typeof props, (props: object) => Promise<ReactElement>>;
+  }>;
+  const content = page.props.children;
+  const stream = await renderToReadableStream(await content.type(content.props));
+  await stream.allReady;
+  return (await new Response(stream).text()).replaceAll("<!-- -->", "");
+}
+
+describe("with a higher plan given by hand", () => {
+  beforeEach(() => {
+    mocks.entitlements = {
+      plan: PLANS.business,
+      account: subscription("pro"),
+      grant: { plan: "business", endsAt: new Date("2027-06-30T23:59:59Z") },
+    };
+  });
+
+  it("thanks for the subscription just bought", async () => {
+    const html = await render({ checkout: "success" });
+    // The apostrophe is escaped in the HTML.
+    expect(html).toContain("re on the Pro plan. Thanks!");
+    expect(html).not.toContain("still waiting");
+  });
+
+  it("confirms a plan or interval change", async () => {
+    const html = await render({ changed: "pro", interval: "monthly" });
+    expect(html).toContain("re now on the Pro plan.");
+    expect(html).not.toContain("still waiting");
+  });
+
+  it("waits while the change isn't stored yet", async () => {
+    expect(await render({ changed: "pro", interval: "yearly" })).toContain("still waiting");
+    mocks.entitlements.account = subscription("pro", "canceled");
+    expect(await render({ checkout: "success" })).toContain("still waiting");
+  });
+});
+
+it("without one, waits until the subscription shows", async () => {
+  mocks.entitlements = { plan: PLANS.free, account: null, grant: null };
+  expect(await render({ checkout: "success" })).toContain("still waiting");
+  mocks.entitlements = { plan: PLANS.pro, account: subscription("pro"), grant: null };
+  expect(await render({ checkout: "success" })).toContain("re on the Pro plan. Thanks!");
+});

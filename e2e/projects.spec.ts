@@ -122,9 +122,38 @@ test("open and delete a project", async ({ page }) => {
   ).toBeVisible();
 
   await page.getByRole("button", { name: "Delete project" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Delete project" }).click();
+  const dialog = page.getByRole("alertdialog");
+  const confirm = dialog.getByRole("button", { name: "Delete project" });
+  // A dropped connection says so and leaves the button usable.
+  await page.route("**/projects/*", (route) =>
+    route.request().method() === "POST" ? route.abort("internetdisconnected") : route.continue(),
+  );
+  await confirm.click();
+  await expect(dialog).toContainText("Couldn't reach the server");
+  await expect(confirm).toBeEnabled();
+  await page.unroute("**/projects/*");
+  await confirm.click();
   await expect(page).toHaveURL(/\/projects$/);
   await expect(page.getByText("No projects yet")).toBeVisible();
+});
+
+test("confirming after the session ended leads to sign-in, not to an error", async ({ page }) => {
+  await signUpWithOrganization(page, { name: "Tim Out", email: uniqueEmail("ended") }, "Ended Co");
+  await createProject(page, "Kept");
+  await projectList(page).getByRole("link", { name: /Kept/ }).click();
+  await page.getByRole("button", { name: "Delete project" }).click();
+
+  // As when it was signed out from another device: the browser still sends its cookie.
+  const cookies = await page.context().cookies();
+  await page
+    .context()
+    .addCookies(
+      cookies
+        .filter(({ name }) => name.includes("session"))
+        .map((cookie) => ({ ...cookie, value: "ended" })),
+    );
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete project" }).click();
+  await expect(page).toHaveURL(/\/sign-in\?session=ended/);
 });
 
 test("a page number past the end shows the last page, and one page has no page links", async ({

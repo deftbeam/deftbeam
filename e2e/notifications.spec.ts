@@ -55,7 +55,13 @@ test("mark all as read clears the count", async ({ page, browser }) => {
   await ownerWithNewMember(page, browser, "markall");
   await expectUnread(page, 1);
   await bell(page).click();
-  await page.getByRole("menuitem", { name: "Mark all as read" }).click();
+  const markAll = page.getByRole("menuitem", { name: "Mark all as read" });
+  // A dropped connection says so, and it works once it's back.
+  await page.route("**/api/notifications/read", (route) => route.abort("internetdisconnected"));
+  await markAll.click();
+  await expect(toastWith(page, "Couldn't reach the server")).toBeVisible();
+  await page.unroute("**/api/notifications/read");
+  await markAll.click();
   await expect(bell(page)).toHaveAccessibleName("Notifications");
 });
 

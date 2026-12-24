@@ -14,6 +14,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { toast } from "@/components/ui/sonner";
+import { useAuthErrorText } from "@/features/auth/error-text";
 import { useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth/client";
 import { navigateWithFullReload } from "@/lib/navigation";
@@ -28,6 +30,8 @@ export function OrganizationSwitcher({
 }) {
   const t = useTranslations("shell");
   const tn = useTranslations("notifications");
+  const tOpen = useTranslations("organizations.new");
+  const errorText = useAuthErrorText();
   const unreadElsewhere = organizations.some((organization) => (organization.unread ?? 0) > 0);
   const router = useRouter();
   const active = organizations.find((organization) => organization.id === activeId);
@@ -35,9 +39,13 @@ export function OrganizationSwitcher({
   async function switchTo(organizationId: string) {
     if (organizationId === activeId) return;
     const { error } = await authClient.organization.setActive({ organizationId });
-    if (!error) {
-      navigateWithFullReload("/dashboard");
+    // The organization can refuse (a module's rule, or a membership that just ended). The menu has
+    // closed by now, so a toast says why.
+    if (error) {
+      toast.error(errorText(error, tOpen("openFailed")));
+      return;
     }
+    navigateWithFullReload("/dashboard");
   }
 
   return (

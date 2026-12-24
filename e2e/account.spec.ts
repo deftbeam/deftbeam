@@ -1,4 +1,5 @@
 import {
+  createOrganization,
   expect,
   formError,
   PASSWORD,
@@ -76,6 +77,27 @@ test("change the password", async ({ page }) => {
   await signOut(page);
   await signIn(page, email, newPassword);
   await expect(page).toHaveURL(/\/dashboard$/);
+});
+
+// The change replaces the session, and a new session starts in the organization joined last.
+test("changing the password stays in the organization they were working in", async ({ page }) => {
+  await signUpWithOrganization(page, { name: "Stay Put", email: uniqueEmail("stay") }, "First Org");
+  await page.goto("/organizations/new");
+  await createOrganization(page, "Second Org");
+  const switcher = page.getByRole("button", { name: "Switch organization" });
+  await switcher.click();
+  await page.getByRole("menuitem", { name: "First Org" }).click();
+  await expect(switcher).toHaveText(/First Org/);
+
+  await page.goto("/account");
+  await page.getByLabel("Current password").fill(PASSWORD);
+  await page.getByLabel("New password", { exact: true }).fill("an entirely new password");
+  await page.getByLabel("Confirm new password").fill("an entirely new password");
+  await page.getByRole("button", { name: "Change password" }).click();
+  await expect(toastWith(page, "Password changed")).toBeVisible();
+
+  await page.goto("/dashboard");
+  await expect(switcher).toHaveText(/First Org/);
 });
 
 test("the only owner of an organization can't delete their account until it's handled", async ({

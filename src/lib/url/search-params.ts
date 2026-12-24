@@ -6,9 +6,12 @@ export type SearchParams = Record<string, string | string[] | undefined>;
 /** Query parameters for a link; `undefined`, `null` and `""` are left out. */
 export type HrefParams = Record<string, string | number | undefined | null>;
 
-/** A Next.js `searchParams` value normalized to a single string (empty when absent). */
+/**
+ * A Next.js `searchParams` value normalized to a single string (empty when absent). Without NUL
+ * characters (`?q=%00`): PostgreSQL refuses them in text, so a search would fail the page.
+ */
 export function firstParam(value: string | string[] | undefined) {
-  return (Array.isArray(value) ? value[0] : value) ?? "";
+  return ((Array.isArray(value) ? value[0] : value) ?? "").replaceAll("\0", "");
 }
 
 /**

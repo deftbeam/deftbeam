@@ -10,8 +10,8 @@ import { navigateWithFullReload } from "@/lib/navigation";
 import { cancelOrganizationDeletion, scheduleOrganizationDeletion } from "../deletion";
 import { DELETION_GRACE_DAYS } from "../deletion-dates";
 
-// After leaving or deleting, the dashboard sends the user to pick or create another
-// organization, because the session no longer has a valid active one.
+// After leaving, the session has no active organization, so it goes straight to the page that opens
+// or creates another: the dashboard would send them there late, from inside its Suspense boundary.
 export function LeaveOrganizationButton({
   organizationId,
   name,
@@ -25,7 +25,7 @@ export function LeaveOrganizationButton({
   async function leave() {
     const result = await authClient.organization.leave({ organizationId });
     if (result.error) return errorText(result.error, t("leaveFailed"));
-    navigateWithFullReload("/dashboard");
+    navigateWithFullReload("/organizations/new");
     return null;
   }
 

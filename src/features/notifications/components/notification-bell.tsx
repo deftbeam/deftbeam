@@ -13,6 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { toast } from "@/components/ui/sonner";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import {
   isNotificationType,
@@ -34,12 +35,18 @@ async function fetchNotifications(): Promise<{ items: Item[]; unread: number }> 
   return response.json();
 }
 
-async function post(body: object) {
-  await fetch("/api/notifications/read", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
+/** Marks notifications as read; returns what went wrong (a key of `authErrors`), or null. */
+async function markRead(body: object) {
+  try {
+    const response = await fetch("/api/notifications/read", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    return response.ok ? null : "UNKNOWN_ERROR";
+  } catch {
+    return "NO_CONNECTION";
+  }
 }
 
 // The bell in the top bar. It loads the active organization's notifications from
@@ -47,6 +54,7 @@ async function post(body: object) {
 // server to run, and it works on every host. Read it inside <Suspense>: it reads the URL.
 export function NotificationBell() {
   const t = useTranslations("notifications");
+  const tErrors = useTranslations("authErrors");
   const format = useFormatter();
   const pathname = usePathname();
   const router = useRouter();
@@ -80,14 +88,16 @@ export function NotificationBell() {
   }, [load]);
 
   async function open(item: Item, href: string) {
-    if (!item.readAt) await post({ id: item.id });
+    // It opens either way; one that couldn't be marked stays unread.
+    if (!item.readAt) await markRead({ id: item.id });
     router.push(href);
     load();
   }
 
   async function markAllRead() {
-    await post({ all: true });
-    load();
+    const error = await markRead({ all: true });
+    if (error) toast.error(tErrors(error));
+    else load();
   }
 
   const unread = data?.unread ?? 0;

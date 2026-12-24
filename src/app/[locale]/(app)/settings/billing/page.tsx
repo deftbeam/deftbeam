@@ -19,7 +19,6 @@ import {
   canStartTrial,
   effectivePlan,
   formatLimit,
-  hasAccess,
   trialDaysLeft,
 } from "@/lib/billing/entitlements";
 import { INTERVALS, type Interval } from "@/lib/billing/plans";
@@ -62,8 +61,12 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
   const canManage = hasPermission(member, { billing: ["manage"] });
   // BILLING_PROVIDER=none: the plans are shown, but nothing can be bought.
   const canBuy = billingEnabled();
-  // A plan given by hand (`grant`) is shown as such: the subscription, if any, isn't what applies.
-  const subscribed = Boolean(account && hasAccess(account.status) && plan.id !== "free" && !grant);
+  // The subscription's own plan: what a checkout or a plan change has changed, also while a higher
+  // plan given by hand (`grant`) is the one in use.
+  const paidPlan = effectivePlan(account);
+  const paid = paidPlan.id !== "free";
+  // A given plan is shown as such: the subscription, if any, isn't what applies.
+  const subscribed = paid && !grant;
   const [t, tAll, format] = await Promise.all([
     getTranslations("billing"),
     getTranslations(),
@@ -71,6 +74,7 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
   ]);
   const currentInterval = subscribed && isInterval(account?.interval) ? account.interval : null;
   const planName = tAll(`plans.${plan.id}.name`);
+  const paidPlanName = tAll(`plans.${paidPlan.id}.name`);
   const unlimited = tAll("common.unlimited");
   const formatDate = (date: Date) =>
     format.dateTime(date, { month: "long", day: "numeric", year: "numeric" });
@@ -90,8 +94,8 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
   return (
     <div className="grid gap-6">
       {checkout === "success" &&
-        (subscribed ? (
-          <FormMessage tone="success">{t("thanks", { plan: planName })}</FormMessage>
+        (paid ? (
+          <FormMessage tone="success">{t("thanks", { plan: paidPlanName })}</FormMessage>
         ) : (
           <CheckoutPending checkoutId={typeof checkoutId === "string" ? checkoutId : undefined} />
         ))}
@@ -101,9 +105,9 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
           read back from the provider (`startCheckout`) has stored it already; if that read failed,
           the webhook brings the new plan/interval. */}
       {typeof changed === "string" &&
-        (changed === plan.id &&
+        (changed === paidPlan.id &&
         (typeof changedInterval !== "string" || changedInterval === account?.interval) ? (
-          <FormMessage tone="success">{t("planChanged", { plan: planName })}</FormMessage>
+          <FormMessage tone="success">{t("planChanged", { plan: paidPlanName })}</FormMessage>
         ) : (
           <CheckoutPending />
         ))}
@@ -178,7 +182,7 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
         mode="billing"
         // With a granted plan, the cards mark it as the one in use and still offer it, to keep it
         // once the grant ends: checkout starts from the subscription's plan.
-        currentPlan={grant ? effectivePlan(account).id : plan.id}
+        currentPlan={paidPlan.id}
         grantedPlan={grant ? plan.id : null}
         currentInterval={currentInterval}
         canManage={canManage && canBuy}

@@ -32,6 +32,25 @@ one into your customized copy.
   (`.github/workflows/ci.yml`), once the push before it passed; `pnpm check` still runs, and pull
   requests always run every suite. Nothing to do when you update.
 
+### Fixed
+
+- **Changing your password no longer moves you to another organization:** Better Auth replaces the
+  session, and the new one started in the organization joined last; it now stays in the one you were
+  working in. The same goes for any plugin that replaces the session. Nothing to do when you update.
+- **A dropped connection no longer locks a confirmation dialog:** its button kept spinning until a
+  reload. `ConfirmAction` now shows what went wrong and can be tried again; "Mark all as read" in the
+  notification bell says so too, and a notification opens even when it can't be marked as read.
+- **Switching organization says why it failed** instead of only closing the menu.
+- **Billing confirms a purchase or plan change while a higher plan given by hand is in use.** It waited
+  a minute for the plan to change, then told the customer to contact support.
+- **Scheduling an organization's deletion twice** (another owner, a second tab) no longer announces a
+  later date than the real one.
+- **Leaving an organization** goes straight to the page that opens or creates another, instead of
+  through the dashboard.
+- **`?q=%00` in an address no longer fails a page that searches:** `firstParam()` and
+  `parseSearchParams()` drop NUL characters, which PostgreSQL refuses. Nothing to do for any of these
+  when you update.
+
 ### Upgrade notes
 
 - **New indexes:** run `pnpm db:migrate`; it adds three and replaces one. Building them holds up writes to

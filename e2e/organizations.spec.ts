@@ -173,6 +173,36 @@ test("an invitation can't be accepted by a different account", async ({ page, br
   await expect(stranger.getByRole("button", { name: "Accept" })).toHaveCount(0);
 });
 
+test("leaving an organization goes straight to opening or creating another", async ({
+  page,
+  browser,
+}) => {
+  const organization = `Left Co ${Date.now()}`;
+  await signUpWithOrganization(
+    page,
+    { name: "Olive Owner", email: uniqueEmail("left-owner") },
+    organization,
+  );
+  const leaver = { name: "Lee Leaver", email: uniqueEmail("leaver") };
+  await invite(page, leaver.email);
+  const theirs = await newPerson(browser);
+  await acceptAsNewUser(theirs, leaver, organization);
+
+  await theirs.goto("/settings/organization");
+  await theirs.getByRole("button", { name: "Leave organization" }).click();
+  const loaded: string[] = [];
+  theirs.on("request", (request) => {
+    if (request.isNavigationRequest()) loaded.push(new URL(request.url()).pathname);
+  });
+  await theirs
+    .getByRole("alertdialog")
+    .getByRole("button", { name: /^Leave/ })
+    .click();
+  await expect(theirs.getByLabel("Organization name")).toBeVisible();
+  expect(loaded).toEqual(["/organizations/new"]);
+  await expect(theirs.getByText(organization)).toHaveCount(0);
+});
+
 test("the 104th member gets in and is listed, and can't join twice", async ({ page, browser }) => {
   const organization = `Crowd Co ${Date.now()}`;
   await signUpWithOrganization(
@@ -212,6 +242,14 @@ test("switch between organizations", async ({ page }) => {
   await expect(page).toHaveURL(/\/organizations\/new$/);
   await createOrganization(page, "Second Org");
   await expect(page.getByRole("button", { name: "Switch organization" })).toHaveText(/Second Org/);
+
+  // A switch that fails says why: the menu has closed by then.
+  await page.route("**/organization/set-active", (route) => route.abort("internetdisconnected"));
+  await page.getByRole("button", { name: "Switch organization" }).click();
+  await page.getByRole("menuitem", { name: "First Org" }).click();
+  await expect(toastWith(page, "Couldn't reach the server")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Switch organization" })).toHaveText(/Second Org/);
+  await page.unroute("**/organization/set-active");
 
   await page.getByRole("button", { name: "Switch organization" }).click();
   await page.getByRole("menuitem", { name: "First Org" }).click();
