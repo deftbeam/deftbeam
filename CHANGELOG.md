@@ -125,6 +125,9 @@ one into your customized copy.
   for a new plan said to allow it), a Vercel deploy applies the migrations itself, and a failed
   background job is found by searching the logs for `job failed` (production logs are JSON, so
   `[jobs]` is never in them).
+- **The local Stripe webhook command works again:** the Stripe CLI has needed `--all-snapshot` for
+  `stripe listen` since its version 1.51; `docs/billing.md` and `.env.example` have the new command.
+  Nothing to do when you update.
 
 ### Upgrade notes
 
