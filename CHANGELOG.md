@@ -8,6 +8,8 @@ one into your customized copy.
 
 ### Added
 
+- **Sizes go up to terabytes:** a plan with 1,024 GB of storage says "1 TB" (`src/lib/size.ts`). Nothing to
+  do when you update.
 - **A click on a link shows that it worked:** on a slow connection nothing changed until the next
   page arrived. A thin bar now runs along the top once that takes longer than a moment
   (`NavigationProgress` in the root layout), for links, `router.push()` and back or forward, with no

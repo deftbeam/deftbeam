@@ -141,7 +141,9 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
             <div>
               <dt className="text-muted-foreground">{t("projects")}</dt>
               <dd className="font-medium">
-                {t("projectsLimit", { limit: formatLimit(plan.limits.projects, unlimited) })}
+                {Number.isFinite(plan.limits.projects)
+                  ? t("projectsLimit", { limit: plan.limits.projects })
+                  : unlimited}
               </dd>
             </div>
           </dl>
