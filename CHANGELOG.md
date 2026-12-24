@@ -35,6 +35,9 @@ one into your customized copy.
 
 ### Changed
 
+- **Better Auth 1.7.30 (was 1.7.14):** sixteen releases of fixes. It clears the high-severity advisory
+  GHSA-q747-mqgr-4gh7 from `pnpm audit`; that one is about signing in with a phone number, which
+  the kit doesn't use. The auth tables stay the same, so there is no migration for it.
 - **Every app page's title looks the same:** the dashboard and Settings use `PageHeader` like
   Projects, so their titles are semibold instead of bold, as `docs/design.md` says. The demo's
   empty inbox uses `EmptyState`.
@@ -134,6 +137,12 @@ one into your customized copy.
   ones). It writes each plan's ID on its product, and creates nothing you already have. If you
   replaced a price before, resend its failed webhooks from Stripe afterwards. A restricted key now
   also needs write access to customers and read access to products.
+- **If you added Better Auth plugins of your own**, set them to the same version
+  (`pnpm add @better-auth/<plugin>@1.7.30`), and read the "Action required" notes of
+  [its releases](https://github.com/better-auth/better-auth/releases) from 1.7.15 to 1.7.30.
+- **If your `sendVerificationEmail` throws to refuse a sign-up**, refuse it in a
+  `databaseHooks.user.create.before` hook instead: Better Auth now logs that error and signs the
+  person up.
 - **If your code reads `organization.members` or `organization.invitations` from `requireOrg()`**, use
   `listMembers()` and `listOpenInvitations()` in `src/features/organizations/queries.ts`:
   `requireOrg()` returns only the organization and the person's own membership.
