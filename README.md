@@ -343,6 +343,8 @@ domain, OAuth apps).
 - [Design system](docs/design.md): colors and the accent, type, spacing, page templates,
   rebranding
 - [Deployment](docs/deployment.md)
+- [Maintenance](docs/maintenance.md): deploying new versions, restarting services, logs, backups,
+  rolling back, and releasing Deftbeam
 - [Blog](docs/blog.md): writing posts, translations, drafts
 - [Public demo](docs/demo.md): turn a deployment into a sandbox anyone can try
 - [Pitfalls](docs/pitfalls.md): traps this codebase has already hit, and how to avoid them
