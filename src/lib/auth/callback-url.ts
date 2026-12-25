@@ -15,8 +15,11 @@ export function safeCallbackUrl(value: string | null | undefined): string {
   // URL parsing also drops tabs and newlines, so "/\t/host" ends up as "//host": resolve the value
   // the way the redirect will, and keep it only if it stays on this site. "/\t/ host" doesn't
   // resolve at all (a space in the host), which throws: that's not a destination either.
+  // Dots resolve away too: "/a/..//host" is the path "//host", and Next.js sends a redirect within
+  // the site as its path alone.
   try {
-    if (new URL(value, SAME_SITE).origin !== SAME_SITE) return DEFAULT_SIGNED_IN_PATH;
+    const url = new URL(value, SAME_SITE);
+    if (url.origin !== SAME_SITE || url.pathname.startsWith("//")) return DEFAULT_SIGNED_IN_PATH;
   } catch {
     return DEFAULT_SIGNED_IN_PATH;
   }

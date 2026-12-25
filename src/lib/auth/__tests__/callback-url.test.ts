@@ -36,6 +36,12 @@ describe("signedInDestination", () => {
     expect(signedInDestination(params("callbackUrl=%2F%09%2Fevil.example"))).toBe(
       DEFAULT_SIGNED_IN_PATH,
     );
+    // Dots resolve away, leaving "//evil.example" as the path of a redirect.
+    for (const path of ["/a/..//evil.example", "/.//evil.example", "/%2e%2e//evil.example"]) {
+      expect(signedInDestination(new URLSearchParams({ callbackUrl: path }))).toBe(
+        DEFAULT_SIGNED_IN_PATH,
+      );
+    }
     // Resolves to "// evil.example", no valid host at all: it used to throw.
     expect(signedInDestination(params("callbackUrl=%2F%09%2F%20evil.example"))).toBe(
       DEFAULT_SIGNED_IN_PATH,

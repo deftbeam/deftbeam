@@ -76,7 +76,8 @@ function corpus(seed: number, size: number): string[] {
 
 /**
  * Every way of writing up to three separators before a host: the shapes ("//host", "/\t/host",
- * "/\\host", " /host") that browsers turn into another site, which random pieces rarely reach.
+ * "/\\host", " /host") that browsers turn into another site, which random pieces rarely reach. Also
+ * behind dots, which resolve away and leave the separators first.
  */
 function separatorShapes(): string[] {
   const separators = ["", "/", "\\", "\t", "\n", "\r", " ", "%2F", "%09", "%5C"];
@@ -85,6 +86,8 @@ function separatorShapes(): string[] {
     for (const b of separators)
       for (const c of separators) {
         shapes.push(`${a}${b}${c}evil.example/path`, `/${a}${b}${c}evil.example`);
+        for (const dots of ["/.", "/a/..", "/%2e%2e"])
+          shapes.push(`${dots}${a}${b}${c}evil.example`);
       }
   return shapes;
 }

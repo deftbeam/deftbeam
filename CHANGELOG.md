@@ -62,6 +62,10 @@ one into your customized copy.
 
 ### Fixed
 
+- **A sign-in link can't lead to another site (security):** with `/a/..//example.com` as its `callbackUrl`,
+  `/sign-in` sent someone already signed in to example.com, which a fake sign-in page could use.
+  `safeCallbackUrl()` in `src/lib/auth/callback-url.ts` now refuses it. 1.1.0 and 1.2.0 are affected: take this
+  fix even if you don't update yet.
 - **A project's name that is one long word wraps** instead of making the project list scroll sideways on a phone, and one in
   its description is no longer cut off.
 - **The dashboard no longer loads every project** to show the last five and a count.
