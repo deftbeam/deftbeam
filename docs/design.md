@@ -49,14 +49,16 @@ action color (`cta`) for the primary button. Single-color palettes (`indigo`, `o
 | `muted` / `muted-foreground`     | quiet bands (`bg-muted/30`), hover rows; secondary text, hints, meta    |
 | `accent`                         | hover and highlighted items in menus (used by the shadcn/ui primitives) |
 | `destructive`                    | delete buttons, errors, the `past_due` badge                            |
-| `success`, `warning`, `info`     | form feedback tones, setup checkmarks and preview status chips          |
+| `success`, `warning`, `info`     | form feedback tones, status badges, setup checkmarks                    |
 | `border`, `input`                | dividers and card edges; form-field edges                               |
 | `ring`                           | follows `primary`, at half strength: `ring-ring/50`                     |
 | `sidebar-*`                      | the app sidebar only                                                    |
 | `chart-1`…`chart-5`              | charts; `chart-1` is the main series                                    |
 
 Contrast: text/background pairs in every palette meet WCAG AA (4.5:1) in both light and dark mode,
-the primary button's label included, also while the button is hovered;
+the primary button's label and the `success`, `warning` and `info` badges included, also while
+hovered. For a status, use one of those badges instead of writing
+`bg-warning/12 text-warning`: on its own tint the plain color is too pale to read in light mode.
 [`src/config/__tests__/theme.test.ts`](../src/config/__tests__/theme.test.ts) checks all ten
 palettes on every `pnpm test` run.
 
@@ -186,7 +188,7 @@ Reach for these first; they already have the states, the accessible names and th
 | A tall table or list (200+ rows) | `TableScrollFrame` (`src/components/table-scroll-frame.tsx`): bounds height on desktop (`lg:`) with a sticky `<thead>`, scrolls horizontally on narrow screens without breaking sticky positioning on nested `Table` wrappers, and keeps natural page scrolling on phones                                                                           |
 | A long list                      | `<Pagination>` under it (`src/components/pagination.tsx`), the query reading one `pageWindow()` (`src/lib/url/paging.ts`), as on Projects                                                                                                                                                                                                           |
 | A link in the sidebar            | `SidebarLink` (`src/components/sidebar-link.tsx`): icon, label, tooltip when collapsed, current page marked, and the phone overlay closed after a tap                                                                                                                                                                                               |
-| A status or role                 | `Badge` (see "Color" for the variant)                                                                                                                                                                                                                                                                                                               |
+| A status or role                 | `Badge`: `success` (active, paid, delivered), `warning` (needs attention soon), `destructive` (failed, blocked), `info` (in progress, on trial), `secondary` (neutral: a role, a count, off)                                                                                                                                                        |
 | A notice on a page               | `Alert` (`destructive` for errors)                                                                                                                                                                                                                                                                                                                  |
 | A topic on a settings page       | `SettingsSection` (`src/components/settings-section.tsx`); destructive actions in one `tone="danger"` section of `DangerAction` rows                                                                                                                                                                                                                |
 | Loading                          | `PageSkeleton` as the page's Suspense fallback; `Skeleton` for one control                                                                                                                                                                                                                                                                          |
@@ -338,7 +340,7 @@ pill and `text-success` completed rows (`fill-success/15` check icon, never dull
 sized to the card, not the screen: `@container` on the card and `text-2xl @[13rem]:text-3xl
 whitespace-nowrap` on the figure, so "US$5,651.83" fits five to a row; round money to whole units
 there and put the exact amount in `title`,
-optional `bg-success/12 text-success` status pill, soft-duotone icon chips); then cards of recent
+optional `<Badge variant="success">` status pill, soft-duotone icon chips); then cards of recent
 items with semantic status dots and a `text-primary` "View all" link in the card header.
 
 **Settings** (`settings/*`): the settings layout gives the contextual `SettingsHeading` and

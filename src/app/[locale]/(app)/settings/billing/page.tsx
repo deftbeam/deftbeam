@@ -197,8 +197,10 @@ function isInterval(value: string | null | undefined): value is Interval {
   return (INTERVALS as readonly (string | null | undefined)[]).includes(value);
 }
 
+const STATUS_VARIANT = { active: "success", trialing: "info", past_due: "destructive" } as const;
+
 async function SubscriptionBadge({ status }: { status: string | null }) {
   if (status !== "past_due" && status !== "trialing" && status !== "active") return null;
   const t = await getTranslations("billing.status");
-  return <Badge variant={status === "past_due" ? "destructive" : "secondary"}>{t(status)}</Badge>;
+  return <Badge variant={STATUS_VARIANT[status]}>{t(status)}</Badge>;
 }

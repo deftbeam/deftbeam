@@ -13,6 +13,7 @@ import { Suspense } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { PageSkeleton } from "@/components/page-skeleton";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { dashboardPanels } from "@/features/extensions";
@@ -207,11 +208,7 @@ async function Dashboard() {
                 <div className="grid gap-1">
                   <div className="flex items-center gap-2">
                     <CardDescription>{stat.label}</CardDescription>
-                    {stat.badge && (
-                      <span className="rounded-full bg-success/12 px-2 py-0.5 text-[11px] font-semibold text-success">
-                        {stat.badge}
-                      </span>
-                    )}
+                    {stat.badge && <Badge variant="success">{stat.badge}</Badge>}
                   </div>
                   <CardTitle className="text-2xl font-bold tracking-tight tabular-nums">
                     {stat.value}

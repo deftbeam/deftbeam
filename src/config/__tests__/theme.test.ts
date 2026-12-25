@@ -30,6 +30,10 @@ function resolveVar(value: string, vars: Record<string, string>): string {
 /** Button's hover mixes 8% black into the call to action, which leaves 92% of its L and C. */
 const HOVER_KEEPS = 0.92;
 
+/** Badge's status variants: 20% black in the light mode text, on a tint of the color itself. */
+const STATUS_KEEPS = 0.8;
+const STATUS_TINTS = { "at rest": 0.12, hovered: 0.15 };
+
 function oklchToSrgb(value: string, keep = 1): Rgb {
   const match = /^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)$/.exec(value);
   if (!match) throw new Error(`Expected oklch(...) color, got "${value}"`);
@@ -83,10 +87,23 @@ function tokensFor(id: PaletteId, mode: "light" | "dark"): Record<string, string
   return { ...base, ...overrides };
 }
 
+/** A translucent color over an opaque one, as the browser blends them. */
+function blend(over: Rgb, under: Rgb, alpha: number): Rgb {
+  return over.map((c, i) => c * alpha + under[i]! * (1 - alpha)) as Rgb;
+}
+
 describe("theme configuration", () => {
   it("darkens the primary button on hover as the contrast check below assumes", () => {
     const button = readFileSync(path.join(root, "src/components/ui/button.tsx"), "utf8");
     expect(button).toContain("hover:bg-[color-mix(in_oklch,var(--cta),black_8%)]");
+  });
+
+  it.each(["success", "warning", "info"])("tints the %s badge as assumed below", (tone) => {
+    const badge = readFileSync(path.join(root, "src/components/ui/badge.tsx"), "utf8");
+    const classes = `bg-${tone}/12 text-[color-mix(in_oklch,var(--${tone}),black_20%)] dark:text-${tone} [a]:hover:bg-${tone}/15`;
+    expect(badge.includes(classes), `Badge changed: update STATUS_KEEPS and STATUS_TINTS`).toBe(
+      true,
+    );
   });
 
   it("picks a defined palette and radius", () => {
@@ -162,6 +179,40 @@ describe("theme configuration", () => {
         expect(
           contrastRatio(color(dark, "accent-foreground"), color(dark, "accent")),
         ).toBeGreaterThanOrEqual(4.5);
+      });
+
+      it("keeps status badges and `text-success` readable", () => {
+        for (const mode of ["light", "dark"] as const) {
+          const vars = tokensFor(id, mode);
+          const color = (name: string, keep = 1) =>
+            oklchToSrgb(resolveVar(vars[name]!, vars), keep);
+
+          for (const tone of ["success", "warning", "info"]) {
+            const text = color(tone, mode === "light" ? STATUS_KEEPS : 1);
+            for (const [state, alpha] of Object.entries(STATUS_TINTS)) {
+              expect(
+                contrastRatio(text, blend(color(tone), color("card"), alpha)),
+                `${mode}: --${tone} badge on a card, ${state}`,
+              ).toBeGreaterThanOrEqual(4.5);
+            }
+            expect(
+              contrastRatio(text, blend(color(tone), color("muted"), STATUS_TINTS["at rest"])),
+              `${mode}: --${tone} badge on a muted background`,
+            ).toBeGreaterThanOrEqual(4.5);
+          }
+
+          // A completed setup step: plain text on a card, on `bg-muted/70` while hovered.
+          const hoveredRow = blend(color("muted"), color("card"), 0.7);
+          for (const [place, under] of [
+            ["a card", color("card")],
+            ["a hovered row", hoveredRow],
+          ] as const) {
+            expect(
+              contrastRatio(color("success"), under),
+              `${mode}: text-success on ${place}`,
+            ).toBeGreaterThanOrEqual(4.5);
+          }
+        }
       });
 
       it("keeps the primary button readable while hovered", () => {

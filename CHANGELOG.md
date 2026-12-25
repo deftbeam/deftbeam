@@ -12,6 +12,10 @@ one into your customized copy.
   admins, in the form that creates one (`ProjectForm`, until now `CreateProjectForm`), so the example new
   features copy now covers create, edit and delete. It records a new event, `project.updated`. See the
   upgrade note.
+- **Badges for a status:** `Badge` has `success`, `warning` and `info` variants, readable in light and dark mode
+  (`theme.test.ts` checks them), so a feature's "Paid" or "Overdue" needs no colors of its own.
+  Settings > Billing shows an active subscription in green and a trial in blue. If you wrote
+  `bg-success/12 text-success` on a badge, use the variant: that text was too pale in light mode.
 - **Sizes go up to terabytes:** a plan with 1,024 GB of storage says "1 TB" (`src/lib/size.ts`). Nothing to
   do when you update.
 - **People can tell a test payment from a real one before they pay:** Settings > Billing and the

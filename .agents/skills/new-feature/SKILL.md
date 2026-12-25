@@ -110,7 +110,7 @@ running anything against the database:
    add an account exporter as `docs/privacy-and-data.md` says, "Adding a feature's data".
 5. **Components** in `src/features/<name>/components/`: update the fields of the form, which
    adds and edits a record, and the delete button's text. Follow `docs/design.md`: reuse
-   `Card` (its shadow and edge are built in), `Badge`, `TextField`, `TextareaField`, `FormMessage` and
+   `Card` (its shadow and edge are built in), `Badge` (`success`, `warning`, `info` or `destructive` for a status), `TextField`, `TextareaField`, `FormMessage` and
    `ConfirmAction`; every non-search `<form>` sets `noValidate`, shows field-level errors via
    `TextField` and `TextareaField` (or `<Field data-invalid>` + `aria-invalid` + `<FieldError>` for selects,
    never raw `<Label>` + `<p className="text-destructive">`), and reserves `<FormMessage tone="error">`
