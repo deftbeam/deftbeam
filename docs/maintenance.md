@@ -41,6 +41,14 @@ It builds the image, applies the migrations, replaces the app container and wait
 same profiles you started with (`--profile worker`, `--profile backup`), or those containers keep
 running the old version.
 
+**When the version adds migrations** (new files in `drizzle/`), take a dump right before deploying:
+migrations only move forward, so the dump is the way back. With the backup service running:
+
+```bash
+docker compose $E restart backup              # it dumps the database when it starts
+docker compose $E logs --since 1m backup      # wait for "backup: wrote ..."
+```
+
 With staging, deploy there first, try the version on the staging address, then run the same
 commands with production's file.
 
@@ -99,12 +107,12 @@ docker compose $E logs --since 48h backup offsite   # a dump a day, "copies up t
 ls -lh backups/                                     # or your BACKUP_DIR
 ```
 
-**Restore** a dump (stop the app first so nothing writes meanwhile):
+**Restore** a dump. Stop the app and, if you run one, the worker first, so nothing writes meanwhile:
 
 ```bash
-docker compose $E --profile app stop app
+docker compose $E stop app worker
 docker compose $E exec -T db pg_restore -U <POSTGRES_USER> -d <POSTGRES_DB> --clean --if-exists < backups/<file>.dump
-docker compose $E --profile app up -d --wait
+docker compose $E --profile app up -d --wait          # with a worker, add --profile worker
 ```
 
 Keep a copy of each settings file in your password manager. Without `BETTER_AUTH_SECRET` everyone
@@ -158,7 +166,7 @@ nothing else is committed.
 1. **Release commit:** in `CHANGELOG.md`, rename "Unreleased" to `## X.Y.Z (date)`, and set
    `version` in `package.json`.
 2. **Gates on that commit:** `pnpm check`, `pnpm build` and `pnpm test:e2e` (and
-   `pnpm test:e2e:no-billing`) pass.
+   `pnpm test:e2e:no-billing` and `pnpm test:e2e:demo`) pass.
 3. **Fresh-clone rehearsal:** clone into a folder whose name no other Compose project uses, then
    `pnpm install`, `pnpm dev:setup`, `pnpm dev`, and sign in as the demo user. Stop any other
    PostgreSQL on 5432 first: `dev:setup` uses whichever database answers there.
@@ -172,4 +180,5 @@ nothing else is committed.
 
 CI (`.github/workflows/ci.yml`) runs on pull requests and pushes to `main`; a push that changes only
 documentation runs `pnpm check` and skips the end-to-end suites. Each push to `main` costs a full
-run, so batch them. `.github/workflows/security.yml` runs the dependency audit and scans.
+run, so batch them. `.github/workflows/security.yml` scans for committed secrets and
+unsafe code; dependencies are checked by hand with `pnpm audit --prod` ([security.md](security.md)).

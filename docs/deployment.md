@@ -261,13 +261,13 @@ inside its own container, prints each table's rows and pings `RESTORE_PING_URL` 
 worked; the live database is never touched. Without off-site copies it tests the newest local
 dump. Run both by hand once after setting up.
 
-**To restore** a dump, stop the app so nothing writes meanwhile, then load it (the file from
+**To restore** a dump, stop the app and any worker so nothing writes meanwhile, then load it (the file from
 `BACKUP_DIR`, or `BACKUP_DIR/from-offsite/` after `offsite fetch`):
 
 ```bash
-docker compose $E --profile app stop app
+docker compose $E stop app worker
 docker compose $E exec -T db pg_restore -U deftbeam -d deftbeam --clean --if-exists < backups/<file>.dump
-docker compose $E --profile app up -d --wait
+docker compose $E --profile app up -d --wait          # with a worker, add --profile worker
 ```
 
 **On a new server**, after losing one: everything but the data and the settings is in git, so
