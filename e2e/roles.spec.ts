@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
 
 import { currentPlan, planCard, subscribe, usage } from "./support/billing";
 import {
@@ -194,40 +194,58 @@ test("an admin demoted or removed since can't bring anyone in with an earlier in
   await expect(friendPage).toHaveURL(/\/organizations\/new$/);
 });
 
-test("invitations stay open when their sender deletes the account, unless they lost the right to them", async ({
-  page,
-  browser,
-}) => {
+/** An owner's organization, and an admin of it who has invited someone else as a member. */
+async function adminWithInvitation(page: Page, browser: Browser) {
   const organization = await newTeam(page, "Departed Inviter Co");
-  await subscribe(page, "Pro");
   const admin = { name: "Ada Admin", email: uniqueEmail("departed-admin") };
   await invite(page, admin.email, "Admin");
   const adminPage = await newPerson(browser);
   await acceptAsNewUser(adminPage, admin, organization);
-  const asMember = { name: "Fay Friend", email: uniqueEmail("departed-member") };
-  const asAdmin = uniqueEmail("departed-as-admin");
-  await invite(adminPage, asMember.email, "Member");
-  await invite(adminPage, asAdmin, "Admin");
+  const friend = { name: "Fay Friend", email: uniqueEmail("departed-friend") };
+  await invite(adminPage, friend.email);
+  return { organization, admin, adminPage, friend };
+}
 
-  // Made a member since, so the admin role they offered is no longer theirs to give.
+async function deleteAccount(page: Page) {
+  await page.goto("/account");
+  await page.getByRole("button", { name: "Delete account" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await dialog.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await dialog.getByLabel("Type delete my account to confirm").fill("delete my account");
+  await dialog.getByRole("button", { name: "Delete my account" }).click();
+  await expect(page).toHaveURL(/\/$/);
+}
+
+test("an invitation stays open when its sender deletes their account", async ({
+  page,
+  browser,
+}) => {
+  const { organization, adminPage, friend } = await adminWithInvitation(page, browser);
+  await deleteAccount(adminPage);
+
   await page.goto("/settings/members");
+  await expect(page.getByText(friend.email)).toBeVisible();
+  await acceptAsNewUser(await newPerson(browser), friend, organization);
+});
+
+test("deleting an account doesn't revive an invitation its sender lost the right to", async ({
+  page,
+  browser,
+}) => {
+  const { admin, adminPage, friend } = await adminWithInvitation(page, browser);
+  await page.goto("/settings/members");
+  await expect(page.getByText(friend.email)).toBeVisible();
+  // A plain member holds every right the invitation gives, but can't invite anyone.
   const saved = page.waitForResponse(/\/api\/auth\/organization\/update-member-role/);
   await page.getByLabel(`Role for ${admin.name}`).selectOption({ label: "Member" });
   await page.getByRole("button", { name: "Change role" }).click();
   expect((await saved).ok()).toBe(true);
-
-  await adminPage.goto("/account");
-  await adminPage.getByRole("button", { name: "Delete account" }).click();
-  const dialog = adminPage.getByRole("alertdialog");
-  await dialog.getByLabel("Password", { exact: true }).fill(PASSWORD);
-  await dialog.getByLabel("Type delete my account to confirm").fill("delete my account");
-  await dialog.getByRole("button", { name: "Delete my account" }).click();
-  await expect(adminPage).toHaveURL(/\/$/);
+  await deleteAccount(adminPage);
 
   await page.reload();
-  await expect(page.getByText(asMember.email)).toBeVisible();
-  await expect(page.getByText(asAdmin)).toHaveCount(0);
-  await acceptAsNewUser(await newPerson(browser), asMember, organization);
+  await expect(page.getByLabel(`Role for ${admin.name}`)).toHaveCount(0);
+  await expect(page.getByRole("main").getByText("Olive Owner").first()).toBeVisible();
+  await expect(page.getByText(friend.email)).toHaveCount(0);
 });
 
 test("invitations sent at once can't pass the member limit", async ({ page }) => {

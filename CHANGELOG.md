@@ -66,7 +66,8 @@ one into your customized copy.
   through the dashboard.
 - **Deleting an account keeps the invitations it sent:** they disappeared without notice and their
   links stopped working. An owner of the organization now takes them over, except those the person
-  could no longer have sent. Nothing to do when you update.
+  could no longer have sent. An invitation from someone made a plain member since is now refused
+  whatever role it offers; before, one for a member still worked. Nothing to do when you update.
 - **Two billing events at the same moment can't leave an old plan active:** the one that asked the
   provider first could be stored last, such as an active subscription over its cancellation.
   `applyBillingEvent()` now reads the subscription again if the account changed meanwhile. A
