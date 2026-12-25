@@ -70,6 +70,12 @@ one into your customized copy.
   `/sign-in` sent someone already signed in to example.com, which a fake sign-in page could use.
   `safeCallbackUrl()` in `src/lib/auth/callback-url.ts` now refuses it. 1.1.0 and 1.2.0 are affected: take this
   fix even if you don't update yet.
+- **Analytics counts visits to public pages in Docker too:** an image was built without knowing that analytics
+  was on, so the home page, pricing and the other public pages never reported a visit. **If you run analytics
+  in Docker, those visits are counted from your next build on:** check whether you need visitors' consent
+  first, or set `ANALYTICS_PAGE_VIEWS=false` (`docs/analytics.md`). Both Compose files need nothing else; if you
+  build images by hand or in CI, pass `ANALYTICS_PROVIDER`, and `ANALYTICS_PAGE_VIEWS=false` if you set it, as
+  build arguments.
 - **A notification email's link opens the right organization:** someone in several organizations got the page of the one
   they were working in, or "not found" for a record. The link now names its organization, and asks before
   switching to it. See the upgrade note.

@@ -37,6 +37,13 @@ describe("track", () => {
     expect(analyticsEnabled({ ...posthog, ANALYTICS_PROVIDER: "none" })).toBe(false);
   });
 
+  it("counts as off when an image is built without a provider", () => {
+    for (const value of [undefined, ""]) {
+      const unchecked = { ...posthog, ANALYTICS_PROVIDER: value as unknown as "none" };
+      expect(analyticsEnabled(unchecked)).toBe(false);
+    }
+  });
+
   it("sends the event without personal properties", async () => {
     await track(event, posthog);
     expect(sent.events).toEqual([{ ...event, properties: { method: "password" } }]);
@@ -61,6 +68,7 @@ describe("pageViewsEnabled", () => {
     [undefined, true],
     ["", true],
     ["true", true],
+    ["TRUE", true],
     ["false", false],
     ["0", false],
   ])("reads %j as %s in a build that doesn't check the environment", (value, expected) => {

@@ -47,6 +47,9 @@ services:
       args:
         # Compiled into the browser code: changing it means deploying again, which rebuilds.
         NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:?}
+        # Public pages are built in advance, with or without the page-view reporter.
+        ANALYTICS_PROVIDER: ${ANALYTICS_PROVIDER:-none}
+        ANALYTICS_PAGE_VIEWS: ${ANALYTICS_PAGE_VIEWS:-true}
     environment:
       <<: *database
       PORT: "3000"

@@ -8,7 +8,9 @@
 #   docker build --target worker -t deftbeam-worker .                # optional: background jobs
 #   docker run --env-file .env.production deftbeam-worker            # with JOBS_RUNNER=worker
 #
-# NEXT_PUBLIC_APP_URL is baked into the browser code at build time, so it's a build argument.
+# NEXT_PUBLIC_APP_URL is baked into the browser code at build time, so it's a build argument. With
+# analytics on, so are ANALYTICS_PROVIDER and ANALYTICS_PAGE_VIEWS: public pages are built in
+# advance, and only a build that knows both puts the page-view reporter in them.
 # Every other variable is read at runtime from the environment you start the container with.
 # See docs/deployment.md.
 
@@ -23,7 +25,11 @@ RUN pnpm install --frozen-lockfile
 
 FROM deps AS build
 ARG NEXT_PUBLIC_APP_URL
+ARG ANALYTICS_PROVIDER=none
+ARG ANALYTICS_PAGE_VIEWS=true
 ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL \
+    ANALYTICS_PROVIDER=$ANALYTICS_PROVIDER \
+    ANALYTICS_PAGE_VIEWS=$ANALYTICS_PAGE_VIEWS \
     NEXT_OUTPUT=standalone \
     NEXT_TELEMETRY_DISABLED=1 \
     SKIP_ENV_VALIDATION=1

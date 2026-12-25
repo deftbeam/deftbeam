@@ -40,6 +40,23 @@ still apply to those events: they're about a person, by user ID.
 Build the app again after changing it. Pages built while it was on keep reporting until then, and
 the app drops what they send.
 
+## With Docker
+
+Public pages are built in advance, so the image has to be built with the same `ANALYTICS_PROVIDER`
+and `ANALYTICS_PAGE_VIEWS` it runs with. Both Compose files pass them on from your settings: deploy
+again with `--build` after changing either. Building an image by hand or in CI, pass them yourself:
+
+```bash
+docker build --build-arg NEXT_PUBLIC_APP_URL=https://app.yourdomain.com \
+  --build-arg ANALYTICS_PROVIDER=posthog -t yourapp .
+```
+
+Add `--build-arg ANALYTICS_PAGE_VIEWS=false` if you set it: without it, browsers keep reporting visits
+to public pages, and the app drops them. An image built without `ANALYTICS_PROVIDER` counts no visits
+to the home page, pricing and other public pages.
+
+`POSTHOG_KEY` is read when the container starts; never pass it to the build.
+
 ## What's sent
 
 | Event                  | When                                | Who it's about                                         | Properties           |
