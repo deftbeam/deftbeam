@@ -1,3 +1,10 @@
+import type { Page } from "@playwright/test";
+import { drizzle } from "drizzle-orm/postgres-js";
+import postgres from "postgres";
+
+import * as schema from "../src/lib/db/schema";
+import type { Env } from "../src/lib/env/schema";
+import { removeDueOrganizations } from "../src/lib/jobs/cleanup";
 import {
   createOrganization,
   expect,
@@ -324,5 +331,54 @@ test("rename, then delete an organization: scheduled, then canceled", async ({ p
   const { request } = page;
   for (const path of ["list-sessions", "list-accounts", "organization/list-members"]) {
     expect((await request.get(`/api/auth/${path}`)).status(), path).toBe(404);
+  }
+});
+
+test("a deletion called off while the daily job runs is not carried out", async ({
+  page,
+  browser,
+}) => {
+  const run = Date.now();
+  const pages = new Map<string, Page>();
+  for (const [name, owner] of [
+    [`Due One ${run}`, page],
+    [`Due Two ${run}`, await newPerson(browser)],
+  ] as const) {
+    await signUpWithOrganization(owner, { name: "Dee Leter", email: uniqueEmail("due") }, name);
+    pages.set(name, owner);
+  }
+  const names = [...pages.keys()];
+
+  const client = postgres(process.env.DATABASE_URL!, { max: 2, onnotice: () => {} });
+  try {
+    await client`
+      insert into organization_deletion (organization_id, delete_after)
+      select id, now() - interval '1 minute' from organization where name in ${client(names)}`;
+    for (const owner of pages.values()) await owner.goto("/settings/organization");
+
+    // The job itself, stopped at the first of the two for as long as the other's owner needs.
+    let deleting: string | undefined;
+    const db = drizzle({ client, schema, casing: "snake_case" });
+    await removeDueOrganizations({ env: {} as Env, db }, new Date(), [
+      async ([id]) => {
+        if (deleting) return;
+        [{ name: deleting }] = await client<[{ name: string }]>`
+          select name from organization where id = ${id!}`;
+        const other = pages.get(names.find((name) => name !== deleting)!)!;
+        await other.getByRole("button", { name: "Cancel deletion" }).click();
+        await other
+          .getByRole("alertdialog")
+          .getByRole("button", { name: "Cancel deletion" })
+          .click();
+        await expect(other.getByRole("button", { name: "Delete organization" })).toBeVisible();
+      },
+    ]);
+
+    const left = await client`select name from organization where name in ${client(names)}`;
+    expect(left.map(({ name }) => name as string)).toEqual(
+      names.filter((name) => name !== deleting),
+    );
+  } finally {
+    await client.end();
   }
 });

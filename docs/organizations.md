@@ -84,8 +84,9 @@ every owner is told (an essential notification, by email too), and until then th
 works as before with a banner on every page giving the date. Any owner can cancel it in the same
 place. On the day, the daily cleanup job deletes it with everything it owns
 (`removeDueOrganizations()` in `lib/jobs/cleanup.ts`); if it subscribed again meanwhile, the
-deletion is called off instead. Better Auth's own delete endpoint is closed, so the 30 days
-can't be skipped.
+deletion is called off instead. The job looks at each organization again, under its lock, just
+before deleting it, so one an owner has just called off stays. Better Auth's own delete endpoint
+is closed, so the 30 days can't be skipped.
 
 The job deletes the organization's row, and the database cascades to everything it owns; Better
 Auth's delete hooks don't run there. A feature that keeps data outside the database for an

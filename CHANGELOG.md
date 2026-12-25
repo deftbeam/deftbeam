@@ -81,6 +81,11 @@ one into your customized copy.
   them one at a time and reports the failure at the end, and the public demo's expired sandboxes the
   same way. Upgrade note: a cleanup of yours in `organizationCleanups` or `sandboxCleanups` is now
   called once for each organization or sandbox, still with a list.
+- **An organization whose deletion was just called off is never deleted:** the daily job read its list
+  once, so an owner who canceled, or subscribed again, while it was busy with another organization lost
+  theirs all the same. It now looks again just before each one, under the organization's lock. Upgrade
+  note: a cleanup of yours in `organizationCleanups` gets the deletion's transaction as `db`; use that one
+  rather than a connection of its own.
 - **`?q=%00` in an address no longer fails a page that searches:** `firstParam()` and
   `parseSearchParams()` drop NUL characters, which PostgreSQL refuses. Nothing to do for any of these
   when you update.
