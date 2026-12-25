@@ -9,8 +9,9 @@ import type { JobDatabase } from "./define";
  * auth extensions' `beforeDeleteOrganization` and `afterDeleteOrganization`: a feature with one of
  * those adds the same work here. Job code (runs outside Next.js too), so it uses the `env` and
  * `db` it's given: that `db` is the deletion's transaction, which holds the organization's lock, so a
- * write through another connection could wait for it forever. It runs again if the deletion fails
- * after it, so make it safe to repeat.
+ * write through another connection could wait for it forever, and an error from the database ends it
+ * even when caught (wrap a query that may fail in `db.transaction()`). It runs again if the deletion
+ * fails after it, so make it safe to repeat.
  */
 export type OrganizationCleanup = (
   organizationIds: string[],

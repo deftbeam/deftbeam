@@ -91,7 +91,8 @@ is closed, so the 30 days can't be skipped.
 The job deletes the organization's row, and the database cascades to everything it owns; Better
 Auth's delete hooks don't run there. A feature that keeps data outside the database for an
 organization (stored files, records at another service) deletes it in a function added to
-`organizationCleanups` (`lib/jobs/organization-cleanup.ts`), which the job calls first.
+`organizationCleanups` (`lib/jobs/organization-cleanup.ts`), which the job calls first, inside the
+deletion's transaction: it uses the `db` it's given.
 
 For data deleted by mistake inside an organization, or the database lost, see backups in
 [deployment.md](deployment.md#backups).

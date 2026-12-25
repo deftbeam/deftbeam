@@ -118,6 +118,7 @@ function dueDatabase(due: Due[], log: string[]) {
   const queue = due.map(({ organizationId }) => organizationId);
   const current = () => due.filter(({ organizationId }) => organizationId === queue[0]);
   const tx = {
+    execute: async () => {},
     select: () => ({
       from: (table: unknown) =>
         table === organization

@@ -1,4 +1,4 @@
-import { and, eq, inArray, lt, lte } from "drizzle-orm";
+import { and, eq, inArray, lt, lte, sql } from "drizzle-orm";
 
 import { blocksDeletion } from "@/lib/billing/entitlements";
 import { lockOrganization } from "@/lib/db/locks";
@@ -125,6 +125,9 @@ export async function removeDueOrganizations(
   for (const { organizationId } of due) {
     try {
       const gone = await db.transaction(async (tx) => {
+        // Deleting many stored files can take longer than a hosted database lets a transaction sit
+        // idle; cut off there, this deletion would fail the same way every day.
+        await tx.execute(sql`set local idle_in_transaction_session_timeout = 0`);
         await lockOrganization(tx, organizationId);
         const [current] = await tx
           .select({

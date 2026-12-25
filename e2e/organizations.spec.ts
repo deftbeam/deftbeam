@@ -349,21 +349,26 @@ test("a deletion called off while the daily job runs is not carried out", async 
   }
   const names = [...pages.keys()];
 
-  const client = postgres(process.env.DATABASE_URL!, { max: 2, onnotice: () => {} });
+  const client = postgres(process.env.DATABASE_URL!, { max: 3, onnotice: () => {} });
   try {
     await client`
       insert into organization_deletion (organization_id, delete_after)
-      select id, now() - interval '1 minute' from organization where name in ${client(names)}`;
+      select id, now() - interval '1 day' from organization where name in ${client(names)}`;
     for (const owner of pages.values()) await owner.goto("/settings/organization");
 
     // The job itself, stopped at the first of the two for as long as the other's owner needs.
     let deleting: string | undefined;
+    let tooLate: Promise<number> | undefined;
     const db = drizzle({ client, schema, casing: "snake_case" });
     await removeDueOrganizations({ env: {} as Env, db }, new Date(), [
       async ([id]) => {
         if (deleting) return;
         [{ name: deleting }] = await client<[{ name: string }]>`
           select name from organization where id = ${id!}`;
+        // Calling off the one being deleted waits for the job, and then finds nothing to call off.
+        tooLate = client`delete from organization_deletion where organization_id = ${id!}`.then(
+          ({ count }) => count,
+        );
         const other = pages.get(names.find((name) => name !== deleting)!)!;
         await other.getByRole("button", { name: "Cancel deletion" }).click();
         await other
@@ -371,14 +376,24 @@ test("a deletion called off while the daily job runs is not carried out", async 
           .getByRole("button", { name: "Cancel deletion" })
           .click();
         await expect(other.getByRole("button", { name: "Delete organization" })).toBeVisible();
+        // Scheduled again since, for later: the job goes by the new date.
+        await client`
+          insert into organization_deletion (organization_id, delete_after)
+          select id, now() + interval '30 days' from organization
+          where name in ${client(names)} and name <> ${deleting}`;
       },
     ]);
+    expect(await tooLate).toBe(0);
 
     const left = await client`select name from organization where name in ${client(names)}`;
     expect(left.map(({ name }) => name as string)).toEqual(
       names.filter((name) => name !== deleting),
     );
   } finally {
+    // Not left due for a retry of this test, whose job would take them first.
+    await client`
+      delete from organization_deletion
+      where organization_id in (select id from organization where name in ${client(names)})`;
     await client.end();
   }
 });
