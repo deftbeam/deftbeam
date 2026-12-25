@@ -518,6 +518,14 @@
       "openExisting": "Or open one you belong to",
       "openFailed": "Couldn't open the organization. Try again."
     },
+    "open": {
+      "title": "Open organization",
+      "inOrganization": "This page is in {organization}",
+      "workingElsewhere": "You're working in {current} right now. Switch to see this page.",
+      "notWorking": "Open it to see this page.",
+      "notMember": "This link is for an organization you're not in. You're signed in as <strong>{email}</strong>; if you have another account, sign out and sign in with that one.",
+      "toDashboard": "Go to dashboard"
+    },
     "invitation": {
       "metaTitle": "Accept invitation",
       "join": "Join {organization}",

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   DEFAULT_SIGNED_IN_PATH,
+  organizationHref,
   safeCallbackUrl,
   SESSION_ENDED_PATH,
   signedInDestination,
@@ -50,6 +51,17 @@ describe("signedInDestination", () => {
 
   it("shows the form when the guards sent the visitor because their session ended", () => {
     expect(signedInDestination(new URL(SESSION_ENDED_PATH, "http://x").searchParams)).toBeNull();
+  });
+});
+
+describe("organizationHref", () => {
+  it("carries the page, its query and hash included, through sign-in and back", () => {
+    const href = organizationHref("org-1", "/projects?page=2&q=a b#top");
+    expect(href).toBe("/organizations/org-1/open?to=%2Fprojects%3Fpage%3D2%26q%3Da%20b%23top");
+    const signIn = new URL(withCallbackUrl("/sign-in", href), "http://x");
+    const back = new URL(signedInDestination(signIn.searchParams)!, "http://x");
+    expect(back.pathname).toBe("/organizations/org-1/open");
+    expect(back.searchParams.get("to")).toBe("/projects?page=2&q=a b#top");
   });
 });
 

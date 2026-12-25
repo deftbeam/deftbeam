@@ -10,11 +10,15 @@ import { useAuthErrorText } from "@/features/auth/error-text";
 import { authClient } from "@/lib/auth/client";
 import { navigateWithFullReload } from "@/lib/navigation";
 
-// Shown on the "no active organization" screen when the user already belongs to some.
+// Shown on the "no active organization" screen when the user already belongs to some, and by an
+// email's link to another organization than the active one.
 export function OrganizationPicker({
   organizations,
+  to = "/dashboard",
 }: {
   organizations: { id: string; name: string }[];
+  /** The page to open in it. */
+  to?: string;
 }) {
   const t = useTranslations("organizations.new");
   const errorText = useAuthErrorText();
@@ -25,11 +29,10 @@ export function OrganizationPicker({
     setPending(organizationId);
     setError(null);
     const result = await authClient.organization.setActive({ organizationId });
-    // Reset even on success: Next.js keeps this page's state for back-navigation.
     setPending(null);
     // The organization can refuse (a module's rule, or a membership that just ended); say why.
     if (result.error) return setError(errorText(result.error, t("openFailed")));
-    navigateWithFullReload("/dashboard");
+    navigateWithFullReload(to, { replace: true });
   }
 
   return (

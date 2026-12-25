@@ -4,6 +4,7 @@ import { localeOf } from "@/i18n/locale";
 import { localizedPath } from "@/i18n/paths";
 import type { Locale } from "@/i18n/routing";
 import { getTranslator, type Translator } from "@/i18n/translator";
+import { organizationHref } from "@/lib/auth/callback-url";
 import { loadOrganizationRoles } from "@/lib/auth/organization-roles";
 import { hasPermission, type PermissionRequest } from "@/lib/auth/permissions";
 import { hasRole, type Role } from "@/lib/auth/roles";
@@ -124,7 +125,11 @@ export async function notifyMembers(
         try {
           const locale = localeOf(person);
           const t = await getTranslator(locale);
-          const url = appUrl(notificationHref(type, values), locale);
+          // The bell lists only the active organization's; an email is read anywhere.
+          const url = appUrl(
+            organizationHref(organizationId, notificationHref(type, values)),
+            locale,
+          );
           if (email) {
             await sendEmail({ to: person.email, ...email({ t, locale, url, data: values }) });
             return;

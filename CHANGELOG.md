@@ -66,6 +66,9 @@ one into your customized copy.
   `/sign-in` sent someone already signed in to example.com, which a fake sign-in page could use.
   `safeCallbackUrl()` in `src/lib/auth/callback-url.ts` now refuses it. 1.1.0 and 1.2.0 are affected: take this
   fix even if you don't update yet.
+- **A notification email's link opens the right organization:** someone in several organizations got the page of the one
+  they were working in, or "not found" for a record. The link now names its organization, and asks before
+  switching to it. See the upgrade note.
 - **A project's name that is one long word wraps** instead of making the project list scroll sideways on a phone, and one in
   its description is no longer cut off.
 - **The dashboard no longer loads every project** to show the last five and a count.
@@ -144,6 +147,9 @@ one into your customized copy.
 - **Tints behind red text** are `bg-destructive/10`, and `/15` while hovered, in both modes. Change `/20` and `/30`,
   `dark:` ones included, in your own components and in a `button.tsx`, `badge.tsx` or `dropdown-menu.tsx` you
   customized; the test fails on a stronger tint in those.
+- **Links in notification emails** are now `/organizations/<id>/open?to=<page>`: adjust a test of yours that
+  expects the page itself. If you send emails about an organization another way, build their links with
+  `organizationHref()` (`src/lib/auth/callback-url.ts`). Emails already sent work as before.
 - **`project.updated` is a new event:** a listener of yours with a case or a text for every event type needs
   one for it. If your code imports `CreateProjectForm`, it's now `ProjectForm` in `project-form.tsx`, with
   `onSaved` for `onCreated`.

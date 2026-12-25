@@ -192,4 +192,6 @@ asks for every event recorded during a request; there are none by default.
   is canceled, so it can't keep charging; one that subscribes during its 30 days is kept.
 - **Deleting an account that is the only owner of an organization** is refused, so no
   organization is left without an owner, unless that organization's deletion is scheduled.
+- **An email about another organization** than the active one: its link asks before switching, then
+  opens the page there (`organizationHref()`). Someone who isn't in it anymore is told so.
 - **New sessions** start in the organization the person joined most recently.

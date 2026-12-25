@@ -18,6 +18,9 @@ gates").
   sign-in form (`?session=ended`).
 - **A signed-in page (`SIGNED_IN_ROUTES`):** signed out → `/sign-in?callbackUrl=...` (proxy); signed
   in → the page; without an organization, `/organizations/new`.
+- **A notification email's link (`/organizations/<id>/open?to=...`):** signed out, or a session that
+  ended → sign-in, then back to it; signed in → the page, in that organization; working in another one → asked to switch
+  first; not a member → told so, without its name.
 - **Invitation link:** signed out → sign-in or sign-up, then back to it; signed in → the invitation.
 - **"Blog" (header, footer), a post's address:** signed out → `/blog`, the post; signed in → the
   same.

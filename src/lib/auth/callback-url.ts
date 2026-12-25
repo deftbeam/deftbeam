@@ -33,6 +33,15 @@ export function withCallbackUrl(path: string, callbackUrl: string): string {
 }
 
 /**
+ * A link to a page of one organization, for emails: a plain path opens in whichever organization
+ * the reader is working in. The route behind it (organizations/[id]/open) goes straight on when
+ * that's the one, and otherwise asks before switching (organizations/[id]/switch).
+ */
+export function organizationHref(organizationId: string, path: string): string {
+  return `/organizations/${encodeURIComponent(organizationId)}/open?to=${encodeURIComponent(path)}`;
+}
+
+/**
  * Where a "get started" link (StartLink) sends a visitor who turns out to be signed in, as a
  * query parameter on `/sign-up`. Not `callbackUrl`: that one is also where a new account goes
  * once it's made, and a new account has no organization to open Settings > Billing with.

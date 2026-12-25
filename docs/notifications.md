@@ -103,9 +103,9 @@ The standard email shows the title and body with a button to the same page. For 
 own, pass `email: ({ t, locale, url, data }) => ({ subject, react })` to `notify()`, as
 `src/features/billing/notifications.ts` does for failed payments.
 
-Links open in the reader's active organization. The bell only shows that organization's
-notifications, but an email can be about another one: a record's link then shows "not found" until
-they switch.
+An email's link opens its page in the organization the email is about (`organizationHref()` in
+`src/lib/auth/callback-url.ts`). Someone working in another of their organizations is asked before
+switching. Use it for the links of emails you send another way, too.
 
 Removing a type later is safe: stored notifications of a type that no longer exists aren't shown.
 

@@ -147,7 +147,7 @@ test("an owner exports the organization, and the other owner is told", async ({
       new RegExp(`Olive Exporter exported ${organization}`),
       exportedAt,
     ),
-  ).toMatch(/\/settings\/organization$/);
+  ).toMatch(/\/open\?to=%2Fsettings%2Forganization$/);
 });
 
 test("the organization export needs a signed-in person", async ({ request }) => {

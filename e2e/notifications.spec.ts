@@ -1,9 +1,12 @@
 import type { Browser, Page } from "@playwright/test";
 
 import {
+  createOrganization,
   expect,
   formMessage,
   newPerson,
+  PASSWORD,
+  signOut,
   signUpWithOrganization,
   test,
   toastWith,
@@ -48,7 +51,85 @@ test("someone joining notifies the owner in the app and by email", async ({ page
   await expect(page).toHaveURL(/\/settings\/members$/);
   await expect(bell(page)).toHaveAccessibleName("Notifications");
 
-  expect(await latestEmailLink(owner.email, /Ivan Invitee joined/)).toMatch(/\/settings\/members$/);
+  // The email's link names its organization, and goes straight on when that's the active one.
+  const link = await latestEmailLink(owner.email, /Ivan Invitee joined/);
+  expect(link).toMatch(/\/organizations\/[^/]+\/open\?to=%2Fsettings%2Fmembers$/);
+  await page.goto(link);
+  await expect(page).toHaveURL(/\/settings\/members$/);
+  await expect(page.getByRole("button", { name: "Switch organization" })).toHaveText(organization);
+});
+
+test("an email about another organization asks before switching to it", async ({
+  page,
+  browser,
+}) => {
+  const { organization, owner, invitee } = await ownerWithNewMember(page, browser, "elsewhere");
+  const link = await latestEmailLink(owner.email, /Ivan Invitee joined/);
+  const switcher = page.getByRole("button", { name: "Switch organization" });
+  const heading = page.getByRole("heading", { name: `This page is in ${organization}` });
+  await page.goto("/organizations/new");
+  await createOrganization(page, "Side Project");
+
+  // Opening the link switches nothing by itself.
+  await page.goto(link);
+  await expect(heading).toBeVisible();
+  await expect(page.getByText("You're working in Side Project right now.")).toBeVisible();
+  await page.goto("/dashboard");
+  await expect(switcher).toHaveText("Side Project");
+
+  // Choosing it does, and Back skips the question, which would only lead onward again.
+  await page.goto(link);
+  await page.getByRole("button", { name: organization }).click();
+  await expect(page).toHaveURL(/\/settings\/members$/);
+  await expect(switcher).toHaveText(organization);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/dashboard$/);
+
+  // Signed out first, the link survives signing in, which starts in the newest organization.
+  await signOut(page);
+  await page.goto(link);
+  await expect(page).toHaveURL(/\/sign-in\?callbackUrl=/);
+  await page.getByLabel("Email").fill(owner.email);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(heading).toBeVisible();
+  await page.getByRole("button", { name: organization }).click();
+  await expect(page).toHaveURL(/\/settings\/members$/);
+  await expect(switcher).toHaveText(organization);
+  await expect(page.getByRole("list", { name: "Members" })).toContainText(invitee.email);
+
+  // A page outside the app is never opened.
+  const outside = new URL(link);
+  outside.searchParams.set("to", "https://example.com/");
+  await page.goto(outside.toString());
+  await expect(page).toHaveURL(/\/dashboard$/);
+
+  // A session that ended keeps the link too, though its cookie is still there.
+  const cookies = await page.context().cookies();
+  const session = cookies.find((cookie) => cookie.name.endsWith("session_token"))!;
+  await page.context().addCookies([{ ...session, value: "ended.session" }]);
+  await page.goto(link);
+  await expect(page).toHaveURL(/\/sign-in\?session=ended&callbackUrl=%2Forganizations%2F/);
+  await page.context().addCookies([session]);
+
+  // In Chinese, and to a path a header can't hold as it is. Last: the browser stays in Chinese.
+  const translated = new URL(link);
+  translated.pathname = `/zh${translated.pathname}`;
+  translated.searchParams.set("to", "/projects?q=项目");
+  await page.goto(translated.toString());
+  await expect(page).toHaveURL((url) => url.pathname === "/zh/projects");
+  expect(new URL(page.url()).searchParams.get("q")).toBe("项目");
+
+  // Someone who isn't in the organization learns nothing about it.
+  const stranger = await newPerson(browser);
+  await signUpWithOrganization(
+    stranger,
+    { name: "Sam Stranger", email: uniqueEmail("elsewhere-stranger") },
+    `Away ${Date.now()}`,
+  );
+  await stranger.goto(link);
+  await expect(formMessage(stranger)).toContainText("an organization you're not in");
+  await expect(stranger.getByText(organization)).toHaveCount(0);
 });
 
 test("mark all as read clears the count", async ({ page, browser }) => {
