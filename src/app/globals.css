@@ -106,7 +106,7 @@
   --muted-foreground: oklch(0.486 0.041 260.3);
   --accent: oklch(0.952 0.015 264);
   --accent-foreground: oklch(0.28 0.045 264);
-  --destructive: oklch(0.577 0.245 27.325);
+  --destructive: oklch(0.51 0.21 27.325);
   /* Message tones (FormMessage): done, needs attention, in progress. */
   --success: oklch(0.53 0.14 152);
   --warning: oklch(0.64 0.15 65);
@@ -154,7 +154,7 @@
   --muted-foreground: oklch(0.76 0.018 262);
   --accent: oklch(0.32 0.022 262);
   --accent-foreground: oklch(0.94 0.006 262);
-  --destructive: oklch(0.704 0.191 22.216);
+  --destructive: oklch(0.75 0.15 22.216);
   --success: oklch(0.74 0.15 152);
   --warning: oklch(0.8 0.14 75);
   --info: oklch(0.73 0.14 250);

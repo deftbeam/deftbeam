@@ -35,6 +35,9 @@ one into your customized copy.
   contrast of 3.2:1 and 3.6:1, below the 4.5:1 that text needs (WCAG AA). Both colors are darker now, in
   the app and in emails, and hovering darkens the button in every palette instead of making it paler.
   `theme.test.ts` asks for 4.5:1, hover included. See the upgrade note.
+- **Red text is easier to read:** Delete buttons, red badges, errors and the deletion banner had a contrast as
+  low as 3.1:1. `--destructive` is darker in light mode and lighter in dark mode, on a fainter tint.
+  `theme.test.ts` asks for 4.5:1 here too, hover included. See the upgrade note.
 - **A project's page puts Edit and Delete beside its name,** with the header the other pages use.
 - **The database stays quick with many rows:** a page of projects is read in order from an index
   instead of sorting all of the organization's projects, and deleting an account or an organization
@@ -128,6 +131,11 @@ one into your customized copy.
   foreign key test names a table of your own, add the index it asks for.
 - **A palette of your own with a call to action below 4.5:1** now fails `theme.test.ts`: darken `--cta` in
   `palettes.css` and its hex in `theme.ts`. To keep the old green or orange, lower the test's limit.
+- **A red of your own:** if you changed `--destructive` in `globals.css`, `theme.test.ts` now asks for
+  4.5:1 as text on its own 15% tint. Darken the light one or lighten the dark one, or lower the test's limit.
+- **Tints behind red text** are `bg-destructive/10`, and `/15` while hovered, in both modes. Change `/20` and `/30`,
+  `dark:` ones included, in your own components and in a `button.tsx`, `badge.tsx` or `dropdown-menu.tsx` you
+  customized; the test fails on a stronger tint in those.
 - **`project.updated` is a new event:** a listener of yours with a case or a text for every event type needs
   one for it. If your code imports `CreateProjectForm`, it's now `ProjectForm` in `project-form.tsx`, with
   `onSaved` for `onCreated`.

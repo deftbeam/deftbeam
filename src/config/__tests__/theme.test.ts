@@ -34,6 +34,9 @@ const HOVER_KEEPS = 0.92;
 const STATUS_KEEPS = 0.8;
 const STATUS_TINTS = { "at rest": 0.12, hovered: 0.15 };
 
+/** Destructive buttons, badges, menu items and messages: the color as text on a tint of itself, in both modes. */
+const DESTRUCTIVE_TINTS = { "on no tint": 0, "at rest": 0.1, hovered: 0.15 };
+
 function oklchToSrgb(value: string, keep = 1): Rgb {
   const match = /^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)$/.exec(value);
   if (!match) throw new Error(`Expected oklch(...) color, got "${value}"`);
@@ -103,6 +106,27 @@ describe("theme configuration", () => {
     const classes = `bg-${tone}/12 text-[color-mix(in_oklch,var(--${tone}),black_20%)] dark:text-${tone} [a]:hover:bg-${tone}/15`;
     expect(badge.includes(classes), `Badge changed: update STATUS_KEEPS and STATUS_TINTS`).toBe(
       true,
+    );
+  });
+
+  it.each([
+    "components/ui/alert",
+    "components/ui/badge",
+    "components/ui/button",
+    "components/ui/dropdown-menu",
+    "features/organizations/components/deletion-banner",
+  ])("tints red text in %s as assumed below", (file) => {
+    const source = readFileSync(path.join(root, `src/${file}.tsx`), "utf8");
+    // No opacity is a solid red; one that isn't a plain number is NaN. Both fail.
+    const tints = [...source.matchAll(/(?<![\w-])bg-destructive(?:\/([^\s"'`]+))?/g)].map((match) =>
+      Number(match[1] ?? 100),
+    );
+    expect(tints.length).toBeGreaterThan(0);
+    expect(Math.max(...tints), "a stronger tint than `DESTRUCTIVE_TINTS`").toBeLessThanOrEqual(
+      DESTRUCTIVE_TINTS.hovered * 100,
+    );
+    expect(source, "see-through red text is paler than what's checked").not.toContain(
+      "text-destructive/",
     );
   });
 
@@ -212,6 +236,33 @@ describe("theme configuration", () => {
               `${mode}: text-success on ${place}`,
             ).toBeGreaterThanOrEqual(4.5);
           }
+        }
+      });
+
+      it("keeps destructive text readable", () => {
+        for (const mode of ["light", "dark"] as const) {
+          const vars = tokensFor(id, mode);
+          const color = (name: string) => oklchToSrgb(resolveVar(vars[name]!, vars));
+          const red = color("destructive");
+          const surfaces = {
+            "a card": color("card"),
+            "a dialog": color("popover"),
+            // The app's canvas, and a dialog's footer, where its delete button is.
+            "the canvas": blend(color("muted"), color("background"), 0.5),
+            "a dialog's footer": blend(color("muted"), color("popover"), 0.5),
+          };
+          for (const [place, under] of Object.entries(surfaces)) {
+            for (const [state, alpha] of Object.entries(DESTRUCTIVE_TINTS)) {
+              expect(
+                contrastRatio(red, blend(red, under, alpha)),
+                `${mode}: --destructive on ${place}, ${state}`,
+              ).toBeGreaterThanOrEqual(4.5);
+            }
+          }
+          expect(
+            contrastRatio(red, blend(red, color("muted"), DESTRUCTIVE_TINTS["at rest"])),
+            `${mode}: --destructive on a muted background, at rest`,
+          ).toBeGreaterThanOrEqual(4.5);
         }
       });
 

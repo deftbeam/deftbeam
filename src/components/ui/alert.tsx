@@ -9,7 +9,7 @@ const alertVariants = cva(
       variant: {
         default: "bg-card text-card-foreground",
         destructive:
-          "border-destructive/30 bg-destructive/8 text-destructive *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current",
+          "border-destructive/30 bg-destructive/8 text-destructive *:data-[slot=alert-description]:text-destructive *:[svg]:text-current",
         // Tinted with the tone, the icon in its color, the text in the foreground for contrast.
         success:
           "border-success/30 bg-success/8 text-foreground *:data-[slot=alert-description]:text-foreground *:[svg]:text-success",

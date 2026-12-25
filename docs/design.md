@@ -56,9 +56,11 @@ action color (`cta`) for the primary button. Single-color palettes (`indigo`, `o
 | `chart-1`…`chart-5`              | charts; `chart-1` is the main series                                    |
 
 Contrast: text/background pairs in every palette meet WCAG AA (4.5:1) in both light and dark mode,
-the primary button's label and the `success`, `warning` and `info` badges included, also while
-hovered. For a status, use one of those badges instead of writing
-`bg-warning/12 text-warning`: on its own tint the plain color is too pale to read in light mode.
+the primary button's label, the `success`, `warning` and `info` badges and `destructive` text on its
+own tint (up to `bg-destructive/15` on cards, dialogs and the canvas, `/10` on `bg-muted`) included,
+also while hovered. For a status, use a `Badge`
+instead of writing `bg-warning/12 text-warning`: on its own tint the plain color is too pale to read
+in light mode.
 [`src/config/__tests__/theme.test.ts`](../src/config/__tests__/theme.test.ts) checks all ten
 palettes on every `pnpm test` run.
 
