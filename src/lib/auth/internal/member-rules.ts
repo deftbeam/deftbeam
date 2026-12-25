@@ -14,7 +14,7 @@ import { invitation as invitationTable, member, user } from "@/lib/db/schema";
 import { translatedError } from "../extension";
 import { loadOrganizationRoles } from "../organization-roles";
 import { INVITATIONS_PER_DAY, invitationLimitReached } from "../invitation-limits";
-import { coversRole } from "../permissions";
+import { coversRole, hasPermission } from "../permissions";
 import { canAssignRoleChange, holdsRole, organizationOfRequest, takesSeat } from "../roles";
 
 // The rules on who may give which role, and the seats roles take, that Better Auth's organization
@@ -113,7 +113,7 @@ export async function checkMemberRequest(ctx: Context) {
 
 /**
  * An invitation still stands only while whoever sent it could send it now: still a member, with
- * a role that covers the one offered. Otherwise an admin who was removed or demoted could come
+ * a role that may invite and covers the one offered (inviterStillAllowed below). Otherwise an admin who was removed or demoted could come
  * back, or bring someone in, with the role their earlier invitation gave. Better Auth's
  * `get-invitation` refuses an inviter who left, but `accept-invitation` checks neither.
  */
@@ -131,9 +131,18 @@ export async function checkInviterStillAllowed(
       ),
     );
   await loadOrganizationRoles(db, invitation.organizationId);
-  if (!inviter || !coversRole(inviter.role, invitation.role)) {
+  if (!inviter || !inviterStillAllowed(inviter.role, invitation.role)) {
     throw await translatedError("FORBIDDEN", invitee, "invitationNoLongerValid");
   }
+}
+
+/**
+ * Whether someone with `inviterRole` could send an invitation for `role` now. Covering the role
+ * isn't enough: a member covers "member" but can't invite, so an admin demoted to member would
+ * otherwise keep the invitations they sent as an admin. Call loadOrganizationRoles() first.
+ */
+function inviterStillAllowed(inviterRole: string, role: string): boolean {
+  return hasPermission(inviterRole, { invitation: ["create"] }) && coversRole(inviterRole, role);
 }
 
 /**
@@ -169,7 +178,8 @@ export async function handOverInvitations(userId: string) {
     await loadOrganizationRoles(db, organizationId);
     const standing = sent.filter(
       (row) =>
-        row.organizationId === organizationId && coversRole(row.inviterRole, row.role ?? "member"),
+        row.organizationId === organizationId &&
+        inviterStillAllowed(row.inviterRole, row.role ?? "member"),
     );
     const candidates = await db
       .select({ userId: member.userId, role: member.role })

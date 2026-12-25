@@ -42,6 +42,10 @@ one into your customized copy.
 
 ### Fixed
 
+- **An admin demoted to member no longer keeps the invitations they sent:** members can't invite, but
+  covering the role offered ("member") was enough to keep an invitation acceptable, and to have an owner take
+  it over when its sender deleted their account. Sending one now also needs the right to invite
+  (`checkInviterStillAllowed()` in `src/lib/auth/internal/member-rules.ts`). Nothing to do when you update.
 - **A confirmation dialog stays open until its answer is in:** Escape or Cancel closed `ConfirmAction` while
   the action was still running, and an error that came back showed the next time it was opened.
 - **On a phone, Settings > Members shows each person's role:** the picker was squeezed to an empty box. It now
