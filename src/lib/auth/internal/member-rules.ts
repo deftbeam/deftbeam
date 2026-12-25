@@ -1,7 +1,7 @@
 import "server-only";
 
 import { APIError, getSessionFromCtx } from "better-auth/api";
-import { and, eq, gt, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, like, ne, or, sql } from "drizzle-orm";
 
 import { getTranslator } from "@/i18n/translator";
 import { localeOf } from "@/i18n/locale";
@@ -15,7 +15,7 @@ import { translatedError } from "../extension";
 import { loadOrganizationRoles } from "../organization-roles";
 import { INVITATIONS_PER_DAY, invitationLimitReached } from "../invitation-limits";
 import { coversRole } from "../permissions";
-import { canAssignRoleChange, organizationOfRequest, takesSeat } from "../roles";
+import { canAssignRoleChange, holdsRole, organizationOfRequest, takesSeat } from "../roles";
 
 // The rules on who may give which role, and the seats roles take, that Better Auth's organization
 // plugin doesn't know: it checks that the caller may manage members at all, and that only owners
@@ -133,6 +133,67 @@ export async function checkInviterStillAllowed(
   await loadOrganizationRoles(db, invitation.organizationId);
   if (!inviter || !coversRole(inviter.role, invitation.role)) {
     throw await translatedError("FORBIDDEN", invitee, "invitationNoLongerValid");
+  }
+}
+
+/**
+ * Before someone's account is deleted, the longest-standing other owner of each organization takes
+ * over the open invitations they sent: those are the organization's, and would be deleted with the
+ * account. An invitation that no longer stands (checkInviterStillAllowed above) isn't taken over,
+ * or deleting the account would make it valid again.
+ */
+export async function handOverInvitations(userId: string) {
+  const sent = await db
+    .select({
+      id: invitationTable.id,
+      organizationId: invitationTable.organizationId,
+      role: invitationTable.role,
+      inviterRole: member.role,
+    })
+    .from(invitationTable)
+    .innerJoin(
+      member,
+      and(
+        eq(member.organizationId, invitationTable.organizationId),
+        eq(member.userId, invitationTable.inviterId),
+      ),
+    )
+    .where(
+      and(
+        eq(invitationTable.inviterId, userId),
+        eq(invitationTable.status, "pending"),
+        gt(invitationTable.expiresAt, new Date()),
+      ),
+    );
+  for (const organizationId of new Set(sent.map((row) => row.organizationId))) {
+    await loadOrganizationRoles(db, organizationId);
+    const standing = sent.filter(
+      (row) =>
+        row.organizationId === organizationId && coversRole(row.inviterRole, row.role ?? "member"),
+    );
+    const candidates = await db
+      .select({ userId: member.userId, role: member.role })
+      .from(member)
+      .where(
+        and(
+          eq(member.organizationId, organizationId),
+          ne(member.userId, userId),
+          like(member.role, "%owner%"),
+        ),
+      )
+      .orderBy(asc(member.createdAt), asc(member.id));
+    const owner = candidates.find((candidate) => holdsRole(candidate.role, "owner"));
+    // Without another owner the organization is being deleted, and its invitations with it.
+    if (!owner || standing.length === 0) continue;
+    await db
+      .update(invitationTable)
+      .set({ inviterId: owner.userId })
+      .where(
+        inArray(
+          invitationTable.id,
+          standing.map((row) => row.id),
+        ),
+      );
   }
 }
 
