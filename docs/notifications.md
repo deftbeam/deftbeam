@@ -11,16 +11,17 @@ production, and nothing to configure.
 
 ## What's included
 
-| Type                   | Sent to           | In the app | Email | Can be turned off |
-| ---------------------- | ----------------- | ---------- | ----- | ----------------- |
-| `invitationAccepted`   | Owners and admins | On         | On    | Yes               |
-| `memberRemoved`        | Owners and admins | On         | Off   | Yes               |
-| `paymentFailed`        | `billing: view`   | On         | On    | No (essential)    |
-| `organizationExported` | The other owners  | On         | On    | No (essential)    |
+| Type                            | Sent to           | In the app | Email | Can be turned off |
+| ------------------------------- | ----------------- | ---------- | ----- | ----------------- |
+| `invitationAccepted`            | Owners and admins | On         | On    | Yes               |
+| `memberRemoved`                 | Owners and admins | On         | Off   | Yes               |
+| `paymentFailed`                 | `billing: view`   | On         | On    | No (essential)    |
+| `organizationExported`          | The other owners  | On         | On    | No (essential)    |
+| `organizationDeletionScheduled` | Every owner       | On         | On    | No (essential)    |
 
 "On" and "Off" are the defaults until someone changes them. The person who caused a notification
-isn't told about it (accepting an invitation doesn't notify you), and only current members of the
-organization are told.
+isn't told about it (accepting an invitation doesn't notify you), except of a scheduled deletion.
+Only current members of the organization are told.
 
 ## The bell
 
@@ -53,7 +54,21 @@ Essential types have neither the link nor the headers.
 ## Adding a type
 
 1. List it in `src/lib/notifications/types.ts`: whether it's essential, its default channels, and
-   the page it links to.
+   the page it links to. `href` is a path, or a function of the notification's `data` to open the
+   record it's about:
+
+   ```ts
+   projectCreated: {
+     essential: false,
+     defaults: { inApp: true, email: false },
+     href: ({ projectId }) =>
+       projectId ? `/projects/${encodeURIComponent(projectId)}` : "/projects",
+   },
+   ```
+
+   Keep the fallback: a notification stored before you added the value doesn't have it. A link that
+   would leave your site opens the dashboard instead.
+
 2. Add its `label` (shown in the settings, "Notify me when ..."), `title` and `body` under
    `notifications.types.<type>` in every language's `src/i18n/messages/<language>/app.json`, which
    kit updates never change. The
@@ -71,7 +86,7 @@ Essential types have neither the link nor the headers.
        organizationId: organization.id, // from requireOrg(), never from the browser
        to: { permission: { member: ["update"] } }, // and/or userIds: [...]
        except: user.id, // don't tell whoever did it
-       data: { name: project.name },
+       data: { name: project.name, projectId: project.id },
      }),
    );
    ```
@@ -84,20 +99,24 @@ Essential types have neither the link nor the headers.
    `notifyMembers()` from `src/lib/notifications/members.ts` with the job's `db` and `env` and a
    `sendEmail` that renders the email and queues it (`renderEmail()`, then `enqueue(emailJob, ...)`).
 
-The standard email shows the title and body with a button to the type's page. For an email of its
+The standard email shows the title and body with a button to the same page. For an email of its
 own, pass `email: ({ t, locale, url, data }) => ({ subject, react })` to `notify()`, as
 `src/features/billing/notifications.ts` does for failed payments.
+
+Links open in the reader's active organization. The bell only shows that organization's
+notifications, but an email can be about another one: a record's link then shows "not found" until
+they switch.
 
 Removing a type later is safe: stored notifications of a type that no longer exists aren't shown.
 
 ## Where it lives
 
-| Path                                   | What                                                     |
-| -------------------------------------- | -------------------------------------------------------- |
-| `src/lib/notifications/types.ts`       | The types, their defaults and `channelsFor()`            |
-| `src/lib/notifications/server.ts`      | `notify()` and `turnOffEmail()`                          |
-| `src/lib/notifications/unsubscribe.ts` | Signed unsubscribe tokens                                |
-| `src/lib/db/notification-schema.ts`    | The `notification` and `notification_preference` tables  |
-| `src/features/notifications/`          | The bell, the settings form, the unsubscribe page's form |
-| `src/app/api/notifications/`           | The bell's API, marking read, one-click unsubscribe      |
-| `src/app/[locale]/(auth)/unsubscribe/` | The unsubscribe page                                     |
+| Path                                   | What                                                                |
+| -------------------------------------- | ------------------------------------------------------------------- |
+| `src/lib/notifications/types.ts`       | The types, their defaults, `channelsFor()` and `notificationHref()` |
+| `src/lib/notifications/server.ts`      | `notify()` and `turnOffEmail()`                                     |
+| `src/lib/notifications/unsubscribe.ts` | Signed unsubscribe tokens                                           |
+| `src/lib/db/notification-schema.ts`    | The `notification` and `notification_preference` tables             |
+| `src/features/notifications/`          | The bell, the settings form, the unsubscribe page's form            |
+| `src/app/api/notifications/`           | The bell's API, marking read, one-click unsubscribe                 |
+| `src/app/[locale]/(auth)/unsubscribe/` | The unsubscribe page                                                |

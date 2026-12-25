@@ -14,7 +14,7 @@ import type { Env } from "@/lib/env/schema";
 import type { JobDatabase } from "@/lib/jobs/define";
 import { createLogger } from "@/lib/logger";
 
-import { channelsFor, NOTIFICATION_TYPES, type NotificationType } from "./types";
+import { channelsFor, NOTIFICATION_TYPES, notificationHref, type NotificationType } from "./types";
 import { createUnsubscribeToken } from "./unsubscribe";
 
 const log = createLogger("notifications");
@@ -38,11 +38,14 @@ export type NotifyOptions = {
   };
   /** Leaves out one person, usually whoever caused it. */
   except?: string;
-  /** Values for the type's messages. `organization` (its name) is always included. */
+  /**
+   * Values for the type's messages and its link (a record's ID). `organization` (its name) is
+   * always included. Stored, and sent to the recipient's browser.
+   */
   data?: Record<string, string>;
   /**
    * An email of the type's own instead of the standard notification email. Gets the recipient's
-   * translator and language, the link to the type's page, and `data` with `organization`.
+   * translator and language, the link to the notification's page, and `data` with `organization`.
    */
   email?: (recipient: {
     t: Translator;
@@ -121,7 +124,7 @@ export async function notifyMembers(
         try {
           const locale = localeOf(person);
           const t = await getTranslator(locale);
-          const url = appUrl(NOTIFICATION_TYPES[type].href, locale);
+          const url = appUrl(notificationHref(type, values), locale);
           if (email) {
             await sendEmail({ to: person.email, ...email({ t, locale, url, data: values }) });
             return;

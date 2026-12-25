@@ -17,7 +17,7 @@ import { toast } from "@/components/ui/sonner";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import {
   isNotificationType,
-  NOTIFICATION_TYPES,
+  notificationHref,
   type NotificationType,
 } from "@/lib/notifications/types";
 
@@ -139,7 +139,7 @@ export function NotificationBell() {
         {items.map((item) => (
           <DropdownMenuItem
             key={item.id}
-            onClick={() => open(item, NOTIFICATION_TYPES[item.type].href)}
+            onClick={() => open(item, notificationHref(item.type, item.data))}
             className="items-start gap-2"
           >
             <span

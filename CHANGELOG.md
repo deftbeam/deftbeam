@@ -12,6 +12,10 @@ one into your customized copy.
   admins, in the form that creates one (`ProjectForm`, until now `CreateProjectForm`), so the example new
   features copy now covers create, edit and delete. It records a new event, `project.updated`. See the
   upgrade note.
+- **A notification can open the record it's about:** a type's `href` in `src/lib/notifications/types.ts` can be
+  a function of the notification's `data`, such as `/projects/<id>`, for the bell and the email alike
+  ([docs/notifications.md](docs/notifications.md)). Upgrade note: nothing to do for your own types; code of
+  yours that reads a type's `href` should call `notificationHref(type, data)`.
 - **Badges for a status:** `Badge` has `success`, `warning` and `info` variants, readable in light and dark mode
   (`theme.test.ts` checks them), so a feature's "Paid" or "Overdue" needs no colors of its own.
   Settings > Billing shows an active subscription in green and a trial in blue. If you wrote
