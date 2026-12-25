@@ -12,6 +12,7 @@ particular, regulators' guidance (EDPB guidelines 2/2023) puts a page's own scri
 visit, as the page views here do, under the ePrivacy Directive's consent rule even without cookies,
 and says that counting people by IP address can fall under it too. Exemptions differ by country.
 Nothing here asks for consent, so check the rules that apply to you before you turn analytics on.
+You can also leave page views out ("Without page views", below).
 
 The privacy page (`src/app/[locale]/(marketing)/privacy`) is a placeholder until you write yours;
 it should say that you use analytics and which service.
@@ -28,6 +29,16 @@ it should say that you use analytics and which service.
 
 To see what would be sent without an account, set `ANALYTICS_PROVIDER=console`: each event goes
 to the server's log instead.
+
+## Without page views
+
+`ANALYTICS_PAGE_VIEWS=false` stops browsers from reporting the pages they show, for every visitor.
+The events your server records (everything but `$pageview` in the table below) are still sent, so
+you see sign-ups and use of the product, but not which pages people came through. Privacy rules can
+still apply to those events: they're about a person, by user ID.
+
+Build the app again after changing it. Pages built while it was on keep reporting until then, and
+the app drops what they send.
 
 ## What's sent
 

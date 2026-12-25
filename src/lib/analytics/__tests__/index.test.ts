@@ -9,7 +9,7 @@ vi.mock("../posthog", () => ({
   },
 }));
 
-const { analyticsEnabled, track } = await import("../index");
+const { analyticsEnabled, pageViewsEnabled, track } = await import("../index");
 
 const event = {
   event: "signed_up",
@@ -45,5 +45,26 @@ describe("track", () => {
   it("never throws when the service fails", async () => {
     sent.fail = true;
     await expect(track(event, posthog)).resolves.toBeUndefined();
+  });
+});
+
+describe("pageViewsEnabled", () => {
+  it("needs both analytics and page views on", () => {
+    expect(pageViewsEnabled({ ...posthog, ANALYTICS_PAGE_VIEWS: true })).toBe(true);
+    expect(pageViewsEnabled({ ...posthog, ANALYTICS_PAGE_VIEWS: false })).toBe(false);
+    expect(
+      pageViewsEnabled({ ...posthog, ANALYTICS_PROVIDER: "none", ANALYTICS_PAGE_VIEWS: true }),
+    ).toBe(false);
+  });
+
+  it.each([
+    [undefined, true],
+    ["", true],
+    ["true", true],
+    ["false", false],
+    ["0", false],
+  ])("reads %j as %s in a build that doesn't check the environment", (value, expected) => {
+    const unchecked = { ...posthog, ANALYTICS_PAGE_VIEWS: value as unknown as boolean };
+    expect(pageViewsEnabled(unchecked)).toBe(expected);
   });
 });

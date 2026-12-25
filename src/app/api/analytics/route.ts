@@ -1,7 +1,7 @@
 import { after } from "next/server";
 import { z } from "zod";
 
-import { analyticsEnabled, track } from "@/lib/analytics";
+import { pageViewsEnabled, track } from "@/lib/analytics";
 import { anonymousId, cleanPath, declinesTracking, referringDomain } from "@/lib/analytics/privacy";
 import { hasOptedOut } from "@/lib/analytics/server";
 import { getSession } from "@/lib/auth/session";
@@ -23,7 +23,7 @@ const pageView = z.object({
 });
 
 export async function POST(request: Request) {
-  if (!analyticsEnabled(env) || declinesTracking(request.headers)) {
+  if (!pageViewsEnabled(env) || declinesTracking(request.headers)) {
     return new Response(null, { status: 204 });
   }
   if (request.headers.get("origin") !== new URL(env.NEXT_PUBLIC_APP_URL).origin) {

@@ -20,6 +20,10 @@ one into your customized copy.
   (`theme.test.ts` checks them), so a feature's "Paid" or "Overdue" needs no colors of its own.
   Settings > Billing shows an active subscription in green and a trial in blue. If you wrote
   `bg-success/12 text-success` on a badge, use the variant: that text was too pale in light mode.
+- **Analytics can leave out page views:** with `ANALYTICS_PAGE_VIEWS=false`, browsers report no visits, and the
+  events your server records (sign-ups, new organizations, plan changes) are still sent
+  (`docs/analytics.md`, "Without page views"). It's on by default, so nothing changes when you update; build
+  again after changing it.
 - **Sizes go up to terabytes:** a plan with 1,024 GB of storage says "1 TB" (`src/lib/size.ts`). Nothing to
   do when you update.
 - **People can tell a test payment from a real one before they pay:** Settings > Billing and the

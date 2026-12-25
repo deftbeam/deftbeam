@@ -13,6 +13,7 @@ describe("analytics variables", () => {
     expect(parseEnv(valid)).toMatchObject({
       ANALYTICS_PROVIDER: "none",
       POSTHOG_HOST: "https://us.i.posthog.com",
+      ANALYTICS_PAGE_VIEWS: true,
       CLOUDFLARE_WEB_ANALYTICS: false,
     });
   });
@@ -23,6 +24,13 @@ describe("analytics variables", () => {
     );
     expect(() => parseEnv({ ...valid, CLOUDFLARE_WEB_ANALYTICS: "yes please" })).toThrow(
       /CLOUDFLARE_WEB_ANALYTICS/,
+    );
+  });
+
+  it("turn page views off with ANALYTICS_PAGE_VIEWS=false", () => {
+    expect(parseEnv({ ...valid, ANALYTICS_PAGE_VIEWS: "false" }).ANALYTICS_PAGE_VIEWS).toBe(false);
+    expect(() => parseEnv({ ...valid, ANALYTICS_PAGE_VIEWS: "sometimes" })).toThrow(
+      /ANALYTICS_PAGE_VIEWS/,
     );
   });
 

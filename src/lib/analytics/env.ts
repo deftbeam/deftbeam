@@ -20,6 +20,9 @@ export const analyticsEnv = envModule({
         error: "must be PostHog's address, like https://eu.i.posthog.com",
       })
       .default("https://us.i.posthog.com"),
+    // false: browsers report no page views, so only what the server records is sent (sign-ups,
+    // new organizations, plan changes). Read when pages are built: build again after changing it.
+    ANALYTICS_PAGE_VIEWS: z.stringbool({ error: "must be true or false" }).default(true),
     // true lets Cloudflare Web Analytics' beacon run (the policy blocks it otherwise): real
     // visitors' page loads and Core Web Vitals, per page, in the Cloudflare dashboard, without
     // cookies. Only when the site is behind Cloudflare with Web Analytics turned on there.
