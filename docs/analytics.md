@@ -3,11 +3,18 @@
 Counts how people find your product, sign up and use it, so you can see where they drop off. Off
 by default (`ANALYTICS_PROVIDER=none`): nothing is collected until you choose a service.
 
-It's built to need no consent banner as shipped: no cookies or other storage in the browser, no
-script from another site, no names, email addresses or content, and nothing at all from people
-who opt out or whose browser asks not to be tracked. Whether that's enough where you sell is
-your call; the privacy page (`src/app/[locale]/(marketing)/privacy`) is a placeholder until you
-write yours, and it should say that you use analytics and which service.
+It keeps data to a minimum: it sets no cookies and stores nothing else in the browser, loads no
+script from another site, and sends the analytics service no names, email addresses or content, and
+nothing about people who opt out or whose browser asks not to be tracked.
+
+**You may still need visitors' consent, depending on where you and your visitors are.** In the EU in
+particular, regulators' guidance (EDPB guidelines 2/2023) puts a page's own script reporting the
+visit, as the page views here do, under the ePrivacy Directive's consent rule even without cookies,
+and says that counting people by IP address can fall under it too. Exemptions differ by country.
+Nothing here asks for consent, so check the rules that apply to you before you turn analytics on.
+
+The privacy page (`src/app/[locale]/(marketing)/privacy`) is a placeholder until you write yours;
+it should say that you use analytics and which service.
 
 ## Turning it on
 

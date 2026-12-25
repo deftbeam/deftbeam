@@ -74,6 +74,9 @@ one into your customized copy.
 - **The dashboard no longer loads every project** to show the last five and a count.
 - **The guides match the code again:** page widths, button sizes and card edges in `docs/design.md`, and
   `app.json` as the file for your own notifications' and emails' texts.
+- **The analytics guide no longer says you need no consent banner:** without cookies, page views can still
+  need visitors' consent, in the EU in particular (`docs/analytics.md`). If you turned analytics on
+  relying on that, check the rules where you and your visitors are. The code hasn't changed.
 - **A dialog with a form stays open while it's being sent:** closing New project, Edit project or Invite before
   the answer came hid the error, or saved what looked canceled. Your own dialogs do the same when their form uses
   `SubmitButton`. Nothing to do when you update.
