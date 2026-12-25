@@ -8,7 +8,7 @@ const buttonStyles = cva(
     variants: {
       variant: {
         default:
-          "bg-cta font-semibold text-cta-foreground shadow-cta hover:bg-cta/92 hover:brightness-[1.03]",
+          "bg-cta font-semibold text-cta-foreground shadow-cta hover:bg-[color-mix(in_oklch,var(--cta),black_8%)]",
         outline:
           "border-border bg-card shadow-2xs hover:bg-muted/70 hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         secondary:

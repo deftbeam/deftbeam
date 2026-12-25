@@ -28,14 +28,14 @@ export const PALETTES = {
   datapulse: {
     brand: "#4f46e5",
     brandForeground: "#ffffff",
-    cta: "#10a36c",
+    cta: "#008758",
     ctaForeground: "#ffffff",
   },
   /** Trust blue with a vivid orange call to action. */
   salespro: {
     brand: "#2563eb",
     brandForeground: "#ffffff",
-    cta: "#ea580c",
+    cta: "#ce4b03",
     ctaForeground: "#ffffff",
   },
   /** Soft indigo for both. */

@@ -27,11 +27,14 @@ function resolveVar(value: string, vars: Record<string, string>): string {
   return match ? resolveVar(vars[match[1]!] ?? "", vars) : value;
 }
 
-function oklchToSrgb(value: string): Rgb {
+/** Button's hover mixes 8% black into the call to action, which leaves 92% of its L and C. */
+const HOVER_KEEPS = 0.92;
+
+function oklchToSrgb(value: string, keep = 1): Rgb {
   const match = /^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)$/.exec(value);
   if (!match) throw new Error(`Expected oklch(...) color, got "${value}"`);
-  const L = Number(match[1]);
-  const C = Number(match[2]);
+  const L = Number(match[1]) * keep;
+  const C = Number(match[2]) * keep;
   const H = (Number(match[3]) * Math.PI) / 180;
   const a = C * Math.cos(H);
   const b = C * Math.sin(H);
@@ -81,6 +84,11 @@ function tokensFor(id: PaletteId, mode: "light" | "dark"): Record<string, string
 }
 
 describe("theme configuration", () => {
+  it("darkens the primary button on hover as the contrast check below assumes", () => {
+    const button = readFileSync(path.join(root, "src/components/ui/button.tsx"), "utf8");
+    expect(button).toContain("hover:bg-[color-mix(in_oklch,var(--cta),black_8%)]");
+  });
+
   it("picks a defined palette and radius", () => {
     expect(theme.palette in PALETTES).toBe(true);
     expect(theme.radius in RADII).toBe(true);
@@ -120,8 +128,8 @@ describe("theme configuration", () => {
         const color = (vars: Record<string, string>, name: string) =>
           oklchToSrgb(resolveVar(vars[name]!, vars));
 
-        // Light mode pairs: body/link tokens stay >= 4.5:1; bold filled CTA buttons >= 3.0:1
-        // (WCAG 1.4.11 UI components / large bold controls) so vivid emerald/orange CTAs stay crisp.
+        // Light mode pairs. A button's label is 14px text, so it needs 4.5:1 like any other
+        // (WCAG 1.4.3); the 3:1 of WCAG 1.4.11 is for shapes and icons.
         expect(
           contrastRatio(color(light, "primary"), color(light, "background")),
         ).toBeGreaterThanOrEqual(4.5);
@@ -133,7 +141,7 @@ describe("theme configuration", () => {
         ).toBeGreaterThanOrEqual(4.5);
         expect(
           contrastRatio(color(light, "cta-foreground"), color(light, "cta")),
-        ).toBeGreaterThanOrEqual(3.0);
+        ).toBeGreaterThanOrEqual(4.5);
         expect(
           contrastRatio(color(light, "accent-foreground"), color(light, "accent")),
         ).toBeGreaterThanOrEqual(4.5);
@@ -154,6 +162,17 @@ describe("theme configuration", () => {
         expect(
           contrastRatio(color(dark, "accent-foreground"), color(dark, "accent")),
         ).toBeGreaterThanOrEqual(4.5);
+      });
+
+      it("keeps the primary button readable while hovered", () => {
+        for (const mode of ["light", "dark"] as const) {
+          const vars = tokensFor(id, mode);
+          const cta = resolveVar(vars.cta!, vars);
+          const label = oklchToSrgb(resolveVar(vars["cta-foreground"]!, vars));
+          expect(contrastRatio(label, oklchToSrgb(cta, HOVER_KEEPS)), mode).toBeGreaterThanOrEqual(
+            4.5,
+          );
+        }
       });
     });
   }

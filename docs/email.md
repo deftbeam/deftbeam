@@ -198,8 +198,8 @@ which is why its styles are inline.
 
 ## Adding an email
 
-1. Add its text under `emails` in `src/i18n/messages/<locale>/core.json`, for every language (subject, heading, body,
-   ...).
+1. Add its text under `emails` in `src/i18n/messages/<locale>/app.json`, which kit updates never change,
+   for every language (subject, heading, body, ...).
 2. Add a component next to the others, built from `ActionEmail` (or from React Email's
    components for something custom). Like the others, it takes `t` and `locale`.
 3. Send it from server code, in the recipient's saved language:

@@ -14,7 +14,7 @@
 html[data-palette="datapulse"] {
   --primary: oklch(0.511 0.23 277);
   --primary-foreground: oklch(1 0 0);
-  --cta: oklch(0.633 0.14 160.1);
+  --cta: oklch(0.549 0.124 160.1);
   --cta-foreground: oklch(1 0 0);
   --hero-accent-to: oklch(0.541 0.247 293);
   --accent: oklch(0.957 0.018 279.1);
@@ -44,7 +44,7 @@ html.dark[data-palette="datapulse"] {
 html[data-palette="salespro"] {
   --primary: oklch(0.546 0.215 262.9);
   --primary-foreground: oklch(1 0 0);
-  --cta: oklch(0.646 0.194 41.1);
+  --cta: oklch(0.584 0.178 41.1);
   --cta-foreground: oklch(1 0 0);
   --hero-accent-to: oklch(0.511 0.23 277);
   --accent: oklch(0.966 0.016 262.8);

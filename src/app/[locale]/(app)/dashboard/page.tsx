@@ -17,7 +17,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { dashboardPanels } from "@/features/extensions";
 import { NewProjectDialog } from "@/features/projects/components/new-project-dialog";
-import { listProjects } from "@/features/projects/queries";
+import { countProjects, listProjects } from "@/features/projects/queries";
 import { Link } from "@/i18n/navigation";
 import { requireOrg } from "@/lib/auth/organization";
 import { hasPermission } from "@/lib/auth/permissions";
@@ -46,10 +46,11 @@ async function Dashboard() {
   // Pages check the session themselves, even though the layout already does: a layout can be
   // skipped on client navigations, so it is never the only guard.
   const { user, organization, member } = await requireOrg();
-  const [{ plan, account }, seats, projects] = await Promise.all([
+  const [{ plan, account }, seats, projectCount, recentProjects] = await Promise.all([
     getEntitlements(organization.id),
     countSeats(organization.id),
-    listProjects(organization.id),
+    countProjects(organization.id),
+    listProjects(organization.id, { offset: 0, limit: 5 }),
   ]);
   const [t, tAll, format] = await Promise.all([
     getTranslations("dashboard"),
@@ -58,7 +59,7 @@ async function Dashboard() {
   ]);
   const unlimited = tAll("common.unlimited");
   const canCreateProject = hasPermission(member, { records: ["create"] });
-  const withinProjectLimit = can(plan, "projects", projects.length);
+  const withinProjectLimit = can(plan, "projects", projectCount);
   const canInvite = hasPermission(member, { invitation: ["create"] });
   const canBuy = hasPermission(member, { billing: ["manage"] });
   const planActive = hasAccess(account?.status);
@@ -69,7 +70,7 @@ async function Dashboard() {
     {
       label: t("setupProject"),
       href: "/projects",
-      done: projects.length > 0,
+      done: projectCount > 0,
       show: canCreateProject,
     },
     { label: t("setupInvite"), href: "/settings/members", done: seats > 1, show: canInvite },
@@ -106,7 +107,7 @@ async function Dashboard() {
     {
       label: t("projects"),
       value: t("usage", {
-        used: projects.length,
+        used: projectCount,
         limit: formatLimit(plan.limits.projects, unlimited),
       }),
       detail: t("projectsDetail"),
@@ -246,7 +247,7 @@ async function Dashboard() {
           </Link>
         </CardHeader>
         <CardContent>
-          {projects.length === 0 ? (
+          {recentProjects.length === 0 ? (
             <EmptyState
               title={t.rich("noProjects", {
                 link: (chunks) => (
@@ -261,7 +262,7 @@ async function Dashboard() {
             />
           ) : (
             <ul className="divide-y">
-              {projects.slice(0, 5).map((project) => (
+              {recentProjects.map((project) => (
                 <li key={project.id}>
                   <Link
                     href={`/projects/${project.id}`}

@@ -16,6 +16,7 @@ export const EVENT_TYPES = [
   "billing.checkoutStarted",
   "billing.subscriptionChanged",
   "project.created",
+  "project.updated",
   "project.deleted",
 ] as const;
 

@@ -55,7 +55,8 @@ Essential types have neither the link nor the headers.
 1. List it in `src/lib/notifications/types.ts`: whether it's essential, its default channels, and
    the page it links to.
 2. Add its `label` (shown in the settings, "Notify me when ..."), `title` and `body` under
-   `notifications.types.<type>` in every language's `src/i18n/messages/<language>/core.json`. The
+   `notifications.types.<type>` in every language's `src/i18n/messages/<language>/app.json`, which
+   kit updates never change. The
    title and body can use the values you pass as `data`, and `{organization}`, always included.
 3. Call `notify()` from `src/lib/notifications/server.ts` where it happens:
 

@@ -8,6 +8,10 @@ one into your customized copy.
 
 ### Added
 
+- **Projects can be edited:** a project's page has an Edit button for its creator and the organization's
+  admins, in the form that creates one (`ProjectForm`, until now `CreateProjectForm`), so the example new
+  features copy now covers create, edit and delete. It records a new event, `project.updated`. See the
+  upgrade note.
 - **Sizes go up to terabytes:** a plan with 1,024 GB of storage says "1 TB" (`src/lib/size.ts`). Nothing to
   do when you update.
 - **People can tell a test payment from a real one before they pay:** Settings > Billing and the
@@ -23,6 +27,11 @@ one into your customized copy.
 
 ### Changed
 
+- **The primary button is easier to read:** white on the `datapulse` green and the `salespro` orange had a
+  contrast of 3.2:1 and 3.6:1, below the 4.5:1 that text needs (WCAG AA). Both colors are darker now, in
+  the app and in emails, and hovering darkens the button in every palette instead of making it paler.
+  `theme.test.ts` asks for 4.5:1, hover included. See the upgrade note.
+- **A project's page puts Edit and Delete beside its name,** with the header the other pages use.
 - **The database stays quick with many rows:** a page of projects is read in order from an index
   instead of sorting all of the organization's projects, and deleting an account or an organization
   no longer reads whole tables to find its rows. A test
@@ -42,6 +51,11 @@ one into your customized copy.
 
 ### Fixed
 
+- **A project's name that is one long word wraps** instead of making the project list scroll sideways on a phone, and one in
+  its description is no longer cut off.
+- **The dashboard no longer loads every project** to show the last five and a count.
+- **The guides match the code again:** page widths, button sizes and card edges in `docs/design.md`, and
+  `app.json` as the file for your own notifications' and emails' texts.
 - **A confirmation dialog stays open until its answer is in:** Escape or Cancel closed `ConfirmAction` while
   the action was still running, and an error that came back showed the next time it was opened.
 - **On a phone, Settings > Members shows each person's role:** the picker was squeezed to an empty box. It now
@@ -105,6 +119,11 @@ one into your customized copy.
 - **New indexes:** run `pnpm db:migrate`; it adds three and replaces one. Building them holds up writes to
   `project` and `notification` for a moment; with millions of rows, migrate at a quiet time. If the new
   foreign key test names a table of your own, add the index it asks for.
+- **A palette of your own with a call to action below 4.5:1** now fails `theme.test.ts`: darken `--cta` in
+  `palettes.css` and its hex in `theme.ts`. To keep the old green or orange, lower the test's limit.
+- **`project.updated` is a new event:** a listener of yours with a case or a text for every event type needs
+  one for it. If your code imports `CreateProjectForm`, it's now `ProjectForm` in `project-form.tsx`, with
+  `onSaved` for `onCreated`.
 
 ## 1.2.0 (2026-12-23)
 

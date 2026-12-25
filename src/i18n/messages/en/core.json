@@ -493,6 +493,8 @@
     "nameLabel": "Project name",
     "descriptionLabel": "Description (optional)",
     "create": "Create project",
+    "edit": "Edit project",
+    "save": "Save changes",
     "limitReached": "The {plan} plan allows {limit} projects. Upgrade on the Billing page (in the sidebar) for more.",
     "createNotAllowed": "Your role can view projects but not create them. Ask an owner or admin for another role.",
     "detailTitle": "Project",
@@ -503,7 +505,7 @@
     "delete": "Delete project",
     "deleteTitle": "Delete {name}?",
     "deleteDescription": "This permanently deletes the project for everyone in the organization.",
-    "notFoundOrNotAllowed": "Project not found, or you're not allowed to delete it."
+    "notFoundOrNotAllowed": "Project not found, or you're not allowed to change it."
   },
   "organizations": {
     "nameLabel": "Organization name",

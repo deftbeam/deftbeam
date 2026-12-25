@@ -493,6 +493,8 @@
     "nameLabel": "项目名称",
     "descriptionLabel": "描述（可选）",
     "create": "创建项目",
+    "edit": "编辑项目",
+    "save": "保存更改",
     "limitReached": "{plan}套餐最多可创建 {limit} 个项目。请在侧边栏的“计费”页面升级以创建更多。",
     "createNotAllowed": "你的角色可以查看项目，但不能创建项目。请联系所有者或管理员更换角色。",
     "detailTitle": "项目",
@@ -503,7 +505,7 @@
     "delete": "删除项目",
     "deleteTitle": "删除 {name}？",
     "deleteDescription": "这将为组织中的所有人永久删除该项目。",
-    "notFoundOrNotAllowed": "项目不存在，或你无权删除它。"
+    "notFoundOrNotAllowed": "项目不存在，或你无权更改它。"
   },
   "organizations": {
     "nameLabel": "组织名称",

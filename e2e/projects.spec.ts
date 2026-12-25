@@ -4,11 +4,13 @@ import {
   createOrganization,
   expect,
   formError,
+  newPerson,
   signUpWithOrganization,
   test,
 } from "./support/fixtures";
 import { PRO_TRIAL_DAYS } from "./support/billing";
 import { uniqueEmail } from "./support/outbox";
+import { acceptAsNewUser, invite } from "./support/team";
 
 // The form is in a dialog the "New project" button opens.
 async function openNewProject(page: Page) {
@@ -137,6 +139,113 @@ test("open and delete a project", async ({ page }) => {
   await expect(page.getByText("No projects yet")).toBeVisible();
 });
 
+test("edit a project", async ({ page }) => {
+  await signUpWithOrganization(page, { name: "Edie Tor", email: uniqueEmail("edit") }, "Edit Co");
+  await createProject(page, "Draft", "First words");
+  await projectList(page).getByRole("link", { name: /Draft/ }).click();
+  await page.getByRole("button", { name: "Edit project" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Project name")).toHaveValue("Draft");
+  await expect(dialog.getByLabel("Description (optional)")).toHaveValue("First words");
+
+  // A refused save says why at the field and keeps the rest of what was typed.
+  await dialog.getByLabel("Project name").fill("");
+  await dialog.getByLabel("Description (optional)").fill("Better words");
+  await dialog.getByRole("button", { name: "Save changes" }).click();
+  await expect(dialog.getByLabel("Project name")).toHaveAttribute("aria-invalid", "true");
+  await expect(dialog.getByLabel("Description (optional)")).toHaveValue("Better words");
+
+  await dialog.getByLabel("Project name").fill("Final");
+  await dialog.getByRole("button", { name: "Save changes" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Final" })).toBeVisible();
+  await expect(page.getByText("Better words").filter({ visible: true })).toBeVisible();
+
+  // Opened again it has the saved values, and an emptied description is gone, not blank.
+  await page.getByRole("button", { name: "Edit project" }).click();
+  await expect(dialog.getByLabel("Project name")).toHaveValue("Final");
+  await dialog.getByLabel("Description (optional)").fill("");
+  await dialog.getByRole("button", { name: "Save changes" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText("No description.")).toBeVisible();
+
+  // One long word wraps: on a phone neither page scrolls sideways, and the card cuts nothing off.
+  const longName = "W".repeat(80);
+  await page.getByRole("button", { name: "Edit project" }).click();
+  await dialog.getByLabel("Project name").fill(longName);
+  await dialog.getByLabel("Description (optional)").fill("w".repeat(200));
+  await dialog.getByRole("button", { name: "Save changes" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("heading", { name: longName })).toBeVisible();
+  await page.setViewportSize({ width: 375, height: 700 });
+  const sideways = () =>
+    page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(await sideways()).toBeLessThanOrEqual(0);
+  const cutOff = await page
+    .getByText("w".repeat(200))
+    .filter({ visible: true })
+    .evaluate((text) => text.scrollWidth - text.clientWidth);
+  expect(cutOff).toBeLessThanOrEqual(0);
+  await page.goto("/projects");
+  await expect(projectList(page)).toContainText(longName);
+  expect(await sideways()).toBeLessThanOrEqual(0);
+});
+
+test("members change only their own projects, and none once they're viewers", async ({
+  page,
+  browser,
+}) => {
+  const organization = `Own Co ${Date.now()}`;
+  await signUpWithOrganization(
+    page,
+    { name: "Olive Owner", email: uniqueEmail("own") },
+    organization,
+  );
+  await createProject(page, "Olive's");
+  const member = { name: "Mel Member", email: uniqueEmail("mel") };
+  await invite(page, member.email);
+  const memberPage = await newPerson(browser);
+  await acceptAsNewUser(memberPage, member, organization);
+
+  await memberPage.goto("/projects");
+  await projectList(memberPage)
+    .getByRole("link", { name: /Olive's/ })
+    .click();
+  await expect(memberPage.getByRole("heading", { name: "Olive's" })).toBeVisible();
+  await expect(memberPage.getByRole("button", { name: "Edit project" })).toHaveCount(0);
+  await expect(memberPage.getByRole("button", { name: "Delete project" })).toHaveCount(0);
+
+  await createProject(memberPage, "Mel's");
+  await projectList(memberPage).getByRole("link", { name: /Mel's/ }).click();
+  const dialog = memberPage.getByRole("dialog");
+  await memberPage.getByRole("button", { name: "Edit project" }).click();
+  await dialog.getByLabel("Project name").fill("Mel's plan");
+  await dialog.getByRole("button", { name: "Save changes" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(memberPage.getByRole("heading", { name: "Mel's plan" })).toBeVisible();
+  await memberPage.getByRole("button", { name: "Edit project" }).click();
+
+  // The owner makes them a viewer while the form is open: the action checks again and refuses.
+  await page.goto("/settings/members");
+  const saved = page.waitForResponse(/\/api\/auth\/organization\/update-member-role/);
+  await page.getByLabel(`Role for ${member.name}`).selectOption("viewer");
+  await page.getByRole("button", { name: "Change role" }).click();
+  expect((await saved).ok()).toBe(true);
+  await dialog.getByLabel("Project name").fill("Taken over");
+  await dialog.getByRole("button", { name: "Save changes" }).click();
+  await expect(formError(memberPage)).toContainText("not allowed to change it");
+  await memberPage.reload();
+  await expect(memberPage.getByRole("heading", { name: "Mel's plan" })).toBeVisible();
+  await expect(memberPage.getByRole("button", { name: "Edit project" })).toHaveCount(0);
+
+  // The owner changes anyone's.
+  await page.goto(memberPage.url());
+  await page.getByRole("button", { name: "Edit project" }).click();
+  await page.getByRole("dialog").getByLabel("Project name").fill("Olive's now");
+  await page.getByRole("dialog").getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("heading", { name: "Olive's now" })).toBeVisible();
+});
+
 test("confirming after the session ended leads to sign-in, not to an error", async ({ page }) => {
   await signUpWithOrganization(page, { name: "Tim Out", email: uniqueEmail("ended") }, "Ended Co");
   await createProject(page, "Kept");
@@ -186,6 +295,11 @@ test("another organization's project is not found, even by direct URL", async ({
   await expect(page).toHaveURL(/\/projects\/[\w-]+$/);
   const projectUrl = page.url();
 
+  // Another tab stays on the project with its edit form open.
+  const staleTab = await page.context().newPage();
+  await staleTab.goto(projectUrl);
+  await staleTab.getByRole("button", { name: "Edit project" }).click();
+
   // Same user, second organization: the project must not leak across the boundary.
   await page.getByRole("button", { name: "Switch organization" }).click();
   await page.getByRole("menuitem", { name: "Create organization" }).click();
@@ -196,6 +310,11 @@ test("another organization's project is not found, even by direct URL", async ({
   await page.goto(projectUrl);
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
   await expect(page.getByText("Secret plan").filter({ visible: true })).toHaveCount(0);
+  // Nor can it be changed from there: the session now works in Org B.
+  await staleTab.getByRole("dialog").getByLabel("Project name").fill("Leaked");
+  await staleTab.getByRole("dialog").getByRole("button", { name: "Save changes" }).click();
+  await expect(formError(staleTab)).toContainText("Project not found");
+  await staleTab.close();
 
   // Back in its own organization, it's there again.
   await page.getByRole("button", { name: "Switch organization" }).click();

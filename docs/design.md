@@ -56,7 +56,7 @@ action color (`cta`) for the primary button. Single-color palettes (`indigo`, `o
 | `chart-1`…`chart-5`              | charts; `chart-1` is the main series                                    |
 
 Contrast: text/background pairs in every palette meet WCAG AA (4.5:1) in both light and dark mode,
-and bold filled CTA buttons meet WCAG 1.4.11 UI-control contrast (≥ 3.0:1 light, ≥ 4.5:1 dark);
+the primary button's label included, also while the button is hovered;
 [`src/config/__tests__/theme.test.ts`](../src/config/__tests__/theme.test.ts) checks all ten
 palettes on every `pnpm test` run.
 
@@ -122,18 +122,19 @@ own.
 | `gap-6`           | the blocks of an app page (header, cards, lists) |
 | `gap-8`… `gap-10` | the blocks of a marketing section                |
 
-Page widths, by kind of page. Each page centers itself with `mx-auto` and a `max-w-*`; the app
-layout already adds `px-4 py-6 sm:px-6 lg:py-8` around it.
+Page widths, by kind of page. The app layout already centers its pages at `max-w-[1600px]` with
+`px-4 py-6 sm:px-6 lg:px-8 lg:py-8` around them; a page that should be narrower centers itself with
+`mx-auto` and a `max-w-*`, and gives its `PageSkeleton` the same width.
 
-| Kind of page                         | Width                         | Example                       |
-| ------------------------------------ | ----------------------------- | ----------------------------- |
-| Dashboard (a grid of cards)          | `max-w-5xl`                   | `/dashboard`                  |
-| A feature's list or record           | `max-w-4xl`                   | `/projects`, `/projects/[id]` |
-| Settings (menu and sections)         | `max-w-5xl` (from its layout) | `/settings/*`                 |
-| A single form in a card              | `w-full max-w-sm`             | sign-in, new organization     |
-| Marketing: grids                     | `max-w-6xl px-4 sm:px-6`      | the home page's features      |
-| Marketing: hero                      | `max-w-4xl`                   | the home page's top           |
-| Marketing: text, FAQ, call to action | `max-w-3xl`                   | pricing teaser, FAQ, legal    |
+| Kind of page                         | Width                    | Example                    |
+| ------------------------------------ | ------------------------ | -------------------------- |
+| Dashboard, a feature's list          | none: the app layout's   | `/dashboard`, `/projects`  |
+| A feature's record                   | `max-w-3xl`              | `/projects/[id]`           |
+| Settings (menu and sections)         | none: the app layout's   | `/settings/*`              |
+| A single form in a card              | `w-full max-w-sm`        | sign-in, new organization  |
+| Marketing: grids                     | `max-w-6xl px-4 sm:px-6` | the home page's features   |
+| Marketing: hero                      | `max-w-4xl`              | the home page's top        |
+| Marketing: text, FAQ, call to action | `max-w-3xl`              | pricing teaser, FAQ, legal |
 
 A page-level grid's column is `grid-cols-[minmax(0,1fr)]` whenever it can hold something wide (a
 tab row, a table), or the whole page scrolls sideways on a phone (`docs/pitfalls.md`). Marketing
@@ -145,14 +146,14 @@ section may take the quiet band `bg-muted/30`.
 - **Radius:** controlled by `theme.radius` (`0.75rem` / 12px for `"modern"` by default). Buttons
   and inputs use `rounded-lg`, cards and linked tiles `rounded-xl`, hero preview and bento feature
   cards `rounded-2xl`, badges are pills. Nothing is square.
-- **Edges:** a `Card` draws its edge with `ring-1 ring-foreground/8` (dark `ring-foreground/10`),
-  not a border. Anything that should look like a card but isn't one (a linked tile) copies that
-  ring, so `border-*` classes on a card do nothing: to mark one, use `ring-2 ring-primary` (the
+- **Edges:** a `Card` draws its edge with `ring-1 ring-border/80` (dark `ring-foreground/10`),
+  not a border. Anything that should look like a card but isn't one (a linked tile) draws its
+  own, `ring-1 ring-foreground/10`. `border-*` classes on a card do nothing: to mark one, use `ring-2 ring-primary` (the
   current plan does).
 - **Elevation:** cards carry the soft layered `shadow-card` token, primary buttons carry the colored
   glow `shadow-cta`, and the landing page's framed product preview carries `shadow-float`. Menus,
   dialogs and sheets keep the shadows their shadcn/ui primitives give them.
-- **Page ground:** signed-in pages sit on `bg-muted/85` in light mode (set once in the `(app)`
+- **Page ground:** signed-in pages sit on `bg-muted/50` in light mode (set once in the `(app)`
   layout), lifting pure-white cards and sidebar cleanly off the cool-slate canvas; in dark mode the
   page is `background` and cards are already a step lighter. Public and sign-in pages stay on
   `background`; marketing heroes may add the subtle `.hero-ambient` top radial wash and
@@ -207,7 +208,7 @@ is the link; hover tints the ring with the accent, keyboard focus shows the ring
 // A plain tile in a list
 <Link
   href={href}
-  className="block h-full rounded-xl bg-card p-4 ring-1 ring-foreground/10 transition-shadow outline-none hover:ring-primary/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+  className="block h-full rounded-xl bg-card p-4 wrap-anywhere ring-1 ring-foreground/10 transition-shadow outline-none hover:ring-primary/40 focus-visible:ring-3 focus-visible:ring-ring/50"
 >
   <p className="font-medium">{name}</p>
   <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{description}</p>
@@ -249,7 +250,7 @@ gray): `buttonVariants({ variant: "ghost", size: "sm", className: "font-medium t
 - Record count badges use `SidebarMenuBadge` **outside** the `<Link>` (so link accessible names stay
   pure for E2E) and render `null` when zero.
 - Footer quota card shows real plan usage (`used / limit`) with a threshold-colored `h-1.5` bar
-  (`bg-primary`, `bg-warning` at ≥ 80%, `bg-destructive` at 100%).
+  (`bg-foreground/65`, `bg-warning` at ≥ 80%, `bg-destructive` at 100%).
 
 **Bento feature card**, a marketing capability tile (`rounded-2xl` with `shadow-card` and an accent
 icon chip):
@@ -295,15 +296,13 @@ Copy the closest one. Each app page also wraps its content in `<Suspense fallbac
 line and the primary button; then the list or its empty state.
 
 ```tsx
-<div className="mx-auto grid max-w-4xl gap-6">
-  <div className="flex flex-wrap items-end justify-between gap-3">
-    <div>
-      <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
-      <p className="text-sm text-muted-foreground">{t("usage", …)}</p>
-    </div>
-    {/* the primary button, or at the limit an outline link to the plans, or nothing for viewers */}
-  </div>
-  {/* the list (`grid gap-3 sm:grid-cols-2` of linked tiles) or the empty state */}
+<div className="grid grid-cols-[minmax(0,1fr)] gap-6">
+  <PageHeader
+    title={t("title")}
+    description={t("usage", …)}
+    actions={/* the primary button, or at the limit an outline link to the plans, or nothing for viewers */}
+  />
+  {/* the list (`grid gap-3 sm:grid-cols-2 lg:grid-cols-3` of linked tiles) or the empty state */}
 </div>
 ```
 
@@ -327,8 +326,9 @@ line and the primary button; then the list or its empty state.
   (including `CardContent`) uses `grid-cols-[minmax(0,1fr)]`, and every flex row gives its text
   column `min-w-0 flex-1` with `truncate` on long strings.
 
-**App record page** (`projects/[id]`): the same header with the record's name, its actions on the
-right (`outline`, destructive through `ConfirmAction`), then its content in `Card`s.
+**App record page** (`projects/[id]`): `PageHeader` with the record's name, `backHref` to the list
+and its actions on the right (`outline`, destructive through `ConfirmAction`), then its content in
+`Card`s. Edit opens the form that adds a record, filled in (`EditProjectDialog`, `ProjectForm`).
 
 **Dashboard**: `PageHeader` with the welcome title, organization name, and the view's one primary
 button (`NewProjectDialog`, or an `outline` link to `/settings/billing` at the plan limit); setup
@@ -407,7 +407,7 @@ Every interactive element has all of these, and the shared components already do
     browser-native HTML5 tooltips show: they follow the browser's OS language instead of the route
     locale and break visual consistency.
   - **Field-level errors** (missing or invalid input on a visible field) always render through
-    `TextField` (`src/components/text-field.tsx`), or for a `Textarea` / `NativeSelect` / custom
+    `TextField` or `TextareaField` (`src/components/text-field.tsx`), or for a `NativeSelect` / custom
     control through `<Field data-invalid>` + `<FieldLabel>` + control with `aria-invalid` and
     `aria-describedby` + `<FieldError>` (`src/components/ui/field.tsx`). Every invalid field turns
     its label red, its border red, and shows the message directly beneath it. Never hand-roll
@@ -431,8 +431,8 @@ Every interactive element has all of these, and the shared components already do
 
 - At 375px: header rows wrap (`flex flex-wrap … gap-3`), grids drop to one column, the app header
   moves the language and theme controls into the account menu, nothing scrolls sideways.
-- Touch targets are at least 32px tall (`Button`'s default `h-8`); use `size="lg"` (36px) for the
-  main call to action on public pages.
+- Touch targets are at least 32px tall (`Button`'s `sm`; its default is 36px); use
+  `size="lg"` (40px) for the main call to action on public pages.
 - Dark mode needs nothing per component when only tokens are used. Check both themes anyway:
   `primary/10` chips, `bg-muted/30` bands and rings are the places where a mistake shows.
 - Every string is a message in every language (`docs/i18n.md`); check each new screen in `/zh` for
@@ -448,7 +448,7 @@ Every interactive element has all of these, and the shared components already do
 - [ ] `lucide-react` icons only (no emojis), `BrandMark` for brand identity, `tabular-nums` on
       metrics/counts/prices.
 - [ ] Hover, focus, pending, error and empty states all present.
-- [ ] Every non-search `<form>` sets `noValidate`; field errors use `TextField` or
+- [ ] Every non-search `<form>` sets `noValidate`; field errors use `TextField`, `TextareaField` or
       `<Field data-invalid>` + `aria-invalid` + `<FieldError>`, and `<FormMessage tone="error">` is
       reserved for form-level errors only.
 - [ ] Figures fit their card at the largest real value, with the cards as narrow as they get
