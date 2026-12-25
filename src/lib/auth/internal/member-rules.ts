@@ -111,9 +111,13 @@ export async function checkMemberRequest(ctx: Context) {
   }
 }
 
+/** Whether someone with this role could send this invitation: may invite, and covers the role. */
+const couldInvite = (inviterRole: string, role: string) =>
+  hasPermission(inviterRole, { invitation: ["create"] }) && coversRole(inviterRole, role);
+
 /**
- * An invitation still stands only while whoever sent it could send it now: still a member, with
- * a role that may invite and covers the one offered (inviterStillAllowed below). Otherwise an admin who was removed or demoted could come
+ * An invitation still stands only while whoever sent it could send it now: still a member who may
+ * invite, with a role that covers the one offered. Otherwise an admin who was removed or demoted could come
  * back, or bring someone in, with the role their earlier invitation gave. Better Auth's
  * `get-invitation` refuses an inviter who left, but `accept-invitation` checks neither.
  */
@@ -131,18 +135,9 @@ export async function checkInviterStillAllowed(
       ),
     );
   await loadOrganizationRoles(db, invitation.organizationId);
-  if (!inviter || !inviterStillAllowed(inviter.role, invitation.role)) {
+  if (!inviter || !couldInvite(inviter.role, invitation.role)) {
     throw await translatedError("FORBIDDEN", invitee, "invitationNoLongerValid");
   }
-}
-
-/**
- * Whether someone with `inviterRole` could send an invitation for `role` now. Covering the role
- * isn't enough: a member covers "member" but can't invite, so an admin demoted to member would
- * otherwise keep the invitations they sent as an admin. Call loadOrganizationRoles() first.
- */
-function inviterStillAllowed(inviterRole: string, role: string): boolean {
-  return hasPermission(inviterRole, { invitation: ["create"] }) && coversRole(inviterRole, role);
 }
 
 /**
@@ -152,59 +147,61 @@ function inviterStillAllowed(inviterRole: string, role: string): boolean {
  * or deleting the account would make it valid again.
  */
 export async function handOverInvitations(userId: string) {
-  const sent = await db
-    .select({
-      id: invitationTable.id,
-      organizationId: invitationTable.organizationId,
-      role: invitationTable.role,
-      inviterRole: member.role,
-    })
-    .from(invitationTable)
-    .innerJoin(
-      member,
-      and(
-        eq(member.organizationId, invitationTable.organizationId),
-        eq(member.userId, invitationTable.inviterId),
-      ),
-    )
-    .where(
-      and(
-        eq(invitationTable.inviterId, userId),
-        eq(invitationTable.status, "pending"),
-        gt(invitationTable.expiresAt, new Date()),
-      ),
-    );
-  for (const organizationId of new Set(sent.map((row) => row.organizationId))) {
-    await loadOrganizationRoles(db, organizationId);
-    const standing = sent.filter(
-      (row) =>
-        row.organizationId === organizationId &&
-        inviterStillAllowed(row.inviterRole, row.role ?? "member"),
-    );
-    const candidates = await db
-      .select({ userId: member.userId, role: member.role })
-      .from(member)
-      .where(
+  await db.transaction(async (tx) => {
+    const sent = await tx
+      .select({
+        id: invitationTable.id,
+        organizationId: invitationTable.organizationId,
+        role: invitationTable.role,
+        inviterRole: member.role,
+      })
+      .from(invitationTable)
+      .innerJoin(
+        member,
         and(
-          eq(member.organizationId, organizationId),
-          ne(member.userId, userId),
-          like(member.role, "%owner%"),
+          eq(member.organizationId, invitationTable.organizationId),
+          eq(member.userId, invitationTable.inviterId),
         ),
       )
-      .orderBy(asc(member.createdAt), asc(member.id));
-    const owner = candidates.find((candidate) => holdsRole(candidate.role, "owner"));
-    // Without another owner the organization is being deleted, and its invitations with it.
-    if (!owner || standing.length === 0) continue;
-    await db
-      .update(invitationTable)
-      .set({ inviterId: owner.userId })
       .where(
-        inArray(
-          invitationTable.id,
-          standing.map((row) => row.id),
+        and(
+          eq(invitationTable.inviterId, userId),
+          eq(invitationTable.status, "pending"),
+          gt(invitationTable.expiresAt, new Date()),
         ),
+      )
+      // A demotion, a removal or an answer to the invitation waits, instead of landing between
+      // this check and the update below.
+      .for("update");
+    for (const organizationId of new Set(sent.map((row) => row.organizationId))) {
+      await loadOrganizationRoles(tx, organizationId);
+      const standing = sent.filter(
+        (row) =>
+          row.organizationId === organizationId &&
+          couldInvite(row.inviterRole, row.role ?? "member"),
       );
-  }
+      if (standing.length === 0) continue;
+      const candidates = await tx
+        .select({ userId: member.userId, role: member.role })
+        .from(member)
+        .where(
+          and(
+            eq(member.organizationId, organizationId),
+            ne(member.userId, userId),
+            like(member.role, "%owner%"),
+          ),
+        )
+        .orderBy(asc(member.createdAt), asc(member.id));
+      const owner = candidates.find((candidate) => holdsRole(candidate.role, "owner"));
+      // Without another owner the organization is being deleted, and its invitations with it.
+      if (!owner) continue;
+      const ids = standing.map((row) => row.id);
+      await tx
+        .update(invitationTable)
+        .set({ inviterId: owner.userId })
+        .where(inArray(invitationTable.id, ids));
+    }
+  });
 }
 
 /**

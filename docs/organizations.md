@@ -111,8 +111,8 @@ Admins and owners invite people by email from Settings > Members. The invitation
   `beforeCreateInvitation`. Better Auth's `resend` option is refused, because it mails a pending
   invitation again without that check: to send one again, cancel it and invite again.
 
-An invitation stands only while whoever sent it could still send it: once they're removed, lose the
-right to invite or are demoted below the role it offers, accepting is refused. When they delete their account, an owner takes over the ones
+An invitation stands only while whoever sent it could still send it: once they're removed, or given a
+role that can't invite or doesn't cover the one offered, accepting is refused. When they delete their account, an owner takes over the ones
 that still stand (`handOverInvitations()` in `src/lib/auth/internal/member-rules.ts`), and the
 invitation's page names that owner.
 

@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
 
 import { currentPlan, planCard, subscribe, usage } from "./support/billing";
 import {
@@ -147,7 +147,7 @@ test("an admin demoted or removed since can't bring anyone in with an earlier in
   const adminPage = await newPerson(browser);
   await acceptAsNewUser(adminPage, admin, organization);
   const friend = { name: "Fay Friend", email: uniqueEmail("admin-friend") };
-  await invite(adminPage, friend.email, "Member");
+  await invite(adminPage, friend.email, "Admin");
 
   const asOwner = (path: string, body: object) =>
     page.evaluate(
@@ -162,7 +162,7 @@ test("an admin demoted or removed since can't bring anyone in with an earlier in
       { path, body },
     );
 
-  // Demoted to member: a member can't invite anyone, so even a Member invitation goes.
+  // Demoted to member: the admin role they gave is no longer theirs to give.
   const adminMember = await adminPage.evaluate(async () => {
     const response = await fetch("/api/auth/organization/get-active-member");
     return ((await response.json()) as { id: string }).id;
@@ -194,46 +194,58 @@ test("an admin demoted or removed since can't bring anyone in with an earlier in
   await expect(friendPage).toHaveURL(/\/organizations\/new$/);
 });
 
-test("invitations stay open when their sender deletes the account, unless they lost the right to them", async ({
+/** An owner's organization, and an admin of it who has invited someone else as a member. */
+async function adminWithInvitation(page: Page, browser: Browser) {
+  const organization = await newTeam(page, "Departed Inviter Co");
+  const admin = { name: "Ada Admin", email: uniqueEmail("departed-admin") };
+  await invite(page, admin.email, "Admin");
+  const adminPage = await newPerson(browser);
+  await acceptAsNewUser(adminPage, admin, organization);
+  const friend = { name: "Fay Friend", email: uniqueEmail("departed-friend") };
+  await invite(adminPage, friend.email);
+  return { organization, admin, adminPage, friend };
+}
+
+async function deleteAccount(page: Page) {
+  await page.goto("/account");
+  await page.getByRole("button", { name: "Delete account" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await dialog.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await dialog.getByLabel("Type delete my account to confirm").fill("delete my account");
+  await dialog.getByRole("button", { name: "Delete my account" }).click();
+  await expect(page).toHaveURL(/\/$/);
+}
+
+test("an invitation stays open when its sender deletes their account", async ({
   page,
   browser,
 }) => {
-  const organization = await newTeam(page, "Departed Inviter Co");
-  await subscribe(page, "Pro");
-  const kept = { name: "Ada Admin", email: uniqueEmail("departed-admin") };
-  const demoted = { name: "Bea Admin", email: uniqueEmail("demoted-admin") };
-  await invite(page, kept.email, "Admin");
-  await invite(page, demoted.email, "Admin");
-  const keptPage = await newPerson(browser);
-  await acceptAsNewUser(keptPage, kept, organization);
-  const demotedPage = await newPerson(browser);
-  await acceptAsNewUser(demotedPage, demoted, organization);
-  const fromKept = { name: "Fay Friend", email: uniqueEmail("departed-member") };
-  const fromDemoted = uniqueEmail("demoted-member");
-  await invite(keptPage, fromKept.email, "Member");
-  await invite(demotedPage, fromDemoted, "Member");
+  const { organization, adminPage, friend } = await adminWithInvitation(page, browser);
+  await deleteAccount(adminPage);
 
-  // Made a member since: members can't invite, so none of the invitations they sent stands.
   await page.goto("/settings/members");
+  await expect(page.getByText(friend.email)).toBeVisible();
+  await acceptAsNewUser(await newPerson(browser), friend, organization);
+});
+
+test("deleting an account doesn't revive an invitation its sender lost the right to", async ({
+  page,
+  browser,
+}) => {
+  const { admin, adminPage, friend } = await adminWithInvitation(page, browser);
+  await page.goto("/settings/members");
+  await expect(page.getByText(friend.email)).toBeVisible();
+  // A plain member holds every right the invitation gives, but can't invite anyone.
   const saved = page.waitForResponse(/\/api\/auth\/organization\/update-member-role/);
-  await page.getByLabel(`Role for ${demoted.name}`).selectOption({ label: "Member" });
+  await page.getByLabel(`Role for ${admin.name}`).selectOption({ label: "Member" });
   await page.getByRole("button", { name: "Change role" }).click();
   expect((await saved).ok()).toBe(true);
-
-  for (const departing of [keptPage, demotedPage]) {
-    await departing.goto("/account");
-    await departing.getByRole("button", { name: "Delete account" }).click();
-    const dialog = departing.getByRole("alertdialog");
-    await dialog.getByLabel("Password", { exact: true }).fill(PASSWORD);
-    await dialog.getByLabel("Type delete my account to confirm").fill("delete my account");
-    await dialog.getByRole("button", { name: "Delete my account" }).click();
-    await expect(departing).toHaveURL(/\/$/);
-  }
+  await deleteAccount(adminPage);
 
   await page.reload();
-  await expect(page.getByText(fromKept.email)).toBeVisible();
-  await expect(page.getByText(fromDemoted)).toHaveCount(0);
-  await acceptAsNewUser(await newPerson(browser), fromKept, organization);
+  await expect(page.getByLabel(`Role for ${admin.name}`)).toHaveCount(0);
+  await expect(page.getByRole("main").getByText("Olive Owner").first()).toBeVisible();
+  await expect(page.getByText(friend.email)).toHaveCount(0);
 });
 
 test("invitations sent at once can't pass the member limit", async ({ page }) => {

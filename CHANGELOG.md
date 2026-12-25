@@ -42,10 +42,6 @@ one into your customized copy.
 
 ### Fixed
 
-- **An admin demoted to member no longer keeps the invitations they sent:** members can't invite, but
-  covering the role offered ("member") was enough to keep an invitation acceptable, and to have an owner take
-  it over when its sender deleted their account. Sending one now also needs the right to invite
-  (`checkInviterStillAllowed()` in `src/lib/auth/internal/member-rules.ts`). Nothing to do when you update.
 - **A confirmation dialog stays open until its answer is in:** Escape or Cancel closed `ConfirmAction` while
   the action was still running, and an error that came back showed the next time it was opened.
 - **On a phone, Settings > Members shows each person's role:** the picker was squeezed to an empty box. It now
@@ -70,7 +66,8 @@ one into your customized copy.
   through the dashboard.
 - **Deleting an account keeps the invitations it sent:** they disappeared without notice and their
   links stopped working. An owner of the organization now takes them over, except those the person
-  could no longer have sent. Nothing to do when you update.
+  could no longer have sent. An invitation from someone made a plain member since is now refused
+  whatever role it offers; before, one for a member still worked. Nothing to do when you update.
 - **Two billing events at the same moment can't leave an old plan active:** the one that asked the
   provider first could be stored last, such as an active subscription over its cancellation.
   `applyBillingEvent()` now reads the subscription again if the account changed meanwhile. A
