@@ -6,18 +6,36 @@ import { cn } from "cn";
 import { XIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { DialogSendingContext } from "@/components/dialog-sending";
 import { Button } from "@/components/ui/button";
+
+/** Whether the form in this dialog is being sent. */
+const SendingContext = React.createContext(false);
 
 // Every dialog here holds a form, so a stray click on the backdrop must not throw away what was
 // typed: only the close button, Cancel or Escape close it. Pass `disablePointerDismissal={false}`
-// for a dialog with nothing to lose.
-function Dialog({ disablePointerDismissal = true, ...props }: DialogPrimitive.Root.Props) {
+// for a dialog with nothing to lose. While the form's `SubmitButton` waits for its answer nothing
+// closes it: closing wouldn't stop what's already on its way, and an error would go unseen.
+function Dialog({
+  disablePointerDismissal = true,
+  onOpenChange,
+  ...props
+}: DialogPrimitive.Root.Props) {
+  const [sending, setSending] = React.useState(false);
   return (
-    <DialogPrimitive.Root
-      data-slot="dialog"
-      disablePointerDismissal={disablePointerDismissal}
-      {...props}
-    />
+    <DialogSendingContext value={setSending}>
+      <SendingContext value={sending}>
+        <DialogPrimitive.Root
+          data-slot="dialog"
+          disablePointerDismissal={disablePointerDismissal}
+          onOpenChange={(open, details) => {
+            if (!open && sending) return details.cancel();
+            onOpenChange?.(open, details);
+          }}
+          {...props}
+        />
+      </SendingContext>
+    </DialogSendingContext>
   );
 }
 
@@ -53,6 +71,7 @@ function DialogContent({
   ...props
 }: DialogPrimitive.Popup.Props & { showCloseButton?: boolean }) {
   const t = useTranslations("common");
+  const sending = React.useContext(SendingContext);
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -68,6 +87,7 @@ function DialogContent({
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
+            disabled={sending}
             render={<Button variant="ghost" size="icon-sm" className="absolute top-2 right-2" />}
           >
             <XIcon />
@@ -123,11 +143,14 @@ function DialogClose({
   className,
   variant = "outline",
   size = "default",
+  disabled,
   ...props
 }: DialogPrimitive.Close.Props & Pick<React.ComponentProps<typeof Button>, "variant" | "size">) {
+  const sending = React.useContext(SendingContext);
   return (
     <DialogPrimitive.Close
       data-slot="dialog-close"
+      disabled={disabled || sending}
       className={cn(className)}
       render={<Button variant={variant} size={size} />}
       {...props}

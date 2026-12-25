@@ -33,6 +33,29 @@ test("a new user creates an organization and becomes its owner", async ({ page }
   );
 });
 
+test("the invite dialog stays open until its answer is in", async ({ page }) => {
+  const owner = { name: "Una Waited", email: uniqueEmail("unwaited") };
+  await signUpWithOrganization(page, owner, "Unwaited Co");
+  const dialog = await openInvite(page);
+  let letThrough!: () => void;
+  const held = new Promise<void>((resolve) => (letThrough = resolve));
+  await page.route("**/organization/invite-member", async (route) => {
+    await held;
+    await route.continue();
+  });
+
+  // Refused: the owner is a member already.
+  await dialog.getByLabel("Email").fill(owner.email);
+  await dialog.getByRole("button", { name: "Send invite" }).click();
+  await dialog.getByRole("button", { name: "Yes, send it" }).click();
+  await expect(dialog.getByRole("button", { name: "Close" })).toBeDisabled();
+  await page.keyboard.press("Escape");
+  letThrough();
+  await expect(formError(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
 test("invite a teammate, who signs up from the email and joins", async ({ page, browser }) => {
   const organization = `Invite Co ${Date.now()}`;
   await signUpWithOrganization(

@@ -106,6 +106,32 @@ test("a click outside the new project dialog keeps what was typed; Cancel closes
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
+test("the project dialog stays open until its answer is in", async ({ page }) => {
+  await signUpWithOrganization(
+    page,
+    { name: "Imp Atient", email: uniqueEmail("impatient") },
+    "Wait Co",
+  );
+  const dialog = await openNewProject(page);
+  let letThrough!: () => void;
+  const held = new Promise<void>((resolve) => (letThrough = resolve));
+  await page.route("**/projects", async (route) => {
+    if (route.request().method() === "POST") await held;
+    await route.continue();
+  });
+
+  await dialog.getByRole("button", { name: "Create project" }).click();
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(dialog.getByRole("button", { name: "Close" })).toBeDisabled();
+
+  // The refusal shows where it was asked for, and then the dialog closes as usual.
+  letThrough();
+  await expect(dialog.getByText("Enter a name")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
 test("open and delete a project", async ({ page }) => {
   await signUpWithOrganization(
     page,

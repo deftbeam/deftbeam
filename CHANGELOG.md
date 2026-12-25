@@ -56,6 +56,9 @@ one into your customized copy.
 - **The dashboard no longer loads every project** to show the last five and a count.
 - **The guides match the code again:** page widths, button sizes and card edges in `docs/design.md`, and
   `app.json` as the file for your own notifications' and emails' texts.
+- **A dialog with a form stays open while it's being sent:** closing New project, Edit project or Invite before
+  the answer came hid the error, or saved what looked canceled. Your own dialogs do the same when their form uses
+  `SubmitButton`. Nothing to do when you update.
 - **A confirmation dialog stays open until its answer is in:** Escape or Cancel closed `ConfirmAction` while
   the action was still running, and an error that came back showed the next time it was opened.
 - **On a phone, Settings > Members shows each person's role:** the picker was squeezed to an empty box. It now
