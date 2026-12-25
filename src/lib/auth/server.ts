@@ -40,6 +40,7 @@ import {
   checkMemberRequest,
   checkNotYetMember,
   checkSeatToJoin,
+  handOverInvitations,
   keepWithinSeatLimit,
   memberLimitError,
 } from "./internal/member-rules";
@@ -275,6 +276,7 @@ export const auth = betterAuth({
           .where(eq(schema.member.userId, user.id));
         for (const { organizationId } of memberships) membersChanged(organizationId);
         await forEachExtension((ext) => ext.beforeDeleteUser?.(user));
+        await handOverInvitations(user.id);
       },
       afterDelete: (user) => forEachExtension((ext) => ext.afterDeleteUser?.(user)),
     },

@@ -5,6 +5,7 @@ import {
   expect,
   formError,
   newPerson,
+  PASSWORD,
   signUpWithOrganization,
   submitSignUp,
   test,
@@ -191,6 +192,42 @@ test("an admin demoted or removed since can't bring anyone in with an earlier in
   expect(accepted).toBe(403);
   await friendPage.goto("/dashboard");
   await expect(friendPage).toHaveURL(/\/organizations\/new$/);
+});
+
+test("invitations stay open when their sender deletes the account, unless they lost the right to them", async ({
+  page,
+  browser,
+}) => {
+  const organization = await newTeam(page, "Departed Inviter Co");
+  await subscribe(page, "Pro");
+  const admin = { name: "Ada Admin", email: uniqueEmail("departed-admin") };
+  await invite(page, admin.email, "Admin");
+  const adminPage = await newPerson(browser);
+  await acceptAsNewUser(adminPage, admin, organization);
+  const asMember = { name: "Fay Friend", email: uniqueEmail("departed-member") };
+  const asAdmin = uniqueEmail("departed-as-admin");
+  await invite(adminPage, asMember.email, "Member");
+  await invite(adminPage, asAdmin, "Admin");
+
+  // Made a member since, so the admin role they offered is no longer theirs to give.
+  await page.goto("/settings/members");
+  const saved = page.waitForResponse(/\/api\/auth\/organization\/update-member-role/);
+  await page.getByLabel(`Role for ${admin.name}`).selectOption({ label: "Member" });
+  await page.getByRole("button", { name: "Change role" }).click();
+  expect((await saved).ok()).toBe(true);
+
+  await adminPage.goto("/account");
+  await adminPage.getByRole("button", { name: "Delete account" }).click();
+  const dialog = adminPage.getByRole("alertdialog");
+  await dialog.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await dialog.getByLabel("Type delete my account to confirm").fill("delete my account");
+  await dialog.getByRole("button", { name: "Delete my account" }).click();
+  await expect(adminPage).toHaveURL(/\/$/);
+
+  await page.reload();
+  await expect(page.getByText(asMember.email)).toBeVisible();
+  await expect(page.getByText(asAdmin)).toHaveCount(0);
+  await acceptAsNewUser(await newPerson(browser), asMember, organization);
 });
 
 test("invitations sent at once can't pass the member limit", async ({ page }) => {
