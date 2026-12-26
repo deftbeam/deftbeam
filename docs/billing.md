@@ -303,10 +303,11 @@ A restricted key instead of the secret key needs write access to customers, chec
 subscriptions and the customer portal, and read access to products and prices.
 
 **Testing locally with Stripe:** run
-`stripe listen --forward-to localhost:3000/api/billing/webhook` with the
+`stripe listen --all-snapshot --forward-to localhost:3000/api/billing/webhook` with the
 [Stripe CLI](https://docs.stripe.com/stripe-cli) and use the signing secret it prints as
-`STRIPE_WEBHOOK_SECRET`. Pay with the test card `4242 4242 4242 4242`, any future date and any
-CVC. Note that `BILLING_PROVIDER=stripe` with a localhost app URL is allowed, so this works.
+`STRIPE_WEBHOOK_SECRET`. (A CLI older than 1.51 doesn't know `--all-snapshot`: leave it out there.)
+Pay with the test card `4242 4242 4242 4242`, any future date and any CVC. Note that
+`BILLING_PROVIDER=stripe` with a localhost app URL is allowed, so this works.
 
 **Going live:** repeat the steps in live mode. Live mode has its own keys, prices and webhook
 signing secret.

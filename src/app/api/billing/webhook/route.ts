@@ -6,8 +6,8 @@ import { createLogger } from "@/lib/logger";
 const log = createLogger("billing");
 
 // Where the payment provider reports changes. Register this URL with it (Stripe: Developers ->
-// Webhooks, or `stripe listen --forward-to localhost:3000/api/billing/webhook`). Subscription
-// state changes only through applyBillingEvent(), from what the provider reports.
+// Webhooks; locally, `stripe listen`, see docs/billing.md). Subscription state changes
+// only through applyBillingEvent(), from what the provider reports.
 export async function POST(request: Request) {
   const provider = billingProvider();
   // The signature covers the exact bytes sent, so read the raw body, not parsed JSON.
