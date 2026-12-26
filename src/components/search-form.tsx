@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Link } from "@/i18n/navigation";
+import { NOT_FOR_PASSWORD_MANAGERS } from "@/lib/password-managers";
 import { buildHref, type HrefParams } from "@/lib/url/search-params";
 import { cn } from "@/lib/utils";
 
@@ -57,7 +58,13 @@ export function SearchForm({
           <input key={field} type="hidden" name={field} value={String(value)} />
         ),
       )}
-      <Input name={name} defaultValue={query} placeholder={placeholder} aria-label={label} />
+      <Input
+        name={name}
+        defaultValue={query}
+        placeholder={placeholder}
+        aria-label={label}
+        {...NOT_FOR_PASSWORD_MANAGERS}
+      />
       <Button type="submit" variant={submitVariant}>
         {searchLabel ?? t("search")}
       </Button>

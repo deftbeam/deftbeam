@@ -6,6 +6,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
+import { NOT_FOR_PASSWORD_MANAGERS } from "@/lib/password-managers";
 import { MIN_PASSWORD_LENGTH } from "@/features/auth/password-length";
 
 /**
@@ -70,6 +71,7 @@ export function TextField({
           id={id}
           name={name}
           type={type}
+          {...(inputProps.autoComplete === "off" && NOT_FOR_PASSWORD_MANAGERS)}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           {...inputProps}

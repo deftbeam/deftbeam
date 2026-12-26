@@ -46,6 +46,9 @@ one into your customized copy.
   (`src/hooks/use-mobile.ts`); `useIsMobile()` still means phones.
 - **The invite form has one field per row:** a hint or an error under the email no longer pushes the role
   out of line, and long addresses and role names have room.
+- **Password managers stay off fields about someone else:** their "Unlock your vault" menu covered the invite
+  form's email. A `TextField` with `autoComplete="off"`, and `SearchForm`, now carry the attributes their
+  extensions respect (`src/lib/password-managers.ts`). Nothing to do when you update.
 - **The primary button is easier to read:** white on the `datapulse` green and the `salespro` orange had a
   contrast of 3.2:1 and 3.6:1, below the 4.5:1 that text needs (WCAG AA). Both colors are darker now, in
   the app and in emails, and hovering darkens the button in every palette instead of making it paler.
@@ -297,6 +300,7 @@ one into your customized copy.
   `[jobs]` is never in them).
 - **The local Stripe webhook command works again:** the Stripe CLI has needed `--all-snapshot` for
   `stripe listen` since its version 1.51; `docs/billing.md` and `.env.example` have the new command.
+  The docs also say to run `stripe login` first, use your app's own port and restart after setting the secret.
   Nothing to do when you update.
 
 ### Upgrade notes
