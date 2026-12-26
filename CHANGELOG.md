@@ -57,6 +57,10 @@ one into your customized copy.
   low as 3.1:1. `--destructive` is darker in light mode and lighter in dark mode, on a fainter tint.
   `theme.test.ts` asks for 4.5:1 here too, hover included. See the upgrade note.
 - **A project's page puts Edit and Delete beside its name,** with the header the other pages use.
+- **`pnpm dev:doctor` is easier to read:** passed checks are green, warnings yellow and problems red at a
+  terminal, and the last line counts the warnings. With warnings it no longer says "Everything looks good",
+  or with `--production` that the file is ready, as it did with Stripe in test mode. Warnings still don't
+  make the command fail. Nothing to do when you update.
 - **The database stays quick with many rows:** a page of projects is read in order from an index
   instead of sorting all of the organization's projects, and deleting an account or an organization
   no longer reads whole tables to find its rows. A test

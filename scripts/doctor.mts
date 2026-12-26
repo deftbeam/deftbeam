@@ -15,20 +15,11 @@ import { parseEnv, type Env } from "../src/lib/env/schema";
 import { getJobsStatus } from "../src/lib/jobs/runner";
 
 import { doctorModules } from "./doctor/modules.mjs";
+import { createReport } from "./doctor/report.mjs";
 import { describeNodeRange, nodeSatisfies, requiredNode } from "./node-version.mjs";
+import { style } from "./terminal-style.mjs";
 
-const failures: string[] = [];
-
-function ok(label: string, detail?: string) {
-  console.log(`✔ ${label}${detail ? ` (${detail})` : ""}`);
-}
-function warn(label: string, fix: string) {
-  console.log(`⚠ ${label}\n    ${fix}`);
-}
-function fail(label: string, fix: string) {
-  failures.push(label);
-  console.log(`✖ ${label}\n    ${fix.replaceAll("\n", "\n    ")}`);
-}
+const { ok, warn, fail, finish } = createReport();
 
 function checkNode() {
   let range: string;
@@ -367,12 +358,12 @@ const productionFlag = process.argv.indexOf("--production");
 if (productionFlag !== -1) {
   const file = process.argv[productionFlag + 1] ?? ".env.production";
   checkProduction(file);
-  if (failures.length > 0) {
-    console.log(`\n${failures.length} problem(s) to fix before deploying.\n`);
-    process.exit(1);
-  }
-  console.log(`\n${file} is ready for production, as far as its variables go.\n`);
-  process.exit(0);
+  const code = finish({
+    failed: "Not ready to deploy yet.",
+    warned: "Check before deploying.",
+    clean: `${file} is ready for production, as far as its variables go.`,
+  });
+  process.exit(code);
 }
 
 console.log("Checking your Deftbeam setup...\n");
@@ -388,10 +379,9 @@ if (env) {
 }
 checkPlaywright();
 
-if (failures.length > 0) {
-  console.log(
-    `\n${failures.length} problem(s) to fix. Run \`pnpm dev:doctor\` again afterwards.\n`,
-  );
-  process.exit(1);
-}
-console.log("\nEverything looks good. Start the app with `pnpm dev`.\n");
+const start = `Start the app with ${style.value("pnpm dev")}.`;
+process.exitCode = finish({
+  failed: `Run ${style.value("pnpm dev:doctor")} again afterwards.`,
+  warned: start,
+  clean: `Everything looks good. ${start}`,
+});
