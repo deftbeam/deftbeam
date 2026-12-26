@@ -42,11 +42,55 @@ test("the sidebar stays open on a landscape tablet and is a drawer on an upright
   const main = await page.getByRole("main").boundingBox();
   expect(main).toMatchObject({ x: 0, width: 768 });
 
-  await page.getByRole("button", { name: "Toggle Sidebar" }).click();
+  const trigger = page.getByRole("button", { name: "Toggle Sidebar" });
+  await expect
+    .poll(async () => (await trigger.boundingBox())?.width ?? 0)
+    .toBeGreaterThanOrEqual(36);
+  await expect
+    .poll(async () => (await trigger.boundingBox())?.height ?? 0)
+    .toBeGreaterThanOrEqual(36);
+  await trigger.click();
   await expect(nav).toBeVisible();
   await nav.getByRole("link", { name: "Projects" }).click();
   await expect(page).toHaveURL(/\/projects$/);
   await expect(nav).toBeHidden();
+});
+
+test("collapsing the desktop sidebar persists across reloads", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await signUpWithOrganization(
+    page,
+    { name: "Collapse User", email: uniqueEmail("collapse") },
+    "Collapse Co",
+  );
+  const trigger = page.getByRole("main").getByRole("button", { name: "Toggle Sidebar" });
+  const sidebar = page.locator('[data-slot="sidebar"]');
+  await expect(page.getByRole("region", { name: "Overview" })).toBeVisible();
+  await expect(sidebar).toHaveAttribute("data-state", "expanded");
+  await expect(trigger).toHaveAttribute("data-state", "expanded");
+
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+
+  await trigger.click();
+  await expect(sidebar).toHaveAttribute("data-state", "collapsed");
+  await expect(trigger).toHaveAttribute("data-state", "collapsed");
+
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Overview" })).toBeVisible();
+  await expect(sidebar).toHaveAttribute("data-state", "collapsed");
+  await expect(trigger).toHaveAttribute("data-state", "collapsed");
+  expect(errors.filter((text) => /hydrat|#41[89]|#42[2-4]/i.test(text))).toEqual([]);
+
+  await trigger.click();
+  await expect(sidebar).toHaveAttribute("data-state", "expanded");
+
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Overview" })).toBeVisible();
+  await expect(sidebar).toHaveAttribute("data-state", "expanded");
 });
 
 test("on a phone the sidebar opens as an overlay and closes after navigating", async ({ page }) => {
