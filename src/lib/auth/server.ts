@@ -2,7 +2,7 @@ import "server-only";
 
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
+import { createAuthMiddleware, getSessionFromCtx, isAPIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { magicLink, organization } from "better-auth/plugins";
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
@@ -340,9 +340,10 @@ export const auth = betterAuth({
     // Who may give, change or take away which role, beyond Better Auth's own checks.
     before: createAuthMiddleware(async (ctx) => checkMemberRequest(ctx)),
     // Leaving runs none of the organization plugin's member hooks below. After-hooks also run
-    // when the endpoint failed (`returned` is then the error), so check.
+    // when the endpoint failed (`returned` is then the error), so check: with isAPIError(), since
+    // a malformed body's error isn't an `instanceof` this APIError.
     after: createAuthMiddleware(async (ctx) => {
-      if (ctx.context.returned instanceof APIError) return;
+      if (isAPIError(ctx.context.returned)) return;
       if (ctx.path === "/organization/leave" && typeof ctx.body?.organizationId === "string") {
         membersChanged(ctx.body.organizationId);
       }
