@@ -24,6 +24,31 @@ test("the sidebar navigates and highlights the current section", async ({ page }
   await expect(nav.getByRole("link", { name: "Settings" })).toHaveAttribute("aria-current", "page");
 });
 
+// An upright iPad once kept the full sidebar, a third of its width, and squeezed every page.
+test("the sidebar stays open on a landscape tablet and is a drawer on an upright one", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await signUpWithOrganization(
+    page,
+    { name: "Tablet User", email: uniqueEmail("tablet") },
+    "Tablet Co",
+  );
+  const nav = page.getByRole("list", { name: "Main navigation" });
+  await expect(nav).toBeVisible();
+
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await expect(nav).toBeHidden();
+  const main = await page.getByRole("main").boundingBox();
+  expect(main).toMatchObject({ x: 0, width: 768 });
+
+  await page.getByRole("button", { name: "Toggle Sidebar" }).click();
+  await expect(nav).toBeVisible();
+  await nav.getByRole("link", { name: "Projects" }).click();
+  await expect(page).toHaveURL(/\/projects$/);
+  await expect(nav).toBeHidden();
+});
+
 test("on a phone the sidebar opens as an overlay and closes after navigating", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signUpWithOrganization(

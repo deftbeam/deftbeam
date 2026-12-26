@@ -39,6 +39,13 @@ one into your customized copy.
 
 ### Changed
 
+- **On an upright tablet the sidebar is a drawer, as on a phone:** below 1,024 pixels it opens over the page
+  from the button in the top bar, so a page on an iPad has the whole width instead of two thirds of it.
+  Landscape tablets and computers keep the sidebar in view. Upgrade note: if you changed
+  `src/components/ui/sidebar.tsx`, its `md:` classes are now `lg:` and it uses `useIsCompact()`
+  (`src/hooks/use-mobile.ts`); `useIsMobile()` still means phones.
+- **The invite form has one field per row:** a hint or an error under the email no longer pushes the role
+  out of line, and long addresses and role names have room.
 - **The primary button is easier to read:** white on the `datapulse` green and the `salespro` orange had a
   contrast of 3.2:1 and 3.6:1, below the 4.5:1 that text needs (WCAG AA). Both colors are darker now, in
   the app and in emails, and hovering darkens the button in every palette instead of making it paler.

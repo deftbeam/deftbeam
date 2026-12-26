@@ -8,7 +8,7 @@ import { FormMessage } from "@/components/form-message";
 import { SubmitButton } from "@/components/submit-button";
 import { TextField } from "@/components/text-field";
 import { Button } from "@/components/ui/button";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { toast } from "@/components/ui/sonner";
 import { useAuthErrorText } from "@/features/auth/error-text";
@@ -70,11 +70,9 @@ export function InviteMemberForm({ roles }: { roles: { name: string; label: stri
   return (
     <form onSubmit={onSubmit} noValidate className="grid gap-4">
       {message && <FormMessage tone={message.tone}>{message.text}</FormMessage>}
-      {/* Read-only while confirming, not disabled: disabled fields leave the form data. */}
-      <fieldset
-        className="grid min-w-0 gap-4 sm:grid-cols-[1fr_auto] sm:items-end"
-        inert={confirming !== null}
-      >
+      {/* Read-only while confirming, not disabled: disabled fields leave the form data. One field
+          per row: side by side, a hint or an error under one pushed the other out of line. */}
+      <fieldset className="grid min-w-0 gap-4" inert={confirming !== null}>
         <TextField
           name="email"
           label={t("email")}
@@ -87,13 +85,20 @@ export function InviteMemberForm({ roles }: { roles: { name: string; label: stri
         />
         <Field>
           <FieldLabel htmlFor={roleId}>{t("role")}</FieldLabel>
-          <NativeSelect id={roleId} name="role" defaultValue="member">
+          <NativeSelect
+            id={roleId}
+            name="role"
+            defaultValue="member"
+            className="w-full"
+            aria-describedby={`${roleId}-hint`}
+          >
             {roles.map((role) => (
               <NativeSelectOption key={role.name} value={role.name}>
                 {role.label}
               </NativeSelectOption>
             ))}
           </NativeSelect>
+          <FieldDescription id={`${roleId}-hint`}>{t("viewerHint")}</FieldDescription>
         </Field>
       </fieldset>
       {confirming ? (
@@ -112,12 +117,9 @@ export function InviteMemberForm({ roles }: { roles: { name: string; label: stri
           </div>
         </>
       ) : (
-        <>
-          <p className="text-sm text-muted-foreground">{t("viewerHint")}</p>
-          <Button type="submit" className="sm:justify-self-end">
-            {t("sendInvite")}
-          </Button>
-        </>
+        <Button type="submit" className="sm:justify-self-end">
+          {t("sendInvite")}
+        </Button>
       )}
     </form>
   );

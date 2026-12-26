@@ -131,6 +131,16 @@ test("an invitation is confirmed before it goes, and one address is invited at m
   );
   const typo = uniqueEmail("tpyo");
   const dialog = await openInvite(page);
+  // An error under the email once pushed the role out of line beside it: each has its own row.
+  await dialog.getByRole("button", { name: "Send invite" }).click();
+  const email = dialog.getByLabel("Email");
+  await expect(email).toHaveAttribute("aria-invalid", "true");
+  const [emailBox, roleBox] = await Promise.all([
+    email.boundingBox(),
+    dialog.getByLabel("Role", { exact: true }).boundingBox(),
+  ]);
+  expect(roleBox!.x).toBeCloseTo(emailBox!.x, 0);
+  expect(roleBox!.width).toBeCloseTo(emailBox!.width, 0);
   await dialog.getByLabel("Email").fill(typo);
   await dialog.getByRole("button", { name: "Send invite" }).click();
   await expect(dialog.getByRole("status")).toContainText(`the invitation goes to ${typo}`);
