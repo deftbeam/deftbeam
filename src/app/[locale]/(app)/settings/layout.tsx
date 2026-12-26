@@ -1,7 +1,5 @@
-import { useTranslations } from "next-intl";
 import { Suspense } from "react";
 
-import { PageHeader } from "@/components/page-header";
 import { organizationSettingsLinks } from "@/features/extensions";
 import {
   SettingsHeading,
@@ -10,22 +8,23 @@ import {
 } from "@/features/shell/components/settings-nav";
 
 export default function SettingsLayout({ children }: LayoutProps<"/[locale]/settings">) {
-  const t = useTranslations("settings");
   return (
     // minmax(0, 1fr): a plain grid column grows to its widest child, so on a phone a long tab row
     // or a wide table pushed the whole page sideways instead of scrolling inside itself.
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
-      <Suspense fallback={<PageHeader title={t("title")} />}>
+      <Suspense fallback={<SettingsHeading />}>
         <CurrentSettingsHeading />
       </Suspense>
-      {/* The menu sits beside the pages on wide screens and above them, as tabs, on narrow ones.
-          When SettingsNav renders null (promoted pages or no extra settings), content expands. */}
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:has-[nav]:grid-cols-[12rem_minmax(0,1fr)] lg:has-[nav]:items-start lg:has-[nav]:gap-10">
+      {/* Flex instead of CSS Grid `:has(>nav)`: React Suspense / Activity can keep a previously
+          rendered <nav> in the DOM with `display: none`, which `:has(>nav)` still matches and
+          would shrink the content column to the 12rem sidebar track while loading. Flex ignores
+          `display: none` children completely so the content always expands to full width. */}
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-10">
         {/* Links other features add may depend on the member's role, read from the session. */}
         <Suspense fallback={<SettingsNav />}>
           <CurrentSettingsNav />
         </Suspense>
-        <div className="min-w-0">{children}</div>
+        <div className="w-full min-w-0 flex-1">{children}</div>
       </div>
     </div>
   );
