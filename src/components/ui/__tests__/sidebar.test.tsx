@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import core from "@/i18n/messages/en/core.json";
 
-import { parseSidebarCookie, SidebarProvider, SidebarTrigger } from "../sidebar";
+import { parseSidebarCookie, Sidebar, SidebarProvider, SidebarTrigger } from "../sidebar";
 
 // jsdom doesn't implement matchMedia (used by useIsCompact).
 Object.defineProperty(window, "matchMedia", {
@@ -41,7 +41,70 @@ describe("parseSidebarCookie", () => {
   });
 });
 
+/** Runs the server HTML's inline scripts, as the browser does while reading the page. */
+function runInlineScripts(container: HTMLElement) {
+  for (const script of container.querySelectorAll("script")) {
+    Object.defineProperty(document, "currentScript", { value: script, configurable: true });
+    new Function(script.textContent)();
+  }
+  Reflect.deleteProperty(document, "currentScript");
+}
+
 describe("SidebarProvider cookie persistence", () => {
+  it.each([
+    ["false", "collapsed", "icon"],
+    ["true", "expanded", ""],
+  ])("shows the state saved as %s before React hydrates", async (saved, state, collapsible) => {
+    const ui = (
+      <NextIntlClientProvider locale="en" messages={core}>
+        <SidebarProvider>
+          <Sidebar collapsible="icon">Links</Sidebar>
+          <SidebarTrigger />
+        </SidebarProvider>
+      </NextIntlClientProvider>
+    );
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(ui);
+    document.body.appendChild(container);
+    document.cookie = `sidebar_state=${saved}; path=/`;
+    const sidebar = container.querySelector<HTMLElement>('[data-slot="sidebar"]')!;
+    const trigger = container.querySelector<HTMLElement>('[data-slot="sidebar-trigger"]')!;
+
+    runInlineScripts(container);
+    expect(sidebar.dataset).toMatchObject({ state, collapsible });
+    expect(trigger.dataset.state).toBe(state);
+
+    // And hydrating keeps it, without a mismatch or a script left behind for React to rebuild.
+    const errors: unknown[] = [];
+    const consoleError = vi.spyOn(console, "error").mockImplementation((...args) => {
+      errors.push(args);
+    });
+    const root = await act(async () =>
+      hydrateRoot(container, ui, { onRecoverableError: (error) => errors.push(error) }),
+    );
+    expect(errors).toEqual([]);
+    expect(sidebar.dataset).toMatchObject({ state, collapsible });
+    expect(trigger.dataset.state).toBe(state);
+    expect(container.querySelector("script")).toBeNull();
+
+    await act(async () => root.unmount());
+    consoleError.mockRestore();
+    container.remove();
+  });
+
+  it("starts in the saved state when React renders it without server HTML", () => {
+    document.cookie = "sidebar_state=false; path=/";
+    const states: (string | undefined)[] = [];
+    render(
+      <NextIntlClientProvider locale="en" messages={core}>
+        <SidebarProvider>
+          <SidebarTrigger ref={(node) => void states.push(node?.dataset.state)} />
+        </SidebarProvider>
+      </NextIntlClientProvider>,
+    );
+    expect(states[0]).toBe("collapsed");
+  });
+
   it("restores collapsed state after hydrating from server HTML with sidebar_state=false", async () => {
     const ui = (
       <NextIntlClientProvider locale="en" messages={core}>

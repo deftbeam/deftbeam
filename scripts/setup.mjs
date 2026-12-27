@@ -11,6 +11,7 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import nextEnv from "@next/env";
 import postgres from "postgres";
 
+import { remoteHosts } from "./local-database.mjs";
 import { describeNodeRange, nodeSatisfies, requiredNode } from "./node-version.mjs";
 import { style } from "./terminal-style.mjs";
 
@@ -156,7 +157,15 @@ step("Applying database migrations");
 run("pnpm db:migrate");
 
 step("Adding the demo accounts and volume data");
-run("pnpm db:seed");
+const remote = remoteHosts(postgres(process.env.DATABASE_URL));
+if (remote.length > 0) {
+  console.log(
+    `  Skipped: DATABASE_URL is on ${remote.join(", ")}, not this computer, and the demo accounts have a\n` +
+      "  published password. If it's a development database of your own: pnpm db:seed --remote-database",
+  );
+} else {
+  run("pnpm db:seed");
+}
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 const v = style.value;

@@ -64,7 +64,8 @@ test("collapsing the desktop sidebar persists across reloads", async ({ page }) 
     "Collapse Co",
   );
   const trigger = page.getByRole("main").getByRole("button", { name: "Toggle Sidebar" });
-  const sidebar = page.locator('[data-slot="sidebar"]');
+  // While the page streams in, a second sidebar can be in the document, hidden.
+  const sidebar = page.locator('[data-slot="sidebar"]').filter({ visible: true });
   await expect(page.getByRole("region", { name: "Overview" })).toBeVisible();
   await expect(sidebar).toHaveAttribute("data-state", "expanded");
   await expect(trigger).toHaveAttribute("data-state", "expanded");
@@ -79,11 +80,29 @@ test("collapsing the desktop sidebar persists across reloads", async ({ page }) 
   await expect(sidebar).toHaveAttribute("data-state", "collapsed");
   await expect(trigger).toHaveAttribute("data-state", "collapsed");
 
+  // Every width the sidebar is drawn at from the first frame on: it must never show open first.
+  await page.addInitScript(() => {
+    const widths = new Set<number>();
+    Object.assign(window, { sidebarWidths: widths });
+    const sample = () => {
+      for (const gap of document.querySelectorAll('[data-slot="sidebar-gap"]')) {
+        if (gap.getClientRects().length > 0) {
+          widths.add(Math.round(gap.getBoundingClientRect().width));
+        }
+      }
+      requestAnimationFrame(sample);
+    };
+    sample();
+  });
   await page.reload();
   await expect(page.getByRole("region", { name: "Overview" })).toBeVisible();
   await expect(sidebar).toHaveAttribute("data-state", "collapsed");
   await expect(trigger).toHaveAttribute("data-state", "collapsed");
   expect(errors.filter((text) => /hydrat|#41[89]|#42[2-4]/i.test(text))).toEqual([]);
+  const widths = await page.evaluate(() => [
+    ...(window as unknown as { sidebarWidths: Set<number> }).sidebarWidths,
+  ]);
+  expect(widths).toEqual([48]);
 
   await trigger.click();
   await expect(sidebar).toHaveAttribute("data-state", "expanded");

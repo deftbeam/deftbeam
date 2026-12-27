@@ -8,6 +8,9 @@ one into your customized copy.
 
 ### Added
 
+- **Sample data when the app starts:** `pnpm dev --seed` (or `pnpm dev:seed`) adds the demo accounts and volume
+  data before starting, and `DEV_SEED=full` in `.env` does it on any start that finds a database without them,
+  so what you changed by hand stays. `--seed=minimal` and `DEV_SEED=minimal` add only the accounts.
 - **Projects can be edited:** a project's page has an Edit button for its creator and the organization's
   admins, in the form that creates one (`ProjectForm`, until now `CreateProjectForm`), so the example new
   features copy now covers create, edit and delete. It records a new event, `project.updated`. See the
@@ -39,6 +42,9 @@ one into your customized copy.
 
 ### Changed
 
+- **`pnpm db:seed` refuses a database on another computer:** its accounts have a published password, and an app on
+  localhost can still be using a shared database. Upgrade note: if your development database is hosted
+  elsewhere, run `pnpm db:seed --remote-database`; `pnpm dev:setup` skips the sample data there and says so.
 - **On an upright tablet the sidebar is a drawer, as on a phone:** below 1,024 pixels it opens over the page
   from the button in the top bar, so a page on an iPad has the whole width instead of two thirds of it.
   Landscape tablets and computers keep the sidebar in view. Upgrade note: if you changed
@@ -76,6 +82,8 @@ one into your customized copy.
 
 ### Fixed
 
+- **A collapsed sidebar stays collapsed:** the choice is kept across reloads, and the page shows it from the
+  first paint instead of opening the sidebar and closing it again.
 - **A sign-in link can't lead to another site (security):** with `/a/..//example.com` as its `callbackUrl`,
   `/sign-in` sent someone already signed in to example.com, which a fake sign-in page could use.
   `safeCallbackUrl()` in `src/lib/auth/callback-url.ts` now refuses it. 1.1.0 and 1.2.0 are affected: take this

@@ -98,7 +98,15 @@ in the browser, and React warns whenever it creates a `<script>` there (it never
 renders its theme script inside its provider. Do: the provider passes `scriptProps` with
 `type: "text/plain"` except while hydrating (`useSyncExternalStore`), so the server HTML keeps the
 working script and client-built copies are inert data. Don't render inline scripts from client
-components without the same care.
+components without the same care: `useIsHydrating()` (`src/hooks/use-is-hydrating.ts`) says when.
+
+**A setting kept in the browser shows its default first, then jumps.**
+Symptom: with the sidebar collapsed, every reload showed it open for half a second, then pushed the
+page aside. Cause: the signed-in shell is prerendered, so the server doesn't know the cookie, and
+React applies it only once it hydrates; a test of the final state passes. Do: a small inline
+script inside the element sets its attributes before the first paint (`SavedStateScript` in
+`src/components/ui/sidebar.tsx`), the element has `suppressHydrationWarning`, and the test looks at
+every frame (`e2e/shell.spec.ts`), not only the last.
 
 **A grid column grows to its widest child.**
 Symptom: on a phone the whole settings page scrolled sideways (720px wide on a 375px screen) and

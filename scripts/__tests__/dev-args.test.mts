@@ -7,6 +7,7 @@ describe("parseDevArgs", () => {
     expect(parseDevArgs(["--turbopack", "-p", "3005"], {})).toEqual({
       error: null,
       seed: null,
+      onlyIfMissing: false,
       nextArgs: ["--turbopack", "-p", "3005"],
     });
   });
@@ -15,16 +16,19 @@ describe("parseDevArgs", () => {
     expect(parseDevArgs(["--seed", "--hostname", "127.0.0.1"], {})).toEqual({
       error: null,
       seed: "full",
+      onlyIfMissing: false,
       nextArgs: ["--hostname", "127.0.0.1"],
     });
     expect(parseDevArgs(["--seed=full"], {})).toEqual({
       error: null,
       seed: "full",
+      onlyIfMissing: false,
       nextArgs: [],
     });
     expect(parseDevArgs(["--seed=minimal"], {})).toEqual({
       error: null,
       seed: "minimal",
+      onlyIfMissing: false,
       nextArgs: [],
     });
   });
@@ -40,9 +44,17 @@ describe("parseDevArgs", () => {
     expect(parseDevArgs(["--no-seed"], { DEV_SEED: "1" })).toEqual({
       error: null,
       seed: null,
+      onlyIfMissing: false,
       nextArgs: [],
     });
     expect(parseDevArgs(["--seed=minimal"], { DEV_SEED: "full" }).seed).toBe("minimal");
+  });
+
+  it("seeds only a database without the data for DEV_SEED, and always for a flag typed now", () => {
+    expect(parseDevArgs([], { DEV_SEED: "full" }).onlyIfMissing).toBe(true);
+    expect(parseDevArgs(["--turbopack"], { DEV_SEED: "minimal" }).onlyIfMissing).toBe(true);
+    expect(parseDevArgs(["--seed"], { DEV_SEED: "full" }).onlyIfMissing).toBe(false);
+    expect(parseDevArgs([], {}).onlyIfMissing).toBe(false);
   });
 
   it("reports an error for unknown --seed values or invalid DEV_SEED", () => {

@@ -7,6 +7,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 import { useTranslations } from "next-intl";
 
+import { useIsHydrating } from "@/hooks/use-is-hydrating";
 import { useIsCompact } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -61,35 +62,15 @@ function writeBrowserSidebarCookie(open: boolean) {
 }
 
 /**
- * False during SSR and while this component is hydrating; flips to true once its passive effect
- * commits. Keeping this per component lets a sidebar inside a streaming `<Suspense>` boundary
- * hydrate with the server's `defaultOpen` attributes (no hydration mismatch) even if the outer
- * provider has already switched to the cookie's state, then snap to the live state right after.
+ * In the server's HTML only: gives the element it sits in the state saved in the `sidebar_state`
+ * cookie as soon as the browser reads it, before the first paint. Signed-in pages are sent without
+ * reading the cookie (the shell is prerendered), so a collapsed sidebar would otherwise show open
+ * until React hydrates, then push the page aside. The element needs `suppressHydrationWarning`.
  */
-function useHydrated(): boolean {
-  const [store] = React.useState(() => {
-    let ready = false;
-    const listeners = new Set<() => void>();
-    return {
-      subscribe(listener: () => void) {
-        listeners.add(listener);
-        return () => {
-          listeners.delete(listener);
-        };
-      },
-      getSnapshot: () => ready,
-      markReady() {
-        if (ready) return;
-        ready = true;
-        for (const listener of listeners) listener();
-      },
-    };
-  });
-  const ready = React.useSyncExternalStore(store.subscribe, store.getSnapshot, () => false);
-  React.useEffect(() => {
-    store.markReady();
-  }, [store]);
-  return ready;
+function SavedStateScript({ collapsible = "" }: { collapsible?: string }) {
+  if (!useIsHydrating()) return null;
+  const script = `(function(){var m=document.cookie.match(/(?:^|; )${SIDEBAR_COOKIE_NAME}=(true|false)(?:;|$)/);if(!m)return;var d=document.currentScript.parentElement.dataset,c=m[1]==="false";d.state=c?"collapsed":"expanded";if("collapsible" in d)d.collapsible=c?${JSON.stringify(collapsible)}:""})()`;
+  return <script dangerouslySetInnerHTML={{ __html: script }} />;
 }
 
 type SidebarContextProps = {
@@ -133,11 +114,9 @@ function SidebarProvider({
   const isMobile = useIsCompact();
   const [openMobile, setOpenMobile] = React.useState(false);
 
-  // Uncontrolled state is backed by the `sidebar_state` cookie via useSyncExternalStore:
-  // until this provider has hydrated, `open` stays at `defaultOpen` so streaming <Suspense>
-  // boundaries inside the layout hydrate cleanly; once mounted, the cookie takes over so
-  // collapsing survives reloads and navigations.
-  const hydrated = useHydrated();
+  // Uncontrolled state is backed by the `sidebar_state` cookie, so collapsing survives reloads and
+  // navigations. While hydrating it reads as unset, so `open` matches the server's `defaultOpen`;
+  // SavedStateScript has already put the saved state on the page by then.
   const cookieOpen = React.useSyncExternalStore(
     subscribeSidebarCookie,
     readBrowserSidebarCookie,
@@ -146,7 +125,7 @@ function SidebarProvider({
   // In-memory fallback if cookies are blocked in the browser.
   const [fallbackOpen, setFallbackOpen] = React.useState<boolean | null>(null);
   const [animated, setAnimated] = React.useState(false);
-  const open = openProp ?? (hydrated ? (cookieOpen ?? fallbackOpen ?? defaultOpen) : defaultOpen);
+  const open = openProp ?? cookieOpen ?? fallbackOpen ?? defaultOpen;
   const setOpen = React.useCallback(
     (value: boolean | ((value: boolean) => boolean)) => {
       const openState = typeof value === "function" ? value(open) : value;
@@ -247,8 +226,10 @@ function Sidebar({
   collapsible?: "offcanvas" | "icon" | "none";
 }) {
   const { isMobile, state, defaultOpen, openMobile, setOpenMobile, animated } = useSidebar();
-  const hydrated = useHydrated();
-  const displayState = hydrated ? state : defaultOpen ? "expanded" : "collapsed";
+  // Asked here, not in the provider: under a streaming <Suspense> this hydrates later than the
+  // provider, and must still match the server's HTML when it does.
+  const hydrating = useIsHydrating();
+  const displayState = hydrating ? (defaultOpen ? "expanded" : "collapsed") : state;
   const t = useTranslations("shell");
 
   if (collapsible === "none") {
@@ -336,7 +317,9 @@ function DesktopSidebar({
       data-variant={variant}
       data-side={side}
       data-slot="sidebar"
+      suppressHydrationWarning
     >
+      <SavedStateScript collapsible={collapsible} />
       {/* This is what handles the sidebar gap on desktop */}
       <div
         data-slot="sidebar-gap"
@@ -378,8 +361,8 @@ function DesktopSidebar({
 
 function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<typeof Button>) {
   const { open, defaultOpen, toggleSidebar } = useSidebar();
-  const hydrated = useHydrated();
-  const displayOpen = hydrated ? open : defaultOpen;
+  const hydrating = useIsHydrating();
+  const displayOpen = hydrating ? defaultOpen : open;
   const t = useTranslations("shell");
 
   return (
@@ -387,13 +370,14 @@ function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<t
       data-sidebar="trigger"
       data-slot="sidebar-trigger"
       data-state={displayOpen ? "expanded" : "collapsed"}
+      suppressHydrationWarning
       variant="ghost"
       size="icon-lg"
       className={cn(
         // Below `lg`, the sidebar is hidden in a drawer so the trigger is the only way to reach
         // navigation: show a bordered 36px button with a menu icon. On desktop (`lg+`), keep a
         // quiet 28px ghost toggle with directional collapse/expand icons.
-        "border-border bg-card shadow-2xs hover:bg-muted/70 lg:size-7 lg:rounded-[min(var(--radius-md),12px)] lg:border-transparent lg:bg-transparent lg:shadow-none lg:hover:bg-muted dark:border-input dark:bg-input/30 dark:hover:bg-input/50 dark:lg:border-transparent dark:lg:bg-transparent dark:lg:hover:bg-muted/50",
+        "group/sidebar-trigger border-border bg-card shadow-2xs hover:bg-muted/70 lg:size-7 lg:rounded-[min(var(--radius-md),12px)] lg:border-transparent lg:bg-transparent lg:shadow-none lg:hover:bg-muted dark:border-input dark:bg-input/30 dark:hover:bg-input/50 dark:lg:border-transparent dark:lg:bg-transparent dark:lg:hover:bg-muted/50",
         className,
       )}
       onClick={(event) => {
@@ -402,12 +386,17 @@ function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<t
       }}
       {...props}
     >
+      <SavedStateScript />
       <MenuIcon aria-hidden="true" className="lg:hidden" />
-      {displayOpen ? (
-        <PanelLeftCloseIcon aria-hidden="true" className="hidden lg:block" />
-      ) : (
-        <PanelLeftOpenIcon aria-hidden="true" className="hidden lg:block" />
-      )}
+      {/* Both icons, chosen by `data-state`, so the saved state's shows from the first paint. */}
+      <PanelLeftCloseIcon
+        aria-hidden="true"
+        className="hidden lg:block lg:group-data-[state=collapsed]/sidebar-trigger:hidden"
+      />
+      <PanelLeftOpenIcon
+        aria-hidden="true"
+        className="hidden lg:group-data-[state=collapsed]/sidebar-trigger:block"
+      />
       <span className="sr-only">{t("toggleSidebar")}</span>
     </Button>
   );

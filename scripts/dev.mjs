@@ -8,7 +8,8 @@
 // sign-ins stay apart too (src/lib/auth/internal/cookie-prefix.ts).
 //
 // Pass `--seed` (`--seed=minimal` for demo accounts only, `--no-seed` to override) or set
-// `DEV_SEED=full` in `.env` to run the idempotent local seed before starting the server.
+// `DEV_SEED=full` in `.env` to run the local seed before starting the server; `DEV_SEED` applies to
+// every start, so it seeds only a database that doesn't have the data yet.
 
 import { spawn, spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
@@ -62,8 +63,12 @@ if (parsed.seed) {
   }
   const seedArgs = [join(import.meta.dirname, "seed.mjs")];
   if (parsed.seed === "minimal") seedArgs.push("--minimal");
+  if (parsed.onlyIfMissing) seedArgs.push("--if-missing");
   const seeded = spawnSync(process.execPath, seedArgs, { stdio: "inherit" });
-  if (seeded.status !== 0) process.exit(seeded.status ?? 1);
+  if (seeded.status !== 0) {
+    console.error("\n  To start without the sample data: pnpm dev --no-seed\n");
+    process.exit(seeded.status ?? 1);
+  }
 }
 
 const next = createRequire(import.meta.url).resolve("next/dist/bin/next");
