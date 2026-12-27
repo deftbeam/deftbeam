@@ -83,9 +83,10 @@ function DialogContent({
         )}
         {...props}
       >
+        {/* The scroll padding keeps a field reached with Shift+Tab out from under the header. */}
         <div
           data-slot="dialog-body"
-          className="grid max-h-[calc(100svh-2rem)] gap-4 overflow-y-auto p-4"
+          className="grid max-h-[calc(100svh-2rem)] scroll-pt-24 gap-4 overflow-y-auto p-4"
         >
           {children}
         </div>

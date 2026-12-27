@@ -34,7 +34,7 @@ export function ProfileForm({ name, email }: { name: string; email: string }) {
       <TextField
         name="name"
         label={tFields("name")}
-        defaultValue={name}
+        value={field.value}
         autoComplete="name"
         onChange={field.onChange}
         error={fieldErrors.name}

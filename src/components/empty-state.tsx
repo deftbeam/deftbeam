@@ -26,7 +26,7 @@ export function EmptyState({
     return (
       <div
         className={cn(
-          "grid justify-items-center gap-2 rounded-lg border border-dashed p-10 text-center",
+          "grid justify-items-center gap-2 rounded-lg border border-dashed p-10 text-center wrap-anywhere",
           className,
         )}
       >
@@ -40,7 +40,7 @@ export function EmptyState({
 
   // A <div>, not a <p>: an action can be a form or a dialog trigger, which a paragraph can't hold.
   return (
-    <div className={cn("text-sm text-muted-foreground", className)}>
+    <div className={cn("text-sm wrap-anywhere text-muted-foreground", className)}>
       {title}
       {description && <> {description}</>}
       {action && <> {action}</>}

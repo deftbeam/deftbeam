@@ -39,7 +39,7 @@ export function RenameOrganizationForm({ name }: { name: string }) {
         <TextField
           name="name"
           label={t("nameLabel")}
-          defaultValue={name}
+          value={field.value}
           onChange={field.onChange}
           error={fieldErrors.name}
           required

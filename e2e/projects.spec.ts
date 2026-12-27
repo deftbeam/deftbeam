@@ -342,8 +342,9 @@ test("projects are searchable by name or description, within the organization", 
   await expect(page.getByTestId("usage-projects")).toContainText("2 of 3");
 
   // "%" is the character, not a wildcard, and descriptions count too.
-  await search.fill("100%");
+  await search.fill("%");
   await search.press("Enter");
+  await expect(page).toHaveURL(/\/projects\?q=%25$/);
   await expect(projectList(page).getByRole("listitem")).toHaveCount(1);
   await expect(projectList(page)).toContainText("Website");
 

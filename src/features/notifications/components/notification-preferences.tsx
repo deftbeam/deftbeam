@@ -48,7 +48,9 @@ export function NotificationPreferences({
       {state.status === "error" && (
         <FormMessage tone="error">{t("preferences.failed")}</FormMessage>
       )}
-      <Table>
+      {/* Starts over when the saved choices change (an unsubscribe link in another tab), as the
+          checkboxes keep state: saving would turn the old ones back on. */}
+      <Table key={JSON.stringify(preferences)} aria-label={t("preferences.title")}>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
             <TableHead>{t("preferences.type")}</TableHead>
@@ -74,7 +76,11 @@ export function NotificationPreferences({
                   )}
                 </th>
                 {CHANNELS.map((channel) => (
-                  <TableCell key={channel} className="text-center">
+                  <TableCell
+                    key={channel}
+                    // Even padding, so the box is centered under its heading.
+                    className="text-center not-last:[&:has([role=checkbox])]:pr-2.5"
+                  >
                     <Checkbox
                       name={`${type}.${channel}`}
                       aria-label={`${label}: ${t(`preferences.${channel}`)}`}

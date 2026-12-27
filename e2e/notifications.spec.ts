@@ -267,7 +267,9 @@ test("turning a type's email off keeps the notification but sends no email", asy
   await page.getByRole("button", { name: "Save preferences" }).click();
   await expect(toastWith(page, "Preferences saved.")).toBeVisible();
   // Saving again without a reload sends what the boxes show, not what they first were.
-  const savedAgain = page.waitForResponse((response) => response.request().method() === "POST");
+  const savedAgain = page.waitForResponse(
+    (response) => response.ok() && "next-action" in response.request().headers(),
+  );
   await page.getByRole("button", { name: "Save preferences" }).click();
   await savedAgain;
   await page.reload();

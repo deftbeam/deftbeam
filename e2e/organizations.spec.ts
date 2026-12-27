@@ -321,6 +321,12 @@ test("members show a page at a time, searchable by name or email", async ({ page
   // The total stays the organization's, whatever the search.
   await expect(page.getByText(`31 people in ${organization}.`)).toBeVisible();
 
+  await search.fill("OLIVE");
+  await search.press("Enter");
+  await expect(page).toHaveURL(/q=OLIVE$/);
+  await expect(table.getByRole("row")).toHaveCount(2);
+  await expect(table).toContainText("Olive Owner");
+
   // A search with several pages keeps it from one page to the next.
   await search.fill(`${prefix}-`);
   await search.press("Enter");

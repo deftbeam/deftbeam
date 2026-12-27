@@ -27,7 +27,14 @@ export function AnalyticsPreferenceForm({ include }: { include: boolean }) {
     <form action={formAction} className="grid gap-4">
       {state.status === "error" && <FormMessage tone="error">{t("failed")}</FormMessage>}
       <div className="flex items-start gap-3 text-sm">
-        <Checkbox id={id} name="include" defaultChecked={include} className="mt-0.5" />
+        <Checkbox
+          // Starts over when the saved choice changes, as the checkbox keeps state.
+          key={String(include)}
+          id={id}
+          name="include"
+          defaultChecked={include}
+          className="mt-0.5"
+        />
         <label htmlFor={id} className="grid cursor-pointer gap-1">
           <span>{t("include")}</span>
           <span className="text-muted-foreground">{t("includeHint", { product: site.name })}</span>

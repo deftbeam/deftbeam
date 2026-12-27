@@ -62,7 +62,7 @@ one into your customized copy.
   saved (`useSavedValue()` in `src/hooks/use-saved-value.ts`). Upgrade note: a test of yours that saves
   one of these names unchanged finds the button disabled.
 - **A long dialog keeps its title and close button in view** while its content scrolls. Upgrade note: the
-  padding and grid moved from `DialogContent` to an inner element, so a `p-*`, `gap-*` or `overflow-*` class of
+  padding and grid moved from `DialogContent` to an inner element, so a `p-*`, `gap-*`, `max-h-*` or `overflow-*` class of
   yours on `DialogContent` no longer reaches the content; put it on an element inside.
 - **`pnpm db:seed` refuses a database on another computer:** its accounts have a published password, and an app on
   localhost can still be using a shared database. Upgrade note: if your development database is hosted

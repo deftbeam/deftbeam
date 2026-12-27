@@ -75,7 +75,7 @@ async function Members({ searchParams }: PageProps<"/[locale]/settings/members">
   const roles = assignable.map((name) => ({ name, label: label(name) }));
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
       <Card>
         <CardHeader className="flex flex-row items-start justify-between gap-4">
           <div className="grid gap-1">
@@ -86,7 +86,7 @@ async function Members({ searchParams }: PageProps<"/[locale]/settings/members">
           </div>
           {canInvite && <InviteMemberDialog roles={roles} organization={organization.name} />}
         </CardHeader>
-        <CardContent className="grid gap-4">
+        <CardContent className="grid grid-cols-[minmax(0,1fr)] gap-4">
           {(members.all > 1 || query) && (
             <SearchForm
               query={query}
