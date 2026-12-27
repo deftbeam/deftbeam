@@ -6,16 +6,28 @@
 // address, and a taken port stops here with what to do, instead of starting somewhere else.
 // To run several apps on one computer, give each its own port in its NEXT_PUBLIC_APP_URL; their
 // sign-ins stay apart too (src/lib/auth/internal/cookie-prefix.ts).
+//
+// Pass `--seed` (`--seed=minimal` for demo accounts only, `--no-seed` to override) or set
+// `DEV_SEED=full` in `.env` to run the idempotent local seed before starting the server.
 
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
+import { join } from "node:path";
 
 import nextEnv from "@next/env";
 
+import { parseDevArgs } from "./dev-args.mjs";
+
 nextEnv.loadEnvConfig(process.cwd(), true, { info: () => {}, error: console.error });
 
-const args = process.argv.slice(2);
+const parsed = parseDevArgs(process.argv.slice(2), process.env);
+if (parsed.error) {
+  console.error(`\n✖ ${parsed.error}\n`);
+  process.exit(1);
+}
+
+const args = [...parsed.nextArgs];
 const portGiven = args.some((arg) => /^(-p|--port)(=|$)/.test(arg)) || Boolean(process.env.PORT);
 const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "";
 const local =
@@ -39,6 +51,19 @@ if (local && !portGiven) {
     process.exit(1);
   }
   args.push("--port", String(port));
+}
+
+if (parsed.seed) {
+  if (appUrl && !local) {
+    console.error(
+      "\n✖ Refusing to seed on startup: NEXT_PUBLIC_APP_URL is not localhost. The demo accounts are for local use only.\n",
+    );
+    process.exit(1);
+  }
+  const seedArgs = [join(import.meta.dirname, "seed.mjs")];
+  if (parsed.seed === "minimal") seedArgs.push("--minimal");
+  const seeded = spawnSync(process.execPath, seedArgs, { stdio: "inherit" });
+  if (seeded.status !== 0) process.exit(seeded.status ?? 1);
 }
 
 const next = createRequire(import.meta.url).resolve("next/dist/bin/next");

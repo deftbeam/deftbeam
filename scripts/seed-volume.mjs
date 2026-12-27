@@ -526,7 +526,16 @@ export async function seedVolume(tx, { accounts, passwordHash, now = new Date() 
     },
   );
 
-  const context = { ...plan, accounts, now, seedId, insertRows, remap, random: seededRandom(4242) };
+  const context = {
+    ...plan,
+    accounts,
+    passwordHash,
+    now,
+    seedId,
+    insertRows,
+    remap,
+    random: seededRandom(4242),
+  };
   for (const file of featureSeedFiles()) {
     const { default: seedFeature } = await import(pathToFileURL(file).href);
     await seedFeature(tx, context);

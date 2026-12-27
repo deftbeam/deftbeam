@@ -64,7 +64,8 @@ adds them, locally only. No external accounts are needed to try everything:
   expired, and 150 notifications for demo@) or **Empty Studio** (nothing in it); 220 other
   customer organizations hold rows you should never see. Everyone in it signs in with the same
   password (addresses end in `@volume.example.com`). It's deterministic and safe to rerun;
-  `pnpm db:seed --minimal` adds only the demo accounts. Northwind Labs is on the Free plan, so
+  `pnpm db:seed --minimal` adds only the demo accounts, and `pnpm dev --seed` (or `pnpm dev:seed`,
+  or `DEV_SEED=full` in `.env`) runs it automatically before starting the dev server. Northwind Labs is on the Free plan, so
   it's over its limits, like an organization that downgraded: subscribe it in Settings > Billing
   to create more.
 
