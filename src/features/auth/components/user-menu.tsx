@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOutIcon, UserIcon } from "lucide-react";
+import { HomeIcon, LayoutDashboardIcon, LogOutIcon, UserIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -88,17 +88,21 @@ export function UserMenu({
           <UserIcon />
           {t("accountSettings")}
         </DropdownMenuItem>
-        {links.length > 0 && (
-          <>
-            <DropdownMenuSeparator />
-            {links.map((link) => (
-              <DropdownMenuItem key={link.href} onClick={() => router.push(link.href)}>
-                {link.icon}
-                {link.label}
-              </DropdownMenuItem>
-            ))}
-          </>
-        )}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => router.push("/dashboard")}>
+          <LayoutDashboardIcon />
+          {t("backToWorkspace")}
+        </DropdownMenuItem>
+        {links.map((link) => (
+          <DropdownMenuItem key={link.href} onClick={() => router.push(link.href)}>
+            {link.icon}
+            {link.label}
+          </DropdownMenuItem>
+        ))}
+        <DropdownMenuItem onClick={() => router.push("/")}>
+          <HomeIcon />
+          {t("backToHome")}
+        </DropdownMenuItem>
         {isMobile && phoneItems && (
           <>
             <DropdownMenuSeparator />

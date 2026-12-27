@@ -371,6 +371,8 @@
     },
     "accountMenu": "账户菜单",
     "accountSettings": "账户设置",
+    "backToWorkspace": "商户工作台",
+    "backToHome": "返回首页",
     "signOut": "退出登录",
     "signOutFailed": "退出登录失败，请重试。",
     "switchOrganization": "切换组织",
