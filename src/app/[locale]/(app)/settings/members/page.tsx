@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 
@@ -84,9 +85,12 @@ async function Members({ searchParams }: PageProps<"/[locale]/settings/members">
   const label = (role: string) => ownRoleLabel(role) ?? tRoles(topRole(role));
   const roles = assignable.map((name) => ({ name, label: label(name) }));
 
-  // A search that only an invitation matches opens the invitations, unless a tab was asked for.
-  const tab =
-    askedTab ?? (query && !members.total && invitations.total ? "invitations" : "members");
+  // A search that only an invitation matches opens the invitations, unless a tab was asked for. The
+  // tab goes in the address, so canceling the one that matched doesn't bring the members back.
+  if (!askedTab && query && !members.total && invitations.total) {
+    redirect(buildHref(PATH, { q: query, tab: "invitations" }));
+  }
+  const tab = askedTab ?? "members";
   const tabs = [
     // The address stays plain, except where a search would open the other tab.
     {
@@ -106,7 +110,12 @@ async function Members({ searchParams }: PageProps<"/[locale]/settings/members">
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
       {(invitations.all > 0 || tab === "invitations") && (
-        <nav aria-label={t("tabsLabel")} className="flex gap-6 border-b">
+        // The line is an inset shadow, not a border: a narrow phone scrolls the row, which would clip
+        // tabs that overlap a border.
+        <nav
+          aria-label={t("tabsLabel")}
+          className="flex gap-6 overflow-x-auto shadow-[inset_0_-1px_0_var(--border)]"
+        >
           {tabs.map(({ id, label, count, href }) => (
             <Link
               key={id}
@@ -114,13 +123,13 @@ async function Members({ searchParams }: PageProps<"/[locale]/settings/members">
               scroll={false}
               aria-current={id === tab ? "page" : undefined}
               className={cn(
-                "-mb-px inline-flex items-center gap-2 border-b-2 pb-3 text-sm font-medium transition-colors",
+                "inline-flex shrink-0 items-center gap-2 border-b-2 pb-3 text-sm font-medium whitespace-nowrap transition-colors",
                 id === tab
                   ? "border-primary text-foreground"
                   : "border-transparent text-muted-foreground hover:border-border hover:text-foreground",
               )}
             >
-              {label}
+              {label}{" "}
               <span
                 className={cn(
                   "rounded-full px-2 py-0.5 text-xs tabular-nums",
@@ -241,7 +250,9 @@ async function Members({ searchParams }: PageProps<"/[locale]/settings/members">
           <CardHeader className="flex flex-row items-start justify-between gap-4">
             <div className="grid gap-1">
               <CardTitle>{t("pendingTitle")}</CardTitle>
-              <CardDescription>{t("pendingCount", { count: invitations.all })}</CardDescription>
+              {invitations.all > 0 && (
+                <CardDescription>{t("pendingCount", { count: invitations.all })}</CardDescription>
+              )}
             </div>
             {canInvite && <InviteMemberDialog roles={roles} organization={organization.name} />}
           </CardHeader>

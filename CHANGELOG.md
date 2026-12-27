@@ -15,7 +15,7 @@ one into your customized copy.
 - **Pending invitations have their own tab**, 25 to a page and searchable by email (`?tab=invitations`): the full
   list used to stand under the members. Each tab shows its count, and a search that only an invitation matches
   opens that tab. Upgrade note: `listOpenInvitations()` takes the search and the page and returns
-  `{ rows, all, total, page, pages }` instead of an array, and `openInvitations()` is gone, as the query leaves
+  `{ rows, all, total, page, pages }` instead of an array, its rows without `status`, and `openInvitations()` is gone, as the query leaves
   expired ones out itself. A test of yours that reads the invitations opens the tab first.
 - **Projects can be searched** by name or description (`?q=`), with the page links keeping the search.
   `listProjects()` and `countProjects()` take the search as an optional last argument.

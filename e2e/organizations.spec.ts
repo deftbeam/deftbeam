@@ -404,11 +404,16 @@ test("pending invitations show a page at a time, searchable by email", async ({
 
   // Someone looked for among the members who has only been invited so far is found all the same.
   await page.goto(`/settings/members?q=${prefix}-12`);
+  await expect(page).toHaveURL(new RegExp(`q=${prefix}-12&tab=invitations$`));
   await expect(list.getByRole("listitem")).toHaveCount(1);
   await expect(lists.getByRole("link", { name: "Pending invitations 1" })).toHaveAttribute(
     "aria-current",
     "page",
   );
+  // Canceling it stays on the invitations.
+  await page.getByRole("button", { name: `Cancel invitation for ${prefix}-12` }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Revoke invitation" }).click();
+  await expect(page.getByText(`No invitations match “${prefix}-12”.`)).toBeVisible();
   await lists.getByRole("link", { name: "Members 0" }).click();
   await expect(page.getByText(`No members match “${prefix}-12”.`)).toBeVisible();
 });
