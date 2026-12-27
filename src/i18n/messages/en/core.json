@@ -371,6 +371,8 @@
     },
     "accountMenu": "Account menu",
     "accountSettings": "Account settings",
+    "backToWorkspace": "Workspace",
+    "backToHome": "Home",
     "signOut": "Sign out",
     "signOutFailed": "Couldn't sign you out. Try again.",
     "switchOrganization": "Switch organization",
