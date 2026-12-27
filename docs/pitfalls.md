@@ -44,6 +44,9 @@ page's session or database read waits without a boundary. A `loading.tsx`, turni
 `<Suspense fallback={<PageSkeleton />}>` inside the page itself, as every page in `src/app` does
 (the exported page renders the boundary; an async component inside does the work). A page with
 nothing to show, such as a bare redirect, belongs in `next.config.ts` `redirects` instead.
+Judge the skeleton in a production build: `pnpm dev` doesn't prefetch, so a click waits for the
+route to compile and render and the skeleton never shows. Built, the prefetched page shows it at
+once, for only as long as the data takes (a few milliseconds against a local database).
 
 **Visited pages stay mounted, hidden.**
 Symptom: a returning visitor finds a form disabled; a test locator matches two "Email" fields.
