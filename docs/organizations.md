@@ -99,7 +99,8 @@ For data deleted by mistake inside an organization, or the database lost, see ba
 
 ## Invitations
 
-Admins and owners invite people by email from Settings > Members. The invitation:
+Admins and owners invite people by email from Settings > Members, whose **Pending invitations** tab
+lists the ones that can still be accepted. The invitation:
 
 - expires after 7 days;
 - can only be accepted by a signed-in account with the invited email address, once confirmed;

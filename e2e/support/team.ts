@@ -46,6 +46,32 @@ export async function inviteExistingMember(organizationName: string, email: stri
   }
 }
 
+/**
+ * Gives an organization `count` open invitations straight in the database, oldest first, and one
+ * that has expired ("<prefix>-expired@example.com").
+ */
+export async function addInvitations(organizationName: string, count: number, prefix: string) {
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    const [owner] = await sql<{ organizationId: string; userId: string }[]>`
+      select organization.id as "organizationId", member.user_id as "userId"
+      from organization join member on member.organization_id = organization.id and member.role = 'owner'
+      where organization.name = ${organizationName}`;
+    const start = Date.now();
+    const day = 24 * 60 * 60 * 1000;
+    for (let index = 0; index <= count; index++) {
+      const name = index === 0 ? "expired" : String(index).padStart(2, "0");
+      await sql`
+        insert into invitation (id, organization_id, email, role, status, expires_at, inviter_id, created_at)
+        values (${`test_${crypto.randomUUID()}`}, ${owner!.organizationId}, ${`${prefix}-${name}@example.com`},
+          'viewer', 'pending', ${new Date(start + (index === 0 ? -day : day))}, ${owner!.userId},
+          ${new Date(start + index * 1000)})`;
+    }
+  } finally {
+    await sql.end();
+  }
+}
+
 /** Opens the invite dialog in Settings > Members and returns it. */
 export async function openInvite(page: Page) {
   await page.goto("/settings/members");

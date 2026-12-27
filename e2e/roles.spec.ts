@@ -223,7 +223,7 @@ test("an invitation stays open when its sender deletes their account", async ({
   const { organization, adminPage, friend } = await adminWithInvitation(page, browser);
   await deleteAccount(adminPage);
 
-  await page.goto("/settings/members");
+  await page.goto("/settings/members?tab=invitations");
   await expect(page.getByText(friend.email)).toBeVisible();
   await acceptAsNewUser(await newPerson(browser), friend, organization);
 });
@@ -233,8 +233,9 @@ test("deleting an account doesn't revive an invitation its sender lost the right
   browser,
 }) => {
   const { admin, adminPage, friend } = await adminWithInvitation(page, browser);
-  await page.goto("/settings/members");
+  await page.goto("/settings/members?tab=invitations");
   await expect(page.getByText(friend.email)).toBeVisible();
+  await page.goto("/settings/members");
   // A plain member holds every right the invitation gives, but can't invite anyone.
   const saved = page.waitForResponse(/\/api\/auth\/organization\/update-member-role/);
   await page.getByLabel(`Role for ${admin.name}`).selectOption({ label: "Member" });
@@ -245,6 +246,8 @@ test("deleting an account doesn't revive an invitation its sender lost the right
   await page.reload();
   await expect(page.getByLabel(`Role for ${admin.name}`)).toHaveCount(0);
   await expect(page.getByRole("main").getByText("Olive Owner").first()).toBeVisible();
+  await page.goto("/settings/members?tab=invitations");
+  await expect(page.getByText("No pending invitations.")).toBeVisible();
   await expect(page.getByText(friend.email)).toHaveCount(0);
 });
 
@@ -262,7 +265,7 @@ test("invitations sent at once can't pass the member limit", async ({ page }) =>
   }, Date.now());
   expect(statuses.filter((status) => status === 200)).toHaveLength(2);
   // The refused ones took their invitation back.
-  await page.goto("/settings/members");
+  await page.goto("/settings/members?tab=invitations");
   await expect(page.getByText(/^burst-\d+-\d@example\.com$/)).toHaveCount(2);
 });
 

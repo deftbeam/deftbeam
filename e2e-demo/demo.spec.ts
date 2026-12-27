@@ -37,6 +37,7 @@ test("a visitor goes from the home page into a sandbox full of sample data", asy
 
   await page.goto("/settings/members");
   await expect(page.getByRole("table", { name: "Members" })).toContainText("Maya Chen");
+  await page.getByRole("link", { name: "Pending invitations 1" }).click();
   await expect(page.getByRole("list", { name: "Pending invitations" })).toContainText("diego");
 
   await page.goto("/settings/billing");
@@ -58,7 +59,7 @@ test("an invitation lands in the inbox and is accepted as the invitee", async ({
   await expect(page).toHaveURL(/\/dashboard$/);
 
   // The Free plan's 3 seats are taken (owner, teammate, a pending invitation): free one.
-  await page.goto("/settings/members");
+  await page.goto("/settings/members?tab=invitations");
   await page.getByRole("button", { name: /^Cancel invitation for diego/ }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Revoke invitation" }).click();
   await expect(page.getByRole("button", { name: /^Cancel invitation for diego/ })).toHaveCount(0);
@@ -129,7 +130,7 @@ test("an invitation lands in the inbox and is accepted as the invitee", async ({
 
 /** Frees a seat (a new sandbox's are all taken), invites `address`, and waits for the email. */
 async function inviteIntoInbox(page: Page, address: string) {
-  await page.goto("/settings/members");
+  await page.goto("/settings/members?tab=invitations");
   await page.getByRole("button", { name: /^Cancel invitation for diego/ }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Revoke invitation" }).click();
   await expect(page.getByRole("button", { name: /^Cancel invitation for diego/ })).toHaveCount(0);

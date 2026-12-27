@@ -316,7 +316,8 @@ line and the primary button; then the list or its empty state.
 - **Never stack two paginated lists vertically on one page.** Separate distinct collections (such as
   Users and Organizations) with URL-driven Tabs (`?tab=...`, showing counts and auto-switching to
   the matching tab on search), so paging one list never bounces the user back over another. They
-  are links: a `<nav>` with `aria-current`, never `role="tab"`, which promises arrow keys.
+  are links: a `<nav>` with `aria-current`, never `role="tab"`, which promises arrow keys. Copy
+  Settings > Members, with its pending invitations.
 - **Dual pagination + anchor scroll.** Pair a compact header pager
   (`<Pagination compact anchor="section-id" ... />` inside `CardHeader`) with the full bottom
   `<Pagination anchor="section-id" ... />` (clickable page numbers + `Page X of Y`). Passing

@@ -18,6 +18,7 @@ import {
 import { hasEmail, latestEmail, latestEmailLink, uniqueEmail } from "./support/outbox";
 import {
   acceptAsNewUser,
+  addInvitations,
   addMembers,
   invite,
   inviteExistingMember,
@@ -66,6 +67,9 @@ test("invite a teammate, who signs up from the email and joins", async ({ page, 
 
   const invitee = { name: "Ivy Invitee", email: uniqueEmail("invitee") };
   await invite(page, invitee.email);
+  const lists = page.getByRole("navigation", { name: "Members and invitations" });
+  await lists.getByRole("link", { name: "Pending invitations 1" }).click();
+  await expect(page).toHaveURL(/\/settings\/members\?tab=invitations$/);
   const pending = page.getByRole("list", { name: "Pending invitations" });
   await expect(pending).toContainText(invitee.email);
 
@@ -92,9 +96,13 @@ test("invite a teammate, who signs up from the email and joins", async ({ page, 
 
   // The owner sees the new member, promotes them, then removes them.
   await page.reload();
+  await expect(page.getByText("No pending invitations.")).toBeVisible();
+  await expect(pending).toHaveCount(0);
+  await page.goto("/settings/members");
   const members = page.getByRole("table", { name: "Members" });
   await expect(members).toContainText(invitee.email);
-  await expect(pending).toHaveCount(0);
+  // With nothing pending there is one list, so nothing to switch.
+  await expect(lists).toHaveCount(0);
 
   // Picking a role asks first, naming both roles; cancelling changes nothing.
   const roleSelect = page.getByLabel(`Role for ${invitee.name}`);
@@ -340,6 +348,69 @@ test("members show a page at a time, searchable by name or email", async ({ page
   await expect(page.getByText("No members match “nobody-like-this”.")).toBeVisible();
   await page.getByRole("link", { name: "Show everyone" }).click();
   await expect(table.getByRole("row")).toHaveCount(26);
+});
+
+test("pending invitations show a page at a time, searchable by email", async ({
+  page,
+  browser,
+}) => {
+  const prefix = `wait${Date.now()}`;
+  const neighbor = `Neighbor Co ${Date.now()}`;
+  await signUpWithOrganization(
+    await newPerson(browser),
+    { name: "Nora Neighbor", email: uniqueEmail("neighbor") },
+    neighbor,
+  );
+  await addInvitations(neighbor, 1, `${prefix}-next-door`);
+  const organization = `Waiting Co ${Date.now()}`;
+  await signUpWithOrganization(
+    page,
+    { name: "Olive Owner", email: uniqueEmail("waiting") },
+    organization,
+  );
+  await addInvitations(organization, 30, prefix);
+
+  await page.goto("/settings/members");
+  const lists = page.getByRole("navigation", { name: "Members and invitations" });
+  const list = page.getByRole("list", { name: "Pending invitations" });
+  const pages = page.getByRole("navigation", { name: "Pages" });
+  await expect(page.getByRole("table", { name: "Members" })).toContainText("Olive Owner");
+  await expect(list).toHaveCount(0);
+  // The expired one and the other organization's aren't counted.
+  await lists.getByRole("link", { name: "Pending invitations 30" }).click();
+  await expect(list.getByRole("listitem")).toHaveCount(25);
+  await expect(list.getByRole("listitem").first()).toContainText(`${prefix}-01@example.com`);
+  await expect(page.getByRole("table", { name: "Members" })).toHaveCount(0);
+  await pages.getByRole("link", { name: "Next" }).click();
+  await expect(page).toHaveURL(/\?tab=invitations&page=2$/);
+  await expect(list.getByRole("listitem")).toHaveCount(5);
+
+  const search = page.getByLabel("Search invitations");
+  await search.fill(`${prefix}-07`);
+  await search.press("Enter");
+  await expect(page).toHaveURL(new RegExp(`tab=invitations&q=${prefix}-07$`));
+  await expect(list.getByRole("listitem")).toHaveCount(1);
+  await page.getByRole("button", { name: `Cancel invitation for ${prefix}-07` }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Revoke invitation" }).click();
+  await expect(page.getByText(`No invitations match “${prefix}-07”.`)).toBeVisible();
+  await page.getByRole("link", { name: "Show all invitations" }).click();
+  await expect(list.getByRole("listitem")).toHaveCount(25);
+  await expect(page.getByText("29 invitations wait for an answer.")).toBeVisible();
+
+  for (const hidden of ["expired", "next-door"]) {
+    await page.goto(`/settings/members?tab=invitations&q=${prefix}-${hidden}`);
+    await expect(page.getByText(`No invitations match “${prefix}-${hidden}”.`)).toBeVisible();
+  }
+
+  // Someone looked for among the members who has only been invited so far is found all the same.
+  await page.goto(`/settings/members?q=${prefix}-12`);
+  await expect(list.getByRole("listitem")).toHaveCount(1);
+  await expect(lists.getByRole("link", { name: "Pending invitations 1" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await lists.getByRole("link", { name: "Members 0" }).click();
+  await expect(page.getByText(`No members match “${prefix}-12”.`)).toBeVisible();
 });
 
 test("switch between organizations", async ({ page }) => {
