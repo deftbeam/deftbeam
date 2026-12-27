@@ -92,6 +92,40 @@ describe("SidebarProvider cookie persistence", () => {
     container.remove();
   });
 
+  // The top bar's button hydrates before the sidebar, which streams in: a click in between changes
+  // the state while the sidebar still has what the script gave it.
+  it.each([
+    ["false", "true", "expanded", ""],
+    ["true", "false", "collapsed", "icon"],
+  ])(
+    "follows a change from %s to %s made before it hydrates",
+    async (saved, now, state, collapsible) => {
+      const ui = (
+        <NextIntlClientProvider locale="en" messages={core}>
+          <SidebarProvider>
+            <Sidebar collapsible="icon">Links</Sidebar>
+            <SidebarTrigger />
+          </SidebarProvider>
+        </NextIntlClientProvider>
+      );
+      const container = document.createElement("div");
+      container.innerHTML = renderToString(ui);
+      document.body.appendChild(container);
+      document.cookie = `sidebar_state=${saved}; path=/`;
+      runInlineScripts(container);
+      document.cookie = `sidebar_state=${now}; path=/`;
+
+      const root = await act(async () => hydrateRoot(container, ui));
+      const sidebar = container.querySelector<HTMLElement>('[data-slot="sidebar"]')!;
+      const trigger = container.querySelector<HTMLElement>('[data-slot="sidebar-trigger"]')!;
+      expect(sidebar.dataset).toMatchObject({ state, collapsible });
+      expect(trigger.dataset.state).toBe(state);
+
+      await act(async () => root.unmount());
+      container.remove();
+    },
+  );
+
   it("starts in the saved state when React renders it without server HTML", () => {
     document.cookie = "sidebar_state=false; path=/";
     const states: (string | undefined)[] = [];

@@ -106,7 +106,9 @@ page aside. Cause: the signed-in shell is prerendered, so the server doesn't kno
 React applies it only once it hydrates; a test of the final state passes. Do: a small inline
 script inside the element sets its attributes before the first paint (`SavedStateScript` in
 `src/components/ui/sidebar.tsx`), the element has `suppressHydrationWarning`, and the test looks at
-every frame (`e2e/shell.spec.ts`), not only the last.
+every frame (`e2e/shell.spec.ts`), not only the last. React doesn't know what the script wrote:
+after hydrating, write the current state once more, or a click made before that part hydrated leaves
+it stuck.
 
 **A grid column grows to its widest child.**
 Symptom: on a phone the whole settings page scrolled sideways (720px wide on a 375px screen) and

@@ -66,11 +66,32 @@ function writeBrowserSidebarCookie(open: boolean) {
  * cookie as soon as the browser reads it, before the first paint. Signed-in pages are sent without
  * reading the cookie (the shell is prerendered), so a collapsed sidebar would otherwise show open
  * until React hydrates, then push the page aside. The element needs `suppressHydrationWarning`.
+ *
+ * React doesn't know what the script wrote. If the state changed before this part hydrated (the top
+ * bar's button hydrates before the sidebar, which streams in), React sees nothing to update and the
+ * sidebar would stay as the script left it, so the current `state` is written once more.
  */
-function SavedStateScript({ collapsible = "" }: { collapsible?: string }) {
-  if (!useIsHydrating()) return null;
+function SavedStateScript({
+  state,
+  collapsible = "",
+}: {
+  state: "expanded" | "collapsed";
+  collapsible?: string;
+}) {
+  const hydrating = useIsHydrating();
+  const scriptRef = React.useRef<HTMLScriptElement>(null);
+  const elementRef = React.useRef<HTMLElement | null>(null);
+  React.useLayoutEffect(() => {
+    if (hydrating) elementRef.current = scriptRef.current?.parentElement ?? null;
+    const data = elementRef.current?.dataset;
+    if (hydrating || !data) return;
+    data.state = state;
+    if ("collapsible" in data) data.collapsible = state === "collapsed" ? collapsible : "";
+  }, [hydrating, state, collapsible]);
+
+  if (!hydrating) return null;
   const script = `(function(){var m=document.cookie.match(/(?:^|; )${SIDEBAR_COOKIE_NAME}=(true|false)(?:;|$)/);if(!m)return;var d=document.currentScript.parentElement.dataset,c=m[1]==="false";d.state=c?"collapsed":"expanded";if("collapsible" in d)d.collapsible=c?${JSON.stringify(collapsible)}:""})()`;
-  return <script dangerouslySetInnerHTML={{ __html: script }} />;
+  return <script ref={scriptRef} dangerouslySetInnerHTML={{ __html: script }} />;
 }
 
 type SidebarContextProps = {
@@ -319,7 +340,7 @@ function DesktopSidebar({
       data-slot="sidebar"
       suppressHydrationWarning
     >
-      <SavedStateScript collapsible={collapsible} />
+      <SavedStateScript state={state} collapsible={collapsible} />
       {/* This is what handles the sidebar gap on desktop */}
       <div
         data-slot="sidebar-gap"
@@ -386,7 +407,7 @@ function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<t
       }}
       {...props}
     >
-      <SavedStateScript />
+      <SavedStateScript state={displayOpen ? "expanded" : "collapsed"} />
       <MenuIcon aria-hidden="true" className="lg:hidden" />
       {/* Both icons, chosen by `data-state`, so the saved state's shows from the first paint. */}
       <PanelLeftCloseIcon
