@@ -7,8 +7,8 @@ import { useSyncExternalStore } from "react";
 // server said when it was drawn. Switching organization or signing out reloads the tab, which
 // empties this.
 const readIds = new Set<string>();
-/** When everything was last marked read, by the server's clock. */
-let allReadAt = 0;
+/** Everything created up to then was marked read, by the clock that dates notifications. */
+let readUpTo = 0;
 const listeners = new Set<() => void>();
 
 /** Calls `listener` whenever something is marked read; returns how to stop. */
@@ -23,7 +23,7 @@ export function subscribeToReads(listener: () => void) {
 export function useMarkedRead(id: string, createdAt: Date) {
   return useSyncExternalStore(
     subscribeToReads,
-    () => readIds.has(id) || createdAt.getTime() <= allReadAt,
+    () => readIds.has(id) || createdAt.getTime() <= readUpTo,
     () => false,
   );
 }
@@ -43,7 +43,7 @@ export async function markRead(body: { id: string } | { all: true }) {
     });
     if (!response.ok) return "UNKNOWN_ERROR";
     if ("id" in body) readIds.add(body.id);
-    else allReadAt = Date.parse((await response.json()).readAt);
+    else readUpTo = Date.parse((await response.json()).readUpTo ?? 0);
   } catch {
     return "NO_CONNECTION";
   }

@@ -128,6 +128,8 @@ one into your customized copy.
 - **A notification email's link opens the right organization:** someone in several organizations got the page of the one
   they were working in, or "not found" for a record. The link now names its organization, and asks before
   switching to it. See the upgrade note.
+- **The bell loads again each time it's opened.** After a failed load it kept saying "Couldn't load notifications" until
+  the next minute or page.
 - **A project's name that is one long word wraps** instead of making the project list scroll sideways on a phone, and one in
   its description is no longer cut off.
 - **The dashboard no longer loads every project** to show the last five and a count.

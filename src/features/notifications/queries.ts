@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, count, desc, eq, inArray, isNull, ne } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull, max, ne } from "drizzle-orm";
 
 import { getSession } from "@/lib/auth/session";
 import { db } from "@/lib/db";
@@ -87,14 +87,21 @@ export async function markRead(recipient: Recipient, id: string) {
   return updated.length > 0;
 }
 
-/** Marks every unread one read; returns when. */
+/**
+ * Marks every unread one read; returns when the newest was created, or null without any. Not this
+ * server's time: the database dates notifications, and with a clock behind this one's, the next
+ * notification would pass for one of those marked here.
+ */
 export async function markAllRead(recipient: Recipient) {
-  const readAt = new Date();
+  const [newest] = await db
+    .select({ createdAt: max(notification.createdAt) })
+    .from(notification)
+    .where(mine(recipient));
   await db
     .update(notification)
-    .set({ readAt })
+    .set({ readAt: new Date() })
     .where(and(mine(recipient), isNull(notification.readAt)));
-  return readAt;
+  return newest?.createdAt ?? null;
 }
 
 /** Unread counts in the person's other organizations, for the organization switcher. */

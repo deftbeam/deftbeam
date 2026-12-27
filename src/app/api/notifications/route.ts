@@ -5,6 +5,7 @@ import {
   currentRecipient,
   listNotifications,
 } from "@/features/notifications/queries";
+import { currentOnBehalf } from "@/lib/events/server";
 
 /** What the bell lists; older ones are on /notifications. */
 const BELL_SIZE = 20;
@@ -17,9 +18,14 @@ export async function GET(request: NextRequest) {
   if (!recipient) return Response.json({ error: "unauthorized" }, { status: 401 });
 
   const unreadOnly = request.nextUrl.searchParams.get("unread") === "1";
-  const [items, unread] = await Promise.all([
+  const [items, unread, onBehalf] = await Promise.all([
     listNotifications(recipient, { unread: unreadOnly, limit: BELL_SIZE }),
     countNotifications(recipient, { unread: true }),
+    currentOnBehalf(),
   ]);
-  return Response.json({ items, unread }, { headers: { "Cache-Control": "no-store" } });
+  return Response.json(
+    // Someone acting on the person's behalf can't mark them read (./read/route.ts).
+    { items, unread, readOnly: Boolean(onBehalf) },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }

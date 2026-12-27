@@ -17,6 +17,7 @@ import { NotificationLink } from "@/features/notifications/components/notificati
 import { countNotifications, listNotifications } from "@/features/notifications/queries";
 import { Link } from "@/i18n/navigation";
 import { requireOrg } from "@/lib/auth/organization";
+import { currentOnBehalf } from "@/lib/events/server";
 import { NOTIFICATION_DAYS, NOTIFICATION_TYPE_IDS } from "@/lib/notifications/types";
 import { pageFrom, pageWindow } from "@/lib/url/paging";
 import { buildHref, parseSearchParams } from "@/lib/url/search-params";
@@ -50,9 +51,10 @@ async function Notifications({ searchParams }: PageProps<"/[locale]/notification
   const { status, type } = parseSearchParams(filters, asked);
   const recipient = { userId: user.id, organizationId: organization.id };
   const filter = { unread: status === "unread", type };
-  const [total, unread, t, format] = await Promise.all([
+  const [total, unread, onBehalf, t, format] = await Promise.all([
     countNotifications(recipient, filter),
     countNotifications(recipient, { unread: true }),
+    currentOnBehalf(),
     getTranslations("notifications"),
     getFormatter(),
   ]);
@@ -84,7 +86,8 @@ async function Notifications({ searchParams }: PageProps<"/[locale]/notification
               <SettingsIcon aria-hidden />
               {t("settings")}
             </Link>
-            <MarkAllReadButton unread={unread} variant="outline" size="sm" />
+            {/* Refused while someone acts on the person's behalf (api/notifications/read). */}
+            {!onBehalf && <MarkAllReadButton unread={unread} variant="outline" size="sm" />}
           </>
         }
       />

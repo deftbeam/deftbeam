@@ -25,7 +25,10 @@ type Item = {
   createdAt: string;
 };
 
-async function fetchNotifications(filter: Filter): Promise<{ items: Item[]; unread: number }> {
+/** `readOnly`: someone acts on the person's behalf, so nothing can be marked read. */
+type Answer = { items: Item[]; unread: number; readOnly: boolean };
+
+async function fetchNotifications(filter: Filter): Promise<Answer> {
   const response = await fetch(`/api/notifications${filter === "unread" ? "?unread=1" : ""}`, {
     cache: "no-store",
   });
@@ -43,7 +46,7 @@ export function NotificationBell() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
-  const [data, setData] = useState<{ items: Item[]; unread: number; filter: Filter } | null>(null);
+  const [data, setData] = useState<(Answer & { filter: Filter }) | null>(null);
   const [failed, setFailed] = useState(false);
   const popup = useRef<HTMLDivElement>(null);
   const lastRequest = useRef(0);
@@ -91,8 +94,22 @@ export function NotificationBell() {
   const now = new Date();
   const close = () => setOpen(false);
 
+  // Opening the bell tries again, so an earlier failure isn't what it shows until the next minute.
+  function changeOpen(next: boolean) {
+    setOpen(next);
+    if (!next) return;
+    setFailed(false);
+    load();
+  }
+
+  // What failed to load was the other filter's list.
+  function changeFilter(next: Filter) {
+    setFilter(next);
+    setFailed(false);
+  }
+
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={changeOpen}>
       <PopoverTrigger
         render={
           <Button
@@ -118,7 +135,7 @@ export function NotificationBell() {
         <div className="grid gap-2 border-b p-3">
           <div className="flex items-center justify-between gap-2">
             <PopoverTitle>{t("title")}</PopoverTitle>
-            <MarkAllReadButton unread={unread} variant="ghost" size="xs" />
+            {!data?.readOnly && <MarkAllReadButton unread={unread} variant="ghost" size="xs" />}
           </div>
           <SegmentedControl
             label={t("filter.label")}
@@ -127,7 +144,7 @@ export function NotificationBell() {
               { value: "all", label: t("filter.all") },
               { value: "unread", label: t("unread") },
             ]}
-            onValueChange={setFilter}
+            onValueChange={changeFilter}
             className="w-fit"
           />
         </div>

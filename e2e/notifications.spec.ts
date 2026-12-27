@@ -247,6 +247,13 @@ test("notifications past the bell's newest 20 are on their own page", async ({ p
   await expect(page.getByText("You're all caught up.")).toBeVisible();
   await expect(bell(page)).toHaveAccessibleName("Notifications");
 
+  // The next one is unread, also when the database's clock is behind the server's: this one is
+  // dated a minute ago, before everything was marked. Opening the bell loads it.
+  await addNotifications(owner.email, organization, 1);
+  await bell(page).click();
+  await expect(popup.getByRole("link", { name: /^Unread: Person 01 was removed/ })).toBeVisible();
+  await expect(bell(page)).toHaveAccessibleName("Notifications, 1 unread");
+
   // An address edited by hand falls back to the whole list.
   await page.goto("/notifications?status=nope&type=retired&page=-1");
   await expect(list.getByRole("listitem")).toHaveCount(25);

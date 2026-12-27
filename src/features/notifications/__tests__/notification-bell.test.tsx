@@ -25,7 +25,11 @@ const item = (name: string, read: boolean) => ({
   readAt: read ? "2026-01-02T00:00:00Z" : null,
   createdAt: "2026-01-01T00:00:00Z",
 });
-const answer = (items: ReturnType<typeof item>[]) => Response.json({ items, unread: 1 });
+const answer = (items: ReturnType<typeof item>[], readOnly = false) =>
+  Response.json({ items, unread: 1, readOnly });
+
+const pressBell = () =>
+  act(async () => void fireEvent.click(screen.getByRole("button", { name: /^Notif/ })));
 
 /** Opens the bell; each request waits in `requests` until the test answers it. */
 async function openBell() {
@@ -39,7 +43,7 @@ async function openBell() {
       <NotificationBell />
     </NextIntlClientProvider>,
   );
-  await act(async () => void fireEvent.click(screen.getByRole("button", { name: /^Notif/ })));
+  await pressBell();
   return requests;
 }
 const choose = (name: string) =>
@@ -75,4 +79,42 @@ it("ignores an answer for the filter that was left", async () => {
   await act(async () => requests.at(-1)!.resolve(answer([item("Older", false)])));
   await act(async () => all.resolve(answer([item("Newest", false)])));
   expect(screen.queryByText(/Newest joined Acme/)).toBeNull();
+});
+
+it("tries again when it's opened after loading failed", async () => {
+  const requests = await openBell();
+  await act(async () => requests.at(-1)!.reject(new TypeError("Failed to fetch")));
+  expect(screen.getByText(core.notifications.loadFailed)).toBeTruthy();
+
+  await pressBell();
+  const before = requests.length;
+  await pressBell();
+  expect(requests).toHaveLength(before + 1);
+  await act(async () => requests.at(-1)!.resolve(answer([item("Ada", false)])));
+  expect(screen.getByText(/Ada joined Acme/)).toBeTruthy();
+  expect(screen.queryByText(core.notifications.loadFailed)).toBeNull();
+});
+
+it("doesn't say the list failed to load when it was the other filter's", async () => {
+  const requests = await openBell();
+  await act(async () => requests.at(-1)!.resolve(answer([item("Ada", true)])));
+  await choose("Unread");
+  await act(async () => requests.at(-1)!.reject(new TypeError("Failed to fetch")));
+  expect(screen.getByText(core.notifications.loadFailed)).toBeTruthy();
+
+  await choose("All");
+  expect(screen.getByText("Ada joined Acme")).toBeTruthy();
+  expect(screen.queryByText(core.notifications.loadFailed)).toBeNull();
+});
+
+it("offers no marking as read while someone acts on the person's behalf", async () => {
+  const requests = await openBell();
+  await act(async () => requests.at(-1)!.resolve(answer([item("Ada", false)])));
+  expect(screen.getByRole("button", { name: core.notifications.markAllRead })).toBeTruthy();
+
+  await pressBell();
+  await pressBell();
+  await act(async () => requests.at(-1)!.resolve(answer([item("Ada", false)], true)));
+  expect(screen.getByText(/Ada joined Acme/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: core.notifications.markAllRead })).toBeNull();
 });

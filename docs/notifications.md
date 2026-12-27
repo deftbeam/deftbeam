@@ -32,12 +32,15 @@ notifications, and the count next to each one.
 
 **View all** opens `/notifications`, with every notification of the active organization, 25 to a
 page. Its filters are in the address: `?status=unread` and `?type=<type>`. **Mark all as read**, in
-the bell and on the page, covers the whole organization, not only what a filter shows.
+the bell and on the page, covers the whole organization, not only what a filter shows. While
+someone acts on the person's behalf (`onBehalfSources` in `src/lib/events/listeners.ts`; none by
+default), nothing is marked read: it's still news to the person.
 
-The bell loads from `GET /api/notifications` (`?unread=1` for unread ones only) when a page opens and
-once a minute while the tab is visible, so there's no websocket server to run and it works on every
-host, Vercel included. Notifications are kept for 90 days (`NOTIFICATION_DAYS` in
-`src/lib/notifications/types.ts`); the daily cleanup job removes older ones ([jobs.md](jobs.md)).
+The bell loads from `GET /api/notifications` (`?unread=1` for unread ones only) when a page opens,
+when it's opened itself and once a minute while the tab is visible, so there's no websocket server
+to run and it works on every host, Vercel included. Notifications are kept for 90 days
+(`NOTIFICATION_DAYS` in `src/lib/notifications/types.ts`); the daily cleanup job removes older ones
+([jobs.md](jobs.md)).
 
 ## Unsubscribing
 

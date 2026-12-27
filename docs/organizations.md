@@ -180,7 +180,8 @@ action. New event types go in `src/lib/events/types.ts`.
 An event can also say who did it on the actor's behalf (`onBehalf`: in what capacity, who),
 so an organization can tell a change its member made from one made for them. Features that let one
 person act as another add a source to `onBehalfSources` in the same file, which `recordEvent()`
-asks for every event recorded during a request; there are none by default.
+asks for every event recorded during a request; there are none by default. The person's
+notifications stay unread meanwhile ([notifications.md](notifications.md)).
 
 ## Edge cases already handled
 
