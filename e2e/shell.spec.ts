@@ -98,6 +98,9 @@ test("collapsing the desktop sidebar persists across reloads", async ({ page }) 
   await expect(page.getByRole("region", { name: "Overview" })).toBeVisible();
   await expect(sidebar).toHaveAttribute("data-state", "collapsed");
   await expect(trigger).toHaveAttribute("data-state", "collapsed");
+  // The saved state shows before React hydrates, when a click would still be lost. Hydrating removes
+  // the script that applied it.
+  await expect(trigger.locator("script")).toHaveCount(0);
   expect(errors.filter((text) => /hydrat|#41[89]|#42[2-4]/i.test(text))).toEqual([]);
   const widths = await page.evaluate(() => [
     ...(window as unknown as { sidebarWidths: Set<number> }).sidebarWidths,
