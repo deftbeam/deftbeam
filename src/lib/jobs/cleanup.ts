@@ -17,6 +17,7 @@ import {
 
 import type { Env } from "@/lib/env/schema";
 import { createLogger } from "@/lib/logger";
+import { NOTIFICATION_DAYS } from "@/lib/notifications/types";
 
 import { defineJob, type JobDatabase } from "./define";
 import { organizationCleanups, type OrganizationCleanup } from "./organization-cleanup";
@@ -30,7 +31,7 @@ const DAY = 24 * 60 * 60 * 1000;
  * Deletes rows that can no longer be used. Invitations stay for 30 days after they expire, so an
  * old link still says "expired" rather than "not found". Processed webhook events stay for 90 days,
  * well past how long payment providers keep retrying or let you resend an event. Notifications
- * stay for 90 days, read or not; the bell only ever shows the newest ones.
+ * stay for `NOTIFICATION_DAYS`, read or not, as /notifications says.
  */
 export async function removeExpiredRecords(db: JobDatabase, now = new Date()) {
   const before = (days: number) => new Date(now.getTime() - days * DAY);
@@ -50,7 +51,7 @@ export async function removeExpiredRecords(db: JobDatabase, now = new Date()) {
       .returning({ id: billingEvent.id }),
     db
       .delete(notification)
-      .where(lt(notification.createdAt, before(90)))
+      .where(lt(notification.createdAt, before(NOTIFICATION_DAYS)))
       .returning({ id: notification.id }),
   ]);
   return {

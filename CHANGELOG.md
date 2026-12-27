@@ -8,6 +8,12 @@ one into your customized copy.
 
 ### Added
 
+- **A page with every notification:** `/notifications`, from "View all" in the bell, lists them 25 to a page,
+  by unread and by type. The bell only ever showed the newest 20, so older unread ones counted in its
+  badge couldn't be opened. The bell itself is a panel of limited height now, with "Mark all as read" at
+  the top and an "Unread" view ([docs/notifications.md](docs/notifications.md)). Upgrade note: if you changed
+  `notification-bell.tsx`, its rows are `NotificationLink`, links instead of menu items; code of yours that calls
+  `listNotifications()` passes `{ limit }` and gets only the list, the count comes from `countNotifications()`.
 - **Sample data when the app starts:** `pnpm dev --seed` (or `pnpm dev:seed`) adds the demo accounts and volume
   data before starting, and `DEV_SEED=full` in `.env` does it on any start that finds a database without them,
   so what you changed by hand stays. `--seed=minimal` and `DEV_SEED=minimal` add only the accounts.

@@ -388,6 +388,24 @@
     "empty": "You're all caught up.",
     "loadFailed": "Couldn't load notifications.",
     "settings": "Notification settings",
+    "viewAll": "View all",
+    "unread": "Unread",
+    "unreadPrefix": "Unread:",
+    "filter": {
+      "label": "Show",
+      "all": "All"
+    },
+    "page": {
+      "description": "What happened in {organization} in the last {days} days.",
+      "typeFilter": "Filter by type",
+      "type": "Type",
+      "anyType": "All types",
+      "apply": "Filter",
+      "clear": "Clear filters",
+      "noMatches": "No notifications match these filters.",
+      "empty": "No notifications yet.",
+      "emptyHint": "When something happens in the organization that you should know about, it shows up here."
+    },
     "unreadElsewhere": "{count} unread",
     "types": {
       "invitationAccepted": {

@@ -37,7 +37,7 @@ src/
 │  │  ├─ (setup)/         signed in, no organization needed: create/pick one, accept invitation,
 │  │  │                   /account (profile, password, account deletion)
 │  │  ├─ (app)/           signed in with an active organization; layout.tsx calls requireOrg();
-│  │  │                   sidebar shell, /dashboard, /projects, /settings/*
+│  │  │                   sidebar shell, /dashboard, /projects, /notifications, /settings/*
 │  │  └─ billing/local/   test checkout + portal for BILLING_PROVIDER=local (404 otherwise)
 │  ├─ opengraph-image.tsx, icon.svg, favicon.ico, apple-touch-icon.png, sitemap.ts, robots.ts
 │  │                                  search and share metadata (pages: lib/seo.ts)

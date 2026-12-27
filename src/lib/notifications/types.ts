@@ -52,6 +52,9 @@ export const NOTIFICATION_TYPES = {
 
 export type NotificationType = keyof typeof NOTIFICATION_TYPES;
 
+/** How long notifications are kept, read or not: the daily cleanup job removes older ones. */
+export const NOTIFICATION_DAYS = 90;
+
 export const NOTIFICATION_TYPE_IDS = Object.keys(NOTIFICATION_TYPES) as NotificationType[];
 
 export function isNotificationType(value: unknown): value is NotificationType {

@@ -21,8 +21,9 @@ export async function POST(request: Request) {
   if (!parsed.success) return Response.json({ error: "bad request" }, { status: 400 });
 
   if ("all" in parsed.data) {
-    await markAllRead(recipient);
-  } else if (!(await markRead(recipient, parsed.data.id))) {
+    return Response.json({ ok: true, readAt: await markAllRead(recipient) });
+  }
+  if (!(await markRead(recipient, parsed.data.id))) {
     // Another person's or organization's notification answers like one that doesn't exist.
     return Response.json({ error: "not found" }, { status: 404 });
   }

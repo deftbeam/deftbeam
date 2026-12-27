@@ -1,4 +1,5 @@
 import type { Browser, Page } from "@playwright/test";
+import postgres from "postgres";
 
 import {
   createOrganization,
@@ -30,6 +31,34 @@ async function ownerWithNewMember(page: Page, browser: Browser, prefix: string) 
   return { organization, owner, invitee };
 }
 
+/**
+ * Gives the organization's owner `count` unread notifications straight in the database, one a
+ * minute: "Person 01 joined ..." is the newest. The last one is a removed member's, and one more is
+ * of a type the app no longer has.
+ */
+async function addNotifications(email: string, organization: string, count: number) {
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    const [owner] = await sql<{ userId: string; organizationId: string }[]>`
+      select member.user_id as "userId", organization.id as "organizationId"
+      from member join organization on organization.id = member.organization_id
+      join "user" on "user".id = member.user_id
+      where "user".email = ${email} and organization.name = ${organization}`;
+    const start = Date.now();
+    for (let index = 1; index <= count + 1; index++) {
+      const type =
+        index > count ? "retired" : index === count ? "memberRemoved" : "invitationAccepted";
+      const data = { name: `Person ${String(index).padStart(2, "0")}`, organization };
+      await sql`
+        insert into notification (id, user_id, organization_id, type, data, created_at)
+        values (${`test_${crypto.randomUUID()}`}, ${owner!.userId}, ${owner!.organizationId},
+          ${type}, ${sql.json(data)}, ${new Date(start - index * 60_000)})`;
+    }
+  } finally {
+    await sql.end();
+  }
+}
+
 /** Reloads until the bell shows `count` unread: notifications are created after the response. */
 async function expectUnread(page: Page, count: number) {
   await expect(async () => {
@@ -46,7 +75,7 @@ test("someone joining notifies the owner in the app and by email", async ({ page
   await expectUnread(page, 1);
   await bell(page).click();
   await page
-    .getByRole("menuitem", { name: new RegExp(`Ivan Invitee joined ${organization}`) })
+    .getByRole("link", { name: new RegExp(`Unread: Ivan Invitee joined ${organization}`) })
     .click();
   await expect(page).toHaveURL(/\/settings\/members$/);
   await expect(bell(page)).toHaveAccessibleName("Notifications");
@@ -136,7 +165,7 @@ test("mark all as read clears the count", async ({ page, browser }) => {
   await ownerWithNewMember(page, browser, "markall");
   await expectUnread(page, 1);
   await bell(page).click();
-  const markAll = page.getByRole("menuitem", { name: "Mark all as read" });
+  const markAll = page.getByRole("button", { name: "Mark all as read" });
   // A dropped connection says so, and it works once it's back.
   await page.route("**/api/notifications/read", (route) => route.abort("internetdisconnected"));
   await markAll.click();
@@ -144,6 +173,83 @@ test("mark all as read clears the count", async ({ page, browser }) => {
   await page.unroute("**/api/notifications/read");
   await markAll.click();
   await expect(bell(page)).toHaveAccessibleName("Notifications");
+});
+
+test("notifications past the bell's newest 20 are on their own page", async ({ page }) => {
+  const organization = `Busy Co ${Date.now()}`;
+  const owner: TestUser = { name: "Bea Busy", email: uniqueEmail("busy-owner") };
+  await signUpWithOrganization(page, owner, organization);
+  await addNotifications(owner.email, organization, 30);
+
+  // The bell lists the newest 20; the count has them all, but not the type that no longer exists.
+  await expectUnread(page, 30);
+  await bell(page).click();
+  const popup = page.getByRole("dialog", { name: "Notifications" });
+  await expect(popup.getByRole("listitem")).toHaveCount(20);
+  await expect(popup.getByRole("link", { name: "Notification settings" })).toBeInViewport();
+
+  // Opening one marks it read; "Unread" then fills up from the older ones.
+  await popup.getByRole("link", { name: /Person 01 joined/ }).click();
+  await expect(page).toHaveURL(/\/settings\/members$/);
+  await expect(bell(page)).toHaveAccessibleName("Notifications, 29 unread");
+  await expect(popup).toBeHidden();
+  await bell(page).click();
+  await popup.getByRole("radio", { name: "Unread" }).check();
+  await expect(popup.getByRole("link", { name: /Person 21 joined/ })).toBeVisible();
+  await expect(popup.getByRole("listitem")).toHaveCount(20);
+  await expect(popup.getByRole("link", { name: /Person 01 joined/ })).toHaveCount(0);
+
+  // The page has the rest, with the filters in its address.
+  await popup.getByRole("link", { name: "View all" }).click();
+  await expect(page).toHaveURL(/\/notifications\?status=unread$/);
+  const list = page.getByRole("list", { name: "Notifications" }).filter({ visible: true });
+  await expect(list.getByRole("listitem")).toHaveCount(25);
+  await page.getByRole("link", { name: "Next" }).click();
+  await expect(page).toHaveURL(/status=unread&page=2/);
+  await expect(list.getByRole("listitem")).toHaveCount(4);
+  await expect(list.getByRole("link", { name: /Person 30 was removed/ })).toBeVisible();
+
+  await page.getByLabel("Type", { exact: true }).selectOption("memberRemoved");
+  await page.getByRole("button", { name: "Filter", exact: true }).click();
+  await expect(page).toHaveURL(/status=unread&type=memberRemoved/);
+  await expect(list.getByRole("listitem")).toHaveCount(1);
+
+  // Coming back to the page, the one that was opened shows as read.
+  await list.getByRole("link", { name: /^Unread: Person 30/ }).click();
+  await expect(page).toHaveURL(/\/settings\/members$/);
+  await page.goBack();
+  await expect(list.getByRole("link", { name: /^Person 30/ })).toBeVisible();
+
+  // Also when it was opened in the bell above the page, or all were marked read on another page.
+  await page.goto("/notifications");
+  await bell(page).click();
+  await popup.getByRole("link", { name: /^Unread: Person 02/ }).click();
+  await expect(page).toHaveURL(/\/settings\/members$/);
+  await page.goBack();
+  await expect(list.getByRole("link", { name: /^Person 02/ })).toBeVisible();
+  await expect(list.getByRole("link", { name: /^Unread: Person 03/ })).toBeVisible();
+  await list.getByRole("link", { name: /^Unread: Person 03/ }).click();
+  await expect(page).toHaveURL(/\/settings\/members$/);
+  await bell(page).click();
+  await popup.getByRole("button", { name: "Mark all as read" }).click();
+  await expect(bell(page)).toHaveAccessibleName("Notifications");
+  await page.keyboard.press("Escape");
+  await expect(popup).toBeHidden();
+  await page.goBack();
+  await expect(list.getByRole("link", { name: /^Person 04/ })).toBeVisible();
+  await expect(list.getByRole("link", { name: /^Unread/ })).toHaveCount(0);
+  await addNotifications(owner.email, organization, 30);
+
+  // Marking all read updates the page and the bell above it.
+  await page.goto("/notifications?status=unread");
+  await expect(list.getByRole("listitem")).toHaveCount(25);
+  await page.getByRole("button", { name: "Mark all as read" }).click();
+  await expect(page.getByText("You're all caught up.")).toBeVisible();
+  await expect(bell(page)).toHaveAccessibleName("Notifications");
+
+  // An address edited by hand falls back to the whole list.
+  await page.goto("/notifications?status=nope&type=retired&page=-1");
+  await expect(list.getByRole("listitem")).toHaveCount(25);
 });
 
 test("turning a type's email off keeps the notification but sends no email", async ({
@@ -223,6 +329,8 @@ test("another organization's notification is not found", async ({ page, browser 
   expect(listed.items).toEqual([]);
   const marked = await stranger.request.post("/api/notifications/read", { data: { id } });
   expect(marked.status()).toBe(404);
+  await stranger.goto("/notifications");
+  await expect(stranger.getByText("No notifications yet.")).toBeVisible();
 
   // Still unread for its owner.
   await expectUnread(page, 1);

@@ -23,16 +23,21 @@ production, and nothing to configure.
 isn't told about it (accepting an invitation doesn't notify you), except of a scheduled deletion.
 Only current members of the organization are told.
 
-## The bell
+## The bell and the page
 
 The bell shows the newest 20 notifications of the **active organization** and how many are
-unread. Opening one marks it read and goes to the page it's about. The organization switcher shows
-a dot when other organizations have unread notifications, and the count next to each one.
+unread; **Unread** in it shows the newest 20 of those. Opening one marks it read and goes to the
+page it's about. The organization switcher shows a dot when other organizations have unread
+notifications, and the count next to each one.
 
-The bell loads from `GET /api/notifications` when a page opens and once a minute while the tab is
-visible, so there's no websocket server to run and it works on every host, Vercel included.
-Notifications are kept for 90 days; the daily cleanup job removes older ones
-([jobs.md](jobs.md)).
+**View all** opens `/notifications`, with every notification of the active organization, 25 to a
+page. Its filters are in the address: `?status=unread` and `?type=<type>`. **Mark all as read**, in
+the bell and on the page, covers the whole organization, not only what a filter shows.
+
+The bell loads from `GET /api/notifications` (`?unread=1` for unread ones only) when a page opens and
+once a minute while the tab is visible, so there's no websocket server to run and it works on every
+host, Vercel included. Notifications are kept for 90 days (`NOTIFICATION_DAYS` in
+`src/lib/notifications/types.ts`); the daily cleanup job removes older ones ([jobs.md](jobs.md)).
 
 ## Unsubscribing
 
@@ -107,16 +112,18 @@ An email's link opens its page in the organization the email is about (`organiza
 `src/lib/auth/callback-url.ts`). Someone working in another of their organizations is asked before
 switching. Use it for the links of emails you send another way, too.
 
-Removing a type later is safe: stored notifications of a type that no longer exists aren't shown.
+Removing a type later is safe: stored notifications of a type that no longer exists aren't shown or
+counted.
 
 ## Where it lives
 
-| Path                                   | What                                                                |
-| -------------------------------------- | ------------------------------------------------------------------- |
-| `src/lib/notifications/types.ts`       | The types, their defaults, `channelsFor()` and `notificationHref()` |
-| `src/lib/notifications/server.ts`      | `notify()` and `turnOffEmail()`                                     |
-| `src/lib/notifications/unsubscribe.ts` | Signed unsubscribe tokens                                           |
-| `src/lib/db/notification-schema.ts`    | The `notification` and `notification_preference` tables             |
-| `src/features/notifications/`          | The bell, the settings form, the unsubscribe page's form            |
-| `src/app/api/notifications/`           | The bell's API, marking read, one-click unsubscribe                 |
-| `src/app/[locale]/(auth)/unsubscribe/` | The unsubscribe page                                                |
+| Path                                    | What                                                                |
+| --------------------------------------- | ------------------------------------------------------------------- |
+| `src/lib/notifications/types.ts`        | The types, their defaults, `channelsFor()` and `notificationHref()` |
+| `src/lib/notifications/server.ts`       | `notify()` and `turnOffEmail()`                                     |
+| `src/lib/notifications/unsubscribe.ts`  | Signed unsubscribe tokens                                           |
+| `src/lib/db/notification-schema.ts`     | The `notification` and `notification_preference` tables             |
+| `src/features/notifications/`           | The bell, the settings form, the unsubscribe page's form            |
+| `src/app/[locale]/(app)/notifications/` | The page with all of them                                           |
+| `src/app/api/notifications/`            | The bell's API, marking read, one-click unsubscribe                 |
+| `src/app/[locale]/(auth)/unsubscribe/`  | The unsubscribe page                                                |

@@ -388,6 +388,24 @@
     "empty": "没有新的通知。",
     "loadFailed": "无法加载通知。",
     "settings": "通知设置",
+    "viewAll": "查看全部",
+    "unread": "未读",
+    "unreadPrefix": "未读：",
+    "filter": {
+      "label": "显示",
+      "all": "全部"
+    },
+    "page": {
+      "description": "{organization} 最近 {days} 天内发生的事。",
+      "typeFilter": "按类型筛选",
+      "type": "类型",
+      "anyType": "全部类型",
+      "apply": "筛选",
+      "clear": "清除筛选",
+      "noMatches": "没有符合筛选条件的通知。",
+      "empty": "还没有通知。",
+      "emptyHint": "组织中发生需要你知道的事情时，会显示在这里。"
+    },
     "unreadElsewhere": "{count} 条未读",
     "types": {
       "invitationAccepted": {
