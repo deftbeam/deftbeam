@@ -36,7 +36,7 @@ test("a visitor goes from the home page into a sandbox full of sample data", asy
   await expect(page.getByRole("list", { name: "Projects" })).toContainText("Warehouse robot v2");
 
   await page.goto("/settings/members");
-  await expect(page.getByRole("list", { name: "Members" })).toContainText("Maya Chen");
+  await expect(page.getByRole("table", { name: "Members" })).toContainText("Maya Chen");
   await expect(page.getByRole("list", { name: "Pending invitations" })).toContainText("diego");
 
   await page.goto("/settings/billing");
@@ -120,7 +120,7 @@ test("an invitation lands in the inbox and is accepted as the invitee", async ({
 
   // As a member: the members page has no Invite button.
   await page.goto("/settings/members");
-  await expect(page.getByRole("list", { name: "Members" })).toContainText("Sam Lee");
+  await expect(page.getByRole("table", { name: "Members" })).toContainText("Sam Lee");
   await expect(page.getByRole("button", { name: "Invite", exact: true })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Back to Alex Morgan" }).click();

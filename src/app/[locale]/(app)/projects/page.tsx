@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { Pagination } from "@/components/pagination";
+import { SearchForm } from "@/components/search-form";
 import { buttonVariants } from "@/components/ui/button";
 import { NewProjectDialog } from "@/features/projects/components/new-project-dialog";
 import { countProjects, listProjects } from "@/features/projects/queries";
@@ -16,6 +17,7 @@ import { hasPermission } from "@/lib/auth/permissions";
 import { can, formatLimit } from "@/lib/billing/entitlements";
 import { getEntitlements } from "@/lib/billing/server";
 import { pageFrom, pageWindow } from "@/lib/url/paging";
+import { firstParam } from "@/lib/url/search-params";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("projects");
@@ -33,20 +35,22 @@ export default function ProjectsPage(props: PageProps<"/[locale]/projects">) {
 }
 
 async function Projects({ searchParams }: PageProps<"/[locale]/projects">) {
-  const [{ organization, member }, { page: asked }] = await Promise.all([
+  const [{ organization, member }, { q, page: asked }] = await Promise.all([
     requireOrg(),
     searchParams,
   ]);
-  const [total, { plan }] = await Promise.all([
+  const query = firstParam(q).trim();
+  const [all, { plan }] = await Promise.all([
     countProjects(organization.id),
     getEntitlements(organization.id),
   ]);
+  const total = query ? await countProjects(organization.id, query) : all;
   // A page of them (?page=2), newest first: a large plan's list stays quick to read and load.
   const window = pageWindow(pageFrom(asked), total);
-  const projects = await listProjects(organization.id, window);
+  const projects = await listProjects(organization.id, window, query);
   // A viewer sees the projects but creates none; the action checks this too.
   const mayCreate = hasPermission(member, { records: ["create"] });
-  const canCreate = can(plan, "projects", total);
+  const canCreate = can(plan, "projects", all);
   const [t, tAll, format] = await Promise.all([
     getTranslations("projects"),
     getTranslations(),
@@ -62,7 +66,7 @@ async function Projects({ searchParams }: PageProps<"/[locale]/projects">) {
           <>
             <p className="text-sm text-muted-foreground" data-testid="usage-projects">
               {t("usage", {
-                used: total,
+                used: all,
                 limit: formatLimit(plan.limits.projects, tAll("common.unlimited")),
                 plan: planName,
               })}
@@ -89,12 +93,32 @@ async function Projects({ searchParams }: PageProps<"/[locale]/projects">) {
         }
       />
 
-      {total === 0 ? (
+      {(all > 1 || query) && (
+        <SearchForm
+          query={query}
+          pathname="/projects"
+          placeholder={t("searchPlaceholder")}
+          label={t("searchLabel")}
+          submitVariant="outline"
+          className="max-w-md"
+        />
+      )}
+
+      {all === 0 ? (
         <EmptyState
           variant="dashed"
           icon={<FolderKanbanIcon className="size-8 text-muted-foreground" />}
           title={t("empty")}
           description={mayCreate ? t("emptyHint") : undefined}
+        />
+      ) : total === 0 ? (
+        <EmptyState
+          title={t("noMatch", { query })}
+          action={
+            <Link href="/projects" className="underline">
+              {t("clearSearch")}
+            </Link>
+          }
         />
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label={t("listLabel")}>
@@ -119,7 +143,12 @@ async function Projects({ searchParams }: PageProps<"/[locale]/projects">) {
           ))}
         </ul>
       )}
-      <Pagination pathname="/projects" page={window.page} pages={window.pages} />
+      <Pagination
+        pathname="/projects"
+        page={window.page}
+        pages={window.pages}
+        params={query ? { q: query } : undefined}
+      />
     </div>
   );
 }

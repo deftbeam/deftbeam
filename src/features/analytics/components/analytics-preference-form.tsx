@@ -5,6 +5,7 @@ import { useActionState, useEffect, useId } from "react";
 
 import { FormMessage } from "@/components/form-message";
 import { SubmitButton } from "@/components/submit-button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "@/components/ui/sonner";
 import { site } from "@/config/site";
 
@@ -26,14 +27,8 @@ export function AnalyticsPreferenceForm({ include }: { include: boolean }) {
     <form action={formAction} className="grid gap-4">
       {state.status === "error" && <FormMessage tone="error">{t("failed")}</FormMessage>}
       <div className="flex items-start gap-3 text-sm">
-        <input
-          id={id}
-          type="checkbox"
-          name="include"
-          defaultChecked={include}
-          className="mt-0.5 size-4 accent-primary"
-        />
-        <label htmlFor={id} className="grid gap-1">
+        <Checkbox id={id} name="include" defaultChecked={include} className="mt-0.5" />
+        <label htmlFor={id} className="grid cursor-pointer gap-1">
           <span>{t("include")}</span>
           <span className="text-muted-foreground">{t("includeHint", { product: site.name })}</span>
         </label>

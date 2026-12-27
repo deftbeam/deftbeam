@@ -10,6 +10,7 @@ import { toast } from "@/components/ui/sonner";
 import { useAuthErrorText } from "@/features/auth/error-text";
 import { profileSchema } from "@/features/auth/schemas";
 import { useFormSubmit } from "@/hooks/use-form-submit";
+import { useSavedValue } from "@/hooks/use-saved-value";
 import { authClient } from "@/lib/auth/client";
 
 export function ProfileForm({ name, email }: { name: string; email: string }) {
@@ -17,10 +18,12 @@ export function ProfileForm({ name, email }: { name: string; email: string }) {
   const tFields = useTranslations("auth.fields");
   const errorText = useAuthErrorText();
   const router = useRouter();
+  const field = useSavedValue(name);
 
   const { onSubmit, pending, fieldErrors, error } = useFormSubmit(profileSchema, async (data) => {
     const result = await authClient.updateUser({ name: data.name });
     if (result.error) return errorText(result.error, t("profileFailed"));
+    field.markSaved(data.name);
     toast.success(t("profileSaved"));
     router.refresh();
   });
@@ -33,6 +36,7 @@ export function ProfileForm({ name, email }: { name: string; email: string }) {
         label={tFields("name")}
         defaultValue={name}
         autoComplete="name"
+        onChange={field.onChange}
         error={fieldErrors.name}
         required
       />
@@ -48,7 +52,7 @@ export function ProfileForm({ name, email }: { name: string; email: string }) {
       <p id="email-help" className="-mt-2 text-xs text-muted-foreground">
         {t("emailHelp")}
       </p>
-      <SubmitButton pending={pending} className="justify-self-start">
+      <SubmitButton pending={pending} disabled={!field.changed} className="justify-self-start">
         {t("saveProfile")}
       </SubmitButton>
     </form>

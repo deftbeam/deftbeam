@@ -20,9 +20,16 @@ test("update the profile name", async ({ page }) => {
   );
 
   await page.goto("/account");
+  // Save is on only while the name differs from the saved one.
+  const save = page.getByRole("button", { name: "Save profile" });
+  await expect(save).toBeDisabled();
   await page.getByLabel("Name", { exact: true }).fill("New Name");
-  await page.getByRole("button", { name: "Save profile" }).click();
+  await expect(save).toBeEnabled();
+  await save.click();
   await expect(toastWith(page, "Profile saved")).toBeVisible();
+  await expect(save).toBeDisabled();
+  await page.getByLabel("Name", { exact: true }).fill("  New Name ");
+  await expect(save).toBeDisabled();
 
   await page.goto("/dashboard");
   await expect(page.getByRole("heading", { name: "Welcome, New Name" })).toBeVisible();

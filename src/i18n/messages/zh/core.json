@@ -525,7 +525,11 @@
     "delete": "删除项目",
     "deleteTitle": "删除 {name}？",
     "deleteDescription": "这将为组织中的所有人永久删除该项目。",
-    "notFoundOrNotAllowed": "项目不存在，或你无权更改它。"
+    "notFoundOrNotAllowed": "项目不存在，或你无权更改它。",
+    "searchLabel": "搜索项目",
+    "searchPlaceholder": "名称或描述",
+    "noMatch": "没有与“{query}”匹配的项目。",
+    "clearSearch": "清除搜索"
   },
   "organizations": {
     "nameLabel": "组织名称",
@@ -601,6 +605,15 @@
       "title": "成员",
       "count": "{organization} 共有 {count} 人。",
       "listLabel": "成员",
+      "searchPlaceholder": "按姓名或邮箱搜索",
+      "searchLabel": "搜索成员",
+      "noMatch": "没有与“{query}”匹配的成员。",
+      "clearSearch": "显示全部成员",
+      "columns": {
+        "member": "成员",
+        "joined": "加入时间",
+        "role": "角色"
+      },
       "you": "（你）",
       "pendingTitle": "待接受的邀请",
       "pendingLabel": "待接受的邀请",

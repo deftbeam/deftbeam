@@ -8,6 +8,14 @@ one into your customized copy.
 
 ### Added
 
+- **Members a page at a time, with search:** Settings > Members is a table of 25 members a page (member,
+  joined, role), searchable by name or email (`?q=`, `?page=`). It used to load and list everyone at once.
+  Upgrade note: `listMembers()` moved from `src/features/organizations/queries.ts` to `members.ts`; it takes
+  the search and the page, and returns `{ rows, all, total, page, pages }` instead of an array.
+- **Projects can be searched** by name or description (`?q=`), with the page links keeping the search.
+  `listProjects()` and `countProjects()` take the search as an optional last argument.
+- **`Table` and `Checkbox` components** (`src/components/ui/`), used by Settings > Members, the
+  notification preferences and the analytics setting; `Checkbox` replaces the browser's own.
 - **A page with every notification:** `/notifications`, from "View all" in the bell, lists them 25 to a page,
   by unread and by type. The bell only ever showed the newest 20, so older unread ones counted in its
   badge couldn't be opened. The bell itself is a panel of limited height now, with "Mark all as read" at
@@ -48,6 +56,14 @@ one into your customized copy.
 
 ### Changed
 
+- **Quieter save feedback:** toasts ("Saved", "Organization renamed") appear at the bottom right, or along the
+  bottom on phones, instead of the top center, where they covered the header, banners and menus. The
+  organization and profile name forms keep Save off until the name changes, and turn it off again once
+  saved (`useSavedValue()` in `src/hooks/use-saved-value.ts`). Upgrade note: a test of yours that saves
+  one of these names unchanged finds the button disabled.
+- **A long dialog keeps its title and close button in view** while its content scrolls. Upgrade note: the
+  padding and grid moved from `DialogContent` to an inner element, so a `p-*`, `gap-*` or `overflow-*` class of
+  yours on `DialogContent` no longer reaches the content; put it on an element inside.
 - **`pnpm db:seed` refuses a database on another computer:** its accounts have a published password, and an app on
   localhost can still be using a shared database. Upgrade note: if your development database is hosted
   elsewhere, run `pnpm db:seed --remote-database`; `pnpm dev:setup` skips the sample data there and says so.

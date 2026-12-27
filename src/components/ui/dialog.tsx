@@ -78,17 +78,24 @@ function DialogContent({
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100svh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-xl bg-popover p-4 text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          "fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl bg-popover text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
           className,
         )}
         {...props}
       >
-        {children}
+        <div
+          data-slot="dialog-body"
+          className="grid max-h-[calc(100svh-2rem)] gap-4 overflow-y-auto p-4"
+        >
+          {children}
+        </div>
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
             disabled={sending}
-            render={<Button variant="ghost" size="icon-sm" className="absolute top-2 right-2" />}
+            render={
+              <Button variant="ghost" size="icon-sm" className="absolute top-3 right-3 z-20" />
+            }
           >
             <XIcon />
             <span className="sr-only">{t("close")}</span>
@@ -100,9 +107,16 @@ function DialogContent({
 }
 
 function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
-  // Room on the right for the close button.
+  // Pinned to the top of scrollable dialogs, with room on the right for the close button.
   return (
-    <div data-slot="dialog-header" className={cn("grid gap-1.5 pr-8", className)} {...props} />
+    <div
+      data-slot="dialog-header"
+      className={cn(
+        "sticky -top-4 z-10 -mx-4 -mt-4 grid gap-1.5 bg-popover px-4 pt-4 pr-12 pb-2",
+        className,
+      )}
+      {...props}
+    />
   );
 }
 

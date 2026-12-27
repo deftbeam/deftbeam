@@ -5,7 +5,16 @@ import { useActionState, useEffect } from "react";
 
 import { FormMessage } from "@/components/form-message";
 import { SubmitButton } from "@/components/submit-button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "@/components/ui/sonner";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import {
   NOTIFICATION_TYPE_IDS,
   NOTIFICATION_TYPES,
@@ -39,24 +48,24 @@ export function NotificationPreferences({
       {state.status === "error" && (
         <FormMessage tone="error">{t("preferences.failed")}</FormMessage>
       )}
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="text-left text-muted-foreground">
-            <th className="pb-2 font-normal">{t("preferences.type")}</th>
+      <Table>
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead>{t("preferences.type")}</TableHead>
             {CHANNELS.map((channel) => (
-              <th key={channel} className="w-24 pb-2 text-center font-normal">
+              <TableHead key={channel} className="w-24 text-center">
                 {t(`preferences.${channel}`)}
-              </th>
+              </TableHead>
             ))}
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {NOTIFICATION_TYPE_IDS.map((type) => {
             const essential: boolean = NOTIFICATION_TYPES[type].essential;
             const label = t(`types.${type}.label`);
             return (
-              <tr key={type} className="border-t">
-                <th scope="row" className="py-2 text-left font-normal">
+              <TableRow key={type}>
+                <th scope="row" className="py-2.5 pr-2.5 text-left font-normal">
                   {label}
                   {essential && (
                     <span className="block text-xs text-muted-foreground">
@@ -65,22 +74,21 @@ export function NotificationPreferences({
                   )}
                 </th>
                 {CHANNELS.map((channel) => (
-                  <td key={channel} className="py-2 text-center">
-                    <input
-                      type="checkbox"
+                  <TableCell key={channel} className="text-center">
+                    <Checkbox
                       name={`${type}.${channel}`}
                       aria-label={`${label}: ${t(`preferences.${channel}`)}`}
                       defaultChecked={preferences[type][channel]}
                       disabled={essential}
-                      className="size-4 accent-primary"
+                      className="mx-auto"
                     />
-                  </td>
+                  </TableCell>
                 ))}
-              </tr>
+              </TableRow>
             );
           })}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
       <SubmitButton className="justify-self-start">{t("preferences.save")}</SubmitButton>
     </form>
   );

@@ -525,7 +525,11 @@
     "delete": "Delete project",
     "deleteTitle": "Delete {name}?",
     "deleteDescription": "This permanently deletes the project for everyone in the organization.",
-    "notFoundOrNotAllowed": "Project not found, or you're not allowed to change it."
+    "notFoundOrNotAllowed": "Project not found, or you're not allowed to change it.",
+    "searchLabel": "Search projects",
+    "searchPlaceholder": "Name or description",
+    "noMatch": "No projects match “{query}”.",
+    "clearSearch": "Clear search"
   },
   "organizations": {
     "nameLabel": "Organization name",
@@ -601,6 +605,15 @@
       "title": "Members",
       "count": "{count, plural, one {# person} other {# people}} in {organization}.",
       "listLabel": "Members",
+      "searchPlaceholder": "Search by name or email",
+      "searchLabel": "Search members",
+      "noMatch": "No members match “{query}”.",
+      "clearSearch": "Show everyone",
+      "columns": {
+        "member": "Member",
+        "joined": "Joined",
+        "role": "Role"
+      },
       "you": "(you)",
       "pendingTitle": "Pending invitations",
       "pendingLabel": "Pending invitations",

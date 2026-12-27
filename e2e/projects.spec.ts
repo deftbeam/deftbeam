@@ -308,6 +308,52 @@ test("a page number past the end shows the last page, and one page has no page l
   }
 });
 
+test("projects are searchable by name or description, within the organization", async ({
+  page,
+  browser,
+}) => {
+  const other = await newPerson(browser);
+  await signUpWithOrganization(
+    other,
+    { name: "Nora Neighbor", email: uniqueEmail("neighbor") },
+    `Neighbor Co ${Date.now()}`,
+  );
+  await createProject(other, "Robot next door");
+
+  await signUpWithOrganization(
+    page,
+    { name: "Sia Searcher", email: uniqueEmail("search") },
+    `Search Co ${Date.now()}`,
+  );
+  await createProject(page, "Warehouse robot");
+  await expect(projectList(page)).toContainText("Warehouse robot");
+  // One project needs no search.
+  const search = page.getByLabel("Search projects");
+  await expect(search).toHaveCount(0);
+  await createProject(page, "Website", "100% new look");
+  await expect(projectList(page).getByRole("listitem")).toHaveCount(2);
+
+  await search.fill("ROBOT");
+  await search.press("Enter");
+  await expect(page).toHaveURL(/\/projects\?q=ROBOT$/);
+  await expect(projectList(page).getByRole("listitem")).toHaveCount(1);
+  await expect(projectList(page)).toContainText("Warehouse robot");
+  // The usage line counts every project, whatever the search.
+  await expect(page.getByTestId("usage-projects")).toContainText("2 of 3");
+
+  // "%" is the character, not a wildcard, and descriptions count too.
+  await search.fill("100%");
+  await search.press("Enter");
+  await expect(projectList(page).getByRole("listitem")).toHaveCount(1);
+  await expect(projectList(page)).toContainText("Website");
+
+  await search.fill("nothing-like-this");
+  await search.press("Enter");
+  await expect(page.getByText("No projects match “nothing-like-this”.")).toBeVisible();
+  await page.getByRole("link", { name: "Clear search" }).click();
+  await expect(projectList(page).getByRole("listitem")).toHaveCount(2);
+});
+
 test("another organization's project is not found, even by direct URL", async ({ page }) => {
   await signUpWithOrganization(
     page,

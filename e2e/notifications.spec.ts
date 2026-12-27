@@ -125,7 +125,7 @@ test("an email about another organization asks before switching to it", async ({
   await page.getByRole("button", { name: organization }).click();
   await expect(page).toHaveURL(/\/settings\/members$/);
   await expect(switcher).toHaveText(organization);
-  await expect(page.getByRole("list", { name: "Members" })).toContainText(invitee.email);
+  await expect(page.getByRole("table", { name: "Members" })).toContainText(invitee.email);
 
   // A page outside the app is never opened.
   const outside = new URL(link);
@@ -266,6 +266,12 @@ test("turning a type's email off keeps the notification but sends no email", asy
   await emailCheckbox(page).uncheck();
   await page.getByRole("button", { name: "Save preferences" }).click();
   await expect(toastWith(page, "Preferences saved.")).toBeVisible();
+  // Saving again without a reload sends what the boxes show, not what they first were.
+  const savedAgain = page.waitForResponse((response) => response.request().method() === "POST");
+  await page.getByRole("button", { name: "Save preferences" }).click();
+  await savedAgain;
+  await page.reload();
+  await expect(emailCheckbox(page)).not.toBeChecked();
 
   await invite(page, invitee.email);
   await acceptAsNewUser(await newPerson(browser), invitee, organization);

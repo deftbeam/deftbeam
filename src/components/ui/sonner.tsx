@@ -6,7 +6,7 @@ import { useTheme } from "next-themes";
 import { Toaster as Sonner, toast } from "sonner";
 
 /**
- * Short-lived messages at the top of the screen for the result of an action that needs no
+ * Short-lived messages at the bottom right of the screen for the result of an action that needs no
  * reading ("Saved", "Invitation sent"): they go away after a few seconds and have a close
  * button. Anything that must stay (an error next to its field, a payment still pending) is a
  * FormMessage where it happened. Mounted once, in the root layout; call `toast.success(text)`.
@@ -18,7 +18,9 @@ export function Toaster() {
   return (
     <Sonner
       theme={resolvedTheme === "dark" ? "dark" : "light"}
-      position="top-center"
+      // Bottom right: clear of the header, banners and menus, near the Save buttons on the right of
+      // settings cards; on phones Sonner spans it along the bottom edge, near the thumb.
+      position="bottom-right"
       duration={4000}
       closeButton
       containerAriaLabel={t("toasts")}

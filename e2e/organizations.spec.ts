@@ -77,7 +77,7 @@ test("invite a teammate, who signs up from the email and joins", async ({ page, 
   // Members can see the team but not manage it.
   await inviteePage.goto("/settings/members");
   await expect(inviteePage.getByRole("button", { name: "Invite", exact: true })).toHaveCount(0);
-  await expect(inviteePage.getByRole("list", { name: "Members" })).toContainText("Olive Owner");
+  await expect(inviteePage.getByRole("table", { name: "Members" })).toContainText("Olive Owner");
 
   // ...and the server refuses even when the UI is bypassed.
   const status = await inviteePage.evaluate(async () => {
@@ -92,7 +92,7 @@ test("invite a teammate, who signs up from the email and joins", async ({ page, 
 
   // The owner sees the new member, promotes them, then removes them.
   await page.reload();
-  const members = page.getByRole("list", { name: "Members" });
+  const members = page.getByRole("table", { name: "Members" });
   await expect(members).toContainText(invitee.email);
   await expect(pending).toHaveCount(0);
 
@@ -260,9 +260,10 @@ test("the 104th member gets in and is listed, and can't join twice", async ({ pa
 
   await lastPage.goto("/settings/members");
   await expect(lastPage.getByText(`104 people in ${organization}.`)).toBeVisible();
-  const members = lastPage.getByRole("list", { name: "Members" }).getByRole("listitem");
-  await expect(members).toHaveCount(104);
-  await expect(members.first()).toContainText("Olive Owner");
+  const members = lastPage.getByRole("table", { name: "Members" });
+  await expect(members).toContainText("Olive Owner");
+  await lastPage.goto(`/settings/members?q=${encodeURIComponent(last.email)}`);
+  await expect(members).toContainText("Lana Last");
 
   const invitation = await inviteExistingMember(organization, last.email);
   await lastPage.goto(`/accept-invitation/${invitation}`);
@@ -280,11 +281,59 @@ test("on a phone, a member's role and Remove are both readable", async ({ page }
   await addMembers(organization, 1, `a-rather-long-address-${Date.now()}`);
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/settings/members");
-  const role = page.getByRole("list", { name: "Members" }).getByRole("combobox");
+  const role = page.getByRole("table", { name: "Members" }).getByRole("combobox");
   await expect(role).toBeInViewport({ ratio: 1 });
   // Squeezed beside Remove it was an empty box of 44 pixels.
   expect((await role.boundingBox())!.width).toBeGreaterThan(100);
   await expect(page.getByRole("button", { name: "Remove" })).toBeInViewport({ ratio: 1 });
+});
+
+test("members show a page at a time, searchable by name or email", async ({ page }) => {
+  const organization = `Crowd Co ${Date.now()}`;
+  const prefix = `crowd${Date.now()}`;
+  await signUpWithOrganization(
+    page,
+    { name: "Olive Owner", email: uniqueEmail("crowd") },
+    organization,
+  );
+  await addMembers(organization, 30, prefix);
+
+  await page.goto("/settings/members");
+  const table = page.getByRole("table", { name: "Members" });
+  const pages = page.getByRole("navigation", { name: "Pages" });
+  await expect(page.getByText(`31 people in ${organization}.`)).toBeVisible();
+  // 25 rows and the header.
+  await expect(table.getByRole("row")).toHaveCount(26);
+  await expect(table).toContainText("Olive Owner");
+  await expect(pages).toContainText("Page 1 of 2");
+  await pages.getByRole("link", { name: "Next" }).click();
+  await expect(page).toHaveURL(/\/settings\/members\?page=2$/);
+  await expect(table.getByRole("row")).toHaveCount(7);
+  await expect(table).toContainText("Crowd 30");
+
+  const search = page.getByLabel("Search members");
+  await search.fill(`${prefix}-07`);
+  await search.press("Enter");
+  await expect(page).toHaveURL(new RegExp(`q=${prefix}-07`));
+  await expect(table.getByRole("row")).toHaveCount(2);
+  await expect(table).toContainText("Crowd 07");
+  await expect(pages).toHaveCount(0);
+  // The total stays the organization's, whatever the search.
+  await expect(page.getByText(`31 people in ${organization}.`)).toBeVisible();
+
+  // A search with several pages keeps it from one page to the next.
+  await search.fill(`${prefix}-`);
+  await search.press("Enter");
+  await expect(pages).toContainText("Page 1 of 2");
+  await pages.getByRole("link", { name: "Next" }).click();
+  await expect(page).toHaveURL(new RegExp(`q=${prefix}-&page=2`));
+  await expect(table.getByRole("row")).toHaveCount(6);
+
+  await search.fill("nobody-like-this");
+  await search.press("Enter");
+  await expect(page.getByText("No members match “nobody-like-this”.")).toBeVisible();
+  await page.getByRole("link", { name: "Show everyone" }).click();
+  await expect(table.getByRole("row")).toHaveCount(26);
 });
 
 test("switch between organizations", async ({ page }) => {
@@ -320,9 +369,13 @@ test("rename, then delete an organization: scheduled, then canceled", async ({ p
   await signUpWithOrganization(page, owner, "Old Name");
 
   await page.goto("/settings/organization");
+  // Save is on only while the name differs from the saved one.
+  const save = page.getByRole("button", { name: "Save" });
+  await expect(save).toBeDisabled();
   await page.getByLabel("Organization name").fill("New Name");
-  await page.getByRole("button", { name: "Save" }).click();
+  await save.click();
   await expect(toastWith(page, "Organization renamed")).toBeVisible();
+  await expect(save).toBeDisabled();
   await expect(page.getByRole("button", { name: "Switch organization" })).toHaveText(/New Name/);
 
   await page.getByRole("button", { name: "Delete organization" }).click();
