@@ -169,15 +169,19 @@ if (remote.length > 0) {
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 const v = style.value;
+const signIn =
+  remote.length > 0
+    ? "create your account (its confirmation email lands in .outbox/)."
+    : `sign in as ${v("demo@example.com")} / ${v("demo-password")},
+or as admin@, billing@, member@ or viewer@example.com with the same password to see each role,
+switch to Northwind Labs for long lists (or Empty Studio for empty ones),
+or create your own account (confirmation emails land in .outbox/).`;
 console.log(`
 ${style.ok("✔ Setup complete.")} Start the app with:
 
     ${v("pnpm dev")}
 
-Then open ${v(appUrl)} and sign in as ${v("demo@example.com")} / ${v("demo-password")},
-or as admin@, billing@, member@ or viewer@example.com with the same password to see each role,
-switch to Northwind Labs for long lists (or Empty Studio for empty ones),
-or create your own account (confirmation emails land in .outbox/).
+Then open ${v(appUrl)} and ${signIn}
 
 Then make it yours, starting with these (README.md, "Make it yours", lists every change):
 

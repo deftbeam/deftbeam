@@ -12,5 +12,7 @@ const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1"]);
  */
 export function remoteHosts(sql) {
   // A path is a Unix socket.
-  return sql.options.host.filter((host) => !LOCAL_HOSTS.has(host) && !host.startsWith("/"));
+  return sql.options.host.filter(
+    (host) => !LOCAL_HOSTS.has(host.toLowerCase()) && !host.startsWith("/"),
+  );
 }

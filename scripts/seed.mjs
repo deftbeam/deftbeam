@@ -83,9 +83,10 @@ if (remote.length > 0 && !args.includes("--remote-database")) {
 
 try {
   // `DEV_SEED` runs this on every `pnpm dev`: seeding again would undo what was changed by hand
-  // since (a user unbanned, a key revoked), so there it only fills a database without the data.
+  // since (a project deleted), so there it only fills a database without the data.
   if (args.includes("--if-missing") && (await alreadySeeded())) {
     console.log(`  ${style.ok("✔")} Already seeded; pnpm db:seed adds what's missing`);
+    await sql.end();
     process.exit(0);
   }
   const passwordHash = await hashPassword(PASSWORD);

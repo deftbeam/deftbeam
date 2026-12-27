@@ -10,6 +10,7 @@ describe("remoteHosts", () => {
   it("accepts a database on this computer", () => {
     expect(hostsOf("postgres://app:secret@localhost:5432/app")).toEqual([]);
     expect(hostsOf("postgres://app:secret@127.0.0.1:5433/app")).toEqual([]);
+    expect(hostsOf("postgres://app:secret@LOCALHOST:5432/app")).toEqual([]);
   });
 
   it("names every other host, whatever the user, database or first host is called", () => {
