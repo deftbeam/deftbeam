@@ -13,6 +13,7 @@ import { Suspense } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { PageSkeleton } from "@/components/page-skeleton";
+import { UsageBar } from "@/components/usage-bar";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -104,6 +105,7 @@ async function Dashboard() {
       badge: null,
       href: "/settings/members",
       icon: UsersIcon,
+      usage: { used: seats, limit: plan.limits.members },
     },
     {
       label: t("projects"),
@@ -115,6 +117,7 @@ async function Dashboard() {
       badge: null,
       href: "/projects",
       icon: FolderKanbanIcon,
+      usage: { used: projectCount, limit: plan.limits.projects },
     },
   ];
 
@@ -218,7 +221,12 @@ async function Dashboard() {
                   <stat.icon className="size-4.5 fill-primary/15" aria-hidden />
                 </span>
               </CardHeader>
-              <CardContent className="text-xs text-muted-foreground">{stat.detail}</CardContent>
+              <CardContent className="mt-auto grid gap-2 text-xs text-muted-foreground">
+                {stat.usage && (
+                  <UsageBar used={stat.usage.used} limit={stat.usage.limit} label={stat.label} />
+                )}
+                <span>{stat.detail}</span>
+              </CardContent>
             </Card>
           </Link>
         ))}

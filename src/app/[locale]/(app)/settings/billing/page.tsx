@@ -6,6 +6,7 @@ import { ContactDialog } from "@/components/contact-dialog";
 import { FormMessage } from "@/components/form-message";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { SubmitButton } from "@/components/submit-button";
+import { UsageBar } from "@/components/usage-bar";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -153,11 +154,14 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
           <dl className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,12.5rem),1fr))] gap-4 text-sm">
             <div>
               <dt className="text-muted-foreground">{t("members")}</dt>
-              <dd className="font-medium" data-testid="usage-members">
-                {t("membersUsage", {
-                  used: seats,
-                  limit: formatLimit(plan.limits.members, unlimited),
-                })}
+              <dd className="grid gap-1.5 font-medium" data-testid="usage-members">
+                <span>
+                  {t("membersUsage", {
+                    used: seats,
+                    limit: formatLimit(plan.limits.members, unlimited),
+                  })}
+                </span>
+                <UsageBar used={seats} limit={plan.limits.members} label={t("members")} />
               </dd>
             </div>
             {paid && paidPlan.pricing === "perMember" && (

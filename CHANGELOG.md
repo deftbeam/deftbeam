@@ -8,6 +8,9 @@ one into your customized copy.
 
 ### Added
 
+- **Bars for what the plan allows:** the dashboard's Members and Projects cards and Settings > Billing show how much
+  of the limit is used, amber from 80% and red once it's reached. A plan without a limit shows no bar. `UsageBar`
+  (`src/components/usage-bar.tsx`) takes any number and limit of yours.
 - **The editor completes validation messages:** `validationKey()` in `src/lib/forms.ts` names a key of the `validation`
   messages, and `pnpm typecheck` refuses one that doesn't exist. Plain strings in your schemas keep working.
 - **Members a page at a time, with search:** Settings > Members is a table of 25 members a page (member,
