@@ -222,9 +222,7 @@ async function Dashboard() {
                 </span>
               </CardHeader>
               <CardContent className="mt-auto grid gap-2 text-xs text-muted-foreground">
-                {stat.usage && (
-                  <UsageBar used={stat.usage.used} limit={stat.usage.limit} label={stat.label} />
-                )}
+                {stat.usage && <UsageBar used={stat.usage.used} limit={stat.usage.limit} />}
                 <span>{stat.detail}</span>
               </CardContent>
             </Card>

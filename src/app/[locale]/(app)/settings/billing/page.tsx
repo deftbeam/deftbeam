@@ -161,7 +161,7 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
                     limit: formatLimit(plan.limits.members, unlimited),
                   })}
                 </span>
-                <UsageBar used={seats} limit={plan.limits.members} label={t("members")} />
+                <UsageBar used={seats} limit={plan.limits.members} />
               </dd>
             </div>
             {paid && paidPlan.pricing === "perMember" && (
