@@ -32,8 +32,11 @@ vi.mock("@/i18n/navigation", () => ({
     <a href={href}>{children}</a>
   ),
 }));
-vi.mock("@/components/contact-dialog", () => ({ ContactDialog: () => null }));
-vi.mock("@/features/billing/actions", () => ({ startCheckout: vi.fn() }));
+vi.mock("@/components/contact-dialog", () => ({ ContactDialog: () => <p>ask support</p> }));
+vi.mock("@/features/billing/actions", () => ({
+  openBillingPortal: vi.fn(),
+  startCheckout: vi.fn(),
+}));
 // Async, so it can't render here; its text is covered by e2e/billing.spec.ts.
 vi.mock("@/features/billing/components/payment-mode", () => ({
   PaymentMode: () => <p>test or real</p>,
@@ -112,6 +115,19 @@ describe("confirming a plan change", () => {
     expect(html).toContain("Confirm and pay $12.00");
     expect(html).toContain("test or real");
     expect(mocks.reportError).not.toHaveBeenCalled();
+  });
+
+  it("asks to resume a canceled subscription first, without a price or a confirmation", async () => {
+    mocks.readSubscription.mockResolvedValue({
+      ...subscription("active"),
+      cancelAt: new Date("2027-01-07T00:00:00Z"),
+    });
+    const html = await render();
+    expect(html).toContain("Your subscription is canceled and ends on January 7, 2027.");
+    expect(html).toContain("Manage billing</button>");
+    expect(html).toContain("ask support");
+    expect(html).not.toContain('name="confirmed"');
+    expect(mocks.preview).not.toHaveBeenCalled();
   });
 
   it("says so, with a way back and nothing to confirm, when there's no price", async () => {

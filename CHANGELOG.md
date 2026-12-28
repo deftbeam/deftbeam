@@ -115,6 +115,10 @@ one into your customized copy.
 
 ### Fixed
 
+- **A canceled subscription is resumed before its plan or interval changes:** with time left, it could still be
+  switched, and Stripe could charge a full year for a subscription that ends anyway. The confirmation page now shows
+  the end date with "Manage billing" and "Email support" instead of a price. Upgrade note: `decideChange()` takes the
+  subscription's `cancelAt` and can answer `{ refused: "canceling" }`.
 - **A link to a section of another page opens at that section, every time:** "Notification settings" went to the
   section on the first visit and to the top of the page on later ones, and such an address opened directly stayed at
   the top. `ScrollToHash` in the root layout now takes both to the section once the page shows it. Upgrade note:

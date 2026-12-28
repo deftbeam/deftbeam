@@ -92,6 +92,7 @@ the amounts; the app never calculates money itself.
 | To Free                                                     | At the end of the paid period | Nothing: it's canceling, in the customer portal                                  |
 | Any change during a free trial                              | Now; the trial continues      | Nothing until the trial ends                                                     |
 | Any change while a payment is due                           | —                             | Refused until the payment method is updated                                      |
+| Any change after canceling, before the end                  | —                             | Refused until the subscription is resumed (customer portal, or support)          |
 
 "Higher" is each plan's `rank` in `config/plans.ts`, not its price: a per-member plan for one member can
 cost less than a flat plan below it and still be an upgrade. A credit worth months (a yearly

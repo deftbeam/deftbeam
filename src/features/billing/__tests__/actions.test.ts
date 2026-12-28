@@ -267,6 +267,17 @@ describe("after a plan change made in the app", () => {
     expect(applyBillingEvent).not.toHaveBeenCalled();
   });
 
+  it("charges nothing when the subscription was canceled meanwhile", async () => {
+    // Canceled at the provider after the price was shown; the stored copy doesn't say so yet.
+    readSubscription
+      .mockReset()
+      .mockResolvedValue({ ...before, cancelAt: before.currentPeriodEnd });
+    await expect(startCheckout(yearlyForm())).rejects.toThrow(
+      "redirect http://localhost:3000/settings/billing/change?plan=pro&interval=yearly",
+    );
+    expect(apply).not.toHaveBeenCalled();
+  });
+
   // The trial ended at the provider and the webhook isn't here yet.
   describe("just after a free trial ended", () => {
     const changePage =

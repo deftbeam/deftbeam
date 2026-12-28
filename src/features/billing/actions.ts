@@ -70,7 +70,7 @@ export async function startCheckout(formData: FormData) {
       return null;
     });
     const decision = current ? decideChange(current, { plan, interval }) : null;
-    // Refused (a payment due) or at the renewal (support makes it): the page says which. Billed
+    // Refused (a payment due, or canceled) or at the renewal (support makes it): the page says which. Billed
     // another way than they confirmed (the trial ended meanwhile): it shows the new price first.
     if (
       !current ||

@@ -10,7 +10,7 @@ import { ContactDialog } from "@/components/contact-dialog";
 import { SubmitButton } from "@/components/submit-button";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { startCheckout } from "@/features/billing/actions";
+import { openBillingPortal, startCheckout } from "@/features/billing/actions";
 import { PaymentMode } from "@/features/billing/components/payment-mode";
 import { currentSubscription } from "@/features/billing/current-subscription";
 import { planChangeOutcome } from "@/features/billing/plan-change";
@@ -103,19 +103,27 @@ async function ChangePlan({ searchParams }: PageProps<"/[locale]/settings/billin
     </Link>
   );
 
-  // Not made here: a payment is due (providers refuse changes then), or the change waits for the
+  // Not made here: a payment is due (providers refuse changes then), the subscription is canceled
+  // and is resumed first (in the provider's portal, or by support), or the change waits for the
   // renewal (a yearly subscription's downgrade), which support makes at the provider.
   if (!("when" in decision) || decision.when === "renewal") {
     const renewal = current.currentPeriodEnd
       ? format.dateTime(current.currentPeriodEnd, { dateStyle: "long" })
       : null;
+    const canceling = "refused" in decision && decision.refused === "canceling";
     const subject = t("supportSubject", { plan: planName(plan), interval });
     return (
       <Card className="max-w-xl" role="region" aria-labelledby="change-plan-title">
         {header}
         <CardContent className="grid gap-5">
           {"refused" in decision ? (
-            <FormMessage tone="warning">{t("unpaid")}</FormMessage>
+            <FormMessage tone="warning">
+              {canceling && current.cancelAt
+                ? t("canceling", {
+                    date: format.dateTime(current.cancelAt, { dateStyle: "long" }),
+                  })
+                : t("unpaid")}
+            </FormMessage>
           ) : (
             <FormMessage tone="info">
               {decision.direction === "upgrade"
@@ -124,11 +132,21 @@ async function ChangePlan({ searchParams }: PageProps<"/[locale]/settings/billin
             </FormMessage>
           )}
           <div className="flex flex-wrap gap-2">
+            {canceling && (
+              <form action={openBillingPortal}>
+                <SubmitButton>{t("manage")}</SubmitButton>
+              </form>
+            )}
             {/* A plain <button> trigger: this is a server component, and Button isn't a client one. */}
-            {"when" in decision && (
+            {("when" in decision || canceling) && (
               <ContactDialog
                 subject={subject}
-                render={<button type="button" className={buttonVariants()} />}
+                render={
+                  <button
+                    type="button"
+                    className={buttonVariants({ variant: canceling ? "outline" : "default" })}
+                  />
+                }
               >
                 {t("askSupport")}
               </ContactDialog>

@@ -23,9 +23,11 @@ export type ChangeDecision =
   | { when: "renewal"; direction: ChangeDirection }
   /**
    * `same`: the plan and interval it's already on. `unpaid`: a payment is due (past due), so the
-   * card is updated first; providers refuse changes then too.
+   * card is updated first; providers refuse changes then too. `canceling`: canceled with time left,
+   * so it's resumed first. Stripe would charge the change and still end the subscription; Paddle
+   * refuses it.
    */
-  | { refused: "same" | "unpaid" };
+  | { refused: "same" | "unpaid" | "canceling" };
 
 /**
  * Decides when a subscription moves to another paid plan or interval:
@@ -41,13 +43,19 @@ export type ChangeDecision =
  * - During a free trial every change applies now and bills nothing; the trial continues.
  */
 export function decideChange(
-  from: { plan: SubscriptionPlanId; interval: Interval | null; status: string | null },
+  from: {
+    plan: SubscriptionPlanId;
+    interval: Interval | null;
+    status: string | null;
+    cancelAt: Date | null;
+  },
   to: { plan: PaidPlanId; interval: Interval },
 ): ChangeDecision {
   // A subscription on a sales-led plan can have no interval of its own; treat it as monthly.
   const fromInterval = from.interval ?? "monthly";
   if (from.plan === to.plan && fromInterval === to.interval) return { refused: "same" };
   if (from.status !== "active" && from.status !== "trialing") return { refused: "unpaid" };
+  if (from.cancelAt) return { refused: "canceling" };
 
   const rankFrom = PLANS[from.plan].rank;
   const rankTo = PLANS[to.plan].rank;
