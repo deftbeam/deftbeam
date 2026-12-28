@@ -32,7 +32,9 @@ vi.mock("@/features/billing/actions", () => ({ openBillingPortal: vi.fn() }));
 vi.mock("@/features/billing/components/checkout-pending", () => ({
   CheckoutPending: () => <p>still waiting</p>,
 }));
-vi.mock("@/features/billing/components/payment-mode", () => ({ PaymentMode: () => null }));
+vi.mock("@/features/billing/components/payment-mode", () => ({
+  PaymentMode: () => <p>test or real</p>,
+}));
 vi.mock("@/features/billing/components/pricing-plans", () => ({
   PricingPlans: (props: Record<string, unknown>) => {
     mocks.cards = props;
@@ -160,6 +162,7 @@ describe("with a subscription at the provider used before", () => {
     const html = await render({});
     expect(html).toContain("Your subscription is with our previous payment provider");
     expect(html).toContain("ask support");
+    expect(html).not.toContain("test or real");
     expect(mocks.cards).toMatchObject({ currentPlan: "pro", canManage: false });
 
     mocks.role = "member";
@@ -173,7 +176,9 @@ describe("with a subscription at the provider used before", () => {
       account: { ...subscription("pro", "canceled"), provider: "paddle" },
       grant: null,
     };
-    expect(await render({})).not.toContain("previous payment provider");
+    const html = await render({});
+    expect(html).not.toContain("previous payment provider");
+    expect(html).toContain("test or real");
     expect(mocks.cards).toMatchObject({ currentPlan: "free", canManage: true });
   });
 });

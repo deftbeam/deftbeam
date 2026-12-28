@@ -206,7 +206,8 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
         <Notice key={index} />
       ))}
 
-      {canManage && canBuy && <PaymentMode />}
+      {/* Only with something to pay for here: the plans, or what `billingUsage` sells. */}
+      {(canChange || (canManage && canBuy && billingUsage.length > 0)) && <PaymentMode />}
 
       {/* Keyed by the subscription: Next.js keeps this page mounted between visits, and the
           cards' interval toggle must start over when the plan changes. */}
