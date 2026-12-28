@@ -123,6 +123,10 @@ one into your customized copy.
   price, as if it were being charged, while the highlighted button sold the smaller plan. The card now says nothing is
   charged for it, its button is the primary one ("Subscribe to keep Business"), and a plan's free days are called
   "First 14 days free". What checkout charges is unchanged.
+- **The logo keeps its shape in every corner style:** with `radius: "soft"` it became a circle, unlike the icons. Its
+  corners now follow the style in proportion to its size (`--radius-mark` in `palettes.css`), and `"soft"` is `1.25rem`
+  instead of `1rem`, so it can be told from `"modern"`. Upgrade note: with your own corner style, add a `--radius-mark`
+  to its block, and take `rounded-*` off any `BrandMark` of yours.
 - **A sign-in that fails away from the form is explained:** a sign-in link that expired or was used already, or an
   expired confirmation link, led to an empty sign-in form without a word, and a sign-in canceled at Google or GitHub
   to the home page. They now end on `/sign-in`, which says what happened and still leads to the page the person wanted.

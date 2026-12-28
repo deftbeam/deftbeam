@@ -71,7 +71,8 @@ Edit [`src/config/theme.ts`](../src/config/theme.ts):
 - `theme.palette`: switch between `"datapulse"` (default), `"salespro"`, `"indigo"`, `"ocean"`,
   `"emerald"`, `"graphite"`, `"violet"`, `"rose"`, `"amber"` and `"teal"`.
 - `theme.radius`: switch corner rounding between `"sharp"` (`0.5rem`), `"modern"` (`0.75rem`,
-  default) and `"soft"` (`1rem`).
+  default) and `"soft"` (`1.25rem`). The logo's tile (`BrandMark`) has its own corners for each,
+  a share of its size, so it never turns into a circle.
 - `theme.heroLayout`: switch the landing page hero between `"centered"` (default, with the framed
   product preview below) and `"split"` (two columns).
 

@@ -251,15 +251,19 @@ html.dark[data-palette="teal"] {
   --chart-5: oklch(0.78 0.12 208);
 }
 
-/* Corner styles (theme.radius); buttons and inputs use --radius, cards 1.4 times it. */
+/* Corner styles (theme.radius); buttons and inputs use --radius, cards 1.4 times it. The logo's tile
+   (BrandMark) has its own, a share of its size: at --radius a tile that small becomes a circle. */
 html[data-radius="sharp"] {
   --radius: 0.5rem;
+  --radius-mark: 14%;
 }
 
 html[data-radius="modern"] {
   --radius: 0.75rem;
+  --radius-mark: 25%;
 }
 
 html[data-radius="soft"] {
-  --radius: 1rem;
+  --radius: 1.25rem;
+  --radius-mark: 36%;
 }

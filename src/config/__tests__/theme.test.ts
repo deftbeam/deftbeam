@@ -142,6 +142,14 @@ describe("theme configuration", () => {
     }
   });
 
+  it("gives the logo its own corners in every style, and never makes it a circle", () => {
+    const corners = Object.keys(RADII).map((id) =>
+      Number.parseFloat(parseBlock(palettesCss, `html[data-radius="${id}"]`)["radius-mark"]!),
+    );
+    expect(new Set(corners).size).toBe(corners.length);
+    expect(Math.max(...corners)).toBeLessThan(45);
+  });
+
   for (const id of Object.keys(PALETTES) as PaletteId[]) {
     describe(`palette "${id}"`, () => {
       it("has both light and dark CSS overrides when not the base ocean palette", () => {

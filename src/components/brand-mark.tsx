@@ -16,14 +16,16 @@ export const BRAND_MARK = {
 
 /**
  * The product mark: two interlocking geometric folded wings inside a rounded tile tinted with the
- * active palette's brand color. Shared by the public header/footer and the signed-in sidebar.
+ * active palette's brand color, its corners by `theme.radius` in proportion to its size (so give it
+ * a `size-*`, never a `rounded-*`). Shared by the public header/footer and the signed-in sidebar.
  */
 export function BrandMark({ className }: { className?: string }) {
   return (
     <span
       aria-hidden
+      data-slot="brand-mark"
       className={cn(
-        "grid size-7 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground shadow-xs",
+        "grid size-7 shrink-0 place-items-center rounded-(--radius-mark) bg-primary text-primary-foreground shadow-xs",
         className,
       )}
     >

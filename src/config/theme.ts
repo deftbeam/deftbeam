@@ -94,7 +94,7 @@ export const PALETTES = {
 export type PaletteId = keyof typeof PALETTES;
 
 /** Corner radius of buttons and inputs; cards are 1.4 times rounder (globals.css). */
-export const RADII = { sharp: "0.5rem", modern: "0.75rem", soft: "1rem" } as const;
+export const RADII = { sharp: "0.5rem", modern: "0.75rem", soft: "1.25rem" } as const;
 
 export type RadiusId = keyof typeof RADII;
 

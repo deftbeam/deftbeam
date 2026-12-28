@@ -64,7 +64,7 @@ export function HeroPreview({
           <div className="hidden border-r bg-sidebar p-4 md:col-span-3 md:flex md:flex-col md:gap-5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <BrandMark className="size-6 rounded-md" />
+                <BrandMark className="size-6" />
                 <div className="min-w-0">
                   <p className="truncate text-xs font-semibold">{site.name}</p>
                   <p className="truncate text-[11px] text-muted-foreground">{labels.workspace}</p>
