@@ -18,6 +18,10 @@ gates").
   sign-in form (`?session=ended`).
 - **A signed-in page (`SIGNED_IN_ROUTES`):** signed out → `/sign-in?callbackUrl=...` (proxy); signed
   in → the page; without an organization, `/organizations/new`.
+- **A sign-in link from an email that expired or was used already, an expired confirmation link, a
+  provider sign-in that was canceled:** signed out → `/sign-in?error=...`, which says what happened
+  and keeps the destination; signed in → the page. A confirmation link used a second time leads to
+  the plain form: the address is confirmed already.
 - **A notification email's link (`/organizations/<id>/open?to=...`):** signed out, or a session that
   ended → sign-in, then back to it; signed in → the page, in that organization; working in another one → asked to switch
   first; not a member → told so, without its name.

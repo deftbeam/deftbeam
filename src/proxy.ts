@@ -3,7 +3,7 @@ import { hasLocale } from "next-intl";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { routing } from "@/i18n/routing";
-import { signedInDestination } from "@/lib/auth/callback-url";
+import { signedInDestination, signInHref } from "@/lib/auth/callback-url";
 import { hasSessionCookie } from "@/lib/auth/cookies";
 import { env } from "@/lib/env";
 import { SIGNED_IN_ROUTES } from "@/lib/routes";
@@ -63,11 +63,10 @@ export function proxy(request: NextRequest) {
   }
 
   if (SIGNED_IN_ROUTES.includes(section) && !hasSessionCookie(request)) {
-    const signIn = new URL(`${prefix ? `/${prefix}` : ""}/sign-in`, request.url);
     // Without the prefix: the sign-in form navigates within the current language.
     const target = prefix ? pathname.slice(prefix.length + 1) || "/" : pathname;
-    signIn.searchParams.set("callbackUrl", target + search);
-    return withCsp(NextResponse.redirect(signIn));
+    const signIn = `${prefix ? `/${prefix}` : ""}${signInHref(target, search)}`;
+    return withCsp(NextResponse.redirect(new URL(signIn, request.url)));
   }
   return withCsp(permanentPrefixRedirect(handleLanguage(request), prefix));
 }

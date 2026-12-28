@@ -113,6 +113,9 @@ export const auth = betterAuth({
   // (./internal/cookie-prefix.ts).
   advanced: { cookiePrefix: authCookiePrefix(env.NEXT_PUBLIC_APP_URL) },
   database: drizzleAdapter(db, { provider: "pg", schema }),
+  // A provider sign-in that fails before its own error address is known (its state expired, say):
+  // the form explains it (useSignInFailureText), instead of Better Auth's own page.
+  onAPIError: { errorURL: `${env.NEXT_PUBLIC_APP_URL}/sign-in` },
 
   // Better Auth's endpoints the app doesn't use answer 404 over HTTP: each is one more way in
   // that every rule would have to cover. Server code still calls them through `auth.api`. To use

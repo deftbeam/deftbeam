@@ -8,6 +8,8 @@ one into your customized copy.
 
 ### Added
 
+- **The editor completes validation messages:** `validationKey()` in `src/lib/forms.ts` names a key of the `validation`
+  messages, and `pnpm typecheck` refuses one that doesn't exist. Plain strings in your schemas keep working.
 - **Members a page at a time, with search:** Settings > Members is a table of 25 members a page (member,
   joined, role), searchable by name or email (`?q=`, `?page=`). It used to load and list everyone at once.
   Upgrade note: `listMembers()` moved from `src/features/organizations/queries.ts` to `members.ts`; it takes
@@ -113,6 +115,14 @@ one into your customized copy.
 
 ### Fixed
 
+- **A sign-in that fails away from the form is explained:** a sign-in link that expired or was used already, or an
+  expired confirmation link, led to an empty sign-in form without a word, and a sign-in canceled at Google or GitHub
+  to the home page. They now end on `/sign-in`, which says what happened and still leads to the page the person wanted.
+- **Error messages say what to do next**, and in the person's language: a Better Auth error without a translation
+  showed its technical English text; now the form's own message shows. Upgrade note: an `APIError` of yours with a
+  `code` needs a text for it under `authErrors`; one without a code still shows its `message`.
+- **Scripts explain what's wrong instead of printing a stack trace:** `pnpm db:seed` and `pnpm db:migrate:deploy` when
+  the database can't be reached or its address isn't valid (that trace held the database password), and the list of invalid environment variables starts each line with the variable.
 - **A collapsed sidebar stays collapsed:** the choice is kept across reloads, and the page shows it from the
   first paint instead of opening the sidebar and closing it again.
 - **A sign-in link can't lead to another site (security):** with `/a/..//example.com` as its `callbackUrl`,

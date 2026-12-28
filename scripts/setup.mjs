@@ -47,7 +47,8 @@ try {
 }
 if (!nodeOk) {
   fail(
-    `This project needs Node.js ${describeNodeRange(nodeRange)}; this is ${process.versions.node}.`,
+    `This project needs Node.js ${describeNodeRange(nodeRange)}; this is ${process.versions.node}.\n` +
+      "  Install it from https://nodejs.org, open a new terminal and run pnpm dev:setup again.",
   );
 }
 console.log(`  ${style.ok("✔")} Node.js ${process.versions.node}`);

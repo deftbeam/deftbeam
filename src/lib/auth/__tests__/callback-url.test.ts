@@ -6,6 +6,7 @@ import {
   safeCallbackUrl,
   SESSION_ENDED_PATH,
   signedInDestination,
+  signInHref,
   signUpHref,
   withCallbackUrl,
 } from "../callback-url";
@@ -52,6 +53,10 @@ describe("signedInDestination", () => {
   it("shows the form when the guards sent the visitor because their session ended", () => {
     expect(signedInDestination(new URL(SESSION_ENDED_PATH, "http://x").searchParams)).toBeNull();
   });
+
+  it("shows the form when a sign-in failed, so an old cookie doesn't lose the explanation", () => {
+    expect(signedInDestination(params("callbackUrl=%2Fprojects&error=access_denied"))).toBeNull();
+  });
 });
 
 describe("organizationHref", () => {
@@ -62,6 +67,23 @@ describe("organizationHref", () => {
     const back = new URL(signedInDestination(signIn.searchParams)!, "http://x");
     expect(back.pathname).toBe("/organizations/org-1/open");
     expect(back.searchParams.get("to")).toBe("/projects?page=2&q=a b#top");
+  });
+});
+
+describe("signInHref", () => {
+  it("remembers the page, its query included", () => {
+    expect(signInHref("/projects", "?page=2&q=a%20b")).toBe(
+      "/sign-in?callbackUrl=%2Fprojects%3Fpage%3D2%26q%3Da%2520b",
+    );
+  });
+
+  it("moves a failed email link's error out of the destination", () => {
+    expect(signInHref("/dashboard", "?error=INVALID_TOKEN")).toBe(
+      "/sign-in?callbackUrl=%2Fdashboard&error=INVALID_TOKEN",
+    );
+    expect(signInHref("/projects", "?page=2&error=TOKEN_EXPIRED&error_description=x")).toBe(
+      "/sign-in?callbackUrl=%2Fprojects%3Fpage%3D2&error=TOKEN_EXPIRED",
+    );
   });
 });
 

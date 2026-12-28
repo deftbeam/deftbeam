@@ -67,7 +67,20 @@ if (!process.env.DATABASE_URL) {
   process.exit(1);
 }
 
-const sql = postgres(process.env.DATABASE_URL, { onnotice: () => {} });
+let sql;
+try {
+  sql = postgres(process.env.DATABASE_URL, { onnotice: () => {} });
+} catch (error) {
+  if (error.code !== "ERR_INVALID_URL") throw error;
+  // Node prints this error with the whole address, password included.
+  console.error(
+    style.fail(
+      "✖ DATABASE_URL isn't a valid address: compare it with the one in .env.example. Special characters\n" +
+        "  in the password must be percent-encoded: @ is %40, # is %23, / is %2F.",
+    ),
+  );
+  process.exit(1);
+}
 
 // An app on localhost can still be using a shared or production database.
 const remote = remoteHosts(sql);
@@ -80,6 +93,20 @@ if (remote.length > 0 && !args.includes("--remote-database")) {
   );
   process.exit(1);
 }
+
+const CANT_CONNECT =
+  "Can't connect to the database in DATABASE_URL. Start it with pnpm db:up, or run pnpm dev:doctor\n" +
+  "  to see what's wrong.";
+/** What a new checkout runs into, by the driver's or PostgreSQL's error code. */
+const SETUP_PROBLEMS = {
+  ECONNREFUSED: CANT_CONNECT,
+  ENOTFOUND: CANT_CONNECT,
+  ETIMEDOUT: CANT_CONNECT,
+  CONNECT_TIMEOUT: CANT_CONNECT,
+  "28P01": CANT_CONNECT,
+  "3D000": CANT_CONNECT,
+  "42P01": "The database has no tables yet. Run pnpm db:migrate, then this again.",
+};
 
 try {
   // `DEV_SEED` runs this on every `pnpm dev`: seeding again would undo what was changed by hand
@@ -140,6 +167,11 @@ try {
         `${plan.organizations.length} organizations and ${plan.people.length} more people in all, same password`,
     );
   }
+} catch (error) {
+  const problem = SETUP_PROBLEMS[error.code];
+  if (!problem) throw error;
+  console.error(style.fail(`✖ ${problem}`));
+  process.exitCode = 1;
 } finally {
   await sql.end();
 }

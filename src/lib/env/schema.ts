@@ -277,9 +277,13 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
   );
   const result = envSchema.safeParse(withVercelAddress(cleaned));
   if (!result.success) {
+    const problems = result.error.issues.map(
+      (issue) => `✖ ${issue.path.join(".")}: ${issue.message}`,
+    );
     throw new Error(
-      `Invalid environment variables:\n${z.prettifyError(result.error)}\n` +
-        "Copy .env.example to .env and fill in the missing values.",
+      `Invalid environment variables:\n${problems.join("\n")}\n` +
+        "Locally, set them in .env (pnpm dev:setup creates it; .env.example explains each one).\n" +
+        "On a server, set them in the deployment's environment (docs/deployment.md).",
     );
   }
   return result.data;

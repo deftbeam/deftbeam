@@ -26,6 +26,21 @@ export function safeCallbackUrl(value: string | null | undefined): string {
   return value;
 }
 
+/**
+ * Where src/proxy.ts sends a signed-out visitor who opens a signed-in page: the sign-in form, which
+ * brings them back afterwards. A failed email link (expired, already used) arrives at that page with
+ * Better Auth's `?error=`: it moves to the form, which explains it, so it isn't in the destination.
+ */
+export function signInHref(path: string, search: string): string {
+  const params = new URLSearchParams(search);
+  const error = params.get("error");
+  if (!error) return `/sign-in?${new URLSearchParams({ callbackUrl: path + search })}`;
+  params.delete("error");
+  params.delete("error_description");
+  const callbackUrl = params.size > 0 ? `${path}?${params}` : path;
+  return `/sign-in?${new URLSearchParams({ callbackUrl, error })}`;
+}
+
 /** Links between sign-in and sign-up keep the destination, e.g. an invitation link. */
 export function withCallbackUrl(path: string, callbackUrl: string): string {
   if (callbackUrl === DEFAULT_SIGNED_IN_PATH) return path;
@@ -64,9 +79,11 @@ export const SESSION_ENDED_PATH = "/sign-in?session=ended";
 /**
  * Where src/proxy.ts sends a visitor with a session cookie who opens `/sign-in` or `/sign-up`:
  * where the link was headed (`callbackUrl`, else StartLink's `signedIn`), else the dashboard.
- * Null when the guards just sent them there because their session ended.
+ * Null when the guards just sent them there because their session ended, or a sign-in failed
+ * (`?error=`): the cookie may be an old one, and going on would lose the explanation. The page
+ * itself sends on someone whose session is good.
  */
 export function signedInDestination(params: URLSearchParams): string | null {
-  if (params.get("session") === "ended") return null;
+  if (params.get("session") === "ended" || params.has("error")) return null;
   return safeCallbackUrl(params.get("callbackUrl") ?? params.get(SIGNED_IN_PARAM));
 }

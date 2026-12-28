@@ -17,7 +17,7 @@ import type { SocialButton } from "@/lib/auth/providers";
 
 import { validate, type FieldErrors } from "@/lib/forms";
 
-import { useAuthErrorText } from "../error-text";
+import { useAuthErrorText, useSignInFailureText } from "../error-text";
 import { useResetWhenHidden } from "../use-reset-when-hidden";
 import { signInExtensions } from "../sign-in-extensions";
 import { useCaptcha } from "./captcha";
@@ -42,6 +42,7 @@ export function SignInForm({
 }) {
   const t = useTranslations("auth");
   const errorText = useAuthErrorText();
+  const failureText = useSignInFailureText();
   const router = useRouter();
   const locale = useLocale();
   const searchParams = useSearchParams();
@@ -49,6 +50,7 @@ export function SignInForm({
   // Links in emails land in the language the user signed in with, whatever browser opens them.
   const localizedCallbackUrl = getPathname({ href: callbackUrl, locale });
   const passwordWasReset = searchParams.get("reset") === "success";
+  const failure = searchParams.get("error");
   const captcha = useCaptcha(captchaWidget);
 
   const [mode, setMode] = useState<Mode>("password");
@@ -58,7 +60,10 @@ export function SignInForm({
     tone: "error" | "success";
     text: string;
     linkSent?: boolean;
-  } | null>(passwordWasReset ? { tone: "success", text: t("signIn.passwordReset") } : null);
+  } | null>(() => {
+    if (passwordWasReset) return { tone: "success", text: t("signIn.passwordReset") };
+    return failure ? { tone: "error", text: failureText(failure) } : null;
+  });
   // Coming back to this page later doesn't show the last attempt's error or "link sent".
   const resetWhenHidden = useResetWhenHidden(() => {
     setMessage(null);
@@ -101,6 +106,8 @@ export function SignInForm({
     const { error } = await authClient.signIn.magicLink({
       email: data.email,
       callbackURL: localizedCallbackUrl,
+      // A link that expired or was used already comes back here, whatever page it was for.
+      errorCallbackURL: getPathname({ href: withCallbackUrl("/sign-in", callbackUrl), locale }),
       fetchOptions: await captcha.fetchOptions(),
     });
     captcha.done();
@@ -156,7 +163,7 @@ export function SignInForm({
           <div className="grid gap-2">
             <SocialButtons
               providers={providers}
-              callbackUrl={localizedCallbackUrl}
+              callbackUrl={callbackUrl}
               onError={(text) => setMessage({ tone: "error", text })}
             />
             {signInExtensions.map(

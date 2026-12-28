@@ -132,6 +132,49 @@ test("an invalid reset link offers a new one", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Request a new link" })).toBeVisible();
 });
 
+test("an expired email link explains itself on the sign-in form and keeps the destination", async ({
+  page,
+}) => {
+  for (const link of ["magic-link/verify", "verify-email"]) {
+    await page.goto(`/api/auth/${link}?token=not-a-token&callbackURL=%2Fprojects`);
+    await expect(page).toHaveURL(/\/sign-in\?callbackUrl=%2Fprojects&error=INVALID_TOKEN$/);
+    await expect(formError(page)).toContainText("expired or was already used");
+  }
+});
+
+test("a sign-in link used twice says so, also for a public page and with an old session cookie", async ({
+  page,
+  baseURL,
+}) => {
+  const email = uniqueEmail("magic-twice");
+  await page.goto("/sign-in?callbackUrl=%2Fpricing");
+  await page.getByRole("button", { name: "Email me a sign-in link instead" }).click();
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Email me a sign-in link", exact: true }).click();
+  await expect(formMessage(page)).toContainText("Check your inbox");
+  const link = await latestEmailLink(email, /Your sign-in link/);
+  await page.goto(link);
+  await expect(page).toHaveURL(/\/pricing$/);
+
+  // Someone still signed in goes on to the page.
+  await page.goto(link);
+  await expect(page).toHaveURL(/\/pricing$/);
+
+  const session = (await page.context().cookies()).find(({ name }) =>
+    name.endsWith("session_token"),
+  )!;
+  await page.context().clearCookies();
+  await page.goto(link);
+  await expect(page).toHaveURL(/\/sign-in\?callbackUrl=%2Fpricing&error=INVALID_TOKEN$/);
+  await expect(formError(page)).toContainText("expired or was already used");
+
+  // The browser still has the cookie of a session that ended.
+  await page.context().addCookies([{ name: session.name, value: "ended.session", url: baseURL! }]);
+  await page.goto(link);
+  await expect(page).toHaveURL(/\/sign-in\?callbackUrl=%2Fpricing&error=INVALID_TOKEN$/);
+  await expect(formError(page)).toContainText("expired or was already used");
+});
+
 test("magic link signs in a new user", async ({ page }) => {
   const email = uniqueEmail("magic");
   await page.goto("/sign-in");

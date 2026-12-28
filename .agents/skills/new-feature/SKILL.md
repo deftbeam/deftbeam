@@ -86,7 +86,7 @@ running anything against the database:
    change makes drizzle-kit ask whether a column was renamed, which needs a terminal, and leaves
    two migrations for one new table.
 2. **Validation** in `src/features/<name>/schemas.ts`. Error messages are keys in the
-   `validation` messages, never text. Reuse a key only when its text fits (some name a number,
+   `validation` messages, named with `validationKey()` (`@/lib/forms`), never text. Reuse a key only when its text fits (some name a number,
    such as "at most 500 characters"); give every text field a maximum length, and ask when the
    requirement doesn't say.
 3. **Actions** in `src/features/<name>/actions.ts`. Each one keeps the four steps: **who**
