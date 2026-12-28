@@ -123,6 +123,11 @@ one into your customized copy.
   price, as if it were being charged, while the highlighted button sold the smaller plan. The card now says nothing is
   charged for it, its button is the primary one ("Subscribe to keep Business"), and a plan's free days are called
   "First 14 days free". What checkout charges is unchanged.
+- **A subscriber who is given a higher plan keeps their billing choices:** Settings > Billing forgot whether they pay
+  monthly or yearly and hid the button to switch, and didn't say when a canceled subscription underneath ends. For a
+  given plan that only your sales team sells, it now says to contact sales instead of "subscribe to it below".
+- **A plan your sales team sells shows only "Contact sales", also with a price** in `src/config/plans.ts`: a second button
+  led to a checkout that refuses the plan.
 - **The logo keeps its shape in every corner style:** with `radius: "soft"` it became a circle, unlike the icons. Its
   corners now follow the style in proportion to its size (`--radius-mark` in `palettes.css`), and `"soft"` is `1.25rem`
   instead of `1rem`, so it can be told from `"modern"`. Upgrade note: with your own corner style, add a `--radius-mark`

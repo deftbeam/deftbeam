@@ -678,6 +678,8 @@
     "renewsOn": "Renews on {date}.",
     "grantedUntil": "Your organization was given this plan until {date}.",
     "grantedKeep": "To keep it after that, subscribe to it below.",
+    "grantedKeepSales": "To keep it after that, contact sales below.",
+    "subscriptionEndsOn": "Your {plan} subscription ends on {date}.",
     "upgradeHint": "Upgrade for more members and projects.",
     "members": "Members",
     "projects": "Projects",

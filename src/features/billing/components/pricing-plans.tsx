@@ -65,7 +65,7 @@ export function PricingPlans(
          * subscribing keeps the plan once the grant ends.
          */
         grantedPlan: PlanId | null;
-        /** The paid plan's billing interval; the other interval of that plan can be switched to. */
+        /** The subscription's billing interval; the other interval of that plan can be switched to. */
         currentInterval: Interval | null;
         /** Those with `billing: manage` (owners, billing managers) can buy. */ canManage: boolean;
         /** The organization never subscribed, so a checkout starts the plan's free trial. */
@@ -197,22 +197,25 @@ export function PricingPlans(
                 )}
                 {/* Checkout bills a per-member plan for every member, so the total is shown
                     before it rather than first appearing as a quantity there. */}
-                {props.mode === "billing" && plan.pricing === "perMember" && plan.price && (
-                  <p className="text-sm text-muted-foreground" data-testid={`total-${plan.id}`}>
-                    {t("perMemberTotal", {
-                      total: formatPrice(
-                        plan.price[interval] * billableQuantity(plan, props.members),
-                        locale,
-                      ),
-                      interval,
-                      count: billableQuantity(plan, props.members),
-                    })}
-                  </p>
-                )}
-                {granted && plan.price && (
+                {props.mode === "billing" &&
+                  !sales &&
+                  plan.pricing === "perMember" &&
+                  plan.price && (
+                    <p className="text-sm text-muted-foreground" data-testid={`total-${plan.id}`}>
+                      {t("perMemberTotal", {
+                        total: formatPrice(
+                          plan.price[interval] * billableQuantity(plan, props.members),
+                          locale,
+                        ),
+                        interval,
+                        count: billableQuantity(plan, props.members),
+                      })}
+                    </p>
+                  )}
+                {granted && canBuy(plan) && (
                   <p className="text-sm text-muted-foreground">{t("grantedPrice")}</p>
                 )}
-                {showTrial && plan.trialDays > 0 && (
+                {showTrial && !sales && plan.trialDays > 0 && (
                   <Badge variant="secondary" className="w-fit">
                     {t(coveredByGrant ? "firstDaysFree" : "trial", { days: plan.trialDays })}
                   </Badge>
@@ -244,7 +247,7 @@ export function PricingPlans(
 
               {props.mode === "billing" &&
                 props.canManage &&
-                plan.price &&
+                canBuy(plan) &&
                 (!isCurrent || otherInterval) && (
                   <CardFooter>
                     <form action={startCheckout} className="w-full">

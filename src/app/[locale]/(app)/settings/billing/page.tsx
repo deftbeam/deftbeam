@@ -21,7 +21,7 @@ import {
   formatLimit,
   trialDaysLeft,
 } from "@/lib/billing/entitlements";
-import { INTERVALS, type Interval } from "@/lib/billing/plans";
+import { INTERVALS, type Interval, isSalesPlan } from "@/lib/billing/plans";
 import {
   billingEnabled,
   billingProvider,
@@ -72,7 +72,8 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
     getTranslations(),
     getFormatter(),
   ]);
-  const currentInterval = subscribed && isInterval(account?.interval) ? account.interval : null;
+  // Also under a grant: the subscription goes on, and its interval can still be switched.
+  const currentInterval = paid && isInterval(account?.interval) ? account.interval : null;
   const planName = tAll(`plans.${plan.id}.name`);
   const paidPlanName = tAll(`plans.${paidPlan.id}.name`);
   const unlimited = tAll("common.unlimited");
@@ -80,7 +81,16 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
     format.dateTime(date, { month: "long", day: "numeric", year: "numeric" });
   const trialEnd = subscribed && account?.status === "trialing" ? account.trialEnd : null;
   const description = grant
-    ? `${t("grantedUntil", { date: formatDate(grant.endsAt) })}${canBuy ? ` ${t("grantedKeep")}` : ""}`
+    ? [
+        t("grantedUntil", { date: formatDate(grant.endsAt) }),
+        canBuy && t(isSalesPlan(plan.id) ? "grantedKeepSales" : "grantedKeep"),
+        // Canceled underneath: without this line, only the provider's portal would say so.
+        paid &&
+          account?.cancelAt &&
+          t("subscriptionEndsOn", { plan: paidPlanName, date: formatDate(account.cancelAt) }),
+      ]
+        .filter(Boolean)
+        .join(" ")
     : subscribed && account?.cancelAt
       ? t("endsOn", { date: formatDate(account.cancelAt) })
       : trialEnd
@@ -178,7 +188,7 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
       {/* Keyed by the subscription: Next.js keeps this page mounted between visits, and the
           cards' interval toggle must start over when the plan changes. */}
       <PricingPlans
-        key={`${plan.id}-${currentInterval}`}
+        key={`${plan.id}-${paidPlan.id}-${currentInterval}`}
         mode="billing"
         // With a granted plan, the cards mark it as the one in use and still offer it, to keep it
         // once the grant ends: checkout starts from the subscription's plan.

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -8,6 +8,7 @@ import type { PlanId } from "@/lib/billing/plans";
 
 import { PricingPlans } from "../components/pricing-plans";
 
+const salesPlans = vi.hoisted(() => [] as string[]);
 vi.mock("../actions", () => ({ startCheckout: () => {} }));
 // Trials on both paid plans, and a per-member price: the default plans use neither.
 vi.mock("@/config/plans", async (original) => {
@@ -15,6 +16,7 @@ vi.mock("@/config/plans", async (original) => {
   const { pro, business } = config.PLANS;
   return {
     ...config,
+    SALES_PLAN_IDS: salesPlans,
     PLANS: {
       ...config.PLANS,
       pro: { ...pro, trialDays: 14 },
@@ -28,7 +30,10 @@ vi.mock("@/config/plans", async (original) => {
   };
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  salesPlans.length = 0;
+});
 
 function show(props: { currentPlan?: PlanId; grantedPlan?: PlanId; trialEligible?: boolean }) {
   render(
@@ -90,6 +95,26 @@ describe("the plan cards in Settings > Billing", () => {
     });
     expect(pro.getByText("Your subscription")).toBeDefined();
     expect(isPrimary(business.getByRole("button", { name: "Switch to Business" }))).toBe(true);
+  });
+
+  it("lets a subscriber switch the interval while a higher plan is given", () => {
+    const { pro } = show({ currentPlan: "pro", grantedPlan: "business", trialEligible: false });
+    expect(pro.queryByRole("button")).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: /Yearly/ }));
+    expect(pro.getByRole("button", { name: "Switch to yearly billing" })).toBeDefined();
+  });
+
+  // Checkout refuses a plan only sales sell, also one with a price in src/config/plans.ts.
+  it("offers only sales for a plan they sell, whatever its price and trial", () => {
+    salesPlans.push("business");
+    for (const props of [{}, { grantedPlan: "business" as const }]) {
+      const { business } = show(props);
+      const names = business.getAllByRole("button").map((button) => button.textContent);
+      expect(names).toEqual(["Contact sales"]);
+      expect(business.queryByTestId("total-business")).toBeNull();
+      expect(business.queryByText(/aren't charged|free/)).toBeNull();
+      cleanup();
+    }
   });
 
   it("offers the next plan's trial without a grant", () => {

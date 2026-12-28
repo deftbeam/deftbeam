@@ -9,7 +9,11 @@ import { PLANS, type PlanId } from "@/lib/billing/plans";
 // subscription's, is the one in use: the subscription's own plan is what changed, so waiting for
 // the plan in use to change would never end.
 
-const mocks = vi.hoisted(() => ({ entitlements: {} as Record<string, unknown> }));
+const mocks = vi.hoisted(() => ({
+  entitlements: {} as Record<string, unknown>,
+  salesPlans: [] as string[],
+  cards: {} as Record<string, unknown>,
+}));
 
 vi.mock("server-only", () => ({}));
 vi.mock("next-intl/server", async () => {
@@ -26,7 +30,16 @@ vi.mock("@/features/billing/components/checkout-pending", () => ({
   CheckoutPending: () => <p>still waiting</p>,
 }));
 vi.mock("@/features/billing/components/payment-mode", () => ({ PaymentMode: () => null }));
-vi.mock("@/features/billing/components/pricing-plans", () => ({ PricingPlans: () => null }));
+vi.mock("@/features/billing/components/pricing-plans", () => ({
+  PricingPlans: (props: Record<string, unknown>) => {
+    mocks.cards = props;
+    return null;
+  },
+}));
+vi.mock("@/config/plans", async (original) => ({
+  ...(await original<typeof import("@/config/plans")>()),
+  SALES_PLAN_IDS: mocks.salesPlans,
+}));
 vi.mock("@/features/extensions", () => ({ billingNotices: [], billingUsage: [] }));
 vi.mock("@/lib/auth/organization", () => ({
   // A viewer of the page: without the buttons, which need the browser.
@@ -85,6 +98,36 @@ describe("with a higher plan given by hand", () => {
     const html = await render({ changed: "pro", interval: "monthly" });
     expect(html).toContain("re now on the Pro plan.");
     expect(html).not.toContain("still waiting");
+  });
+
+  it("keeps the subscription's interval, so it can still be switched", async () => {
+    mocks.entitlements.account = { ...subscription("pro"), interval: "yearly" };
+    await render({});
+    expect(mocks.cards).toMatchObject({ currentPlan: "pro", currentInterval: "yearly" });
+    mocks.entitlements.account = subscription("pro", "canceled");
+    await render({});
+    expect(mocks.cards).toMatchObject({ currentPlan: "free", currentInterval: null });
+  });
+
+  it("says when a canceled subscription underneath ends", async () => {
+    expect(await render({})).not.toContain("subscription ends");
+    const cancelAt = new Date("2027-02-10T12:00:00Z");
+    mocks.entitlements.account = { ...subscription("pro"), cancelAt };
+    const html = await render({});
+    expect(html).toContain("given this plan until June 30, 2027.");
+    expect(html).toContain("Your Pro subscription ends on February 10, 2027.");
+  });
+
+  it("points to sales to keep a plan only they sell", async () => {
+    expect(await render({})).toContain("subscribe to it below");
+    mocks.salesPlans.push("business");
+    try {
+      const html = await render({});
+      expect(html).toContain("contact sales below");
+      expect(html).not.toContain("subscribe to it below");
+    } finally {
+      mocks.salesPlans.length = 0;
+    }
   });
 
   it("waits while the change isn't stored yet", async () => {
