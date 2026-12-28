@@ -12,6 +12,7 @@ import { PLANS, type PlanId } from "@/lib/billing/plans";
 const mocks = vi.hoisted(() => ({
   entitlements: {} as Record<string, unknown>,
   salesPlans: [] as string[],
+  role: "member",
   cards: {} as Record<string, unknown>,
 }));
 
@@ -42,8 +43,7 @@ vi.mock("@/config/plans", async (original) => ({
 }));
 vi.mock("@/features/extensions", () => ({ billingNotices: [], billingUsage: [] }));
 vi.mock("@/lib/auth/organization", () => ({
-  // A viewer of the page: without the buttons, which need the browser.
-  requireOrg: async () => ({ organization: { id: "org-1" }, member: { role: "member" } }),
+  requireOrg: async () => ({ organization: { id: "org-1" }, member: { role: mocks.role } }),
 }));
 vi.mock("@/lib/billing/server", () => ({
   billingEnabled: () => true,
@@ -118,14 +118,16 @@ describe("with a higher plan given by hand", () => {
     expect(html).toContain("Your Pro subscription ends on February 10, 2027.");
   });
 
-  it("points to sales to keep a plan only they sell", async () => {
-    expect(await render({})).toContain("subscribe to it below");
-    mocks.salesPlans.push("business");
+  it("says how to keep the plan to those who can, by sales for a plan only they sell", async () => {
+    const hint = /To keep it after that, (subscribe to it|contact sales) below/;
     try {
-      const html = await render({});
-      expect(html).toContain("contact sales below");
-      expect(html).not.toContain("subscribe to it below");
+      expect(await render({})).not.toMatch(hint);
+      mocks.role = "owner";
+      expect((await render({})).match(hint)?.[1]).toBe("subscribe to it");
+      mocks.salesPlans.push("business");
+      expect((await render({})).match(hint)?.[1]).toBe("contact sales");
     } finally {
+      mocks.role = "member";
       mocks.salesPlans.length = 0;
     }
   });

@@ -83,7 +83,8 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
   const description = grant
     ? [
         t("grantedUntil", { date: formatDate(grant.endsAt) }),
-        canBuy && t(isSalesPlan(plan.id) ? "grantedKeepSales" : "grantedKeep"),
+        // Only for those with the buttons below; others are told who can change the plan.
+        canManage && canBuy && t(isSalesPlan(plan.id) ? "grantedKeepSales" : "grantedKeep"),
         // Canceled underneath: without this line, only the provider's portal would say so.
         paid &&
           account?.cancelAt &&
