@@ -61,8 +61,8 @@ export function PricingPlans(
         currentPlan: PlanId;
         /**
          * A plan given by hand that applies over the subscription until it ends, or null. Its card
-         * is the one marked current; the subscription's card keeps its buttons, so the plan can
-         * be bought to keep it once the grant ends.
+         * is the one marked current, says nothing is charged for it, and has the primary button:
+         * subscribing keeps the plan once the grant ends.
          */
         grantedPlan: PlanId | null;
         /** The paid plan's billing interval; the other interval of that plan can be switched to. */
@@ -94,13 +94,20 @@ export function PricingPlans(
   const plans = Object.values(PLANS);
   // In Settings > Billing the next plan up is the one step most people take, so it gets the one
   // primary button (the others are outline) and, on phones, the first place: the card above the
-  // plans already shows the current one.
+  // plans already shows the current one. With a plan given by hand that step is keeping it, not
+  // buying the smaller one after the subscription's.
+  const grantedPlan =
+    props.mode === "billing" && props.grantedPlan ? PLANS[props.grantedPlan] : null;
+  const canBuy = (plan: Plan) => plan.price !== null && !isSalesPlan(plan.id);
   const nextPlanId =
-    props.mode === "billing"
-      ? plans
-          .slice(plans.findIndex((plan) => plan.id === props.currentPlan) + 1)
-          .find((plan) => plan.price && !isSalesPlan(plan.id))?.id
-      : undefined;
+    props.mode !== "billing"
+      ? undefined
+      : grantedPlan
+        ? canBuy(grantedPlan)
+          ? grantedPlan.id
+          : undefined
+        : plans.slice(plans.findIndex((plan) => plan.id === props.currentPlan) + 1).find(canBuy)
+            ?.id;
   const highlights = (plan: Plan) => [
     Number.isFinite(plan.limits.members)
       ? t("members", { count: plan.limits.members })
@@ -137,7 +144,10 @@ export function PricingPlans(
           // The plan the organization uses now, which the page's first card also names.
           const inUse =
             props.mode === "billing" && plan.id === (props.grantedPlan ?? props.currentPlan);
-          const granted = props.mode === "billing" && plan.id === props.grantedPlan;
+          const granted = plan.id === grantedPlan?.id;
+          // The organization already has all this plan gives, so there's nothing to try: the days
+          // before the first payment are offered as free days, not as a trial.
+          const coveredByGrant = grantedPlan !== null && plan.rank <= grantedPlan.rank;
           // Under a grant, a paid subscription goes on underneath it; the free plan isn't one.
           const subscriptionUnderGrant =
             props.mode === "billing" &&
@@ -199,9 +209,12 @@ export function PricingPlans(
                     })}
                   </p>
                 )}
+                {granted && plan.price && (
+                  <p className="text-sm text-muted-foreground">{t("grantedPrice")}</p>
+                )}
                 {showTrial && plan.trialDays > 0 && (
                   <Badge variant="secondary" className="w-fit">
-                    {t("trial", { days: plan.trialDays })}
+                    {t(coveredByGrant ? "firstDaysFree" : "trial", { days: plan.trialDays })}
                   </Badge>
                 )}
                 <ul className="grid gap-2 text-sm">
@@ -243,11 +256,13 @@ export function PricingPlans(
                       >
                         {otherInterval
                           ? t("switchInterval", { interval })
-                          : props.trialEligible && plan.trialDays > 0
-                            ? t("startTrial", { plan: name, days: plan.trialDays })
-                            : t(props.currentPlan === "free" ? "upgradeTo" : "switchTo", {
-                                plan: name,
-                              })}
+                          : coveredByGrant && props.currentPlan === "free"
+                            ? t(granted ? "subscribeToKeep" : "subscribeTo", { plan: name })
+                            : props.trialEligible && plan.trialDays > 0
+                              ? t("startTrial", { plan: name, days: plan.trialDays })
+                              : t(props.currentPlan === "free" ? "upgradeTo" : "switchTo", {
+                                  plan: name,
+                                })}
                       </SubmitButton>
                     </form>
                   </CardFooter>

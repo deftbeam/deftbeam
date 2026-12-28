@@ -329,6 +329,7 @@
     "contactSalesSubject": "{plan}方案",
     "currentPlan": "当前套餐",
     "grantedPlan": "当前套餐（赠予）",
+    "grantedPrice": "你目前无需为此套餐付费，订阅后才按此价格收费。",
     "subscribedPlan": "你的订阅",
     "members": "最多 {count} 名成员",
     "unlimitedMembers": "不限成员数",
@@ -349,6 +350,9 @@
     "perMemberTotal": "按你的 {count} 名成员计：每{interval, select, monthly {月} other {年}} {total}",
     "trial": "{days} 天免费试用",
     "startTrial": "免费试用 {plan} {days} 天",
+    "firstDaysFree": "前 {days} 天免费",
+    "subscribeTo": "订阅{plan}",
+    "subscribeToKeep": "订阅以继续使用{plan}",
     "storage": "{size} 文件存储空间"
   },
   "roles": {

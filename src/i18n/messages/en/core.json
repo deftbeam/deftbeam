@@ -329,6 +329,7 @@
     "contactSalesSubject": "{plan} plan",
     "currentPlan": "Current plan",
     "grantedPlan": "Current plan (granted)",
+    "grantedPrice": "You aren't charged for this plan now. The price applies once you subscribe.",
     "subscribedPlan": "Your subscription",
     "members": "Up to {count} members",
     "unlimitedMembers": "Unlimited members",
@@ -349,6 +350,9 @@
     "perMemberTotal": "{total} a {interval, select, monthly {month} other {year}} for your {count, plural, one {# member} other {# members}}",
     "trial": "{days}-day free trial",
     "startTrial": "Try {plan} free for {days} days",
+    "firstDaysFree": "First {days} days free",
+    "subscribeTo": "Subscribe to {plan}",
+    "subscribeToKeep": "Subscribe to keep {plan}",
     "storage": "{size} of file storage"
   },
   "roles": {

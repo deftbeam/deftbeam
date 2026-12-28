@@ -119,6 +119,10 @@ one into your customized copy.
   section on the first visit and to the top of the page on later ones, and such an address opened directly stayed at
   the top. `ScrollToHash` in the root layout now takes both to the section once the page shows it. Upgrade note:
   `NAVIGATION_START`'s `detail` is now `{ url, type }` instead of the address.
+- **A plan given by hand is offered to keep, not to try:** in Settings > Billing its card had a "Try ... free" button and a
+  price, as if it were being charged, while the highlighted button sold the smaller plan. The card now says nothing is
+  charged for it, its button is the primary one ("Subscribe to keep Business"), and a plan's free days are called
+  "First 14 days free". What checkout charges is unchanged.
 - **A sign-in that fails away from the form is explained:** a sign-in link that expired or was used already, or an
   expired confirmation link, led to an empty sign-in form without a word, and a sign-in canceled at Google or GitHub
   to the home page. They now end on `/sign-in`, which says what happened and still leads to the page the person wanted.
