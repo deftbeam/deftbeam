@@ -115,6 +115,10 @@ one into your customized copy.
 
 ### Fixed
 
+- **A link to a section of another page opens at that section, every time:** "Notification settings" went to the
+  section on the first visit and to the top of the page on later ones, and such an address opened directly stayed at
+  the top. `ScrollToHash` in the root layout now takes both to the section once the page shows it. Upgrade note:
+  `NAVIGATION_START`'s `detail` is now `{ url, type }` instead of the address.
 - **A sign-in that fails away from the form is explained:** a sign-in link that expired or was used already, or an
   expired confirmation link, led to an empty sign-in form without a word, and a sign-in canceled at Google or GitHub
   to the home page. They now end on `/sign-in`, which says what happened and still leads to the page the person wanted.

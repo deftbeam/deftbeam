@@ -328,6 +328,35 @@ test("unsubscribe links work signed out, from the page and with one click", asyn
   expect((await request.post(`${oneClick}x`)).status()).toBe(400);
 });
 
+test("Notification settings opens its section every time, from the bell and as an address", async ({
+  page,
+}) => {
+  await signUpWithOrganization(
+    page,
+    { name: "Sana Section", email: uniqueEmail("section") },
+    `Section Co ${Date.now()}`,
+  );
+  const section = page.locator("#notifications").filter({ visible: true });
+  const top = () => section.evaluate((element) => element.getBoundingClientRect().top);
+  // From the second visit on, the page used to stay at the top (bug list 2026-12-27).
+  for (let visit = 1; visit <= 3; visit++) {
+    await bell(page).click();
+    await page.getByRole("link", { name: "Notification settings" }).click();
+    await expect(page).toHaveURL(/\/account#notifications$/);
+    await expect(section).toBeVisible();
+    await expect.poll(top, { message: `visit ${visit}` }).toBeLessThan(100);
+    if (visit < 3) {
+      await page.getByRole("link", { name: "Back to the app" }).filter({ visible: true }).click();
+      await expect(page).toHaveURL(/\/dashboard$/);
+    }
+  }
+
+  // Opened directly, as from a bookmark: only a production build stayed at the top here.
+  await page.goto("/dashboard");
+  await page.goto("/account#notifications");
+  await expect.poll(top, { message: "the address" }).toBeLessThan(100);
+});
+
 test("another organization's notification is not found", async ({ page, browser }) => {
   await ownerWithNewMember(page, browser, "tenant");
   await expectUnread(page, 1);

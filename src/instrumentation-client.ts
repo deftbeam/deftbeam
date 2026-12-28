@@ -1,6 +1,6 @@
 // Runs in the browser before the app becomes interactive.
 
-import { NAVIGATION_START } from "@/lib/navigation-start";
+import { NAVIGATION_START, type NavigationStart } from "@/lib/navigation-start";
 
 // Zod checks once per page whether it may compile validators with `new Function`. The Content
 // Security Policy refuses that (no 'unsafe-eval', docs/security.md), so the check failed quietly
@@ -13,7 +13,9 @@ const zodGlobal = globalThis as { __zod_globalConfig?: { jitless?: boolean } };
 (zodGlobal.__zod_globalConfig ??= {}).jitless = true;
 
 // Next.js calls this whenever it starts going to another page (a link, router.push(), back). The
-// progress bar listens for it (src/components/navigation-progress.tsx).
-export function onRouterTransitionStart(url: string) {
-  window.dispatchEvent(new CustomEvent(NAVIGATION_START, { detail: url }));
+// progress bar (src/components/navigation-progress.tsx) and links to a section of a page
+// (src/components/scroll-to-hash.tsx) listen for it.
+export function onRouterTransitionStart(url: string, type: NavigationStart["type"]) {
+  const detail: NavigationStart = { url, type };
+  window.dispatchEvent(new CustomEvent(NAVIGATION_START, { detail }));
 }

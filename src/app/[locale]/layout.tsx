@@ -7,6 +7,7 @@ import { locale as rootLocale } from "next/root-params";
 import { Suspense } from "react";
 
 import { NavigationProgress } from "@/components/navigation-progress";
+import { ScrollToHash } from "@/components/scroll-to-hash";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { site } from "@/config/site";
@@ -92,6 +93,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[locale]">)
         <NextIntlClientProvider>
           <ThemeProvider>
             <NavigationProgress />
+            <ScrollToHash />
             {children}
             <Toaster />
           </ThemeProvider>

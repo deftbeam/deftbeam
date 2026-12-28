@@ -58,6 +58,14 @@ came back to `/sign-up` found the last address instead of the form (2026-12-05).
 `useResetWhenHidden()` (`src/features/auth/use-reset-when-hidden.ts`) when the result is set; it
 clears it as the page is hidden.
 
+**A link to a section of another page stopped at the top of it.**
+Symptom: `/account#notifications` opened at the section the first time and at the top of the page on
+every later visit; the address opened directly stayed at the top too, but only in a production build
+(`pnpm dev` hid it). Cause: Next.js, and the browser on a full load, look for the section once, and a
+page that reads the session shows its skeleton then, so there's no section yet and the jump is dropped.
+Do: nothing per page: `ScrollToHash` (`src/components/scroll-to-hash.tsx`, in the root layout) waits for
+the section, whatever page the link leads to. Reloads, back and forward are left to the browser.
+
 **A link opened in a new tab from a sandboxed frame inherits the sandbox.**
 Symptom: in the demo inbox, an email's link opened with Ctrl-click showed the app without styles
 or scripts; a plain click worked, and a test with Playwright's Ctrl-click passed with or without
