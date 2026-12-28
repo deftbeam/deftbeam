@@ -154,7 +154,7 @@ export function PricingPlans(
             props.grantedPlan !== null &&
             isCurrent &&
             !granted &&
-            plan.price !== null;
+            plan.id !== "free";
           const otherInterval =
             props.mode === "billing" &&
             isCurrent &&

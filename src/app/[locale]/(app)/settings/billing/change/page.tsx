@@ -89,17 +89,22 @@ async function ChangePlan({ searchParams }: PageProps<"/[locale]/settings/billin
     getFormatter(),
   ]);
   const planName = (id: string) => (id in PLANS ? tPlans(`${id as keyof typeof PLANS}.name`) : id);
+  // The same plan, billed another way: worded as that, not as a move to the plan they're on.
+  const sameInterval = (current.interval ?? "monthly") === interval;
+  const intervalOnly = plan === current.plan;
   const header = (
     <CardHeader>
       <CardTitle>
-        <h2 id="change-plan-title">{t("title", { plan: planName(plan) })}</h2>
+        <h2 id="change-plan-title">
+          {t(intervalOnly ? "titleInterval" : "title", { plan: planName(plan), interval })}
+        </h2>
       </CardTitle>
       <CardDescription>{t("description")}</CardDescription>
     </CardHeader>
   );
   const keep = (
     <Link href="/settings/billing" className={buttonVariants({ variant: "outline" })}>
-      {t("keep")}
+      {intervalOnly ? t("keepInterval", { interval: current.interval ?? "monthly" }) : t("keep")}
     </Link>
   );
 
@@ -220,7 +225,7 @@ async function ChangePlan({ searchParams }: PageProps<"/[locale]/settings/billin
           <dt className="text-muted-foreground">{t("now")}</dt>
           <dd className="font-medium" data-testid="plan-change-now">
             {outcome.kind === "charge"
-              ? t("chargedNow", { amount: money(outcome.amount) })
+              ? t(sameInterval ? "chargedNow" : "chargedNowYear", { amount: money(outcome.amount) })
               : outcome.kind === "credit"
                 ? decision.billing === "nextInvoice"
                   ? t("creditedNext", { amount: money(outcome.amount) })

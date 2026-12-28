@@ -115,6 +115,13 @@ one into your customized copy.
 
 ### Fixed
 
+- **Settings > Billing says what goes on under a plan given by hand:** when a subscription's free trial ends and its
+  first payment is taken, and how many members a per-member one is billed for.
+- **Switching only the billing interval is worded as that:** "Switch Pro to yearly billing" instead of "Switch to Pro",
+  with what the payment covers (a year from today, less the unused part of the month). The message after a change
+  names the interval.
+- **Plans sold by your sales team:** one without a price keeps its "Your subscription" badge under a higher given plan,
+  and one with a price no longer changes the "months free" beside "Yearly".
 - **No second subscription after `BILLING_PROVIDER` is switched:** an organization still paying through the previous
   provider could check out at the new one and pay for both. Settings > Billing now tells it to contact you, and
   checkout refuses it. The local test provider holds nothing back. Upgrade note: if you have switched between two real providers, mark each

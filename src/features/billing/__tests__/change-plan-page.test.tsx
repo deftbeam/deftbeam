@@ -71,10 +71,10 @@ const subscription = (status: string) => ({
 });
 
 /** The page's HTML: its content is an async component under Suspense, awaited here. */
-async function render() {
+async function render(query = { plan: "business", interval: "monthly" }) {
   const props = {
     params: Promise.resolve({ locale: "en" }),
-    searchParams: Promise.resolve({ plan: "business", interval: "monthly" }),
+    searchParams: Promise.resolve(query),
   } as unknown as Parameters<typeof ChangePlanPage>[0];
   const page = ChangePlanPage(props) as ReactElement<{
     children: ReactElement<typeof props, (props: object) => Promise<ReactElement>>;
@@ -112,9 +112,27 @@ describe("confirming a plan change", () => {
       next: null,
     });
     const html = await render();
+    expect(html).toContain("Switch to Business");
+    expect(html).toContain("for the rest of this billing period");
+    expect(html).toContain("Keep my current plan");
     expect(html).toContain("Confirm and pay $12.00");
     expect(html).toContain("test or real");
     expect(mocks.reportError).not.toHaveBeenCalled();
+  });
+
+  it("words another interval of the same plan as that, and what the year's payment covers", async () => {
+    mocks.preview.mockResolvedValue({
+      currency: "USD",
+      chargedNow: 17_500,
+      creditedNow: 0,
+      next: null,
+    });
+    const html = await render({ plan: "pro", interval: "yearly" });
+    expect(html).toContain("Switch Pro to yearly billing");
+    expect(html).toContain("Keep monthly billing");
+    expect(html).toContain("a year from today, less the unused part of this month");
+    expect(html).not.toContain("Switch to Pro");
+    expect(html).not.toContain("rest of this billing period");
   });
 
   it("asks to resume a canceled subscription first, without a price or a confirmation", async () => {

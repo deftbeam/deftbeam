@@ -4,7 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import core from "@/i18n/messages/en/core.json";
-import type { PlanId } from "@/lib/billing/plans";
+import { type PlanId, PLANS } from "@/lib/billing/plans";
 
 import { PricingPlans } from "../components/pricing-plans";
 
@@ -114,6 +114,25 @@ describe("the plan cards in Settings > Billing", () => {
       expect(business.queryByTestId("total-business")).toBeNull();
       expect(business.queryByText(/aren't charged|free/)).toBeNull();
       cleanup();
+    }
+  });
+
+  // Their plans usually have no price; one that has it shows none, so it changes no other text.
+  it("marks a subscription to a plan sales sell, and leaves its price out of the yearly offer", () => {
+    const { pro, business } = PLANS;
+    const prices = [pro.price, business.price];
+    try {
+      salesPlans.push("pro");
+      pro.price = null;
+      const cards = show({ currentPlan: "pro", grantedPlan: "business", trialEligible: false });
+      expect(cards.pro.getByText("Your subscription")).toBeDefined();
+      cleanup();
+
+      pro.price = { monthly: 1900, yearly: 22800 };
+      show({});
+      expect(screen.getByRole("radio", { name: "Yearly (2 months free)" })).toBeDefined();
+    } finally {
+      [pro.price, business.price] = prices as [typeof pro.price, typeof business.price];
     }
   });
 

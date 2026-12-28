@@ -85,16 +85,18 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
   const unlimited = tAll("common.unlimited");
   const formatDate = (date: Date) =>
     format.dateTime(date, { month: "long", day: "numeric", year: "numeric" });
-  const trialEnd = subscribed && account?.status === "trialing" ? account.trialEnd : null;
+  const trialEnd = paid && account?.status === "trialing" ? account.trialEnd : null;
   const description = grant
     ? [
         t("grantedUntil", { date: formatDate(grant.endsAt) }),
         // Only for those with the buttons below; others are told who can change the plan.
         canChange && t(isSalesPlan(plan.id) ? "grantedKeepSales" : "grantedKeep"),
-        // Canceled underneath: without this line, only the provider's portal would say so.
-        paid &&
-          account?.cancelAt &&
-          t("subscriptionEndsOn", { plan: paidPlanName, date: formatDate(account.cancelAt) }),
+        // Canceled, or on trial, underneath: without this line, only the provider's portal would
+        // say so.
+        paid && account?.cancelAt
+          ? t("subscriptionEndsOn", { plan: paidPlanName, date: formatDate(account.cancelAt) })
+          : trialEnd &&
+            t("subscriptionTrialEnds", { plan: paidPlanName, date: formatDate(trialEnd) }),
       ]
         .filter(Boolean)
         .join(" ")
@@ -124,7 +126,9 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
       {typeof changed === "string" &&
         (changed === paidPlan.id &&
         (typeof changedInterval !== "string" || changedInterval === account?.interval) ? (
-          <FormMessage tone="success">{t("planChanged", { plan: paidPlanName })}</FormMessage>
+          <FormMessage tone="success">
+            {t("planChanged", { plan: paidPlanName, interval: account?.interval ?? "none" })}
+          </FormMessage>
         ) : (
           <CheckoutPending />
         ))}
@@ -149,7 +153,7 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
                 })}
               </dd>
             </div>
-            {subscribed && plan.pricing === "perMember" && (
+            {paid && paidPlan.pricing === "perMember" && (
               <div>
                 <dt className="text-muted-foreground">{t("billedFor")}</dt>
                 <dd className="font-medium" data-testid="billed-members">

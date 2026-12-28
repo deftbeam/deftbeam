@@ -100,7 +100,7 @@ describe("with a higher plan given by hand", () => {
 
   it("confirms a plan or interval change", async () => {
     const html = await render({ changed: "pro", interval: "monthly" });
-    expect(html).toContain("re now on the Pro plan.");
+    expect(html).toContain("re now on the Pro plan, billed monthly.");
     expect(html).not.toContain("still waiting");
   });
 
@@ -120,6 +120,33 @@ describe("with a higher plan given by hand", () => {
     const html = await render({});
     expect(html).toContain("given this plan until June 30, 2027.");
     expect(html).toContain("Your Pro subscription ends on February 10, 2027.");
+  });
+
+  it("says when the first payment is taken of a trial underneath, unless it's canceled", async () => {
+    const trial = {
+      ...subscription("pro", "trialing"),
+      trialEnd: new Date("2027-01-20T12:00:00Z"),
+    };
+    mocks.entitlements.account = trial;
+    expect(await render({})).toContain(
+      "Your Pro subscription is on a free trial until January 20, 2027, when the first payment is taken.",
+    );
+    mocks.entitlements.account = { ...trial, cancelAt: trial.trialEnd };
+    const html = await render({});
+    expect(html).toContain("Your Pro subscription ends on January 20, 2027.");
+    expect(html).not.toContain("first payment");
+  });
+
+  it("shows how many members a per-member subscription underneath is billed for", async () => {
+    expect(await render({})).not.toContain("billed-members");
+    const { pricing } = PLANS.pro;
+    PLANS.pro.pricing = "perMember";
+    try {
+      mocks.entitlements.account = { ...subscription("pro"), quantity: 7 };
+      expect(await render({})).toMatch(/data-testid="billed-members"[^>]*>7 members</);
+    } finally {
+      PLANS.pro.pricing = pricing;
+    }
   });
 
   it("says how to keep the plan to those who can, by sales for a plan only they sell", async () => {
