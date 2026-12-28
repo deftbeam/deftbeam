@@ -742,6 +742,7 @@
       "product": "Product"
     },
     "planChanged": "You're now on the {plan} plan{interval, select, monthly {, billed monthly} yearly {, billed yearly} other {}}.",
+    "subscriptionNow": "Your subscription is now {plan}{interval, select, monthly {, billed monthly} yearly {, billed yearly} other {}}.",
     "trialEnds": "Free trial until {date} ({days, plural, one {# day} other {# days}} left). Then your plan continues and the first payment is taken.",
     "billedFor": "Billed for",
     "billedMembers": "{count, plural, one {# member} other {# members}}",

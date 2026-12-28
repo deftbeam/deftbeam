@@ -96,6 +96,7 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
         paid && account?.cancelAt
           ? t("subscriptionEndsOn", { plan: paidPlanName, date: formatDate(account.cancelAt) })
           : trialEnd &&
+            trialDaysLeft(trialEnd) > 0 &&
             t("subscriptionTrialEnds", { plan: paidPlanName, date: formatDate(trialEnd) }),
       ]
         .filter(Boolean)
@@ -110,11 +111,17 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
             ? t("upgradeHint")
             : t("notSetUp");
 
+  // The message after a purchase or a change. Under a grant the plan in use is another one, so it
+  // speaks of the subscription.
+  const changedTo = { plan: paidPlanName, interval: account?.interval ?? "none" };
+
   return (
     <div className="grid gap-6">
       {checkout === "success" &&
         (paid ? (
-          <FormMessage tone="success">{t("thanks", { plan: paidPlanName })}</FormMessage>
+          <FormMessage tone="success">
+            {grant ? t("subscriptionNow", changedTo) : t("thanks", { plan: paidPlanName })}
+          </FormMessage>
         ) : (
           <CheckoutPending checkoutId={typeof checkoutId === "string" ? checkoutId : undefined} />
         ))}
@@ -127,7 +134,7 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
         (changed === paidPlan.id &&
         (typeof changedInterval !== "string" || changedInterval === account?.interval) ? (
           <FormMessage tone="success">
-            {t("planChanged", { plan: paidPlanName, interval: account?.interval ?? "none" })}
+            {t(grant ? "subscriptionNow" : "planChanged", changedTo)}
           </FormMessage>
         ) : (
           <CheckoutPending />

@@ -93,14 +93,16 @@ describe("with a higher plan given by hand", () => {
 
   it("thanks for the subscription just bought", async () => {
     const html = await render({ checkout: "success" });
-    // The apostrophe is escaped in the HTML.
-    expect(html).toContain("re on the Pro plan. Thanks!");
+    expect(html).toContain("Your subscription is now Pro, billed monthly.");
+    // The plan in use is the one given.
+    expect(html).not.toContain("on the Pro plan");
     expect(html).not.toContain("still waiting");
   });
 
   it("confirms a plan or interval change", async () => {
     const html = await render({ changed: "pro", interval: "monthly" });
-    expect(html).toContain("re now on the Pro plan, billed monthly.");
+    expect(html).toContain("Your subscription is now Pro, billed monthly.");
+    expect(html).not.toContain("on the Pro plan");
     expect(html).not.toContain("still waiting");
   });
 
@@ -125,16 +127,19 @@ describe("with a higher plan given by hand", () => {
   it("says when the first payment is taken of a trial underneath, unless it's canceled", async () => {
     const trial = {
       ...subscription("pro", "trialing"),
-      trialEnd: new Date("2027-01-20T12:00:00Z"),
+      trialEnd: new Date("2099-01-20T12:00:00Z"),
     };
     mocks.entitlements.account = trial;
     expect(await render({})).toContain(
-      "Your Pro subscription is on a free trial until January 20, 2027, when the first payment is taken.",
+      "Your Pro subscription is on a free trial until January 20, 2099, when the first payment is taken.",
     );
     mocks.entitlements.account = { ...trial, cancelAt: trial.trialEnd };
     const html = await render({});
-    expect(html).toContain("Your Pro subscription ends on January 20, 2027.");
+    expect(html).toContain("Your Pro subscription ends on January 20, 2099.");
     expect(html).not.toContain("first payment");
+    // The provider's update is late, or refused since BILLING_PROVIDER was switched.
+    mocks.entitlements.account = { ...trial, trialEnd: new Date("2026-01-20T12:00:00Z") };
+    expect(await render({})).not.toContain("first payment");
   });
 
   it("shows how many members a per-member subscription underneath is billed for", async () => {
@@ -214,5 +219,9 @@ it("without one, waits until the subscription shows", async () => {
   mocks.entitlements = { plan: PLANS.free, account: null, grant: null };
   expect(await render({ checkout: "success" })).toContain("still waiting");
   mocks.entitlements = { plan: PLANS.pro, account: subscription("pro"), grant: null };
+  // The apostrophe is escaped in the HTML.
   expect(await render({ checkout: "success" })).toContain("re on the Pro plan. Thanks!");
+  expect(await render({ changed: "pro", interval: "monthly" })).toContain(
+    "re now on the Pro plan, billed monthly.",
+  );
 });

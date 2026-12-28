@@ -742,6 +742,7 @@
       "product": "商品"
     },
     "planChanged": "你已切换到{plan}套餐{interval, select, monthly {，按月付费} yearly {，按年付费} other {}}。",
+    "subscriptionNow": "你的订阅现在是{plan}{interval, select, monthly {，按月付费} yearly {，按年付费} other {}}。",
     "trialEnds": "免费试用至 {date}（还剩 {days} 天）。之后套餐将继续，并收取首次付款。",
     "billedFor": "计费成员",
     "billedMembers": "{count} 名成员",
