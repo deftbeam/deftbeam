@@ -123,7 +123,7 @@ describe("confirming a plan change", () => {
       cancelAt: new Date("2027-01-07T00:00:00Z"),
     });
     const html = await render();
-    expect(html).toContain("Your subscription is canceled and ends on January 7, 2027.");
+    expect(html).toContain("Your subscription is set to end on January 7, 2027.");
     expect(html).toContain("Manage billing</button>");
     expect(html).toContain("ask support");
     expect(html).not.toContain('name="confirmed"');
