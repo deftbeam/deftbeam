@@ -47,7 +47,8 @@ function goToSection(id: string) {
   const started = performance.now();
   let frame = 0;
   const look = () => {
-    const section = visibleSection(id);
+    // Only on the page the link names: a redirect (to sign in, say) or Back may have led elsewhere.
+    const section = sectionId(window.location.href) === id && visibleSection(id);
     if (section) section.scrollIntoView();
     else if (performance.now() - started < GIVE_UP_AFTER_MS) frame = requestAnimationFrame(look);
   };

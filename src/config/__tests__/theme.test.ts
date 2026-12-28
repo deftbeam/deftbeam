@@ -143,11 +143,15 @@ describe("theme configuration", () => {
   });
 
   it("gives the logo its own corners in every style, and never makes it a circle", () => {
-    const corners = Object.keys(RADII).map((id) =>
-      Number.parseFloat(parseBlock(palettesCss, `html[data-radius="${id}"]`)["radius-mark"]!),
+    const corners = Object.keys(RADII).map(
+      (id) => parseBlock(palettesCss, `html[data-radius="${id}"]`)["radius-mark"]!,
     );
     expect(new Set(corners).size).toBe(corners.length);
-    expect(Math.max(...corners)).toBeLessThan(45);
+    for (const corner of corners) {
+      // A share of its size: a length that suits a button rounds a tile this small into a circle.
+      expect(corner).toMatch(/^\d+%$/);
+      expect(Number.parseFloat(corner)).toBeLessThan(45);
+    }
   });
 
   for (const id of Object.keys(PALETTES) as PaletteId[]) {

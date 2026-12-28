@@ -329,7 +329,7 @@
     "contactSalesSubject": "{plan}方案",
     "currentPlan": "当前套餐",
     "grantedPlan": "当前套餐（赠予）",
-    "grantedPrice": "你目前无需为此套餐付费，订阅后才按此价格收费。",
+    "grantedPrice": "你目前无需为此套餐付费，购买后才按此价格收费。",
     "subscribedPlan": "你的订阅",
     "members": "最多 {count} 名成员",
     "unlimitedMembers": "不限成员数",
