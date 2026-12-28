@@ -96,8 +96,10 @@ then follows the same rule: shown only when both variables are set.
   in `src/features/auth/password-length.ts` (the form's instant check).
 - **Call another Better Auth endpoint from the browser**: the ones the app doesn't use answer 404
   (`disabledPaths` in `server.ts`, and in an auth module's plugin for its own). Take the line out,
-  and check first who may call it and for which organization. From server code, `auth.api` calls
-  them without that.
+  and check first who may call it and for which organization. Then list it with that check in
+  `src/lib/auth/__tests__/endpoints.ts`: its test fails while an endpoint a browser can call, or an
+  input of one that names whom it acts on, isn't there, also after a Better Auth update or a new
+  plugin. From server code, `auth.api` calls them without that.
 - **Ask more of a session before it opens an organization**: `mayOpenOrganization` in an auth
   extension (`src/lib/auth/extension.ts`). `getSession()` asks it, so pages, actions and routes
   need no check of their own; Better Auth's organization endpoints read the session themselves, so

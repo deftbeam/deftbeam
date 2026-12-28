@@ -97,46 +97,6 @@ test("admins see the plan without buying, until an owner lets them manage billin
   await subscribe(adminPage, "Pro");
 });
 
-test("an admin can't get past the role rules with an empty organization ID", async ({
-  page,
-  browser,
-}) => {
-  const organization = await newTeam(page, "Empty Id Co");
-  const admin = { name: "Ari Admin", email: uniqueEmail("admin-empty") };
-  await invite(page, admin.email, "Admin");
-  const adminPage = await newPerson(browser);
-  await acceptAsNewUser(adminPage, admin, organization);
-
-  // Better Auth falls back to the active organization for an empty ID, so the rules must too.
-  const statuses = await adminPage.evaluate(async () => {
-    const post = (path: string, body: object) =>
-      fetch(`/api/auth/organization/${path}`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(body),
-      }).then((response) => response.status);
-    const self = (await (await fetch("/api/auth/organization/get-active-member")).json()) as {
-      id: string;
-    };
-    return {
-      invite: await post("invite-member", {
-        email: "payer@example.com",
-        role: "billing",
-        organizationId: "",
-      }),
-      promote: await post("update-member-role", {
-        memberId: self.id,
-        role: ["admin", "billing"],
-        organizationId: "",
-      }),
-    };
-  });
-  expect(statuses).toEqual({ invite: 403, promote: 403 });
-
-  await adminPage.goto("/settings/billing");
-  await expect(currentPlan(adminPage)).toContainText(BILLING_MANAGERS_ONLY);
-});
-
 test("an admin demoted or removed since can't bring anyone in with an earlier invitation", async ({
   page,
   browser,

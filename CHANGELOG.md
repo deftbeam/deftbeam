@@ -217,6 +217,9 @@ one into your customized copy.
 - **`project.updated` is a new event:** a listener of yours with a case or a text for every event type needs
   one for it. If your code imports `CreateProjectForm`, it's now `ProjectForm` in `project-form.tsx`, with
   `onSaved` for `onCreated`.
+- **A Better Auth plugin or endpoint of your own:** `src/lib/auth/__tests__/endpoints.test.ts` is new and
+  fails until each endpoint a browser can call is closed (`disabledPaths`) or listed in `endpoints.ts`
+  beside it with what decides who may call it ([docs/auth.md](docs/auth.md)). Nothing to do otherwise.
 
 ## 1.2.0 (2026-12-23)
 
