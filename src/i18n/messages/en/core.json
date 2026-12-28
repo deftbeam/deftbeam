@@ -692,6 +692,8 @@
       "live": "Real payments, handled securely by {provider, select, stripe {Stripe} other {our payment provider}}."
     },
     "manage": "Manage billing",
+    "previousProvider": "Your subscription is with our previous payment provider, so it can't be changed here. Contact us to change, cancel or move it.",
+    "previousProviderSubject": "Our subscription",
     "billingManagersOnly": "Only owners and billing managers can change the plan.",
     "notSetUp": "Paid plans aren't available yet; everyone is on the Free plan for now.",
     "notSetUpAdmin": "Payments aren't set up on this deployment yet. To sell plans, connect Stripe: set BILLING_PROVIDER and its keys as the billing guide (docs/billing.md) describes, then redeploy.",

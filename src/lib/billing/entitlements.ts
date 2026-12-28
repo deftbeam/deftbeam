@@ -78,6 +78,24 @@ export function accountAtProvider<Account extends { provider: string }>(
   return account?.provider === providerId ? account : null;
 }
 
+/**
+ * Whether the organization still pays through the provider used before BILLING_PROVIDER changed:
+ * a checkout at the new one would be a second subscription. That provider's webhooks no longer
+ * reach the app, so this stays true until you mark the subscription canceled (docs/billing.md,
+ * "Switching providers"). The local provider never charges anyone, so it holds nothing back.
+ */
+export function paysPreviousProvider(
+  account: { provider: string; status: string | null } | null | undefined,
+  providerId: string,
+): boolean {
+  return Boolean(
+    account &&
+    account.provider !== providerId &&
+    ![account.provider, providerId].includes("local") &&
+    hasAccess(account.status),
+  );
+}
+
 /** Whole days left until `trialEnd`, rounded up; 0 once it has passed. */
 export function trialDaysLeft(trialEnd: Date, now = new Date()): number {
   return Math.max(0, Math.ceil((trialEnd.getTime() - now.getTime()) / 86_400_000));

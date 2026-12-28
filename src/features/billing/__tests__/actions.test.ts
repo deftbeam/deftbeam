@@ -163,6 +163,21 @@ describe("after switching providers", () => {
     );
   });
 
+  it("sells nothing on top of a subscription still paid at the previous provider", async () => {
+    mocks.account = { ...localAccount, provider: "paddle" };
+    await expect(startCheckout(checkoutForm())).rejects.toThrow(
+      "redirect http://localhost:3000/settings/billing",
+    );
+    expect(mocks.provider.createCheckout).not.toHaveBeenCalled();
+
+    // Once it's marked canceled, they can subscribe here.
+    mocks.account = { ...localAccount, provider: "paddle", status: "canceled" };
+    mocks.provider.createCheckout.mockResolvedValue({ url: "https://checkout.test/cs_3" });
+    await expect(startCheckout(checkoutForm())).rejects.toThrow(
+      "redirect https://checkout.test/cs_3",
+    );
+  });
+
   it("doesn't open the new provider's portal for the other provider's customer", async () => {
     await expect(openBillingPortal()).rejects.toThrow("redirect /settings/billing");
     expect(mocks.provider.createPortal).not.toHaveBeenCalled();

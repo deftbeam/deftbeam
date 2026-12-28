@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
+import { ContactDialog } from "@/components/contact-dialog";
 import { FormMessage } from "@/components/form-message";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { SubmitButton } from "@/components/submit-button";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { openBillingPortal } from "@/features/billing/actions";
 import { CheckoutPending } from "@/features/billing/components/checkout-pending";
@@ -19,6 +21,7 @@ import {
   canStartTrial,
   effectivePlan,
   formatLimit,
+  paysPreviousProvider,
   trialDaysLeft,
 } from "@/lib/billing/entitlements";
 import { INTERVALS, type Interval, isSalesPlan } from "@/lib/billing/plans";
@@ -61,6 +64,9 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
   const canManage = hasPermission(member, { billing: ["manage"] });
   // BILLING_PROVIDER=none: the plans are shown, but nothing can be bought.
   const canBuy = billingEnabled();
+  // Paid at the provider used before BILLING_PROVIDER changed: nothing is sold on top of it.
+  const paysElsewhere = canBuy && paysPreviousProvider(account, billingProvider().id);
+  const canChange = canManage && canBuy && !paysElsewhere;
   // The subscription's own plan: what a checkout or a plan change has changed, also while a higher
   // plan given by hand (`grant`) is the one in use.
   const paidPlan = effectivePlan(account);
@@ -84,7 +90,7 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
     ? [
         t("grantedUntil", { date: formatDate(grant.endsAt) }),
         // Only for those with the buttons below; others are told who can change the plan.
-        canManage && canBuy && t(isSalesPlan(plan.id) ? "grantedKeepSales" : "grantedKeep"),
+        canChange && t(isSalesPlan(plan.id) ? "grantedKeepSales" : "grantedKeep"),
         // Canceled underneath: without this line, only the provider's portal would say so.
         paid &&
           account?.cancelAt &&
@@ -171,6 +177,22 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
               <SubmitButton variant="outline">{t("manage")}</SubmitButton>
             </form>
           )}
+          {canManage && paysElsewhere && (
+            <>
+              <FormMessage tone="info">{t("previousProvider")}</FormMessage>
+              <ContactDialog
+                subject={t("previousProviderSubject")}
+                render={
+                  <button
+                    type="button"
+                    className={buttonVariants({ variant: "outline", className: "w-fit" })}
+                  />
+                }
+              >
+                {t("change.askSupport")}
+              </ContactDialog>
+            </>
+          )}
           {canBuy && !canManage && (
             <p className="text-sm text-muted-foreground">{t("billingManagersOnly")}</p>
           )}
@@ -196,7 +218,7 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
         currentPlan={paidPlan.id}
         grantedPlan={grant ? plan.id : null}
         currentInterval={currentInterval}
-        canManage={canManage && canBuy}
+        canManage={canChange}
         trialEligible={canStartTrial(account)}
         members={members}
       />

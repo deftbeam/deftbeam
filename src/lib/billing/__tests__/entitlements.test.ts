@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   accountAtProvider,
+  paysPreviousProvider,
   blocksDeletion,
   can,
   canStore,
@@ -131,6 +132,25 @@ describe("trials", () => {
     expect(trialDaysLeft(new Date("2026-11-12T12:00:00Z"), now)).toBe(14);
     expect(trialDaysLeft(new Date("2026-10-30T09:00:00Z"), now)).toBe(1);
     expect(trialDaysLeft(new Date("2026-10-28T12:00:00Z"), now)).toBe(0);
+  });
+});
+
+describe("paysPreviousProvider", () => {
+  const at = (provider: string, status: string | null = "active") => ({ provider, status });
+
+  it("is true while another real provider's subscription runs, a late payment included", () => {
+    for (const status of ["active", "trialing", "past_due"]) {
+      expect(paysPreviousProvider(at("stripe", status), "paddle")).toBe(true);
+    }
+    expect(paysPreviousProvider(at("stripe", "canceled"), "paddle")).toBe(false);
+    expect(paysPreviousProvider(at("stripe", null), "paddle")).toBe(false);
+    expect(paysPreviousProvider(at("stripe"), "stripe")).toBe(false);
+    expect(paysPreviousProvider(null, "stripe")).toBe(false);
+  });
+
+  it("holds nothing back for the local provider, which charges nobody", () => {
+    expect(paysPreviousProvider(at("local"), "stripe")).toBe(false);
+    expect(paysPreviousProvider(at("stripe"), "local")).toBe(false);
   });
 });
 

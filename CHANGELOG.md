@@ -115,6 +115,11 @@ one into your customized copy.
 
 ### Fixed
 
+- **No second subscription after `BILLING_PROVIDER` is switched:** an organization still paying through the previous
+  provider could check out at the new one and pay for both. Settings > Billing now tells it to contact you, and
+  checkout refuses it. The local test provider holds nothing back. Upgrade note: if you have switched between two real providers, mark each
+  subscription canceled here once it has ended there, or that organization can't subscribe
+  ([docs/billing.md](docs/billing.md), "Switching providers").
 - **A canceled subscription is resumed before its plan or interval changes:** with time left, it could still be
   switched, and Stripe could charge a full year for a subscription that ends anyway. The confirmation page now shows
   the end date with "Manage billing" and "Email support" instead of a price. Upgrade note: `decideChange()` takes the

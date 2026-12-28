@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 import { renderToReadableStream } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import BillingPage from "@/app/[locale]/(app)/settings/billing/page";
 import { PLANS, type PlanId } from "@/lib/billing/plans";
@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   entitlements: {} as Record<string, unknown>,
   salesPlans: [] as string[],
   role: "member",
+  providerId: "local",
   cards: {} as Record<string, unknown>,
 }));
 
@@ -26,6 +27,7 @@ vi.mock("next-intl/server", async () => {
       createTranslator({ locale: "en", messages, namespace }),
   };
 });
+vi.mock("@/components/contact-dialog", () => ({ ContactDialog: () => <p>ask support</p> }));
 vi.mock("@/features/billing/actions", () => ({ openBillingPortal: vi.fn() }));
 vi.mock("@/features/billing/components/checkout-pending", () => ({
   CheckoutPending: () => <p>still waiting</p>,
@@ -47,7 +49,7 @@ vi.mock("@/lib/auth/organization", () => ({
 }));
 vi.mock("@/lib/billing/server", () => ({
   billingEnabled: () => true,
-  billingProvider: () => ({ id: "local" }),
+  billingProvider: () => ({ id: mocks.providerId }),
   countMembers: async () => 1,
   countSeats: async () => 1,
   getEntitlements: async () => mocks.entitlements,
@@ -136,6 +138,43 @@ describe("with a higher plan given by hand", () => {
     expect(await render({ changed: "pro", interval: "yearly" })).toContain("still waiting");
     mocks.entitlements.account = subscription("pro", "canceled");
     expect(await render({ checkout: "success" })).toContain("still waiting");
+  });
+});
+
+describe("with a subscription at the provider used before", () => {
+  beforeEach(() => {
+    mocks.providerId = "stripe";
+    mocks.entitlements = {
+      plan: PLANS.pro,
+      account: { ...subscription("pro"), provider: "paddle" },
+      grant: null,
+    };
+  });
+  afterEach(() => {
+    mocks.providerId = "local";
+    mocks.role = "member";
+  });
+
+  it("sends those who manage billing to support, and offers no plan or interval", async () => {
+    mocks.role = "owner";
+    const html = await render({});
+    expect(html).toContain("Your subscription is with our previous payment provider");
+    expect(html).toContain("ask support");
+    expect(mocks.cards).toMatchObject({ currentPlan: "pro", canManage: false });
+
+    mocks.role = "member";
+    expect(await render({})).not.toContain("previous payment provider");
+  });
+
+  it("offers the plans again once it's marked canceled", async () => {
+    mocks.role = "owner";
+    mocks.entitlements = {
+      plan: PLANS.free,
+      account: { ...subscription("pro", "canceled"), provider: "paddle" },
+      grant: null,
+    };
+    expect(await render({})).not.toContain("previous payment provider");
+    expect(mocks.cards).toMatchObject({ currentPlan: "free", canManage: true });
   });
 });
 

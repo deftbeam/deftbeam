@@ -9,7 +9,12 @@ import { currentSubscription } from "@/features/billing/current-subscription";
 import { goToProvider } from "@/features/billing/go-to-provider";
 import { requireOrg, requirePermission } from "@/lib/auth/organization";
 import { hasPermission } from "@/lib/auth/permissions";
-import { accountAtProvider, hasAccess, trialDaysFor } from "@/lib/billing/entitlements";
+import {
+  accountAtProvider,
+  hasAccess,
+  paysPreviousProvider,
+  trialDaysFor,
+} from "@/lib/billing/entitlements";
 import { decideChange } from "@/lib/billing/internal/plan-change-policy";
 import { billableQuantity, INTERVALS, PAID_PLAN_IDS, PLANS } from "@/lib/billing/plans";
 import {
@@ -55,8 +60,10 @@ export async function startCheckout(formData: FormData) {
   // was shown, and only when the change policy says it's made now (docs/billing.md, "Changing
   // plans").
   const provider = billingProvider();
-  // Another provider's account (BILLING_PROVIDER was switched) starts a new checkout here; the
-  // full account still decides the trial below.
+  // BILLING_PROVIDER was switched. Still paid there: the billing page says to contact support.
+  if (paysPreviousProvider(account, provider.id)) redirect(BILLING_PAGE);
+  // Otherwise another provider's account starts a new checkout here; the full account still
+  // decides the trial below.
   const own = accountAtProvider(account, provider.id);
   if (own?.subscriptionId && hasAccess(own.status) && provider.planChange) {
     const changePage = `${BILLING_PAGE}/change?${new URLSearchParams({ plan, interval })}`;
