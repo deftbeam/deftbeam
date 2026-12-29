@@ -9,6 +9,7 @@ import { recordDeleted } from "@/features/extensions";
 import { validate, type FormState } from "@/lib/forms";
 import { requireOrg } from "@/lib/auth/organization";
 import { hasPermission } from "@/lib/auth/permissions";
+import { isStaleTab, SHOWN_ORGANIZATION_FIELD } from "@/lib/auth/shown-organization";
 import { can, formatLimit } from "@/lib/billing/entitlements";
 import { getEntitlements } from "@/lib/billing/server";
 import { db } from "@/lib/db";
@@ -20,6 +21,8 @@ import { createProjectSchema } from "./schemas";
 
 // The pattern every mutation in this app follows. Copy it for your own features:
 //   1. Who:     requireOrg() — the session and active organization, never IDs from the form.
+//               What isn't about one record also checks isStaleTab(): the form may be in a tab
+//               that still shows another organization.
 //   2. What:    validate the input with Zod.
 //   3. Allowed: check the permission and the plan's entitlement.
 //   4. Write:   scope the query to organization.id.
@@ -37,6 +40,14 @@ function typedValues(formData: FormData) {
 export async function createProject(_previous: FormState, formData: FormData): Promise<FormState> {
   const { user, organization, member } = await requireOrg();
   const values = typedValues(formData);
+  if (isStaleTab(organization, formData.get(SHOWN_ORGANIZATION_FIELD))) {
+    const t = await getTranslations("authServer");
+    return {
+      status: "error",
+      message: t("switchedElsewhere", { organization: organization.name }),
+      values,
+    };
+  }
 
   const { data, errors } = validate(createProjectSchema, formData);
   if (errors) return { status: "error", fieldErrors: errors, values };

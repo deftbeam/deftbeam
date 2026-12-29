@@ -95,7 +95,8 @@ running anything against the database:
    viewers lack, and `update-own` or `manage-any` to change one; and `can()`;
    `requirePermission()` redirects, so it's for pages, not for actions that return an error),
    **write** (filtered by
-   `organization.id` from `requireOrg()`, never an ID from the browser). The copied rule
+   `organization.id` from `requireOrg()`, never an ID from the browser). Keep the form's
+   `<ShownOrganizationField />` and the create action's `isStaleTab()` check. The copied rule
    for changing and deleting one is "its creator or an admin": change it to what the requirement
    says, in the actions' `changeableProject()` (renamed) **and** in the page's `canChange`.
    A limit check and its insert share the transaction that locks the

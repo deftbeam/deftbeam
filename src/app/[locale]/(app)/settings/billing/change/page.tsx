@@ -15,6 +15,7 @@ import { PaymentMode } from "@/features/billing/components/payment-mode";
 import { PortalLink } from "@/features/billing/components/portal-link";
 import { currentSubscription } from "@/features/billing/current-subscription";
 import { planChangeOutcome } from "@/features/billing/plan-change";
+import { ShownOrganizationField } from "@/features/organizations/components/shown-organization-field";
 import { Link } from "@/i18n/navigation";
 import { localizedPath } from "@/i18n/paths";
 import type { Locale } from "@/i18n/routing";
@@ -271,6 +272,7 @@ async function ChangePlan({ searchParams }: PageProps<"/[locale]/settings/billin
         <PaymentMode />
         <div className="flex flex-wrap gap-2">
           <form action={startCheckout}>
+            <ShownOrganizationField />
             <input type="hidden" name="plan" value={plan} />
             <input type="hidden" name="interval" value={interval} />
             {/* How it's billed, as shown here: if that changes meanwhile, the page asks again. */}

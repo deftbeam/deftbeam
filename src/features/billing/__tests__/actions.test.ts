@@ -21,6 +21,9 @@ const mocks = vi.hoisted(() => ({
   account: null as null | Record<string, unknown>,
   grant: null as null | { plan: string; endsAt: Date },
   storedAccount: null as null | Record<string, unknown>,
+  /** Whether the person manages billing in the active organization. */
+  allowed: true,
+  refresh: vi.fn(),
   reportError: vi.fn(),
   logError: vi.fn(),
   logWarn: vi.fn(),
@@ -28,6 +31,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("server-only", () => ({}));
 vi.mock("next-intl/server", () => ({ getLocale: async () => "en" }));
+vi.mock("next/cache", () => ({ refresh: mocks.refresh }));
 vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
     throw new Error(`redirect ${path}`);
@@ -35,11 +39,18 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/lib/env", () => ({ env: { NEXT_PUBLIC_APP_URL: "http://localhost:3000" } }));
 vi.mock("@/lib/auth/organization", () => ({
-  requireOrg: async () => ({ organization: { id: "org-1" }, member: { role: "owner" } }),
-  requirePermission: async () => ({
+  requireOrg: async () => ({
     user: { id: "user-1", email: "ada@example.com" },
     organization: { id: "org-1", name: "Acme" },
+    member: { role: "owner" },
   }),
+  requirePermission: async () => {
+    if (!mocks.allowed) throw new Error("redirect /dashboard");
+    return {
+      user: { id: "user-1", email: "ada@example.com" },
+      organization: { id: "org-1", name: "Acme" },
+    };
+  },
 }));
 vi.mock("@/lib/billing/server", () => ({
   billingEnabled: () => true,
@@ -60,6 +71,7 @@ function checkoutForm() {
   const form = new FormData();
   form.set("plan", "pro");
   form.set("interval", "monthly");
+  form.set("shownOrganizationId", "org-1");
   return form;
 }
 
@@ -67,6 +79,35 @@ describe("opening the provider's checkout or portal", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.account = null;
+  });
+
+  it("opens neither from a tab that still shows another organization", async () => {
+    mocks.account = { provider: "stripe", customerId: "cus_1" };
+    const switched = "redirect http://localhost:3000/settings/billing?switched=1";
+    const other = checkoutForm();
+    other.set("shownOrganizationId", "org-2");
+    const unsaid = checkoutForm();
+    unsaid.delete("shownOrganizationId");
+    await expect(startCheckout(other)).rejects.toThrow(switched);
+    await expect(startCheckout(unsaid)).rejects.toThrow(switched);
+    expect(mocks.refresh).toHaveBeenCalledTimes(2);
+    await expect(openBillingPortal("org-2")).rejects.toThrow(switched);
+    expect(mocks.provider.createCheckout).not.toHaveBeenCalled();
+    expect(mocks.provider.createPortal).not.toHaveBeenCalled();
+  });
+
+  it("says so too to someone who doesn't manage billing in the organization switched to", async () => {
+    const switched = "redirect http://localhost:3000/settings/billing?switched=1";
+    const other = checkoutForm();
+    other.set("shownOrganizationId", "org-2");
+    mocks.allowed = false;
+    try {
+      await expect(startCheckout(other)).rejects.toThrow(switched);
+      await expect(openBillingPortal("org-2")).rejects.toThrow(switched);
+      await expect(startCheckout(checkoutForm())).rejects.toThrow("redirect /dashboard");
+    } finally {
+      mocks.allowed = true;
+    }
   });
 
   it("goes to the provider's checkout", async () => {
@@ -145,7 +186,7 @@ describe("opening the provider's checkout or portal", () => {
   it("does the same for the customer portal", async () => {
     mocks.account = { provider: "stripe", customerId: "cus_1", status: "active" };
     mocks.provider.createPortal.mockRejectedValue(new Error("No configuration provided"));
-    await expect(openBillingPortal()).rejects.toThrow(
+    await expect(openBillingPortal("org-1")).rejects.toThrow(
       "redirect http://localhost:3000/settings/billing?opening=portal&checkout=failed",
     );
     expect(mocks.reportError).toHaveBeenCalledTimes(1);
@@ -194,7 +235,7 @@ describe("after switching providers", () => {
   });
 
   it("doesn't open the new provider's portal for the other provider's customer", async () => {
-    await expect(openBillingPortal()).rejects.toThrow("redirect /settings/billing");
+    await expect(openBillingPortal("org-1")).rejects.toThrow("redirect /settings/billing");
     expect(mocks.provider.createPortal).not.toHaveBeenCalled();
   });
 });
@@ -229,6 +270,7 @@ describe("after a plan change made in the app", () => {
     form.set("plan", "pro");
     form.set("interval", "yearly");
     form.set("confirmed", "now");
+    form.set("shownOrganizationId", "org-1");
     return form;
   }
 

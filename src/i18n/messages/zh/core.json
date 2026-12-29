@@ -690,6 +690,7 @@
     "limitReached": "已达上限。",
     "limitReachedUpgrade": "已达上限，可在下方选择更高的套餐。",
     "paymentFailed": "你上次付款失败。请更新付款信息以保留当前套餐。",
+    "switchedElsewhere": "你已在另一个标签页切换到 {organization}，因此未做任何更改。本页现在显示的是该组织的账单。",
     "portalFailed": "无法打开支付服务商的页面。请过几分钟再试；如果一直这样，请联系我们。",
     "checkoutFailed": "无法打开付款页面，未产生任何扣款。请过几分钟再试；如果一直这样，请联系我们。",
     "paymentMode": {
@@ -881,6 +882,7 @@
   "authServer": {
     "memberLimit": "{plan}套餐最多允许 {limit} 名成员（包括待接受的邀请）。请升级以邀请更多成员。",
     "onlyOwner": "你是 {organization} 唯一的所有者。删除账户前，请先将其他成员设为所有者或删除该组织。",
+    "switchedElsewhere": "你已在另一个标签页切换到 {organization}，因此未做任何更改。请重新加载本页，然后继续操作。",
     "roleNotAllowed": "你不能授予这个角色，也不能更改此人的角色：它拥有你没有的权限。请联系所有者。",
     "invitationNoLongerValid": "此邀请已失效：发送邀请的人已无法再授予该角色。请向该组织索取新的邀请。",
     "alreadyMember": "你已经是该组织的成员。",

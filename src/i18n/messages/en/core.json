@@ -690,6 +690,7 @@
     "limitReached": "Limit reached.",
     "limitReachedUpgrade": "Limit reached. The plans below give you more.",
     "paymentFailed": "Your last payment failed. Update your payment details to keep your plan.",
+    "switchedElsewhere": "You're now working in {organization}, opened in another tab, so nothing was changed. This page now shows its billing.",
     "portalFailed": "The payment provider's page couldn't open. Try again in a few minutes; if it keeps happening, contact us.",
     "checkoutFailed": "Checkout couldn't open, and nothing was charged. Try again in a few minutes; if it keeps happening, contact us.",
     "paymentMode": {
@@ -881,6 +882,7 @@
   "authServer": {
     "memberLimit": "The {plan} plan allows {limit} members, including pending invitations. Upgrade to invite more.",
     "onlyOwner": "You're the only owner of {organization}. Make someone else an owner, or delete the organization, before deleting your account.",
+    "switchedElsewhere": "You're now working in {organization}, opened in another tab, so nothing was changed. Reload this page to continue there.",
     "roleNotAllowed": "You can't give this role, or change this person's: it has rights you don't have. Ask an owner.",
     "invitationNoLongerValid": "This invitation is no longer valid: whoever sent it can't give this role anymore. Ask the organization for a new one.",
     "alreadyMember": "You're already a member of this organization.",

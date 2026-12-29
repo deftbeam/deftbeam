@@ -9,6 +9,7 @@ import { navigateWithFullReload } from "@/lib/navigation";
 
 import { cancelOrganizationDeletion, scheduleOrganizationDeletion } from "../deletion";
 import { DELETION_GRACE_DAYS } from "../deletion-dates";
+import { useShownOrganization } from "./shown-organization-field";
 
 // After leaving, the session has no active organization, so it goes straight to the page that opens
 // or creates another: the dashboard would send them there late, from inside its Suspense boundary.
@@ -45,6 +46,7 @@ export function LeaveOrganizationButton({
 /** Schedules the organization's deletion (features/organizations/deletion.ts), after typing its name. */
 export function DeleteOrganizationButton({ name }: { name: string }) {
   const t = useTranslations("organizations.settings");
+  const shownId = useShownOrganization();
   return (
     <ConfirmAction
       triggerLabel={t("delete")}
@@ -52,7 +54,7 @@ export function DeleteOrganizationButton({ name }: { name: string }) {
       description={t("deleteDescription", { days: DELETION_GRACE_DAYS })}
       confirmLabel={t("deleteConfirm", { days: DELETION_GRACE_DAYS })}
       confirmText={name}
-      onConfirm={() => scheduleOrganizationDeletion()}
+      onConfirm={() => scheduleOrganizationDeletion(shownId)}
     />
   );
 }
@@ -60,13 +62,14 @@ export function DeleteOrganizationButton({ name }: { name: string }) {
 /** Cancels a scheduled deletion: the organization stays. */
 export function CancelDeletionButton({ name }: { name: string }) {
   const t = useTranslations("organizations.settings");
+  const shownId = useShownOrganization();
   return (
     <ConfirmAction
       triggerLabel={t("cancelDeletion")}
       title={t("cancelDeletionTitle", { name })}
       description={t("cancelDeletionDescription")}
       confirmLabel={t("cancelDeletion")}
-      onConfirm={() => cancelOrganizationDeletion()}
+      onConfirm={() => cancelOrganizationDeletion(shownId)}
       triggerVariant="outline"
     />
   );

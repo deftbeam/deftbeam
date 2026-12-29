@@ -5,6 +5,7 @@ import { organizationExporters } from "@/features/extensions";
 import { organizationOwnedBy } from "@/features/organizations/export";
 import { withheldPermissions } from "@/lib/auth/organization";
 import { getSession } from "@/lib/auth/session";
+import { isStaleTab } from "@/lib/auth/shown-organization";
 import { exportResponse, sectionsFor } from "@/lib/data-export/write";
 import { clientIp, recordEvent } from "@/lib/events/server";
 import { createLogger } from "@/lib/logger";
@@ -14,7 +15,8 @@ import { createReportLimiter } from "@/lib/rate-limit";
 // "Export organization data" on Settings > Organization: everything the active organization
 // holds, as one JSON file (docs/privacy-and-data.md). Owners only, the same as deleting it;
 // anyone else gets 404, so the response doesn't say whether there's anything to export. The
-// organization comes from the session, never from the request.
+// organization comes from the session, never from the request, which only says which one the page
+// showed (`?organization=`): a tab left on another organization must not export this one.
 
 const log = createLogger("data-export");
 // A handful an hour per organization: an export reads every table it has.
@@ -27,6 +29,13 @@ export async function GET(request: Request) {
   const activeId = session.session.activeOrganizationId;
   const organization = activeId ? await organizationOwnedBy(activeId, userId) : null;
   if (!organization) return new Response("Not found", { status: 404 });
+  const shown = new URL(request.url).searchParams.get("organization");
+  if (shown !== null && isStaleTab(organization, shown)) {
+    return new Response(
+      "You switched to another organization in another tab, so nothing was exported. Go back and reload the page.",
+      { status: 409 },
+    );
+  }
   if ((await withheldPermissions()).data?.includes("export")) {
     return new Response("Only the organization's owners can export its data", { status: 403 });
   }

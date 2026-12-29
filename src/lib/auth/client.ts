@@ -7,6 +7,14 @@ import { createAuthClient } from "better-auth/react";
 
 import { clientExtensionPlugins } from "./client-extensions";
 import { organizationAccess } from "./permissions";
+import { SHOWN_ORGANIZATION_HEADER } from "./shown-organization";
+
+let shownOrganization: string | null = null;
+
+/** Set by the signed-in layout: the organization it shows, sent along with every request below. */
+export function setShownOrganization(id: string | null) {
+  shownOrganization = id;
+}
 
 /**
  * `fetch`, except that a request that gets no answer (offline, connection dropped) comes back as
@@ -14,8 +22,11 @@ import { organizationAccess } from "./permissions";
  * Thrown, it would skip every form's `if (result.error)` and leave the button disabled.
  */
 const fetchOrError: typeof fetch = async (input, init) => {
+  const headers = new Headers(init?.headers);
+  // The server refuses a change to another organization than this one (./internal/member-rules.ts).
+  if (shownOrganization) headers.set(SHOWN_ORGANIZATION_HEADER, shownOrganization);
   try {
-    return await fetch(input, init);
+    return await fetch(input, { ...init, headers });
   } catch (error) {
     // Canceled by Better Auth itself (a newer session read, say), which handles it.
     if (init?.signal?.aborted) throw error;

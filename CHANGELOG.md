@@ -139,6 +139,13 @@ one into your customized copy.
 
 ### Fixed
 
+- **A tab left on another organization no longer acts on the one you switched to:** all tabs share the active
+  organization, so after switching in one tab, a tab still showing the old one could delete, invite to, rename, buy
+  for, export or add projects to the new one. Now it's refused, with a message saying which organization is active ([docs/organizations.md](docs/organizations.md),
+  "Several tabs"). Upgrade note: a form of yours that posts to `startCheckout` or `createProject` needs
+  `<ShownOrganizationField />`, or it's refused; `scheduleOrganizationDeletion()`, `cancelOrganizationDeletion()` and
+  `openBillingPortal()` take the shown organization's ID (`useShownOrganization()`). Your own Server Actions on the active organization need the same
+  check: `src/__tests__/server-actions.test.ts` lists the ones without it.
 - **Settings > Billing says what goes on under a plan given by hand:** when a subscription's free trial ends and its
   first payment is taken, and how many members a per-member one is billed for.
 - **Switching only the billing interval is worded as that:** "Switch Pro to yearly billing" instead of "Switch to Pro",

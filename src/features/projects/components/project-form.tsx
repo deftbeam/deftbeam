@@ -6,6 +6,7 @@ import { useActionState, useEffect, useRef } from "react";
 import { FormMessage } from "@/components/form-message";
 import { SubmitButton } from "@/components/submit-button";
 import { TextareaField, TextField } from "@/components/text-field";
+import { ShownOrganizationField } from "@/features/organizations/components/shown-organization-field";
 
 import { createProject, updateProject } from "../actions";
 import { projectDescriptionTools } from "../form-extensions";
@@ -45,6 +46,7 @@ export function ProjectForm({
 
   return (
     <form ref={form} action={formAction} className="grid gap-4" noValidate>
+      <ShownOrganizationField />
       {state.status === "error" && state.message && (
         <FormMessage tone="error">{state.message}</FormMessage>
       )}

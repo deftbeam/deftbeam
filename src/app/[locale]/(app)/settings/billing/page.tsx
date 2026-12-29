@@ -56,7 +56,7 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
     seats,
     members,
     projects,
-    { checkout, opening, changed, interval: changedInterval, checkout_id: checkoutId },
+    { checkout, opening, switched, changed, interval: changedInterval, checkout_id: checkoutId },
   ] = await Promise.all([
     getEntitlements(organization.id),
     countSeats(organization.id),
@@ -145,6 +145,12 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
         ) : (
           <CheckoutPending checkoutId={typeof checkoutId === "string" ? checkoutId : undefined} />
         ))}
+      {/* Sent from a tab still showing another organization (SWITCHED_PAGE in the actions). */}
+      {switched && (
+        <FormMessage tone="warning">
+          {t("switchedElsewhere", { organization: organization.name })}
+        </FormMessage>
+      )}
       {/* The provider refused to open its checkout or portal (goToProvider reported why). */}
       {checkout === "failed" && (
         <FormMessage tone="error">

@@ -18,6 +18,7 @@ import { organizationSettingsLinks, signedInBanners, userMenuLinks } from "@/fea
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
 import { unreadElsewhere } from "@/features/notifications/queries";
 import { OrganizationSwitcher } from "@/features/organizations/components/organization-switcher";
+import { ShownOrganization } from "@/features/organizations/components/shown-organization";
 import { countProjects } from "@/features/projects/queries";
 import { AppSidebar } from "@/features/shell/components/app-sidebar";
 import type { SettingsLink } from "@/features/shell/components/settings-nav";
@@ -103,8 +104,8 @@ async function CurrentOrganizationSwitcher() {
 
 // Renders the page only with a valid session and active organization; redirects otherwise.
 async function InOrganization({ children }: { children: React.ReactNode }) {
-  await requireOrg();
-  return children;
+  const { organization } = await requireOrg();
+  return <ShownOrganization id={organization.id}>{children}</ShownOrganization>;
 }
 
 async function CurrentAppSidebar() {

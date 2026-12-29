@@ -1,6 +1,7 @@
 "use server";
 
 import { getLocale } from "next-intl/server";
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
@@ -9,6 +10,7 @@ import { currentSubscription } from "@/features/billing/current-subscription";
 import { goToProvider } from "@/features/billing/go-to-provider";
 import { requireOrg, requirePermission } from "@/lib/auth/organization";
 import { hasPermission } from "@/lib/auth/permissions";
+import { isStaleTab, SHOWN_ORGANIZATION_FIELD } from "@/lib/auth/shown-organization";
 import {
   accountAtProvider,
   hasAccess,
@@ -32,6 +34,9 @@ import { createLogger } from "@/lib/logger";
 const BILLING_PAGE = `${env.NEXT_PUBLIC_APP_URL}/settings/billing`;
 // Where a portal that didn't open comes back to, told apart from a checkout: nothing was being paid.
 const PORTAL_FAILED_PAGE = `${BILLING_PAGE}?opening=portal`;
+// Asked for in a tab still showing another organization (isStaleTab()): nothing was opened, and the
+// page says which organization is the active one.
+const SWITCHED_PAGE = `${BILLING_PAGE}?switched=1`;
 const log = createLogger("billing");
 
 const checkoutSchema = z.object({
@@ -41,7 +46,15 @@ const checkoutSchema = z.object({
 
 /** Sends someone who manages billing to the provider's checkout for a paid plan. */
 export async function startCheckout(formData: FormData) {
-  const { user, organization } = await requirePermission({ billing: ["manage"] });
+  const { user, organization } = await requireOrg();
+  // Before the permission: whoever may not pay in the organization switched to is told the same.
+  if (isStaleTab(organization, formData.get(SHOWN_ORGANIZATION_FIELD))) {
+    // The redirect alone keeps the layout, whose header and forms would go on naming the other
+    // organization, so every next try would be refused too.
+    refresh();
+    redirect(SWITCHED_PAGE);
+  }
+  await requirePermission({ billing: ["manage"] });
   // The billing page explains why there's nothing to buy (BILLING_PROVIDER=none).
   if (!billingEnabled()) redirect(BILLING_PAGE);
   const { plan, interval } = checkoutSchema.parse(Object.fromEntries(formData));
@@ -201,9 +214,14 @@ async function storeChangedSubscription(subscriptionId: string, organizationId: 
   }
 }
 
-/** Opens the provider's customer portal: change plan, cancel, payment methods, invoices. */
-export async function openBillingPortal() {
-  const { organization } = await requirePermission({ billing: ["manage"] });
+/**
+ * Opens the provider's customer portal: change plan, cancel, payment methods, invoices. `shownId` is
+ * the organization the page with the link shows, or null when the address was opened by itself.
+ */
+export async function openBillingPortal(shownId: string | null) {
+  const { organization } = await requireOrg();
+  if (shownId !== null && isStaleTab(organization, shownId)) redirect(SWITCHED_PAGE);
+  await requirePermission({ billing: ["manage"] });
   const provider = billingProvider();
   const own = accountAtProvider(await getBillingAccount(organization.id), provider.id);
   if (!billingEnabled() || !own?.customerId) redirect("/settings/billing");

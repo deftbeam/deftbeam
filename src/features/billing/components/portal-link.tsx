@@ -4,6 +4,7 @@ import { ExternalLinkIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, type ReactNode } from "react";
 
+import { useShownOrganization } from "@/features/organizations/components/shown-organization-field";
 import { useRouter } from "@/i18n/navigation";
 
 /**
@@ -14,6 +15,7 @@ import { useRouter } from "@/i18n/navigation";
 export function PortalLink({ className, children }: { className?: string; children: ReactNode }) {
   const t = useTranslations("common");
   const router = useRouter();
+  const shownId = useShownOrganization();
 
   const opened = useRef(false);
 
@@ -30,7 +32,7 @@ export function PortalLink({ className, children }: { className?: string; childr
   return (
     // A plain link: next/link would prefetch the address, and each visit makes a portal session.
     <a
-      href="/api/billing/portal"
+      href={`/api/billing/portal${shownId ? `?organization=${shownId}` : ""}`}
       target="_blank"
       rel="noopener"
       className={className}

@@ -9,13 +9,14 @@ import { can } from "@/lib/billing/entitlements";
 import { countMembers, countSeats, getEntitlements } from "@/lib/billing/server";
 import { db } from "@/lib/db";
 import { lockOrganization, type Transaction } from "@/lib/db/locks";
-import { invitation as invitationTable, member, user } from "@/lib/db/schema";
+import { invitation as invitationTable, member, organization, user } from "@/lib/db/schema";
 
 import { translatedError } from "../extension";
 import { loadOrganizationRoles } from "../organization-roles";
 import { INVITATIONS_PER_DAY, invitationLimitReached } from "../invitation-limits";
 import { coversRole, hasPermission } from "../permissions";
 import { canAssignRoleChange, holdsRole, organizationOfRequest, takesSeat } from "../roles";
+import { isStaleTab, SHOWN_ORGANIZATION_HEADER } from "../shown-organization";
 
 // The rules on who may give which role, and the seats roles take, that Better Auth's organization
 // plugin doesn't know: it checks that the caller may manage members at all, and that only owners
@@ -25,7 +26,44 @@ import { canAssignRoleChange, holdsRole, organizationOfRequest, takesSeat } from
 type Body = Record<string, unknown> | undefined;
 type Context = Parameters<typeof getSessionFromCtx>[0] & { path: string; body?: unknown };
 
+/** The endpoints that change an organization, or who is in it, for someone already in it. */
+const CHANGES_ORGANIZATION = [
+  "/organization/update",
+  "/organization/invite-member",
+  "/organization/cancel-invitation",
+  "/organization/update-member-role",
+  "/organization/remove-member",
+  "/organization/leave",
+];
+
 const roleOf = (value: unknown) => (Array.isArray(value) ? value.join(",") : String(value ?? ""));
+
+/**
+ * Refuses a change to an organization other than the one the page shows: another tab switched the
+ * session's organization since (../shown-organization.ts). Requests that don't say what they show
+ * (a script's, say) go on: Better Auth still checks what the person may do there.
+ */
+export async function checkShownOrganization(ctx: Context) {
+  if (!CHANGES_ORGANIZATION.includes(ctx.path)) return;
+  const shown = (ctx.request?.headers ?? ctx.headers)?.get(SHOWN_ORGANIZATION_HEADER);
+  if (!shown) return;
+  const session = await getSessionFromCtx(ctx);
+  const organizationId = organizationOfRequest(
+    (ctx.body as Body)?.organizationId,
+    session?.session.activeOrganizationId,
+  );
+  if (!session || !organizationId || !isStaleTab({ id: organizationId }, shown)) return;
+  // Only a member learns its name; Better Auth refuses anyone else.
+  const [changed] = await db
+    .select({ name: organization.name })
+    .from(member)
+    .innerJoin(organization, eq(organization.id, member.organizationId))
+    .where(and(eq(member.organizationId, organizationId), eq(member.userId, session.user.id)));
+  if (!changed) return;
+  throw await translatedError("BAD_REQUEST", session.user, "switchedElsewhere", {
+    organization: changed.name,
+  });
+}
 
 /** Run before the organization endpoints that give, change or take away a role. */
 export async function checkMemberRequest(ctx: Context) {

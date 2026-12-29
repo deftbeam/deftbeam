@@ -30,6 +30,8 @@ import {
 import { sizeUnit } from "@/lib/size";
 import { cn } from "@/lib/utils";
 
+import { ShownOrganizationField } from "@/features/organizations/components/shown-organization-field";
+
 import { startCheckout } from "../actions";
 
 /**
@@ -252,6 +254,7 @@ export function PricingPlans(
                 (!isCurrent || otherInterval) && (
                   <CardFooter>
                     <form action={startCheckout} className="w-full">
+                      <ShownOrganizationField />
                       <input type="hidden" name="plan" value={plan.id} />
                       <input type="hidden" name="interval" value={interval} />
                       <SubmitButton

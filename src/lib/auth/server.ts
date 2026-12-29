@@ -41,6 +41,7 @@ import {
   checkMemberRequest,
   checkNotYetMember,
   checkSeatToJoin,
+  checkShownOrganization,
   handOverInvitations,
   keepWithinSeatLimit,
   memberLimitError,
@@ -342,7 +343,10 @@ export const auth = betterAuth({
 
   hooks: {
     // Who may give, change or take away which role, beyond Better Auth's own checks.
-    before: createAuthMiddleware(async (ctx) => checkMemberRequest(ctx)),
+    before: createAuthMiddleware(async (ctx) => {
+      await checkShownOrganization(ctx);
+      await checkMemberRequest(ctx);
+    }),
     // Leaving runs none of the organization plugin's member hooks below. After-hooks also run
     // when the endpoint failed (`returned` is then the error), so check: with isAPIError(), since
     // a malformed body's error isn't an `instanceof` this APIError.
