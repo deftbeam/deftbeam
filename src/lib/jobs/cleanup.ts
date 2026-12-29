@@ -1,6 +1,7 @@
-import { eq, inArray, lt, lte } from "drizzle-orm";
+import { and, eq, inArray, lt, lte, sql } from "drizzle-orm";
 
 import { blocksDeletion } from "@/lib/billing/entitlements";
+import { lockOrganization } from "@/lib/db/locks";
 import {
   billingAccount,
   billingEvent,
@@ -91,41 +92,74 @@ export async function removeExpiredSandboxes(
 /**
  * Deletes the organizations whose deletion came due (an owner chose it 30 days ago; see
  * src/features/organizations/deletion.ts): first what features keep outside the database
- * (`organizationCleanups`), then the organizations, which takes everything they own. One that
+ * (`organizationCleanups`), then the organization, which takes everything it owns. One that
  * subscribed again meanwhile keeps going: its deletion is canceled instead, so no paid
- * subscription is left without its organization.
+ * subscription is left without its organization. One whose cleanup fails (a stored file that can't be
+ * deleted, say) stays for the next run without holding up the others; the job then fails, so it's
+ * reported.
+ *
+ * Each one is looked at again when its turn comes, which can be minutes after the list was read:
+ * its owner may have called the deletion off, or subscribed. From then until it's gone, the locks
+ * make a cancellation or a payment webhook wait, so neither is accepted for an organization that's
+ * being deleted.
  */
 export async function removeDueOrganizations(
   context: { env: Env; db: JobDatabase },
   now = new Date(),
   cleanups: OrganizationCleanup[] = organizationCleanups,
 ) {
-  const { db } = context;
+  const { env, db } = context;
   const due = await db
-    .select({
-      organizationId: organizationDeletion.organizationId,
-      plan: billingAccount.plan,
-      status: billingAccount.status,
-      cancelAt: billingAccount.cancelAt,
-    })
+    .select({ organizationId: organizationDeletion.organizationId })
     .from(organizationDeletion)
-    .leftJoin(
-      billingAccount,
-      eq(billingAccount.organizationId, organizationDeletion.organizationId),
-    )
     .where(lte(organizationDeletion.deleteAfter, now));
-  const paying = due.filter((row) => blocksDeletion(row)).map((row) => row.organizationId);
-  const toDelete = due.filter((row) => !blocksDeletion(row)).map((row) => row.organizationId);
-  if (paying.length > 0) {
-    await db
-      .delete(organizationDeletion)
-      .where(inArray(organizationDeletion.organizationId, paying));
-    log.warn("organization deletion canceled: subscribed again", { organizationIds: paying });
+  const failures: unknown[] = [];
+  let deleted = 0;
+  for (const { organizationId } of due) {
+    try {
+      const gone = await db.transaction(async (tx) => {
+        // Deleting many stored files can take longer than a hosted database lets a transaction sit
+        // idle; cut off there, this deletion would fail the same way every day.
+        await tx.execute(sql`set local idle_in_transaction_session_timeout = 0`);
+        await lockOrganization(tx, organizationId);
+        const [current] = await tx
+          .select({
+            plan: billingAccount.plan,
+            status: billingAccount.status,
+            cancelAt: billingAccount.cancelAt,
+          })
+          .from(organizationDeletion)
+          .leftJoin(
+            billingAccount,
+            eq(billingAccount.organizationId, organizationDeletion.organizationId),
+          )
+          .where(
+            and(
+              eq(organizationDeletion.organizationId, organizationId),
+              lte(organizationDeletion.deleteAfter, now),
+            ),
+          )
+          .for("update", { of: organizationDeletion });
+        if (!current) return false;
+        if (blocksDeletion(current)) {
+          await tx
+            .delete(organizationDeletion)
+            .where(eq(organizationDeletion.organizationId, organizationId));
+          log.warn("organization deletion canceled: subscribed again", { organizationId });
+          return false;
+        }
+        for (const cleanup of cleanups) await cleanup([organizationId], { env, db: tx });
+        await tx.delete(organization).where(eq(organization.id, organizationId));
+        return true;
+      });
+      if (gone) deleted++;
+    } catch (error) {
+      log.error("organization not deleted", { organizationId, error });
+      failures.push(error);
+    }
   }
-  if (toDelete.length === 0) return 0;
-  for (const cleanup of cleanups) await cleanup(toDelete, context);
-  await db.delete(organization).where(inArray(organization.id, toDelete));
-  return toDelete.length;
+  if (failures.length > 0) throw failures[0];
+  return deleted;
 }
 
 export const cleanupJob = defineJob<null>({
