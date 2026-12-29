@@ -34,7 +34,11 @@ const coreEndpoints: Record<string, ReachableEndpoint> = {
     names: ["*"],
     check: "the person's own record; Better Auth refuses fields that aren't `input`",
   },
-  "/delete-user": { names: [], check: "the password or a recent sign-in, then `beforeDelete`" },
+  "/delete-user": {
+    names: [],
+    check:
+      "the password (`accountDeletionPlugin`), or a recent sign-in without one, then `beforeDelete`",
+  },
   "/delete-user/callback": {
     names: [],
     check: "the session and a link's token; the app sends no such link",

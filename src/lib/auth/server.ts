@@ -29,6 +29,7 @@ import { createLogger } from "@/lib/logger";
 import { notify, type NotifyOptions } from "@/lib/notifications/server";
 
 import { captchaPlugins } from "./captcha/captcha";
+import { accountDeletionPlugin } from "./internal/account-deletion";
 import { authCookiePrefix } from "./internal/cookie-prefix";
 import { isDemoAddress } from "./demo/address";
 import { inSameDemoSandbox } from "./demo/sandbox";
@@ -544,6 +545,8 @@ export const auth = betterAuth({
       },
     }),
     ...authExtensionPlugins,
+    // After the extensions', whose refusals come first.
+    accountDeletionPlugin,
     // Bot protection, when CAPTCHA_PROVIDER is set (./captcha.ts).
     ...captchaPlugins(env),
     // Must stay last: lets auth calls made from Server Actions set cookies.

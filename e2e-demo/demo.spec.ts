@@ -236,3 +236,18 @@ test("one visitor can start only a few sandboxes an hour", async ({ page }) => {
   await startDemo(page);
   await expect(formError(page)).toContainText("several demos in the last hour");
 });
+
+// A sandbox's accounts have a password nobody knows, so asking for it would be a dead end.
+test("deleting a sandbox account doesn't ask for a password", async ({ page }) => {
+  await startDemo(page);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto("/account");
+  await page.getByRole("button", { name: "Delete account" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog.getByLabel("Type delete my account to confirm")).toBeVisible();
+  await expect(dialog.getByLabel("Password", { exact: true })).toHaveCount(0);
+  await dialog.getByLabel("Type delete my account to confirm").fill("delete my account");
+  await dialog.getByRole("button", { name: "Delete my account" }).click();
+  // The next check answers: they own the sandbox's organization.
+  await expect(dialog).toContainText("You're the only owner of");
+});

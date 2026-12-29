@@ -10,7 +10,7 @@ import {
   test,
   toastWith,
 } from "./support/fixtures";
-import { uniqueEmail } from "./support/outbox";
+import { latestEmailLink, uniqueEmail } from "./support/outbox";
 
 test("update the profile name", async ({ page }) => {
   await signUpWithOrganization(
@@ -138,6 +138,57 @@ test("the only owner of an organization can't delete their account until it's ha
 
   await signIn(page, email);
   await expect(formError(page)).toBeVisible();
+});
+
+// Better Auth checks the password only when it's sent: without one, a sign-in within a day was enough.
+test("deleting the account takes its password", async ({ page }) => {
+  const email = uniqueEmail("delpass");
+  await signUpAndVerify(page, { name: "Pat Password", email });
+  await page.goto("/account");
+  for (const data of [{}, { password: "" }]) {
+    const response = await page.request.post("/api/auth/delete-user", {
+      headers: { origin: new URL(page.url()).origin },
+      data,
+    });
+    expect(response.status()).toBe(400);
+    expect(await response.json()).toMatchObject({ code: "INVALID_PASSWORD" });
+  }
+
+  await page.getByRole("button", { name: "Delete account" }).click();
+  const dialog = page.getByRole("alertdialog");
+  const password = dialog.getByLabel("Password", { exact: true });
+  const confirm = dialog.getByRole("button", { name: "Delete my account" });
+  await dialog.getByLabel("Type delete my account to confirm").fill("delete my account");
+  await confirm.click();
+  await expect(dialog.getByText("Enter your password")).toBeVisible();
+  await expect(password).toHaveAttribute("aria-invalid", "true");
+  await password.fill("not the password");
+  await confirm.click();
+  await expect(dialog).toContainText("That password isn't right");
+  await password.fill(PASSWORD);
+  await confirm.click();
+  await expect(page).toHaveURL(/\/$/);
+
+  await signIn(page, email);
+  await expect(formError(page)).toBeVisible();
+});
+
+test("an account without a password is deleted from a recent sign-in", async ({ page }) => {
+  const email = uniqueEmail("delmagic");
+  await page.goto("/sign-in");
+  await page.getByRole("button", { name: "Email me a sign-in link instead" }).click();
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Email me a sign-in link", exact: true }).click();
+  await page.goto(await latestEmailLink(email, /Your sign-in link/));
+  await expect(page).toHaveURL(/\/organizations\/new/);
+
+  await page.goto("/account");
+  await page.getByRole("button", { name: "Delete account" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog.getByLabel("Password", { exact: true })).toHaveCount(0);
+  await dialog.getByLabel("Type delete my account to confirm").fill("delete my account");
+  await dialog.getByRole("button", { name: "Delete my account" }).click();
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test("account settings are reachable without an organization", async ({ page }) => {

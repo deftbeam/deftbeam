@@ -161,6 +161,10 @@ one into your customized copy.
   the database can't be reached or its address isn't valid (that trace held the database password), and the list of invalid environment variables starts each line with the variable.
 - **A collapsed sidebar stays collapsed:** the choice is kept across reloads, and the page shows it from the
   first paint instead of opening the sidebar and closing it again.
+- **Deleting an account takes its password (security):** left blank, or not sent, a sign-in within a day was
+  enough, so whoever found a browser left signed in could delete the account. `/delete-user` now refuses that
+  (`INVALID_PASSWORD`), and the form says "Enter your password". An account without a password still needs a
+  sign-in within a day. If code of yours calls `authClient.deleteUser()`, send the password.
 - **A sign-in link can't lead to another site (security):** with `/a/..//example.com` as its `callbackUrl`,
   `/sign-in` sent someone already signed in to example.com, which a fake sign-in page could use.
   `safeCallbackUrl()` in `src/lib/auth/callback-url.ts` now refuses it. 1.1.0 and 1.2.0 are affected: take this

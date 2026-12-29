@@ -16,6 +16,7 @@ import { SetPasswordForm } from "@/features/account/components/set-password-form
 import { accountProfileFields, accountSections } from "@/features/extensions";
 import { NotificationPreferences } from "@/features/notifications/components/notification-preferences";
 import { getPreferences } from "@/features/notifications/queries";
+import { isDemoVisitor } from "@/lib/auth/demo/sandbox";
 import { hasPassword, requireUser } from "@/lib/auth/session";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -134,7 +135,8 @@ async function Account({ searchParams }: PageProps<"/[locale]/account">) {
           <CardDescription>{t("deleteHint")}</CardDescription>
         </CardHeader>
         <CardContent>
-          <DeleteAccountButton hasPassword={withPassword} />
+          {/* A demo visitor has a password too, but nobody knows it. */}
+          <DeleteAccountButton hasPassword={withPassword && !(await isDemoVisitor(user.id))} />
         </CardContent>
       </Card>
     </div>
