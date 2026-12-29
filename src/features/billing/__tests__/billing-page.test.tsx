@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   entitlements: {} as Record<string, unknown>,
   salesPlans: [] as string[],
   role: "member",
+  projects: 0,
   providerId: "local",
   cards: {} as Record<string, unknown>,
 }));
@@ -28,7 +29,7 @@ vi.mock("next-intl/server", async () => {
   };
 });
 vi.mock("@/components/contact-dialog", () => ({ ContactDialog: () => <p>ask support</p> }));
-vi.mock("@/features/billing/actions", () => ({ openBillingPortal: vi.fn() }));
+vi.mock("@/features/billing/components/portal-link", () => ({ PortalLink: () => <p>portal</p> }));
 vi.mock("@/features/billing/components/checkout-pending", () => ({
   CheckoutPending: () => <p>still waiting</p>,
 }));
@@ -46,6 +47,7 @@ vi.mock("@/config/plans", async (original) => ({
   SALES_PLAN_IDS: mocks.salesPlans,
 }));
 vi.mock("@/features/extensions", () => ({ billingNotices: [], billingUsage: [] }));
+vi.mock("@/features/projects/queries", () => ({ countProjects: async () => mocks.projects }));
 vi.mock("@/lib/auth/organization", () => ({
   requireOrg: async () => ({ organization: { id: "org-1" }, member: { role: mocks.role } }),
 }));
@@ -131,7 +133,7 @@ describe("with a higher plan given by hand", () => {
     };
     mocks.entitlements.account = trial;
     expect(await render({})).toContain(
-      "Your Pro subscription is on a free trial until January 20, 2099, when the first payment is taken.",
+      "Your Pro subscription is free until January 20, 2099, when the first payment is taken.",
     );
     mocks.entitlements.account = { ...trial, cancelAt: trial.trialEnd };
     const html = await render({});
@@ -160,6 +162,17 @@ describe("with a higher plan given by hand", () => {
       expect(await render({})).not.toMatch(hint);
       mocks.role = "owner";
       expect((await render({})).match(hint)?.[1]).toBe("subscribe to it");
+      // Paid underneath: switching to it is a plan change, which starts no free days.
+      expect(mocks.cards).toMatchObject({ freeDays: { pro: 0, business: 0 } });
+      mocks.entitlements.account = null;
+      mocks.entitlements.grant = {
+        plan: "business",
+        endsAt: new Date(Date.now() + 29.5 * 86_400_000),
+      };
+      expect(await render({})).toContain(
+        "your first payment is taken only when these free days end",
+      );
+      expect(mocks.cards).toMatchObject({ freeDays: { pro: 30, business: 30 } });
       mocks.salesPlans.push("business");
       expect((await render({})).match(hint)?.[1]).toBe("contact sales");
     } finally {
@@ -213,6 +226,14 @@ describe("with a subscription at the provider used before", () => {
     expect(html).toContain("test or real");
     expect(mocks.cards).toMatchObject({ currentPlan: "free", canManage: true });
   });
+});
+
+it("tells a portal that didn't open from a checkout", async () => {
+  mocks.entitlements = { plan: PLANS.free, account: null, grant: null };
+  expect(await render({ checkout: "failed" })).toContain("nothing was charged");
+  const html = await render({ checkout: "failed", opening: "portal" });
+  expect(html).toContain("The payment provider&#x27;s page couldn&#x27;t open.");
+  expect(html).not.toContain("nothing was charged");
 });
 
 it("without one, waits until the subscription shows", async () => {

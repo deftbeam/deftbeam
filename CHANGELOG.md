@@ -8,9 +8,27 @@ one into your customized copy.
 
 ### Added
 
-- **Bars for what the plan allows:** the dashboard's Members and Projects cards and Settings > Billing show how much
-  of the limit is used, amber from 80% and red once it's reached. A plan without a limit shows no bar. `UsageBar`
-  (`src/components/usage-bar.tsx`) takes any number and limit of yours.
+- **Bars for what the plan allows:** the dashboard's Members and Projects cards, the sidebar and Settings > Billing
+  show how much of the limit is used, amber from 80% and still amber at the limit, which is nothing wrong; red only
+  over it, as after a downgrade. Billing also counts the projects, and says in words when a limit is reached and what
+  to do. A plan without a limit shows no bar. `UsageBar` (`src/components/usage-bar.tsx`) takes any number and limit of
+  yours, and a `tone` where the numbers alone don't say it.
+- **Subscribing early costs none of the free days left:** an organization given a plan by hand (`grantedPlan` in
+  `src/lib/billing/extensions.ts`) that subscribes to it, or to a smaller one, pays for the first time when the given
+  days end; until now it was charged at once, or after the plan's own trial, and lost the rest. Settings > Billing and
+  the plan cards say so. The free days overlap a trial and aren't added to it. A subscriber who switches to a plan
+  they still have for free is told before paying, and the free days don't move along to a bigger plan than the one
+  given. Upgrade note: `PricingPlans` takes `freeDays` (days per plan, from
+  `trialDaysFor()`, which now takes the grant) instead of `trialEligible`.
+- **Manage billing opens the payment provider's page in a new tab**, so the app stays open beside it: not every
+  provider's page has a link back. When it can't open, the billing page says that, no longer that a checkout failed. The billing page is read again when you return to it. `PortalLink`
+  (`src/features/billing/components/portal-link.tsx`) and `/api/billing/portal` do it. Upgrade note: a test of yours that
+  clicks the "Manage billing" button looks for a link, and goes on in the new tab.
+- **Tabs that look like tabs:** `LinkTabs` (`src/components/link-tabs.tsx`) switches between the lists of one page, with
+  each list's count and the choice in the URL. Settings > Members uses it in place of small underlined links.
+- **"See plans" becomes "Contact sales"** where only a plan your sales team sells has the feature: `UpgradeAction`
+  (`src/features/billing/components/upgrade-action.tsx`) reads that from `config/plans.ts`. Upgrade note: the message
+  `projects.seePlans` is now `plans.seePlans`.
 - **The editor completes validation messages:** `validationKey()` in `src/lib/forms.ts` names a key of the `validation`
   messages, and `pnpm typecheck` refuses one that doesn't exist. Plain strings in your schemas keep working.
 - **Members a page at a time, with search:** Settings > Members is a table of 25 members a page (member,

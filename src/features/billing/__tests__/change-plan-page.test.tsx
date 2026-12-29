@@ -10,6 +10,7 @@ import en from "@/i18n/messages/en/core.json";
 
 const mocks = vi.hoisted(() => ({
   status: "active",
+  grant: null as null | { plan: string; endsAt: Date },
   readSubscription: vi.fn(),
   preview: vi.fn(),
   reportError: vi.fn(),
@@ -33,9 +34,9 @@ vi.mock("@/i18n/navigation", () => ({
   ),
 }));
 vi.mock("@/components/contact-dialog", () => ({ ContactDialog: () => <p>ask support</p> }));
-vi.mock("@/features/billing/actions", () => ({
-  openBillingPortal: vi.fn(),
-  startCheckout: vi.fn(),
+vi.mock("@/features/billing/actions", () => ({ startCheckout: vi.fn() }));
+vi.mock("@/features/billing/components/portal-link", () => ({
+  PortalLink: ({ children }: { children: ReactNode }) => <p>portal: {children}</p>,
 }));
 // Async, so it can't render here; its text is covered by e2e/billing.spec.ts.
 vi.mock("@/features/billing/components/payment-mode", () => ({
@@ -54,7 +55,10 @@ vi.mock("@/lib/billing/server", () => ({
     planChange: { preview: mocks.preview, apply: vi.fn() },
   }),
   countMembers: async () => 1,
-  getBillingAccount: async () => ({ ...subscription(mocks.status), provider: "stripe" }),
+  getEntitlements: async () => ({
+    account: { ...subscription(mocks.status), provider: "stripe" },
+    grant: mocks.grant,
+  }),
 }));
 
 const subscription = (status: string) => ({
@@ -87,7 +91,37 @@ describe("confirming a plan change", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.status = "active";
+    mocks.grant = null;
     mocks.readSubscription.mockResolvedValue(subscription("active"));
+  });
+
+  it("sends a bigger plan during free days given for this one to support", async () => {
+    mocks.readSubscription.mockResolvedValue({
+      ...subscription("trialing"),
+      trialEnd: new Date("2099-01-20T12:00:00Z"),
+    });
+    const html = await render();
+    expect(html).toContain("Your free days until January 20, 2099 were given for Pro.");
+    expect(html).toContain("ask support");
+    expect(html).not.toContain('name="confirmed"');
+    expect(mocks.preview).not.toHaveBeenCalled();
+  });
+
+  it("says when they'd pay for a plan they still have for free", async () => {
+    mocks.preview.mockResolvedValue({
+      currency: "USD",
+      chargedNow: 1_200,
+      creditedNow: 0,
+      next: null,
+    });
+    expect(await render()).not.toContain("free of charge until");
+    mocks.grant = { plan: "business", endsAt: new Date("2027-06-30T23:59:59.999Z") };
+    expect(await render()).toContain(
+      "You already have Business free of charge until June 30, 2027.",
+    );
+    // Above the plan given, they get something for the charge.
+    mocks.grant = { plan: "pro", endsAt: new Date("2027-06-30T23:59:59.999Z") };
+    expect(await render()).not.toContain("free of charge until");
   });
 
   it("prices the change as the provider has the subscription, not as it's stored", async () => {
@@ -142,7 +176,7 @@ describe("confirming a plan change", () => {
     });
     const html = await render();
     expect(html).toContain("Your subscription is set to end on January 7, 2027.");
-    expect(html).toContain("Manage billing</button>");
+    expect(html).toContain("portal: Manage billing</p>");
     expect(html).toContain("ask support");
     expect(html).not.toContain('name="confirmed"');
     expect(mocks.preview).not.toHaveBeenCalled();

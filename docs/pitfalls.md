@@ -287,7 +287,8 @@ Several membership changes can race. Do: if you add quantity syncing, do it in a
 members when it runs (with a `dedupeKey`), and let the provider's webhook store the result.
 
 **A trial is once per organization.**
-Do: decide with `trialDaysFor()`; any past subscription, even a canceled one, rules out another.
+Do: decide with `trialDaysFor()`; any past subscription, even a canceled one, rules out another. The
+days left of a plan given by hand are free days too, but never past the day it ends.
 
 **A raw `sql` expression can't take a `Date`, and Postgres keeps finer times than JavaScript.**
 Symptom: a query comparing ``sql`date_trunc(...)` `` (or any raw expression) with a `Date` fails

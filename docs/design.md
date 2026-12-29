@@ -185,6 +185,8 @@ Reach for these first; they already have the states, the accessible names and th
 | A panel opened from a button     | `Popover` (`src/components/ui/popover.tsx`) when it holds more than a list of actions, such as the notification bell; `DropdownMenu` is for actions only, since a menu's keyboard and screen reader behavior doesn't allow other controls in it                                                                                                     |
 | A search over a list             | `SearchForm` (`src/components/search-form.tsx`): a GET form, so the search is in the URL; the page's other filters in `params` (kept by the search and by Clear, which shows only while there's a query), `anchor` for the results                                                                                                                  |
 | Filters with a few choices       | `FilterPills` (`src/components/filter-pills.tsx`): links, so a filter is in the URL; `value`, `options` and `href(value)`, usually `buildHref()` with the page's other filters                                                                                                                                                                      |
+| Tabs between a page's lists      | `LinkTabs` (`src/components/link-tabs.tsx`): links, so the tab is in the URL, each with its list's `count`; above the lists, the search beside it                                                                                                                                                                                                   |
+| How much of a limit is used      | `UsageBar` (`src/components/usage-bar.tsx`) under the numbers: amber from 80%, red only over the limit; `tone` where the numbers don't say it (used up, but credits remain)                                                                                                                                                                         |
 | One choice of a few, at once     | `SegmentedControl` (`src/components/segmented-control.tsx`): radio buttons side by side that change what the page shows, as the billing interval on the plan cards; not kept in the URL or saved                                                                                                                                                    |
 | An empty list                    | `EmptyState` (`src/components/empty-state.tsx`): `variant="dashed"` with an icon and the next step for an empty collection; the compact default for no matches                                                                                                                                                                                      |
 | A list's URL                     | read with `parseSearchParams()` (a Zod schema, a `.catch()` per field), links from `buildHref()` (`src/lib/url/search-params.ts`); a search term in SQL: `ilike(column, contains(term))` (`src/lib/db/search.ts`), never `%${term}%`                                                                                                                |
@@ -255,8 +257,7 @@ gray): `buttonVariants({ variant: "ghost", size: "sm", className: "font-medium t
   icon fill, with longest-prefix matching so only one entry is active at a time.
 - Record count badges use `SidebarMenuBadge` **outside** the `<Link>` (so link accessible names stay
   pure for E2E) and render `null` when zero.
-- Footer quota card shows real plan usage (`used / limit`) with a threshold-colored `h-1.5` bar
-  (`bg-foreground/65`, `bg-warning` at ≥ 80%, `bg-destructive` at 100%).
+- Footer quota card shows real plan usage (`used / limit`) with a `UsageBar`.
 
 **Bento feature card**, a marketing capability tile (`rounded-2xl` with `shadow-card` and an accent
 icon chip):
@@ -316,9 +317,9 @@ line and the primary button; then the list or its empty state.
 
 - **Never stack two paginated lists vertically on one page.** Separate distinct collections (such as
   Users and Organizations) with URL-driven Tabs (`?tab=...`, showing counts and auto-switching to
-  the matching tab on search), so paging one list never bounces the user back over another. They
-  are links: a `<nav>` with `aria-current`, never `role="tab"`, which promises arrow keys. Copy
-  Settings > Members, with its pending invitations.
+  the matching tab on search), so paging one list never bounces the user back over another. Use
+  `LinkTabs` (`src/components/link-tabs.tsx`), as Settings > Members does for its pending
+  invitations.
 - **Dual pagination + anchor scroll.** Pair a compact header pager
   (`<Pagination compact anchor="section-id" ... />` inside `CardHeader`) with the full bottom
   `<Pagination anchor="section-id" ... />` (clickable page numbers + `Page X of Y`). Passing

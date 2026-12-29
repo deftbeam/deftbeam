@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { z } from "zod";
 
 import { EmptyState } from "@/components/empty-state";
+import { LinkTabs } from "@/components/link-tabs";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { Pagination } from "@/components/pagination";
 import { SearchForm } from "@/components/search-form";
@@ -29,7 +30,6 @@ import { requireOrg } from "@/lib/auth/organization";
 import { hasPermission } from "@/lib/auth/permissions";
 import { pageFrom } from "@/lib/url/paging";
 import { buildHref, parseSearchParams } from "@/lib/url/search-params";
-import { cn } from "@/lib/utils";
 import {
   assignableRoles,
   canManageMember,
@@ -94,13 +94,13 @@ async function Members({ searchParams }: PageProps<"/[locale]/settings/members">
   const tabs = [
     // The address stays plain, except where a search would open the other tab.
     {
-      id: "members",
+      value: "members" as const,
       label: t("title"),
       count: members.total,
       href: buildHref(PATH, { q: query, tab: query ? "members" : undefined }),
     },
     {
-      id: "invitations",
+      value: "invitations" as const,
       label: t("pendingTitle"),
       count: invitations.total,
       href: buildHref(PATH, { q: query, tab: "invitations" }),
@@ -110,37 +110,7 @@ async function Members({ searchParams }: PageProps<"/[locale]/settings/members">
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
       {(invitations.all > 0 || tab === "invitations") && (
-        // The line is an inset shadow, not a border: a narrow phone scrolls the row, which would clip
-        // tabs that overlap a border.
-        <nav
-          aria-label={t("tabsLabel")}
-          className="flex gap-6 overflow-x-auto shadow-[inset_0_-1px_0_var(--border)]"
-        >
-          {tabs.map(({ id, label, count, href }) => (
-            <Link
-              key={id}
-              href={href}
-              scroll={false}
-              aria-current={id === tab ? "page" : undefined}
-              className={cn(
-                "inline-flex shrink-0 items-center gap-2 border-b-2 pb-3 text-sm font-medium whitespace-nowrap transition-colors",
-                id === tab
-                  ? "border-primary text-foreground"
-                  : "border-transparent text-muted-foreground hover:border-border hover:text-foreground",
-              )}
-            >
-              {label}{" "}
-              <span
-                className={cn(
-                  "rounded-full px-2 py-0.5 text-xs tabular-nums",
-                  id === tab ? "bg-primary/10 text-primary" : "bg-muted",
-                )}
-              >
-                {format.number(count)}
-              </span>
-            </Link>
-          ))}
-        </nav>
+        <LinkTabs label={t("tabsLabel")} value={tab} tabs={tabs} />
       )}
 
       {tab === "members" ? (

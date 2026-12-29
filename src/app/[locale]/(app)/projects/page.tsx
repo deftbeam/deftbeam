@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/page-header";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { Pagination } from "@/components/pagination";
 import { SearchForm } from "@/components/search-form";
-import { buttonVariants } from "@/components/ui/button";
+import { UpgradeAction } from "@/features/billing/components/upgrade-action";
 import { NewProjectDialog } from "@/features/projects/components/new-project-dialog";
 import { countProjects, listProjects } from "@/features/projects/queries";
 import { Link } from "@/i18n/navigation";
@@ -86,9 +86,7 @@ async function Projects({ searchParams }: PageProps<"/[locale]/projects">) {
           !mayCreate ? null : canCreate ? (
             <NewProjectDialog />
           ) : (
-            <Link href="/settings/billing" className={buttonVariants({ variant: "outline" })}>
-              {t("seePlans")}
-            </Link>
+            <UpgradeAction feature="projects" plan={plan} />
           )
         }
       />

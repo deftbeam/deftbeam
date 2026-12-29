@@ -110,6 +110,37 @@ describe("decideChange", () => {
     });
   });
 
+  it("keeps free days given with a plan from a bigger one, unless that was given too", () => {
+    const now = new Date("2026-12-01T12:00:00Z");
+    const trial = {
+      ...on("pro", "monthly", "trialing"),
+      trialEnd: new Date("2027-01-30T12:00:00Z"),
+    };
+    const longest = Math.max(PLANS.pro.trialDays, PLANS.business.trialDays);
+    const free = { when: "now", billing: "none" };
+
+    expect(decideChange(trial, to("business", "monthly"), { now })).toEqual({
+      refused: "givenDays",
+    });
+    // The same plan billed another way, and a smaller plan, were free already.
+    expect(decideChange(trial, to("pro", "yearly"), { now })).toMatchObject(free);
+    expect(
+      decideChange({ ...trial, plan: "business" }, to("pro", "monthly"), { now }),
+    ).toMatchObject(free);
+    const grant = { plan: "business" as const, endsAt: trial.trialEnd };
+    expect(decideChange(trial, to("business", "monthly"), { now, grant })).toMatchObject(free);
+    // A bigger plan given for fewer days than are left covers only its own.
+    const short = { ...grant, endsAt: new Date(now.getTime() + 10 * 86_400_000) };
+    expect(decideChange(trial, to("business", "monthly"), { now, grant: short })).toEqual({
+      refused: "givenDays",
+    });
+    // A trial like any other moves along, also in its first moment.
+    const trialEnd = new Date(now.getTime() + longest * 86_400_000 + 60_000);
+    expect(decideChange({ ...trial, trialEnd }, to("business", "monthly"), { now })).toMatchObject(
+      free,
+    );
+  });
+
   it("gives every plan its own rank, so every change has a direction", () => {
     const ranks = Object.values(PLANS).map((plan) => plan.rank);
     expect(new Set(ranks).size).toBe(ranks.length);

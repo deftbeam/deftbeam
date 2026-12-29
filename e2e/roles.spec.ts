@@ -238,7 +238,7 @@ test("a viewer takes no seat, sees everything and changes nothing", async ({ pag
   const viewer = { name: "Vic Viewer", email: uniqueEmail("viewer") };
   await invite(page, viewer.email, "Viewer");
   await page.goto("/settings/billing");
-  await expect(usage(page)).toHaveText("3 of 3");
+  await expect(usage(page)).toContainText("3 of 3");
 
   const viewerPage = await newPerson(browser);
   await acceptAsNewUser(viewerPage, viewer, organization);

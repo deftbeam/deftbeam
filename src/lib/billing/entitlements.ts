@@ -56,12 +56,24 @@ export function canStartTrial(
   return !account?.subscriptionId;
 }
 
-/** The free days a checkout for `plan` starts with: the plan's trial, or 0 once it was used. */
+// The longest free period a checkout is asked for: Stripe refuses a longer one.
+const MAX_FREE_DAYS = 730;
+
+/**
+ * The free days a checkout for `plan` starts with: the plan's trial, unless it was used. While a
+ * plan given by hand (`grant`, the one in effect) already includes `plan`, at least the days left of
+ * it, so whoever subscribes before it ends loses none of them: they overlap the trial, and aren't
+ * added to it. A plan above the one given isn't free yet, so it's charged from the start.
+ */
 export function trialDaysFor(
   plan: Plan,
   account: { subscriptionId: string | null } | null | undefined,
+  grant: PlanGrant | null = null,
+  now = new Date(),
 ): number {
-  return canStartTrial(account) ? plan.trialDays : 0;
+  const trial = canStartTrial(account) ? plan.trialDays : 0;
+  if (!grant || PLAN_ORDER.indexOf(plan.id) > PLAN_ORDER.indexOf(grant.plan)) return trial;
+  return Math.max(trial, Math.min(MAX_FREE_DAYS, trialDaysLeft(grant.endsAt, now)));
 }
 
 /**

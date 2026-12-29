@@ -10,8 +10,9 @@ import { ContactDialog } from "@/components/contact-dialog";
 import { SubmitButton } from "@/components/submit-button";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { openBillingPortal, startCheckout } from "@/features/billing/actions";
+import { startCheckout } from "@/features/billing/actions";
 import { PaymentMode } from "@/features/billing/components/payment-mode";
+import { PortalLink } from "@/features/billing/components/portal-link";
 import { currentSubscription } from "@/features/billing/current-subscription";
 import { planChangeOutcome } from "@/features/billing/plan-change";
 import { Link } from "@/i18n/navigation";
@@ -22,7 +23,7 @@ import { hasPermission } from "@/lib/auth/permissions";
 import { accountAtProvider, hasAccess } from "@/lib/billing/entitlements";
 import { decideChange } from "@/lib/billing/internal/plan-change-policy";
 import { billableQuantity, INTERVALS, majorUnits, PAID_PLAN_IDS, PLANS } from "@/lib/billing/plans";
-import { billingProvider, countMembers, getBillingAccount } from "@/lib/billing/server";
+import { billingProvider, countMembers, getEntitlements } from "@/lib/billing/server";
 import { snapshotFromAccount } from "@/lib/billing/internal/snapshot";
 import { env } from "@/lib/env";
 import { reportError } from "@/lib/errors";
@@ -65,8 +66,8 @@ async function ChangePlan({ searchParams }: PageProps<"/[locale]/settings/billin
   const billingPage = localizedPath("/settings/billing", locale as Locale);
 
   const provider = billingProvider();
-  const [account, members] = await Promise.all([
-    getBillingAccount(organization.id),
+  const [{ account, grant }, members] = await Promise.all([
+    getEntitlements(organization.id),
     countMembers(organization.id),
   ]);
   const parsed = changeSchema.safeParse(params);
@@ -79,7 +80,7 @@ async function ChangePlan({ searchParams }: PageProps<"/[locale]/settings/billin
     redirect(billingPage);
   }
   const { plan, interval } = parsed.data;
-  const decision = decideChange(current, { plan, interval });
+  const decision = decideChange(current, { plan, interval }, { grant });
   if ("refused" in decision && decision.refused === "same") redirect(billingPage);
   const quantity = billableQuantity(PLANS[plan], members);
 
@@ -116,12 +117,23 @@ async function ChangePlan({ searchParams }: PageProps<"/[locale]/settings/billin
       ? format.dateTime(current.currentPeriodEnd, { dateStyle: "long" })
       : null;
     const canceling = "refused" in decision && decision.refused === "canceling";
+    const givenDays = "refused" in decision && decision.refused === "givenDays";
     const subject = t("supportSubject", { plan: planName(plan), interval });
     return (
       <Card className="max-w-xl" role="region" aria-labelledby="change-plan-title">
         {header}
         <CardContent className="grid gap-5">
-          {"refused" in decision ? (
+          {givenDays ? (
+            <FormMessage tone="info">
+              {t("givenDays", {
+                from: planName(current.plan),
+                to: planName(plan),
+                date: current.trialEnd
+                  ? format.dateTime(current.trialEnd, { dateStyle: "long" })
+                  : "",
+              })}
+            </FormMessage>
+          ) : "refused" in decision ? (
             <FormMessage tone="warning">
               {canceling && current.cancelAt
                 ? t("canceling", {
@@ -137,13 +149,9 @@ async function ChangePlan({ searchParams }: PageProps<"/[locale]/settings/billin
             </FormMessage>
           )}
           <div className="flex flex-wrap gap-2">
-            {canceling && (
-              <form action={openBillingPortal}>
-                <SubmitButton>{t("manage")}</SubmitButton>
-              </form>
-            )}
+            {canceling && <PortalLink className={buttonVariants()}>{t("manage")}</PortalLink>}
             {/* A plain <button> trigger: this is a server component, and Button isn't a client one. */}
-            {("when" in decision || canceling) && (
+            {("when" in decision || canceling || givenDays) && (
               <ContactDialog
                 subject={subject}
                 render={
@@ -248,6 +256,16 @@ async function ChangePlan({ searchParams }: PageProps<"/[locale]/settings/billin
         </dl>
         {decision.direction === "downgrade" && !trialing && (
           <p className="text-sm">{t("downgradeNow", { plan: planName(current.plan) })}</p>
+        )}
+        {/* They'd pay for what they have for free: a plan change, unlike a first checkout, starts no
+            free days (trialDaysFor()). */}
+        {grant && outcome.kind === "charge" && PLANS[plan].rank <= PLANS[grant.plan].rank && (
+          <FormMessage tone="warning">
+            {t("stillFree", {
+              plan: planName(grant.plan),
+              date: format.dateTime(grant.endsAt, { dateStyle: "long", timeZone: "UTC" }),
+            })}
+          </FormMessage>
         )}
         <p className="text-sm text-muted-foreground">{t("providerNote")}</p>
         <PaymentMode />

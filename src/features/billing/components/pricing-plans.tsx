@@ -68,8 +68,8 @@ export function PricingPlans(
         /** The subscription's billing interval; the other interval of that plan can be switched to. */
         currentInterval: Interval | null;
         /** Those with `billing: manage` (owners, billing managers) can buy. */ canManage: boolean;
-        /** The organization never subscribed, so a checkout starts the plan's free trial. */
-        trialEligible: boolean;
+        /** The free days a checkout for each plan starts with (`trialDaysFor()`). */
+        freeDays: Record<PlanId, number>;
         /** Members today: a per-member plan's card shows what they'd be billed for. */
         members: number;
       },
@@ -82,7 +82,8 @@ export function PricingPlans(
     (props.mode === "billing" && props.currentInterval) || "monthly",
   );
   // Trials are only for organizations that never subscribed; public visitors haven't.
-  const showTrial = props.mode === "public" || props.trialEligible;
+  const freeDays = (plan: Plan) =>
+    props.mode === "public" ? plan.trialDays : props.freeDays[plan.id];
   const pricePer = (plan: Plan) =>
     plan.pricing === "perMember"
       ? t(interval === "monthly" ? "perMemberPerMonth" : "perMemberPerYear")
@@ -173,7 +174,7 @@ export function PricingPlans(
               )}
             >
               <CardHeader>
-                <CardTitle className="flex items-center justify-between">
+                <CardTitle className="flex flex-wrap items-center justify-between gap-2">
                   {name}
                   {inUse && <Badge>{t(granted ? "grantedPlan" : "currentPlan")}</Badge>}
                   {subscriptionUnderGrant && (
@@ -215,9 +216,9 @@ export function PricingPlans(
                 {granted && canBuy(plan) && (
                   <p className="text-sm text-muted-foreground">{t("grantedPrice")}</p>
                 )}
-                {showTrial && !sales && plan.trialDays > 0 && (
+                {canBuy(plan) && freeDays(plan) > 0 && (
                   <Badge variant="secondary" className="w-fit">
-                    {t(coveredByGrant ? "firstDaysFree" : "trial", { days: plan.trialDays })}
+                    {t(coveredByGrant ? "firstDaysFree" : "trial", { days: freeDays(plan) })}
                   </Badge>
                 )}
                 <ul className="grid gap-2 text-sm">
@@ -261,8 +262,8 @@ export function PricingPlans(
                           ? t("switchInterval", { interval })
                           : coveredByGrant && props.currentPlan === "free"
                             ? t(granted ? "subscribeToKeep" : "subscribeTo", { plan: name })
-                            : props.trialEligible && plan.trialDays > 0
-                              ? t("startTrial", { plan: name, days: plan.trialDays })
+                            : freeDays(plan) > 0
+                              ? t("startTrial", { plan: name, days: freeDays(plan) })
                               : t(props.currentPlan === "free" ? "upgradeTo" : "switchTo", {
                                   plan: name,
                                 })}

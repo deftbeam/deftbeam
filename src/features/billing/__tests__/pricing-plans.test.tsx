@@ -35,7 +35,16 @@ afterEach(() => {
   salesPlans.length = 0;
 });
 
-function show(props: { currentPlan?: PlanId; grantedPlan?: PlanId; trialEligible?: boolean }) {
+const days = (count: number) =>
+  Object.fromEntries(Object.keys(PLANS).map((id) => [id, count])) as Record<PlanId, number>;
+const TRIALS = { ...days(14), free: 0 };
+const NONE = days(0);
+
+function show(props: {
+  currentPlan?: PlanId;
+  grantedPlan?: PlanId;
+  freeDays?: Record<PlanId, number>;
+}) {
   render(
     <NextIntlClientProvider locale="en" messages={core} timeZone="UTC">
       <PricingPlans
@@ -44,7 +53,7 @@ function show(props: { currentPlan?: PlanId; grantedPlan?: PlanId; trialEligible
         grantedPlan={props.grantedPlan ?? null}
         currentInterval={props.currentPlan ? "monthly" : null}
         canManage
-        trialEligible={props.trialEligible ?? true}
+        freeDays={props.freeDays ?? TRIALS}
         members={33}
       />
     </NextIntlClientProvider>,
@@ -74,6 +83,17 @@ describe("the plan cards in Settings > Billing", () => {
     }
   });
 
+  it("says how many of the given plan's days stay free, and none on the Free card", () => {
+    const { pro, business } = show({
+      grantedPlan: "business",
+      freeDays: days(60),
+    });
+    expect(pro.getByText("First 60 days free")).toBeDefined();
+    expect(business.getByText("First 60 days free")).toBeDefined();
+    const free = within(screen.getByRole("region", { name: "Free plan" }));
+    expect(free.queryByText(/days free/)).toBeNull();
+  });
+
   it("still offers a trial of a plan above the one given", () => {
     const { pro, business } = show({ grantedPlan: "pro" });
     expect(isPrimary(pro.getByRole("button", { name: "Subscribe to keep Pro" }))).toBe(true);
@@ -82,7 +102,7 @@ describe("the plan cards in Settings > Billing", () => {
   });
 
   it("promises no free days once the trial was used", () => {
-    const { business } = show({ grantedPlan: "business", trialEligible: false });
+    const { business } = show({ grantedPlan: "business", freeDays: NONE });
     expect(business.getByRole("button", { name: "Subscribe to keep Business" })).toBeDefined();
     expect(business.queryByText(/days free/)).toBeNull();
   });
@@ -91,14 +111,14 @@ describe("the plan cards in Settings > Billing", () => {
     const { pro, business } = show({
       currentPlan: "pro",
       grantedPlan: "business",
-      trialEligible: false,
+      freeDays: NONE,
     });
     expect(pro.getByText("Your subscription")).toBeDefined();
     expect(isPrimary(business.getByRole("button", { name: "Switch to Business" }))).toBe(true);
   });
 
   it("lets a subscriber switch the interval while a higher plan is given", () => {
-    const { pro } = show({ currentPlan: "pro", grantedPlan: "business", trialEligible: false });
+    const { pro } = show({ currentPlan: "pro", grantedPlan: "business", freeDays: NONE });
     expect(pro.queryByRole("button")).toBeNull();
     fireEvent.click(screen.getByRole("radio", { name: /Yearly/ }));
     expect(pro.getByRole("button", { name: "Switch to yearly billing" })).toBeDefined();
@@ -124,7 +144,7 @@ describe("the plan cards in Settings > Billing", () => {
     try {
       salesPlans.push("pro");
       pro.price = null;
-      const cards = show({ currentPlan: "pro", grantedPlan: "business", trialEligible: false });
+      const cards = show({ currentPlan: "pro", grantedPlan: "business", freeDays: NONE });
       expect(cards.pro.getByText("Your subscription")).toBeDefined();
       cleanup();
 

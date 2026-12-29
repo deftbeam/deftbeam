@@ -18,7 +18,8 @@ describe("UsageBar", () => {
     [800, "80%", "bg-warning"],
     // Almost full is not full.
     [999, "99%", "bg-warning"],
-    [1000, "100%", "bg-destructive"],
+    // Full is what the plan allows; only above it is something wrong.
+    [1000, "100%", "bg-warning"],
     [1200, "100%", "bg-destructive"],
   ])("shows %s of 1000 as %s in %s", (used, width, tone) => {
     const { container } = render(<UsageBar used={used} limit={1000} />);

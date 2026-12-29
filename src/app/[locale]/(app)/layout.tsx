@@ -8,6 +8,7 @@ import { ThemeMenuItem, ThemeToggle } from "@/components/theme-toggle";
 import { Separator } from "@/components/ui/separator";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
+import { UsageBar } from "@/components/usage-bar";
 import {
   AccountLanguageMenuItems,
   AccountLanguageSwitcher,
@@ -24,7 +25,6 @@ import { Link } from "@/i18n/navigation";
 import { listOrganizations, requireOrg } from "@/lib/auth/organization";
 import { formatLimit } from "@/lib/billing/entitlements";
 import { billingEnabled, getEntitlements } from "@/lib/billing/server";
-import { cn } from "@/lib/utils";
 
 // Signed-in pages stay out of search results.
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -141,9 +141,6 @@ async function CurrentAppSidebar() {
     ) : null;
 
   const limit = plan.limits.projects;
-  // Without a limit there is nothing to fill, so the card shows only the count.
-  const pct =
-    Number.isFinite(limit) && limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : null;
   const quotaInner = (
     <div className="grid gap-2 rounded-xl border border-border/80 bg-muted/60 p-3 text-xs transition-colors hover:border-primary/30">
       <div className="flex items-center justify-between gap-2">
@@ -152,17 +149,7 @@ async function CurrentAppSidebar() {
           {used} / {formatLimit(limit, tCommon("unlimited"))}
         </span>
       </div>
-      {pct !== null && (
-        <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-border/80">
-          <div
-            className={cn(
-              "h-full rounded-full transition-all",
-              pct >= 100 ? "bg-destructive" : pct >= 80 ? "bg-warning" : "bg-foreground/65",
-            )}
-            style={{ width: `${Math.max(pct, used > 0 ? 8 : 0)}%` }}
-          />
-        </div>
-      )}
+      <UsageBar used={used} limit={limit} className="bg-border/80" />
     </div>
   );
   const quotaCard = billingEnabled() ? (

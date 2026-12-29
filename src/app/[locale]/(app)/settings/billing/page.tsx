@@ -5,27 +5,27 @@ import { Suspense } from "react";
 import { ContactDialog } from "@/components/contact-dialog";
 import { FormMessage } from "@/components/form-message";
 import { PageSkeleton } from "@/components/page-skeleton";
-import { SubmitButton } from "@/components/submit-button";
 import { UsageBar } from "@/components/usage-bar";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { openBillingPortal } from "@/features/billing/actions";
 import { CheckoutPending } from "@/features/billing/components/checkout-pending";
 import { PaymentMode } from "@/features/billing/components/payment-mode";
+import { PortalLink } from "@/features/billing/components/portal-link";
 import { PricingPlans } from "@/features/billing/components/pricing-plans";
 import { billingNotices, billingUsage } from "@/features/extensions";
+import { countProjects } from "@/features/projects/queries";
 import { requireOrg } from "@/lib/auth/organization";
 import { hasPermission } from "@/lib/auth/permissions";
 import {
   accountAtProvider,
-  canStartTrial,
   effectivePlan,
   formatLimit,
   paysPreviousProvider,
+  trialDaysFor,
   trialDaysLeft,
 } from "@/lib/billing/entitlements";
-import { INTERVALS, type Interval, isSalesPlan } from "@/lib/billing/plans";
+import { INTERVALS, type Interval, isSalesPlan, type PlanId, PLANS } from "@/lib/billing/plans";
 import {
   billingEnabled,
   billingProvider,
@@ -55,11 +55,13 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
     { plan, account, grant },
     seats,
     members,
-    { checkout, changed, interval: changedInterval, checkout_id: checkoutId },
+    projects,
+    { checkout, opening, changed, interval: changedInterval, checkout_id: checkoutId },
   ] = await Promise.all([
     getEntitlements(organization.id),
     countSeats(organization.id),
     countMembers(organization.id),
+    countProjects(organization.id),
     searchParams,
   ]);
   const canManage = hasPermission(member, { billing: ["manage"] });
@@ -83,15 +85,29 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
   const currentInterval = paid && isInterval(account?.interval) ? account.interval : null;
   const planName = tAll(`plans.${plan.id}.name`);
   const paidPlanName = tAll(`plans.${paidPlan.id}.name`);
-  const unlimited = tAll("common.unlimited");
   const formatDate = (date: Date) =>
     format.dateTime(date, { month: "long", day: "numeric", year: "numeric" });
   const trialEnd = paid && account?.status === "trialing" ? account.trialEnd : null;
+  // A subscriber changes plans, which starts no free days.
+  const freeDays = Object.fromEntries(
+    Object.values(PLANS).map((offered) => [
+      offered.id,
+      paid ? 0 : trialDaysFor(offered, account, grant),
+    ]),
+  ) as Record<PlanId, number>;
+
+  // Subscribing now keeps every day left of the plan given, unless there are more than a checkout
+  // can start with.
+  const allDaysFree = grant !== null && freeDays[plan.id] >= trialDaysLeft(grant.endsAt);
   const description = grant
     ? [
         t("grantedUntil", { date: formatDate(grant.endsAt) }),
         // Only for those with the buttons below; others are told who can change the plan.
-        canChange && t(isSalesPlan(plan.id) ? "grantedKeepSales" : "grantedKeep"),
+        canChange &&
+          (isSalesPlan(plan.id)
+            ? t("grantedKeepSales")
+            : // Paid underneath, keeping it is a plan change, charged as the next page says.
+              t(allDaysFree ? "grantedKeepFree" : "grantedKeep")),
         // Canceled, or on trial, underneath: without this line, only the provider's portal would
         // say so.
         paid && account?.cancelAt
@@ -112,6 +128,9 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
             ? t("upgradeHint")
             : t("notSetUp");
 
+  // Someone who can buy, with a bigger plan on the cards below.
+  const canUpgrade = canChange && Object.values(PLANS).some(({ rank }) => rank > plan.rank);
+
   // The message after a purchase or a change. Under a grant the plan in use is another one, so it
   // speaks of the subscription.
   const changedTo = { plan: paidPlanName, interval: account?.interval ?? "none" };
@@ -126,8 +145,12 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
         ) : (
           <CheckoutPending checkoutId={typeof checkoutId === "string" ? checkoutId : undefined} />
         ))}
-      {/* The provider refused to open its checkout or portal (startCheckout reported why). */}
-      {checkout === "failed" && <FormMessage tone="error">{t("checkoutFailed")}</FormMessage>}
+      {/* The provider refused to open its checkout or portal (goToProvider reported why). */}
+      {checkout === "failed" && (
+        <FormMessage tone="error">
+          {t(opening === "portal" ? "portalFailed" : "checkoutFailed")}
+        </FormMessage>
+      )}
       {/* After a plan or interval change made in the app (providers with `planChange`): the change
           read back from the provider (`startCheckout`) has stored it already; if that read failed,
           the webhook brings the new plan/interval. */}
@@ -152,18 +175,13 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
         <CardContent className="grid gap-4">
           {/* Room for what `billingUsage` adds (features/extensions.ts); one column on phones. */}
           <dl className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,12.5rem),1fr))] gap-4 text-sm">
-            <div>
-              <dt className="text-muted-foreground">{t("members")}</dt>
-              <dd className="grid gap-1.5 font-medium" data-testid="usage-members">
-                <span>
-                  {t("membersUsage", {
-                    used: seats,
-                    limit: formatLimit(plan.limits.members, unlimited),
-                  })}
-                </span>
-                <UsageBar used={seats} limit={plan.limits.members} />
-              </dd>
-            </div>
+            <Quota
+              id="members"
+              label={t("members")}
+              used={seats}
+              limit={plan.limits.members}
+              canUpgrade={canUpgrade}
+            />
             {paid && paidPlan.pricing === "perMember" && (
               <div>
                 <dt className="text-muted-foreground">{t("billedFor")}</dt>
@@ -175,22 +193,21 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
             {billingUsage.map((Usage, index) => (
               <Usage key={index} />
             ))}
-            <div>
-              <dt className="text-muted-foreground">{t("projects")}</dt>
-              <dd className="font-medium">
-                {Number.isFinite(plan.limits.projects)
-                  ? t("projectsLimit", { limit: plan.limits.projects })
-                  : unlimited}
-              </dd>
-            </div>
+            <Quota
+              id="projects"
+              label={t("projects")}
+              used={projects}
+              limit={plan.limits.projects}
+              canUpgrade={canUpgrade}
+            />
           </dl>
           {account?.status === "past_due" && (
             <FormMessage tone="error">{t("paymentFailed")}</FormMessage>
           )}
           {canManage && accountAtProvider(account, billingProvider().id)?.customerId && (
-            <form action={openBillingPortal}>
-              <SubmitButton variant="outline">{t("manage")}</SubmitButton>
-            </form>
+            <PortalLink className={buttonVariants({ variant: "outline", className: "w-fit" })}>
+              {t("manage")}
+            </PortalLink>
           )}
           {canManage && paysElsewhere && (
             <>
@@ -235,9 +252,40 @@ async function Billing({ searchParams }: PageProps<"/[locale]/settings/billing">
         grantedPlan={grant ? plan.id : null}
         currentInterval={currentInterval}
         canManage={canChange}
-        trialEligible={canStartTrial(account)}
+        freeDays={freeDays}
         members={members}
       />
+    </div>
+  );
+}
+
+/** One limit of the plan: how much is used, and, once it's reached, what that means. */
+async function Quota({
+  id,
+  label,
+  used,
+  limit,
+  canUpgrade,
+}: {
+  id: string;
+  label: string;
+  used: number;
+  limit: number;
+  canUpgrade: boolean;
+}) {
+  const [t, tCommon] = await Promise.all([getTranslations("billing"), getTranslations("common")]);
+  return (
+    <div className="min-w-0">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="grid gap-1.5 font-medium" data-testid={`usage-${id}`}>
+        <span>{t("quota", { used, limit: formatLimit(limit, tCommon("unlimited")) })}</span>
+        <UsageBar used={used} limit={limit} />
+        {used >= limit && (
+          <span className="font-normal text-muted-foreground">
+            {t(canUpgrade ? "limitReachedUpgrade" : "limitReached")}
+          </span>
+        )}
+      </dd>
     </div>
   );
 }

@@ -15,13 +15,15 @@ Members.
 - **Plans outside a subscription:** a billing module can give an organization a plan by other
   means (an operator giving one by hand, say) through `grantedPlan` in
   `src/lib/billing/extensions.ts`. The higher of that plan and the subscription's applies until
-  the grant ends (`planInEffect()`), and Settings > Billing says until when. None are listed in
-  a fresh copy.
+  the grant ends (`planInEffect()`), and Settings > Billing says until when. Whoever subscribes
+  to that plan, or a smaller one, before then keeps the days left: the first payment is taken when
+  they end (`trialDaysFor()`). None are listed in a fresh copy.
 - **Checkout and plan changes:** checkout is the provider's; plan changes are made in the app
   with the provider's `planChange` (Stripe and Paddle have one): "Switch to …" opens
   `/settings/billing/change`, which shows what the provider says the change costs and makes it
   only when the person confirms ("Changing plans", below). The provider's customer portal is for
-  canceling, payment methods and invoices.
+  canceling, payment methods and invoices; it opens in a new tab (`PortalLink`), since some
+  portals have no link back.
 - **Only the billing event processing changes a subscription in the database**
   (`applyBillingEvent()` in `src/features/billing/apply-event.ts`, around `process-event.ts`),
   always from the provider's current state: the webhook (`src/app/api/billing/webhook/route.ts`)
@@ -91,6 +93,7 @@ the amounts; the app never calculates money itself.
 | A yearly subscription to a lower plan, or yearly to monthly | At the end of the paid period | The renewal bills the new plan; nothing is credited, so no credit is left unused |
 | To Free                                                     | At the end of the paid period | Nothing: it's canceling, in the customer portal                                  |
 | Any change during a free trial                              | Now; the trial continues      | Nothing until the trial ends                                                     |
+| To a plan above one given by hand, while its days are free  | —                             | Refused until those days end, or support makes it: they were given for that plan |
 | Any change while a payment is due                           | —                             | Refused until the payment method is updated                                      |
 | Any change after canceling, before the end                  | —                             | Refused until the subscription is resumed (customer portal, or support)          |
 
@@ -146,7 +149,7 @@ beside any new button that takes a payment.
 
 **Free trials.** Give a plan `trialDays` and its checkout starts with a free trial, once per
 organization (`trialDaysFor()`): an organization that has had a subscription before, even a
-canceled one, pays from the start. The pricing cards and the checkout button then mention the
+canceled one, pays from the start (unless a plan given by hand still has days left, above). The pricing cards and the checkout button then mention the
 trial. During the trial the status is `trialing`, which unlocks the plan like `active`, and
 Settings > Billing shows when it ends. Trial state comes from the webhook like every other
 status. No "your trial ends soon" email is included.

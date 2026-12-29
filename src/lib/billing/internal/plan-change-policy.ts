@@ -1,3 +1,4 @@
+import { type PlanGrant, trialDaysLeft } from "../entitlements";
 import { PLANS, type Interval, type PaidPlanId, type SubscriptionPlanId } from "../plans";
 
 // When a plan change takes effect and how it's billed (docs/billing.md, "Changing plans"). Plan
@@ -25,9 +26,10 @@ export type ChangeDecision =
    * `same`: the plan and interval it's already on. `unpaid`: a payment is due (past due), so the
    * card is updated first; providers refuse changes then too. `canceling`: canceled with time left,
    * so it's resumed first. Stripe would charge the change and still end the subscription; Paddle
-   * refuses it.
+   * refuses it. `givenDays`: a bigger plan while the days left of a plan given by hand are still
+   * free: they were given for that plan, so support makes this one.
    */
-  | { refused: "same" | "unpaid" | "canceling" };
+  | { refused: "same" | "unpaid" | "canceling" | "givenDays" };
 
 /**
  * Decides when a subscription moves to another paid plan or interval:
@@ -40,7 +42,11 @@ export type ChangeDecision =
  * - A yearly subscription moving to a lower rank, or to monthly (even on a higher rank), changes at
  *   the renewal: a credit worth months would wait up to a year to be used, and a cancellation
  *   would strand it.
- * - During a free trial every change applies now and bills nothing; the trial continues.
+ * - During a free trial every change applies now and bills nothing; the trial continues. Free days
+ *   longer than any trial come from a plan given by hand (`trialDaysFor()`), and don't move to a
+ *   plan above it: subscribing to the one given would otherwise get the bigger one free as well.
+ *   `grant` is a plan given by hand still in effect: one it includes, for as many days as the
+ *   subscription still has, stays free either way.
  */
 export function decideChange(
   from: {
@@ -48,8 +54,10 @@ export function decideChange(
     interval: Interval | null;
     status: string | null;
     cancelAt: Date | null;
+    trialEnd?: Date | null;
   },
   to: { plan: PaidPlanId; interval: Interval },
+  { grant = null, now = new Date() }: { grant?: PlanGrant | null; now?: Date } = {},
 ): ChangeDecision {
   // A subscription on a sales-led plan can have no interval of its own; treat it as monthly.
   const fromInterval = from.interval ?? "monthly";
@@ -65,7 +73,16 @@ export function decideChange(
       ? "upgrade"
       : "downgrade";
 
-  if (from.status === "trialing") return { when: "now", billing: "none", direction };
+  if (from.status === "trialing") {
+    const longestTrial = Math.max(PLANS[from.plan].trialDays, PLANS[to.plan].trialDays);
+    // A day more, for a provider's clock ahead of this one.
+    const daysLeft = from.trialEnd ? trialDaysLeft(from.trialEnd, now) : 0;
+    const givenDays = daysLeft > longestTrial + 1;
+    const included =
+      grant && rankTo <= PLANS[grant.plan].rank && trialDaysLeft(grant.endsAt, now) + 1 >= daysLeft;
+    if (rankTo > rankFrom && givenDays && !included) return { refused: "givenDays" };
+    return { when: "now", billing: "none", direction };
+  }
   if (fromInterval === "yearly" && to.interval === "monthly") {
     return { when: "renewal", direction };
   }

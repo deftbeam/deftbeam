@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
     createCustomer?: ReturnType<typeof vi.fn>;
   },
   account: null as null | Record<string, unknown>,
+  grant: null as null | { plan: string; endsAt: Date },
   storedAccount: null as null | Record<string, unknown>,
   reportError: vi.fn(),
   logError: vi.fn(),
@@ -45,6 +46,7 @@ vi.mock("@/lib/billing/server", () => ({
   billingProvider: () => mocks.provider,
   countMembers: async () => 1,
   getBillingAccount: async () => mocks.account,
+  getEntitlements: async () => ({ account: mocks.account, grant: mocks.grant }),
   readBillingAccount: async () => mocks.storedAccount,
 }));
 vi.mock("@/features/billing/apply-event", () => ({ applyBillingEvent: vi.fn() }));
@@ -73,6 +75,19 @@ describe("opening the provider's checkout or portal", () => {
       "redirect https://checkout.test/cs_1",
     );
     expect(mocks.reportError).not.toHaveBeenCalled();
+  });
+
+  it("keeps the days left of a plan given by hand free", async () => {
+    mocks.provider.createCheckout.mockResolvedValue({ url: "https://checkout.test/cs_1" });
+    mocks.grant = { plan: "pro", endsAt: new Date(Date.now() + 59.5 * 86_400_000) };
+    try {
+      await expect(startCheckout(checkoutForm())).rejects.toThrow("redirect");
+    } finally {
+      mocks.grant = null;
+    }
+    expect(mocks.provider.createCheckout).toHaveBeenCalledWith(
+      expect.objectContaining({ trialDays: 60 }),
+    );
   });
 
   describe("where the provider makes customers", () => {
@@ -131,7 +146,7 @@ describe("opening the provider's checkout or portal", () => {
     mocks.account = { provider: "stripe", customerId: "cus_1", status: "active" };
     mocks.provider.createPortal.mockRejectedValue(new Error("No configuration provided"));
     await expect(openBillingPortal()).rejects.toThrow(
-      "redirect http://localhost:3000/settings/billing?checkout=failed",
+      "redirect http://localhost:3000/settings/billing?opening=portal&checkout=failed",
     );
     expect(mocks.reportError).toHaveBeenCalledTimes(1);
   });

@@ -135,7 +135,7 @@ async function Dashboard() {
             canBuy &&
             billingEnabled() && (
               <Link href="/settings/billing" className={buttonVariants({ variant: "outline" })}>
-                {tAll("projects.seePlans")}
+                {tAll("plans.seePlans")}
               </Link>
             )
           )

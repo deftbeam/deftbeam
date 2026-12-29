@@ -22,6 +22,7 @@ import {
   billingProvider,
   countMembers,
   getBillingAccount,
+  getEntitlements,
   readBillingAccount,
 } from "@/lib/billing/server";
 import { env } from "@/lib/env";
@@ -29,6 +30,8 @@ import { recordEvent } from "@/lib/events/server";
 import { createLogger } from "@/lib/logger";
 
 const BILLING_PAGE = `${env.NEXT_PUBLIC_APP_URL}/settings/billing`;
+// Where a portal that didn't open comes back to, told apart from a checkout: nothing was being paid.
+const PORTAL_FAILED_PAGE = `${BILLING_PAGE}?opening=portal`;
 const log = createLogger("billing");
 
 const checkoutSchema = z.object({
@@ -48,8 +51,8 @@ export async function startCheckout(formData: FormData) {
     actorId: user.id,
     data: { plan, interval },
   });
-  const [account, members] = await Promise.all([
-    getBillingAccount(organization.id),
+  const [{ account, grant }, members] = await Promise.all([
+    getEntitlements(organization.id),
     countMembers(organization.id),
   ]);
   const quantity = billableQuantity(PLANS[plan], members);
@@ -76,7 +79,7 @@ export async function startCheckout(formData: FormData) {
       });
       return null;
     });
-    const decision = current ? decideChange(current, { plan, interval }) : null;
+    const decision = current ? decideChange(current, { plan, interval }, { grant }) : null;
     // Refused (a payment due, or canceled) or at the renewal (support makes it): the page says which. Billed
     // another way than they confirmed (the trial ended meanwhile): it shows the new price first.
     if (
@@ -111,7 +114,7 @@ export async function startCheckout(formData: FormData) {
   if (own?.customerId && hasAccess(own.status)) {
     const customerId = own.customerId;
     await goToProvider(
-      { page: "portal", organizationId: organization.id, back: BILLING_PAGE },
+      { page: "portal", organizationId: organization.id, back: PORTAL_FAILED_PAGE },
       () =>
         provider.createPortal({
           organizationId: organization.id,
@@ -132,7 +135,7 @@ export async function startCheckout(formData: FormData) {
         plan,
         interval,
         quantity,
-        trialDays: trialDaysFor(PLANS[plan], account),
+        trialDays: trialDaysFor(PLANS[plan], account, grant),
         locale,
         successUrl: `${BILLING_PAGE}?checkout=success`,
         cancelUrl: BILLING_PAGE,
@@ -206,12 +209,14 @@ export async function openBillingPortal() {
   if (!billingEnabled() || !own?.customerId) redirect("/settings/billing");
 
   const customerId = own.customerId;
-  await goToProvider({ page: "portal", organizationId: organization.id, back: BILLING_PAGE }, () =>
-    provider.createPortal({
-      organizationId: organization.id,
-      customerId,
-      returnUrl: BILLING_PAGE,
-    }),
+  await goToProvider(
+    { page: "portal", organizationId: organization.id, back: PORTAL_FAILED_PAGE },
+    () =>
+      provider.createPortal({
+        organizationId: organization.id,
+        customerId,
+        returnUrl: BILLING_PAGE,
+      }),
   );
 }
 

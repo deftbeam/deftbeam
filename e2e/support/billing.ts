@@ -25,20 +25,25 @@ export async function subscribe(page: Page, plan: "Pro" | "Business" = "Pro") {
   await expect(formMessage(page)).toContainText(`You're on the ${plan} plan`);
 }
 
+/** Does something in the customer portal, which opens in a new tab, then goes on in the app's. */
 export async function inPortal(page: Page, action: string) {
   await page.goto("/settings/billing");
-  await page.getByRole("button", { name: "Manage billing" }).click();
-  await expect(page).toHaveURL(/\/billing\/local\/portal\?token=/);
+  const opened = page.waitForEvent("popup");
+  await page.getByRole("link", { name: "Manage billing" }).click();
+  const portal = await opened;
+  await expect(portal).toHaveURL(/\/billing\/local\/portal\?token=/);
   // The action is a Server Action that delivers its webhooks before answering, so wait for its
   // response: leaving earlier can beat the webhook.
-  const done = page.waitForResponse(
+  const done = portal.waitForResponse(
     (response) =>
       response.request().method() === "POST" && /\/billing\/local\/portal/.test(response.url()),
   );
-  await page.getByRole("button", { name: action, exact: true }).click();
+  await portal.getByRole("button", { name: action, exact: true }).click();
   await done;
-  await page.getByRole("link", { name: "Return to app" }).click();
-  await expect(page).toHaveURL(/\/settings\/billing$/);
+  await portal.getByRole("link", { name: "Return to app" }).click();
+  await expect(portal).toHaveURL(/\/settings\/billing$/);
+  await portal.close();
+  await page.reload();
 }
 
 export async function newOrganization(page: Page) {
