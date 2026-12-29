@@ -8,6 +8,9 @@ one into your customized copy.
 
 ### Added
 
+- **A background job can be queued in a database transaction:** `enqueue(job, data, { tx })` saves the job
+  together with your change, or neither, so a server that stops in between loses nothing.
+  `dequeue()` takes back a job queued with an `id` (`docs/jobs.md`).
 - **Bars for what the plan allows:** the dashboard's Members and Projects cards, the sidebar and Settings > Billing
   show how much of the limit is used, amber from 80% and still amber at the limit, which is nothing wrong; red only
   over it, as after a downgrade. Billing also counts the projects, and says in words when a limit is reached and what

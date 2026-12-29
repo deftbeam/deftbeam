@@ -94,7 +94,22 @@ a moment later the queued retry writes the email to `.outbox/`. The end-to-end t
    `enqueue` from `@/lib/jobs/server`. For something that should happen every day instead, set
    `daily: true` and leave out the data (`defineJob<null>`). To run it later, pass
    `{ delaySeconds }` as the third argument (also from a job's own `enqueue`), for example for a
-   retry schedule of your own.
+   retry schedule of your own. When losing the job would leave the change half done, queue it in the
+   change's transaction with `{ tx }`: both are saved, or neither is.
+
+   ```ts
+   await db.transaction(async (tx) => {
+     await tx.delete(report).where(eq(report.id, id));
+     await enqueue(reportJob, { organizationId }, { tx });
+   });
+   ```
+
+   Do slow work, such as a request to another service, before the transaction, and let an error from
+   `enqueue()` pass, so the change is undone too.
+
+   To do the work at once and keep the job only in case the server stops, queue it in the change's
+   transaction with `{ tx, id, delaySeconds }`, do the work after the commit, then take the job back
+   with `dequeue(job, id)`.
 
 Jobs get the environment and their own database connection as arguments because the worker
 runs outside Next.js, where modules marked `server-only` (such as `@/lib/db`) can't be imported.
@@ -130,4 +145,5 @@ one queue, and moving to another is a change to the two files below, not an inst
 If you outgrow pg-boss or prefer a hosted service (Inngest, Trigger.dev, QStash, SQS), the jobs
 themselves don't change: reimplement `enqueue()` in `src/lib/jobs/server.ts` and the functions in
 `src/lib/jobs/runner.ts` (`startRunner`, `runDueJobs`) on top of the new service, keeping
-`defineJob` and the registry.
+`defineJob` and the registry. A queue outside your database can't take part in a transaction: for
+`{ tx }`, save the job in a table of your own and send it from there.
