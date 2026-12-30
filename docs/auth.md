@@ -16,7 +16,8 @@ Deftbeam uses [Better Auth](https://www.better-auth.com). All of its configurati
 |                    | credentials are set                                                      |
 | Password change    | In `/account`; signs out the account's other devices                     |
 | Setting a password | In `/account`, for accounts made by a magic link or a sign-in provider,  |
-|                    | within a day of signing in (`setFirstPassword()` in `session.ts`)        |
+|                    | within 15 minutes of signing in; the owner is told by email              |
+|                    | (`setFirstPassword()` in `session.ts`)                                   |
 | Account deletion   | In `/account`, with the password if there is one; not for an only owner  |
 | Rate limiting      | Better Auth's built-in limiter, on in production builds                  |
 | Bot protection     | Cloudflare Turnstile on the sign-up, sign-in and password reset forms,   |

@@ -143,6 +143,10 @@
           "label": "Reset password",
           "body": "Sent from \"Forgot password?\"."
         },
+        "passwordAdded": {
+          "label": "Password added",
+          "body": "Sent when an account that signs in without a password gets one."
+        },
         "accountExists": {
           "label": "Account exists",
           "body": "Sent instead of a second account, so sign-up never reveals who has one."

@@ -139,6 +139,12 @@ one into your customized copy.
 
 ### Fixed
 
+- **A browser left signed in no longer gives away an account without a password:** a first password could be
+  added up to 24 hours after signing in, and signing in with it made a new session, so whoever sat down at the
+  browser kept the account. Now it takes a sign-in from the last 15 minutes; after that, the account page says to
+  sign in again in place of the form. The owner gets an email when a password is added, with a link to replace it;
+  resetting it from a browser still signed in now says the password was updated, not that the session ended.
+  Upgrade note: `FRESH_SIGN_IN_MS` in `src/lib/auth/session.ts` is gone; `signedInRecently()` answers instead.
 - **A tab left on another organization no longer acts on the one you switched to:** all tabs share the active
   organization, so after switching in one tab, a tab still showing the old one could delete, invite to, rename, buy
   for, export or add projects to the new one. Now it's refused, with a message saying which organization is active ([docs/organizations.md](docs/organizations.md),

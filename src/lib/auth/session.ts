@@ -6,9 +6,13 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 
+import { localeOf } from "@/i18n/locale";
+import { getTranslator } from "@/i18n/translator";
+import { PasswordAddedEmail } from "@/lib/email/templates/auth-emails";
 import { env } from "@/lib/env";
 
 import { safeCallbackUrl, SESSION_ENDED_PATH } from "./callback-url";
+import { appUrl, queueEmail } from "./extension";
 import { authCookiePrefix } from "./internal/cookie-prefix";
 import { auth } from "./server";
 
@@ -64,14 +68,25 @@ export async function hasPassword(): Promise<boolean> {
   return accounts.some((account) => account.providerId === "credential");
 }
 
-/** How recent a sign-in must be to add a first password: Better Auth's own default "fresh" age. */
-export const FRESH_SIGN_IN_MS = 24 * 60 * 60 * 1000;
+/** How recent a sign-in must be to add a first password. */
+const RECENT_SIGN_IN_MS = 15 * 60 * 1000;
+
+const isRecent = (signedInAt: Date | string, now: Date) =>
+  now.getTime() - new Date(signedInAt).getTime() <= RECENT_SIGN_IN_MS;
+
+/** Whether the person signed in recently enough to add a first password. */
+export async function signedInRecently(now?: Date): Promise<boolean> {
+  const session = await getSession();
+  // The time is read after the session: a page that reads it first can't be prerendered.
+  return session !== null && isRecent(session.session.createdAt, now ?? new Date());
+}
 
 /**
  * Gives the signed-in account its first password, for someone who signed up with a magic link or
- * a sign-in provider and so has none. Only from a recent sign-in: a password outlives the session,
- * so a session cookie copied days ago mustn't be enough to add one. Changing an existing password
- * is Better Auth's changePassword, which asks for the current one.
+ * a sign-in provider and so has none, and tells them by email. Only from a recent sign-in: a
+ * password outlives the session and makes new ones, so a browser left signed in mustn't be enough
+ * to add one. Changing an existing password is Better Auth's changePassword, which asks for the
+ * current one.
  */
 export async function setFirstPassword(
   newPassword: string,
@@ -79,15 +94,21 @@ export async function setFirstPassword(
 ): Promise<"set" | "signInAgain" | "alreadySet"> {
   const session = await getSession();
   if (!session) redirect(SESSION_ENDED_PATH);
-  if (now.getTime() - new Date(session.session.createdAt).getTime() > FRESH_SIGN_IN_MS) {
-    return "signInAgain";
-  }
+  if (!isRecent(session.session.createdAt, now)) return "signInAgain";
   try {
     await auth.api.setPassword({ body: { newPassword }, headers: await headers() });
-    return "set";
   } catch (error) {
     if (error instanceof APIError && error.body?.code === "PASSWORD_ALREADY_SET")
       return "alreadySet";
     throw error;
   }
+  const locale = localeOf(session.user);
+  const t = await getTranslator(locale);
+  queueEmail({
+    to: session.user.email,
+    subject: t("emails.passwordAdded.subject"),
+    // Choosing another password there also signs out everyone who used this one.
+    react: PasswordAddedEmail({ url: appUrl("/forgot-password", locale), t, locale }),
+  });
+  return "set";
 }

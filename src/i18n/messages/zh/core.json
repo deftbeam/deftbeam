@@ -816,7 +816,7 @@
     "downloadData": "下载我的数据",
     "setPassword": "设置密码",
     "passwordSet": "密码已设置。现在你也可以用邮箱和这个密码登录。",
-    "setPasswordSignInAgain": "为了安全，只能在刚登录后不久添加密码。请退出，再用登录链接重新登录，然后设置。",
+    "setPasswordSignInAgain": "为了安全，只能在登录后 15 分钟内添加密码。请退出并重新登录，然后设置。",
     "setPasswordAlreadySet": "此账户已有密码。刷新页面即可修改。"
   },
   "emails": {
@@ -836,6 +836,12 @@
       "body": "有人请求重置你账户的密码。此链接将在一小时后失效。",
       "action": "设置新密码",
       "footnote": "如果这不是你本人的请求，请忽略此邮件，你的密码不会改变。"
+    },
+    "passwordAdded": {
+      "subject": "你的账户已添加密码",
+      "body": "现在你也可以用邮箱和这个密码登录 {product}。如果这不是你本人的操作，可能有人正在使用你的账户：请设置新密码，所有设备也会随之退出登录。",
+      "action": "设置新密码",
+      "footnote": "如果密码是你自己添加的，则无需任何操作。"
     },
     "accountExists": {
       "subject": "你已经有账户了",

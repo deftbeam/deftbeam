@@ -9,6 +9,7 @@ import { env } from "@/lib/env";
 import { renderEmail } from "./deliver";
 import {
   AccountExistsEmail,
+  PasswordAddedEmail,
   MagicLinkEmail,
   ResetPasswordEmail,
   VerifyEmail,
@@ -54,6 +55,11 @@ export async function emailGallery(t: Translator, locale: Locale): Promise<Galle
       id: "resetPassword",
       subject: t("emails.resetPassword.subject"),
       react: ResetPasswordEmail({ url: url("/reset-password?token=…"), ...i18n }),
+    },
+    {
+      id: "passwordAdded",
+      subject: t("emails.passwordAdded.subject"),
+      react: PasswordAddedEmail({ url: url("/forgot-password"), ...i18n }),
     },
     {
       id: "accountExists",

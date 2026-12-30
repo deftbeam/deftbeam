@@ -17,7 +17,7 @@ import { accountProfileFields, accountSections } from "@/features/extensions";
 import { NotificationPreferences } from "@/features/notifications/components/notification-preferences";
 import { getPreferences } from "@/features/notifications/queries";
 import { isDemoVisitor } from "@/lib/auth/demo/sandbox";
-import { hasPassword, requireUser } from "@/lib/auth/session";
+import { hasPassword, requireUser, signedInRecently } from "@/lib/auth/session";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("account");
@@ -98,7 +98,14 @@ async function Account({ searchParams }: PageProps<"/[locale]/account">) {
         </CardHeader>
         <CardContent className="grid gap-4">
           {passwordJustSet && <FormMessage tone="success">{t("passwordSet")}</FormMessage>}
-          {withPassword ? <ChangePasswordForm /> : <SetPasswordForm />}
+          {withPassword ? (
+            <ChangePasswordForm />
+          ) : (await signedInRecently()) ? (
+            <SetPasswordForm />
+          ) : (
+            // Said before anything is typed; setFirstPassword() is what refuses it.
+            <p className="text-sm text-muted-foreground">{t("setPasswordSignInAgain")}</p>
+          )}
         </CardContent>
       </Card>
 

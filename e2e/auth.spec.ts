@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import postgres from "postgres";
 
 import { site } from "../src/config/site";
 import {
@@ -237,6 +238,46 @@ test("someone who signed up by link sets a password and signs in with it", async
   await signOut(page);
   await signIn(page, email, PASSWORD);
   await expect(page.getByRole("button", { name: "Account menu" })).toBeVisible();
+
+  // The owner hears of it. If it wasn't them, the email's link replaces the password and signs out
+  // every device, this one too.
+  await page.goto(await latestEmailLink(email, "A password was added to your account"));
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Send reset link" }).click();
+  await page.goto(await latestEmailLink(email, /Reset your password/));
+  await page.getByLabel("New password", { exact: true }).fill("only the owner knows");
+  await page.getByLabel("Confirm new password").fill("only the owner knows");
+  await page.getByRole("button", { name: "Update password" }).click();
+  await expect(formMessage(page)).toContainText("Password updated");
+  await signIn(page, email, PASSWORD);
+  await expect(formError(page)).toBeVisible();
+});
+
+test("a sign-in from a while ago can't add a password", async ({ page }) => {
+  const email = uniqueEmail("old-sign-in");
+  await signInWithLink(page, email);
+  await expect(page).toHaveURL(/\/organizations\/new$/);
+  await page.goto("/account");
+  const card = page.locator("#password");
+  await card.getByLabel("New password", { exact: true }).fill(PASSWORD);
+  await card.getByLabel("Confirm new password").fill(PASSWORD);
+
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    await sql`
+      update session set created_at = created_at - interval '16 minutes'
+      where user_id = (select id from "user" where email = ${email})`;
+  } finally {
+    await sql.end();
+  }
+
+  // In a tab left open, the server refuses; opened now, the page says so before anything is typed.
+  await card.getByRole("button", { name: "Set password" }).click();
+  await expect(card).toContainText("sign in again");
+  await page.reload();
+  await expect(card).toContainText("sign in again");
+  await expect(card.getByLabel("New password", { exact: true })).toHaveCount(0);
+  expect(await hasEmail(email, "A password was added to your account")).toBe(false);
 });
 
 test("a wrong password says how someone without one gets in", async ({ page }) => {

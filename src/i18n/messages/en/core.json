@@ -816,7 +816,7 @@
     "downloadData": "Download my data",
     "setPassword": "Set password",
     "passwordSet": "Your password is set. You can now also sign in with your email and this password.",
-    "setPasswordSignInAgain": "For your security, a password can be added only shortly after signing in. Sign out, sign in again with a link, then set it.",
+    "setPasswordSignInAgain": "For your security, a password can be added only within 15 minutes of signing in. Sign out, sign in again, then set it.",
     "setPasswordAlreadySet": "This account already has a password. Reload the page to change it."
   },
   "emails": {
@@ -836,6 +836,12 @@
       "body": "Someone asked to reset the password for your account. The link expires in one hour.",
       "action": "Choose a new password",
       "footnote": "If you didn't ask for this, you can ignore this email; your password won't change."
+    },
+    "passwordAdded": {
+      "subject": "A password was added to your account",
+      "body": "You can now also sign in to {product} with your email and this password. If you didn't add it, someone else may be using your account: choose a new password, which also signs out every device.",
+      "action": "Choose a new password",
+      "footnote": "If you added the password yourself, there's nothing to do."
     },
     "accountExists": {
       "subject": "You already have an account",

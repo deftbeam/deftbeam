@@ -57,6 +57,10 @@ describe("signedInDestination", () => {
   it("shows the form when a sign-in failed, so an old cookie doesn't lose the explanation", () => {
     expect(signedInDestination(params("callbackUrl=%2Fprojects&error=access_denied"))).toBeNull();
   });
+
+  it("shows the form after a password reset, which ended every session", () => {
+    expect(signedInDestination(params("reset=success"))).toBeNull();
+  });
 });
 
 describe("organizationHref", () => {

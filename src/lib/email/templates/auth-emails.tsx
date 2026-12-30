@@ -41,6 +41,22 @@ export function ResetPasswordEmail({ url, ...i18n }: { url: string } & Translate
   );
 }
 
+/** An account that had no password got one, so the owner notices if it wasn't them. */
+export function PasswordAddedEmail({ url, ...i18n }: { url: string } & Translated) {
+  const { t } = i18n;
+  return (
+    <ActionEmail
+      {...common(i18n)}
+      preview={t("emails.passwordAdded.subject")}
+      heading={t("emails.passwordAdded.subject")}
+      body={t("emails.passwordAdded.body", { product: site.name })}
+      actionLabel={t("emails.passwordAdded.action")}
+      actionUrl={url}
+      footnote={t("emails.passwordAdded.footnote")}
+    />
+  );
+}
+
 export function AccountExistsEmail({ url, ...i18n }: { url: string } & Translated) {
   const { t } = i18n;
   return (

@@ -181,6 +181,8 @@ IP without a login, set `SMTP_AUTH=none`.
 | ------------------- | -------------------------------------------------------------------------- | ------------------------- |
 | Confirm your email  | Sign-up, or signing in before confirming                                   | `auth-emails.tsx`         |
 | Reset your password | Forgot password                                                            | `auth-emails.tsx`         |
+| Password added      | An account without a password got one, to its owner                        | `auth-emails.tsx`         |
+| Account exists      | Someone signs up with an address that has an account                       | `auth-emails.tsx`         |
 | Your sign-in link   | Magic link sign-in                                                         | `auth-emails.tsx`         |
 | Welcome             | Email confirmed, or account created via a sign-in provider or a magic link | `auth-emails.tsx`         |
 | Invitation          | An admin invites someone                                                   | `organization-emails.tsx` |

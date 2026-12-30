@@ -79,11 +79,13 @@ export const SESSION_ENDED_PATH = "/sign-in?session=ended";
 /**
  * Where src/proxy.ts sends a visitor with a session cookie who opens `/sign-in` or `/sign-up`:
  * where the link was headed (`callbackUrl`, else StartLink's `signedIn`), else the dashboard.
- * Null when the guards just sent them there because their session ended, or a sign-in failed
- * (`?error=`): the cookie may be an old one, and going on would lose the explanation. The page
- * itself sends on someone whose session is good.
+ * Null when the guards just sent them there because their session ended, a sign-in failed
+ * (`?error=`), or they reset their password (`?reset=success`), which ends every session: the cookie
+ * may be an old one, and going on would lose the explanation. The page itself sends on someone whose
+ * session is good.
  */
 export function signedInDestination(params: URLSearchParams): string | null {
-  if (params.get("session") === "ended" || params.has("error")) return null;
+  if (params.get("session") === "ended" || params.get("reset") === "success") return null;
+  if (params.has("error")) return null;
   return safeCallbackUrl(params.get("callbackUrl") ?? params.get(SIGNED_IN_PARAM));
 }
