@@ -15,13 +15,15 @@ Members.
 - **Plans outside a subscription:** a billing module can give an organization a plan by other
   means (an operator giving one by hand, say) through `grantedPlan` in
   `src/lib/billing/extensions.ts`. The higher of that plan and the subscription's applies until
-  the grant ends (`planInEffect()`), and Settings > Billing says until when. None are listed in
-  a fresh copy.
+  the grant ends (`planInEffect()`), and Settings > Billing says until when. Whoever subscribes
+  to that plan, or a smaller one, before then keeps the days left: the first payment is taken when
+  they end (`trialDaysFor()`). None are listed in a fresh copy.
 - **Checkout and plan changes:** checkout is the provider's; plan changes are made in the app
   with the provider's `planChange` (Stripe and Paddle have one): "Switch to …" opens
   `/settings/billing/change`, which shows what the provider says the change costs and makes it
   only when the person confirms ("Changing plans", below). The provider's customer portal is for
-  canceling, payment methods and invoices.
+  canceling, payment methods and invoices; it opens in a new tab (`PortalLink`), since some
+  portals have no link back.
 - **Only the billing event processing changes a subscription in the database**
   (`applyBillingEvent()` in `src/features/billing/apply-event.ts`, around `process-event.ts`),
   always from the provider's current state: the webhook (`src/app/api/billing/webhook/route.ts`)
@@ -37,7 +39,10 @@ Members.
   effect, so duplicate deliveries are skipped and a failure is rolled back for the provider to
   retry.
 - **Events can arrive out of order**, so for subscription events each provider reads the
-  subscription's current state from its API instead of trusting the event's copy.
+  subscription's current state from its API instead of trusting the event's copy. Two can also be
+  handled at the same moment, so `applyBillingEvent()` reads it again (`readSubscription`) after
+  noting when the account was last written, and again if another event wrote it in between. An
+  answer that's already old is never stored, and the database isn't held while the provider answers.
 - **One customer, one subscription (Stripe).** The organization's Stripe customer is made and
   stored before its first checkout opens (`createCustomer`), so every checkout is for the same
   one. A new checkout first closes the ones left open, and opens nothing when a subscription is
@@ -88,7 +93,9 @@ the amounts; the app never calculates money itself.
 | A yearly subscription to a lower plan, or yearly to monthly | At the end of the paid period | The renewal bills the new plan; nothing is credited, so no credit is left unused |
 | To Free                                                     | At the end of the paid period | Nothing: it's canceling, in the customer portal                                  |
 | Any change during a free trial                              | Now; the trial continues      | Nothing until the trial ends                                                     |
+| To a plan above one given by hand, while its days are free  | —                             | Refused until those days end, or support makes it: they were given for that plan |
 | Any change while a payment is due                           | —                             | Refused until the payment method is updated                                      |
+| Any change after canceling, before the end                  | —                             | Refused until the subscription is resumed (customer portal, or support)          |
 
 "Higher" is each plan's `rank` in `config/plans.ts`, not its price: a per-member plan for one member can
 cost less than a flat plan below it and still be an upgrade. A credit worth months (a yearly
@@ -97,7 +104,10 @@ cancellation would leave it stranded.
 
 How it's carried out: "Switch to …" opens `/settings/billing/change`, which asks the provider
 what the change costs now (Stripe's preview invoice, Paddle's preview), with the member count for
-a per-member plan, and makes it only when the person confirms ("Confirm and pay $X"). When the
+a per-member plan, and makes it only when the person confirms ("Confirm and pay $X"). Both go by the
+subscription as the provider has it at that moment (`currentSubscription()`), not by the stored copy:
+just after a trial ends, that one still says `trialing` until the webhook arrives. If how the change is
+billed is no longer what the page showed, confirming shows the page again with the new price. When the
 provider can't give a price (an outage, a price archived in its dashboard), the page says so and
 nothing can be confirmed; the error is logged and reported.
 
@@ -131,9 +141,15 @@ it into the app.
 The plan model supports both, but the default plans don't use them: every plan has
 `pricing: "flat"` and `trialDays: 0`.
 
+**Test or real.** Next to the buttons that lead to a payment, `PaymentMode`
+(`src/features/billing/components/payment-mode.tsx`) says whether real money moves, from the
+provider's `testMode`: true for Stripe's `sk_test_` and `rk_test_` keys and for the local provider.
+A key it doesn't recognize counts as real, so a real charge is never announced as a test. Put it
+beside any new button that takes a payment.
+
 **Free trials.** Give a plan `trialDays` and its checkout starts with a free trial, once per
 organization (`trialDaysFor()`): an organization that has had a subscription before, even a
-canceled one, pays from the start. The pricing cards and the checkout button then mention the
+canceled one, pays from the start (unless a plan given by hand still has days left, above). The pricing cards and the checkout button then mention the
 trial. During the trial the status is `trialing`, which unlocks the plan like `active`, and
 Settings > Billing shows when it ends. Trial state comes from the webhook like every other
 status. No "your trial ends soon" email is included.
@@ -290,12 +306,19 @@ alike; a purchase a code makes free is recorded like a paid one.
 A restricted key instead of the secret key needs write access to customers, checkout sessions,
 subscriptions and the customer portal, and read access to products and prices.
 
-**Testing locally with Stripe:** run
-`stripe listen --all-snapshot --forward-to localhost:3000/api/billing/webhook` with the
-[Stripe CLI](https://docs.stripe.com/stripe-cli) and use the signing secret it prints as
-`STRIPE_WEBHOOK_SECRET`. (A CLI older than 1.51 doesn't know `--all-snapshot`: leave it out there.)
-Pay with the test card `4242 4242 4242 4242`, any future date and any CVC. Note that
-`BILLING_PROVIDER=stripe` with a localhost app URL is allowed, so this works.
+**Testing locally with Stripe:** install the [Stripe CLI](https://docs.stripe.com/stripe-cli), run
+`stripe login` once, then leave this running in a terminal of its own, with the port from
+`NEXT_PUBLIC_APP_URL` in place of 3000 if yours differs:
+
+```bash
+stripe listen --all-snapshot --forward-to localhost:3000/api/billing/webhook
+```
+
+Put the signing secret it prints (`whsec_...`) in `.env` as `STRIPE_WEBHOOK_SECRET` and restart
+`pnpm dev`. "must specify events to forward" means `--all-snapshot` is missing; a CLI older than
+1.51 doesn't know that option: update it, or leave it out. Pay with the test card `4242 4242 4242 4242`,
+any future date and any CVC. Note that `BILLING_PROVIDER=stripe` with a localhost app URL is
+allowed, so this works.
 
 **Going live:** repeat the steps in live mode. Live mode has its own keys, prices and webhook
 signing secret.
@@ -376,7 +399,9 @@ restricted Stripe key therefore needs to read prices. Nothing is granted from th
 processing records it in `billing_purchase`, once per purchase (Stripe's checkout session), in
 the same transaction as the event. Stripe's session is read back from its API, and only a paid
 one counts; payments that settle later arrive as `checkout.session.async_payment_succeeded`, so
-subscribe the webhook to that event too.
+subscribe the webhook to that event too. The row also keeps what was charged (`amountCents`, after
+discounts and before tax) and its `currency`, so changing a price later doesn't change what past
+purchases cost. Both are null for purchases from before this was kept.
 
 **Refunds and chargebacks take a purchase back.** A refund in full (`charge.refunded`) or a lost
 dispute (`charge.dispute.closed`) is read back from Stripe and recorded on the purchase's row
@@ -418,7 +443,7 @@ What the app does when a provider leaves out an optional member:
 | `createPurchaseCheckout` | One-time purchases aren't offered                                               |
 | `chargeOnNextInvoice`    | Charges on the next invoice aren't made                                         |
 | `idempotentCharges`      | A charge that failed is marked failed for a person to check, never retried      |
-| `readSubscription`       | No repair from the provider's current state; the webhook alone keeps it in step |
+| `readSubscription`       | No repair; the webhook's own read is stored, even when two events are racing it |
 | `readCheckout`           | The plan shows when the webhook arrives, not as soon as the buyer is back       |
 
 ### Switching providers
@@ -427,8 +452,10 @@ Set `BILLING_PROVIDER` and the new provider's variables, then run `pnpm billing:
 On a database the previous provider already wrote to (the local provider in development, then
 Stripe), its organizations keep the plan it stored, and their trial counts as used, but its
 customer and subscription IDs are never sent to the new provider (`accountAtProvider()` in
-`src/lib/billing/entitlements.ts`): their next checkout starts a new subscription, and Manage
-billing stays hidden until they have one. A one-time purchase through the new provider before
+`src/lib/billing/entitlements.ts`), and Manage billing stays hidden until they subscribe at the new
+one. After the local provider, their next checkout simply starts a new subscription. After a real
+provider, an organization whose stored subscription still runs can't start one, so nobody pays twice
+(`paysPreviousProvider()`): Settings > Billing says to contact you instead. A one-time purchase through the new provider before
 then is recorded, but its customer isn't linked to an account that holds the previous provider's
 subscription (the webhook's `saveCustomer` links a customer only to an account without one), so
 each checkout until then may create another customer at the new provider. The new provider's
@@ -436,3 +463,15 @@ first subscription replaces that account whole. For a clean test of the new
 provider, start from a new database. Customers who pay through the previous provider can't be
 moved automatically (their cards and subscriptions are kept there): that's a migration you plan
 with them.
+
+**Letting them subscribe again.** The previous provider's webhooks are refused after the switch, so the
+app doesn't hear that a subscription there ended: the organization keeps its plan and can't subscribe
+until you say so. Cancel the subscription at the previous provider first, then mark it here (back up
+the database first; with the ID the previous provider shows):
+
+```sql
+UPDATE billing_account SET status = 'canceled', updated_at = now()
+WHERE provider = 'stripe' AND subscription_id = 'sub_...';
+```
+
+It takes the plan away at once, so do it when the paid time is over, or as they are about to subscribe.

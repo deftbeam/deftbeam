@@ -1,19 +1,31 @@
 import "server-only";
 
-import { and, count, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, ilike, or, type SQL } from "drizzle-orm";
 
 import { db } from "@/lib/db";
+import { contains } from "@/lib/db/search";
 import { project, user } from "@/lib/db/schema";
 
 // Every read takes the organization ID from requireOrg() and filters by it. That filter is
 // the tenant boundary: without it, one organization could read another's data by guessing IDs.
 
+function matching(organizationId: string, query: string): SQL {
+  const term = query.trim();
+  if (!term) return eq(project.organizationId, organizationId);
+  const pattern = contains(term);
+  return and(
+    eq(project.organizationId, organizationId),
+    or(ilike(project.name, pattern), ilike(project.description, pattern)),
+  )!;
+}
+
 /** The organization's projects, newest first: all of them, or one page ({ offset, limit }). */
 export async function listProjects(
   organizationId: string,
   window?: { offset: number; limit: number },
+  query = "",
 ) {
-  const query = db
+  const rows = db
     .select({
       id: project.id,
       name: project.name,
@@ -24,10 +36,10 @@ export async function listProjects(
     })
     .from(project)
     .leftJoin(user, eq(project.createdById, user.id))
-    .where(eq(project.organizationId, organizationId))
+    .where(matching(organizationId, query))
     // The ID breaks ties, so a page never repeats or skips a row created in the same instant.
     .orderBy(desc(project.createdAt), desc(project.id));
-  return window ? query.offset(window.offset).limit(window.limit) : query;
+  return window ? rows.offset(window.offset).limit(window.limit) : rows;
 }
 
 export async function getProject(organizationId: string, projectId: string) {
@@ -47,10 +59,10 @@ export async function getProject(organizationId: string, projectId: string) {
   return row ?? null;
 }
 
-export async function countProjects(organizationId: string) {
+export async function countProjects(organizationId: string, query = "") {
   const [row] = await db
     .select({ value: count() })
     .from(project)
-    .where(eq(project.organizationId, organizationId));
+    .where(matching(organizationId, query));
   return row?.value ?? 0;
 }

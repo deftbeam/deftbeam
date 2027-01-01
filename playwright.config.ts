@@ -76,7 +76,8 @@ export default defineConfig({
       command: `${prepareE2eDatabase} && pnpm build && pnpm start --port ${port}`,
       url: baseURL,
       reuseExistingServer: reuseServers,
-      timeout: 180_000,
+      // The build is part of this, and one that shares the machine with another takes over three minutes.
+      timeout: 420_000,
       env: appEnv,
     },
     // The bot check's servers (e2e/support/captcha.ts). Playwright starts servers one after

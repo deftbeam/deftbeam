@@ -2,7 +2,7 @@ import "server-only";
 
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
+import { createAuthMiddleware, getSessionFromCtx, isAPIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { magicLink, organization } from "better-auth/plugins";
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
@@ -29,6 +29,7 @@ import { createLogger } from "@/lib/logger";
 import { notify, type NotifyOptions } from "@/lib/notifications/server";
 
 import { captchaPlugins } from "./captcha/captcha";
+import { accountDeletionPlugin } from "./internal/account-deletion";
 import { authCookiePrefix } from "./internal/cookie-prefix";
 import { isDemoAddress } from "./demo/address";
 import { inSameDemoSandbox } from "./demo/sandbox";
@@ -40,12 +41,14 @@ import {
   checkMemberRequest,
   checkNotYetMember,
   checkSeatToJoin,
+  checkShownOrganization,
+  handOverInvitations,
   keepWithinSeatLimit,
   memberLimitError,
 } from "./internal/member-rules";
 import { organizationEvent } from "./internal/organization-events";
 import { organizationAccess } from "./permissions";
-import { findSoleOwnedOrganizations, takesSeat, topRole } from "./roles";
+import { findSoleOwnedOrganizations, ownRoleLabel, takesSeat, topRole } from "./roles";
 import { builtInSocialProviders } from "./providers";
 
 const log = createLogger("notifications");
@@ -112,6 +115,9 @@ export const auth = betterAuth({
   // (./internal/cookie-prefix.ts).
   advanced: { cookiePrefix: authCookiePrefix(env.NEXT_PUBLIC_APP_URL) },
   database: drizzleAdapter(db, { provider: "pg", schema }),
+  // A provider sign-in that fails before its own error address is known (its state expired, say):
+  // the form explains it (useSignInFailureText), instead of Better Auth's own page.
+  onAPIError: { errorURL: `${env.NEXT_PUBLIC_APP_URL}/sign-in` },
 
   // Better Auth's endpoints the app doesn't use answer 404 over HTTP: each is one more way in
   // that every rule would have to cover. Server code still calls them through `auth.api`. To use
@@ -275,6 +281,7 @@ export const auth = betterAuth({
           .where(eq(schema.member.userId, user.id));
         for (const { organizationId } of memberships) membersChanged(organizationId);
         await forEachExtension((ext) => ext.beforeDeleteUser?.(user));
+        await handOverInvitations(user.id);
       },
       afterDelete: (user) => forEachExtension((ext) => ext.afterDeleteUser?.(user)),
     },
@@ -312,15 +319,23 @@ export const auth = betterAuth({
     session: {
       create: {
         // Start every new session in the organization the user joined most recently, so
-        // signing in lands on a workspace instead of the "pick an organization" screen.
-        before: async (session) => {
-          const [latest] = await db
+        // signing in lands on a workspace instead of the "pick an organization" screen. A session
+        // that replaces the person's current one (changing the password does that) stays in the
+        // organization they were working in, unless they're no longer a member.
+        before: async (session, ctx) => {
+          const replaced = ctx?.context.session?.session;
+          const current =
+            replaced?.userId === session.userId ? replaced?.activeOrganizationId : undefined;
+          const [first] = await db
             .select({ organizationId: schema.member.organizationId })
             .from(schema.member)
             .where(eq(schema.member.userId, session.userId))
-            .orderBy(desc(schema.member.createdAt))
+            .orderBy(
+              ...(current ? [desc(eq(schema.member.organizationId, current))] : []),
+              desc(schema.member.createdAt),
+            )
             .limit(1);
-          return { data: { ...session, activeOrganizationId: latest?.organizationId ?? null } };
+          return { data: { ...session, activeOrganizationId: first?.organizationId ?? null } };
         },
       },
     },
@@ -328,11 +343,15 @@ export const auth = betterAuth({
 
   hooks: {
     // Who may give, change or take away which role, beyond Better Auth's own checks.
-    before: createAuthMiddleware(async (ctx) => checkMemberRequest(ctx)),
+    before: createAuthMiddleware(async (ctx) => {
+      await checkShownOrganization(ctx);
+      await checkMemberRequest(ctx);
+    }),
     // Leaving runs none of the organization plugin's member hooks below. After-hooks also run
-    // when the endpoint failed (`returned` is then the error), so check.
+    // when the endpoint failed (`returned` is then the error), so check: with isAPIError(), since
+    // a malformed body's error isn't an `instanceof` this APIError.
     after: createAuthMiddleware(async (ctx) => {
-      if (ctx.context.returned instanceof APIError) return;
+      if (isAPIError(ctx.context.returned)) return;
       if (ctx.path === "/organization/leave" && typeof ctx.body?.organizationId === "string") {
         membersChanged(ctx.body.organizationId);
       }
@@ -518,6 +537,7 @@ export const auth = betterAuth({
             inviterName: inviter.user.name,
             organizationName: organization.name,
             role: topRole(role),
+            ownRole: ownRoleLabel(role),
             url: `${env.NEXT_PUBLIC_APP_URL}/accept-invitation/${id}`,
             t,
             locale,
@@ -529,6 +549,8 @@ export const auth = betterAuth({
       },
     }),
     ...authExtensionPlugins,
+    // After the extensions', whose refusals come first.
+    accountDeletionPlugin,
     // Bot protection, when CAPTCHA_PROVIDER is set (./captcha.ts).
     ...captchaPlugins(env),
     // Must stay last: lets auth calls made from Server Actions set cookies.

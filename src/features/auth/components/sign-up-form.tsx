@@ -42,7 +42,6 @@ export function SignUpForm({
   // Where to go after confirming the email, e.g. back to an invitation.
   const callbackUrl = safeCallbackUrl(useSearchParams().get("callbackUrl"));
   // The confirmation link lands in the language the user signed up in.
-  const localizedCallbackUrl = getPathname({ href: callbackUrl, locale });
   // A new account has no organization yet, so by default the confirmation link goes straight to
   // creating one. /dashboard would send it there too, but that redirect runs while the page
   // streams, as a late full reload that can interrupt someone who has already started typing.
@@ -122,7 +121,7 @@ export function SignUpForm({
     <div className="grid gap-6">
       {error && <FormMessage tone="error">{error}</FormMessage>}
 
-      <SocialButtons providers={providers} callbackUrl={localizedCallbackUrl} onError={setError} />
+      <SocialButtons providers={providers} callbackUrl={callbackUrl} onError={setError} />
       {providers.length > 0 && <FieldSeparator>{t("or")}</FieldSeparator>}
 
       <form onSubmit={onSubmit} onFocus={preloadSchemas} noValidate>

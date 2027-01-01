@@ -37,11 +37,12 @@ src/
 │  │  ├─ (setup)/         signed in, no organization needed: create/pick one, accept invitation,
 │  │  │                   /account (profile, password, account deletion)
 │  │  ├─ (app)/           signed in with an active organization; layout.tsx calls requireOrg();
-│  │  │                   sidebar shell, /dashboard, /projects, /settings/*
+│  │  │                   sidebar shell, /dashboard, /projects, /notifications, /settings/*
 │  │  └─ billing/local/   test checkout + portal for BILLING_PROVIDER=local (404 otherwise)
 │  ├─ opengraph-image.tsx, icon.svg, favicon.ico, apple-touch-icon.png, sitemap.ts, robots.ts
 │  │                                  search and share metadata (pages: lib/seo.ts)
 │  ├─ api/billing/webhook/route.ts   what the provider reports: subscriptions, purchases
+│  ├─ api/billing/portal/route.ts    "Manage billing": on to the provider's page, in a new tab
 │  ├─ api/jobs/run/route.ts          processes due jobs when JOBS_RUNNER=cron (404 otherwise)
 │  ├─ api/errors/route.ts            errors the browser's error pages report (lib/monitoring)
 │  ├─ api/analytics/route.ts         page views, sent on to the analytics service (lib/analytics)

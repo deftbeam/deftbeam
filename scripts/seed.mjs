@@ -19,16 +19,21 @@ import nextEnv from "@next/env";
 import { hashPassword } from "better-auth/crypto";
 import postgres from "postgres";
 
-import { seedVolume, VOLUME_ORGANIZATION } from "./seed-volume.mjs";
+import { remoteHosts } from "./local-database.mjs";
+import { seedVolume, VOLUME_EMAIL_DOMAIN, VOLUME_ORGANIZATION } from "./seed-volume.mjs";
 import { style } from "./terminal-style.mjs";
 
 nextEnv.loadEnvConfig(process.cwd());
 
 const args = process.argv.slice(2);
-const unknown = args.filter((arg) => arg !== "--minimal");
+const unknown = args.filter(
+  (arg) => !["--minimal", "--if-missing", "--remote-database"].includes(arg),
+);
 if (unknown.length > 0) {
   console.error(
-    style.fail(`✖ Unknown argument: ${unknown.join(" ")}. Usage: pnpm db:seed [--minimal]`),
+    style.fail(
+      `✖ Unknown argument: ${unknown.join(" ")}. Usage: pnpm db:seed [--minimal] [--if-missing] [--remote-database]`,
+    ),
   );
   process.exit(1);
 }
@@ -62,9 +67,55 @@ if (!process.env.DATABASE_URL) {
   process.exit(1);
 }
 
-const sql = postgres(process.env.DATABASE_URL, { onnotice: () => {} });
+let sql;
+try {
+  sql = postgres(process.env.DATABASE_URL, { onnotice: () => {} });
+} catch (error) {
+  if (error.code !== "ERR_INVALID_URL") throw error;
+  // Node prints this error with the whole address, password included.
+  console.error(
+    style.fail(
+      "✖ DATABASE_URL isn't a valid address: compare it with the one in .env.example. Special characters\n" +
+        "  in the password must be percent-encoded: @ is %40, # is %23, / is %2F.",
+    ),
+  );
+  process.exit(1);
+}
+
+// An app on localhost can still be using a shared or production database.
+const remote = remoteHosts(sql);
+if (remote.length > 0 && !args.includes("--remote-database")) {
+  console.error(
+    style.fail(
+      `✖ Refusing to seed: DATABASE_URL is on ${remote.join(", ")}, not this computer. The demo accounts have a published password.\n` +
+        "  If it's a development database of your own: pnpm db:seed --remote-database",
+    ),
+  );
+  process.exit(1);
+}
+
+const CANT_CONNECT =
+  "Can't connect to the database in DATABASE_URL. Start it with pnpm db:up, or run pnpm dev:doctor\n" +
+  "  to see what's wrong.";
+/** What a new checkout runs into, by the driver's or PostgreSQL's error code. */
+const SETUP_PROBLEMS = {
+  ECONNREFUSED: CANT_CONNECT,
+  ENOTFOUND: CANT_CONNECT,
+  ETIMEDOUT: CANT_CONNECT,
+  CONNECT_TIMEOUT: CANT_CONNECT,
+  "28P01": CANT_CONNECT,
+  "3D000": CANT_CONNECT,
+  "42P01": "The database has no tables yet. Run pnpm db:migrate, then this again.",
+};
 
 try {
+  // `DEV_SEED` runs this on every `pnpm dev`: seeding again would undo what was changed by hand
+  // since (a project deleted), so there it only fills a database without the data.
+  if (args.includes("--if-missing") && (await alreadySeeded())) {
+    console.log(`  ${style.ok("✔")} Already seeded; pnpm db:seed adds what's missing`);
+    await sql.end();
+    process.exit(0);
+  }
   const passwordHash = await hashPassword(PASSWORD);
   /** The demo accounts' user IDs by role, for the volume data. */
   const accounts = {};
@@ -116,8 +167,21 @@ try {
         `${plan.organizations.length} organizations and ${plan.people.length} more people in all, same password`,
     );
   }
+} catch (error) {
+  const problem = SETUP_PROBLEMS[error.code];
+  if (!problem) throw error;
+  console.error(style.fail(`✖ ${problem}`));
+  process.exitCode = 1;
 } finally {
   await sql.end();
+}
+
+/** Whether an earlier run added what this one would: the volume data, or the demo accounts alone. */
+async function alreadySeeded() {
+  const [found] = withVolume
+    ? await sql`select 1 from "user" where email like ${`%@${VOLUME_EMAIL_DOMAIN}`} limit 1`
+    : await sql`select 1 from "user" where email = ${PEOPLE[0].email}`;
+  return Boolean(found);
 }
 
 /** The person's user ID, creating them with a verified email and the password if they're new. */

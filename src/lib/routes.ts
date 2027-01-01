@@ -11,4 +11,5 @@ export const SIGNED_IN_ROUTES = [
   "account",
   "billing",
   "inbox",
+  "notifications",
 ];

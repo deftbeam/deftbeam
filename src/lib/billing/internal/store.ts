@@ -25,8 +25,17 @@ export const billingStore: BillingStore = {
             .select({ id: organization.id })
             .from(organization)
             .where(eq(organization.id, organizationId))
-            .for("update");
+            // The lock lockOrganization() takes (lib/db/locks.ts).
+            .for("no key update");
           return rows.length > 0;
+        },
+
+        async accountVersion(organizationId) {
+          const [account] = await trx
+            .select({ updatedAt: billingAccount.updatedAt })
+            .from(billingAccount)
+            .where(eq(billingAccount.organizationId, organizationId));
+          return account?.updatedAt ?? null;
         },
 
         async saveSubscription(provider, s) {
@@ -59,18 +68,34 @@ export const billingStore: BillingStore = {
           return true;
         },
 
-        async recordPurchase({ purchaseId, provider, organizationId, product, units }) {
+        async recordPurchase({ purchaseId, provider, organizationId, product, units, paid }) {
           await trx
             .insert(billingPurchase)
-            .values({ id: purchaseId, provider, organizationId, product, units })
+            .values({ id: purchaseId, provider, organizationId, product, units, ...paid })
             .onConflictDoNothing();
         },
 
-        async refundPurchase({ purchaseId, provider, organizationId, product, units, reason }) {
+        async refundPurchase({
+          purchaseId,
+          provider,
+          organizationId,
+          product,
+          units,
+          paid,
+          reason,
+        }) {
           const refunded = { refundedAt: new Date(), refundReason: reason };
           await trx
             .insert(billingPurchase)
-            .values({ id: purchaseId, provider, organizationId, product, units, ...refunded })
+            .values({
+              id: purchaseId,
+              provider,
+              organizationId,
+              product,
+              units,
+              ...paid,
+              ...refunded,
+            })
             // The first refund's date stays; a later chargeback of the same purchase doesn't
             // move it.
             .onConflictDoUpdate({

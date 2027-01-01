@@ -19,7 +19,11 @@ const mocks = vi.hoisted(() => ({
     createCustomer?: ReturnType<typeof vi.fn>;
   },
   account: null as null | Record<string, unknown>,
+  grant: null as null | { plan: string; endsAt: Date },
   storedAccount: null as null | Record<string, unknown>,
+  /** Whether the person manages billing in the active organization. */
+  allowed: true,
+  refresh: vi.fn(),
   reportError: vi.fn(),
   logError: vi.fn(),
   logWarn: vi.fn(),
@@ -27,6 +31,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("server-only", () => ({}));
 vi.mock("next-intl/server", () => ({ getLocale: async () => "en" }));
+vi.mock("next/cache", () => ({ refresh: mocks.refresh }));
 vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
     throw new Error(`redirect ${path}`);
@@ -34,17 +39,25 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/lib/env", () => ({ env: { NEXT_PUBLIC_APP_URL: "http://localhost:3000" } }));
 vi.mock("@/lib/auth/organization", () => ({
-  requireOrg: async () => ({ organization: { id: "org-1" }, member: { role: "owner" } }),
-  requirePermission: async () => ({
+  requireOrg: async () => ({
     user: { id: "user-1", email: "ada@example.com" },
     organization: { id: "org-1", name: "Acme" },
+    member: { role: "owner" },
   }),
+  requirePermission: async () => {
+    if (!mocks.allowed) throw new Error("redirect /dashboard");
+    return {
+      user: { id: "user-1", email: "ada@example.com" },
+      organization: { id: "org-1", name: "Acme" },
+    };
+  },
 }));
 vi.mock("@/lib/billing/server", () => ({
   billingEnabled: () => true,
   billingProvider: () => mocks.provider,
   countMembers: async () => 1,
   getBillingAccount: async () => mocks.account,
+  getEntitlements: async () => ({ account: mocks.account, grant: mocks.grant }),
   readBillingAccount: async () => mocks.storedAccount,
 }));
 vi.mock("@/features/billing/apply-event", () => ({ applyBillingEvent: vi.fn() }));
@@ -58,6 +71,7 @@ function checkoutForm() {
   const form = new FormData();
   form.set("plan", "pro");
   form.set("interval", "monthly");
+  form.set("shownOrganizationId", "org-1");
   return form;
 }
 
@@ -67,12 +81,54 @@ describe("opening the provider's checkout or portal", () => {
     mocks.account = null;
   });
 
+  it("opens neither from a tab that still shows another organization", async () => {
+    mocks.account = { provider: "stripe", customerId: "cus_1" };
+    const switched = "redirect http://localhost:3000/settings/billing?switched=1";
+    const other = checkoutForm();
+    other.set("shownOrganizationId", "org-2");
+    const unsaid = checkoutForm();
+    unsaid.delete("shownOrganizationId");
+    await expect(startCheckout(other)).rejects.toThrow(switched);
+    await expect(startCheckout(unsaid)).rejects.toThrow(switched);
+    expect(mocks.refresh).toHaveBeenCalledTimes(2);
+    await expect(openBillingPortal("org-2")).rejects.toThrow(switched);
+    expect(mocks.provider.createCheckout).not.toHaveBeenCalled();
+    expect(mocks.provider.createPortal).not.toHaveBeenCalled();
+  });
+
+  it("says so too to someone who doesn't manage billing in the organization switched to", async () => {
+    const switched = "redirect http://localhost:3000/settings/billing?switched=1";
+    const other = checkoutForm();
+    other.set("shownOrganizationId", "org-2");
+    mocks.allowed = false;
+    try {
+      await expect(startCheckout(other)).rejects.toThrow(switched);
+      await expect(openBillingPortal("org-2")).rejects.toThrow(switched);
+      await expect(startCheckout(checkoutForm())).rejects.toThrow("redirect /dashboard");
+    } finally {
+      mocks.allowed = true;
+    }
+  });
+
   it("goes to the provider's checkout", async () => {
     mocks.provider.createCheckout.mockResolvedValue({ url: "https://checkout.test/cs_1" });
     await expect(startCheckout(checkoutForm())).rejects.toThrow(
       "redirect https://checkout.test/cs_1",
     );
     expect(mocks.reportError).not.toHaveBeenCalled();
+  });
+
+  it("keeps the days left of a plan given by hand free", async () => {
+    mocks.provider.createCheckout.mockResolvedValue({ url: "https://checkout.test/cs_1" });
+    mocks.grant = { plan: "pro", endsAt: new Date(Date.now() + 59.5 * 86_400_000) };
+    try {
+      await expect(startCheckout(checkoutForm())).rejects.toThrow("redirect");
+    } finally {
+      mocks.grant = null;
+    }
+    expect(mocks.provider.createCheckout).toHaveBeenCalledWith(
+      expect.objectContaining({ trialDays: 60 }),
+    );
   });
 
   describe("where the provider makes customers", () => {
@@ -130,8 +186,8 @@ describe("opening the provider's checkout or portal", () => {
   it("does the same for the customer portal", async () => {
     mocks.account = { provider: "stripe", customerId: "cus_1", status: "active" };
     mocks.provider.createPortal.mockRejectedValue(new Error("No configuration provided"));
-    await expect(openBillingPortal()).rejects.toThrow(
-      "redirect http://localhost:3000/settings/billing?checkout=failed",
+    await expect(openBillingPortal("org-1")).rejects.toThrow(
+      "redirect http://localhost:3000/settings/billing?opening=portal&checkout=failed",
     );
     expect(mocks.reportError).toHaveBeenCalledTimes(1);
   });
@@ -163,8 +219,23 @@ describe("after switching providers", () => {
     );
   });
 
+  it("sells nothing on top of a subscription still paid at the previous provider", async () => {
+    mocks.account = { ...localAccount, provider: "paddle" };
+    await expect(startCheckout(checkoutForm())).rejects.toThrow(
+      "redirect http://localhost:3000/settings/billing",
+    );
+    expect(mocks.provider.createCheckout).not.toHaveBeenCalled();
+
+    // Once it's marked canceled, they can subscribe here.
+    mocks.account = { ...localAccount, provider: "paddle", status: "canceled" };
+    mocks.provider.createCheckout.mockResolvedValue({ url: "https://checkout.test/cs_3" });
+    await expect(startCheckout(checkoutForm())).rejects.toThrow(
+      "redirect https://checkout.test/cs_3",
+    );
+  });
+
   it("doesn't open the new provider's portal for the other provider's customer", async () => {
-    await expect(openBillingPortal()).rejects.toThrow("redirect /settings/billing");
+    await expect(openBillingPortal("org-1")).rejects.toThrow("redirect /settings/billing");
     expect(mocks.provider.createPortal).not.toHaveBeenCalled();
   });
 });
@@ -187,30 +258,29 @@ describe("after a plan change made in the app", () => {
   };
   const apply = vi.fn();
   const readSubscription = vi.fn();
+  /** The subscription at the provider before the change. */
+  const before = {
+    ...changed,
+    interval: "monthly",
+    currentPeriodEnd: new Date("2027-01-07T00:00:00Z"),
+  };
 
   function yearlyForm() {
     const form = new FormData();
     form.set("plan", "pro");
     form.set("interval", "yearly");
-    form.set("confirmed", "yes");
+    form.set("confirmed", "now");
+    form.set("shownOrganizationId", "org-1");
     return form;
   }
 
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.account = {
-      organizationId: "org-1",
+      ...before,
       provider: "stripe",
-      customerId: "cus_1",
-      subscriptionId: "sub_1",
-      plan: "pro",
-      interval: "monthly",
-      status: "active",
-      currentPeriodEnd: new Date("2027-01-07T00:00:00Z"),
-      cancelAt: null,
-      quantity: 1,
-      trialEnd: null,
     };
+    readSubscription.mockReset().mockResolvedValueOnce(before);
     mocks.provider.planChange = { preview: vi.fn(), apply };
     mocks.provider.readSubscription = readSubscription;
   });
@@ -258,15 +328,57 @@ describe("after a plan change made in the app", () => {
     await expect(startCheckout(yearlyForm())).rejects.toThrow(
       "redirect https://invoice.stripe.test/in_1",
     );
-    expect(readSubscription).not.toHaveBeenCalled();
+    expect(readSubscription).toHaveBeenCalledTimes(1);
     expect(applyBillingEvent).not.toHaveBeenCalled();
   });
 
   it("reads nothing back when the change failed at the provider", async () => {
     apply.mockRejectedValueOnce(new Error("Your card was declined."));
     await expect(startCheckout(yearlyForm())).rejects.toThrow("failed=1");
-    expect(readSubscription).not.toHaveBeenCalled();
+    expect(readSubscription).toHaveBeenCalledTimes(1);
     expect(applyBillingEvent).not.toHaveBeenCalled();
+  });
+
+  it("charges nothing when the subscription was canceled meanwhile", async () => {
+    // Canceled at the provider after the price was shown; the stored copy doesn't say so yet.
+    readSubscription
+      .mockReset()
+      .mockResolvedValue({ ...before, cancelAt: before.currentPeriodEnd });
+    await expect(startCheckout(yearlyForm())).rejects.toThrow(
+      "redirect http://localhost:3000/settings/billing/change?plan=pro&interval=yearly",
+    );
+    expect(apply).not.toHaveBeenCalled();
+  });
+
+  // The trial ended at the provider and the webhook isn't here yet.
+  describe("just after a free trial ended", () => {
+    const changePage =
+      "redirect http://localhost:3000/settings/billing/change?plan=pro&interval=yearly";
+
+    beforeEach(() => {
+      mocks.account = { ...before, provider: "stripe", status: "trialing" };
+    });
+
+    it("bills the change by the subscription's status at the provider", async () => {
+      readSubscription.mockResolvedValue(changed);
+      await expect(startCheckout(yearlyForm())).rejects.toThrow("changed=pro&interval=yearly");
+      expect(apply).toHaveBeenCalledWith(expect.objectContaining({ billing: "now" }));
+    });
+
+    it("shows the price first when it was confirmed as free", async () => {
+      const form = yearlyForm();
+      form.set("confirmed", "none");
+      await expect(startCheckout(form)).rejects.toThrow(changePage);
+      expect(apply).not.toHaveBeenCalled();
+    });
+
+    it("changes nothing when the provider can't be asked", async () => {
+      readSubscription.mockReset().mockRejectedValue(new Error("Stripe is unreachable"));
+      const form = yearlyForm();
+      form.set("confirmed", "none");
+      await expect(startCheckout(form)).rejects.toThrow(changePage);
+      expect(apply).not.toHaveBeenCalled();
+    });
   });
 });
 
@@ -274,6 +386,12 @@ describe("coming back from checkout", () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(() => {
     delete mocks.provider.readCheckout;
+  });
+
+  it("keeps waiting for the webhook when what it read couldn't be stored", async () => {
+    mocks.provider.readCheckout = vi.fn().mockResolvedValue({ organizationId: "org-1" });
+    vi.mocked(applyBillingEvent).mockRejectedValueOnce(new Error("Stripe is unreachable"));
+    expect(await confirmCheckout("cs_1")).toBe(false);
   });
 
   it("logs why the checkout couldn't be read, and keeps waiting for the webhook", async () => {

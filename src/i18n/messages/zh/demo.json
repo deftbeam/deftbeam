@@ -79,10 +79,6 @@
       "notPending": "这封邀请已被回应或已取消。",
       "addressTaken": "另一个演示正在使用这个地址，请邀请其他地址。"
     },
-    "billing": {
-      "stripe": "此演示使用 Stripe 测试模式：用卡号 4242 4242 4242 4242 付款，有效期填任意未来日期，CVC 任意。不会扣任何费用。",
-      "other": "此演示使用测试付款服务，不会扣任何费用。"
-    },
     "page": {
       "metaTitle": "在线演示",
       "badge": "在线演示 · 无需注册",
@@ -146,6 +142,10 @@
         "resetPassword": {
           "label": "重置密码",
           "body": "通过“忘记密码？”发送。"
+        },
+        "passwordAdded": {
+          "label": "已添加密码",
+          "body": "无密码登录的账户添加密码时发送。"
         },
         "accountExists": {
           "label": "账户已存在",

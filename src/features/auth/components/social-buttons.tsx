@@ -1,10 +1,12 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { getPathname } from "@/i18n/navigation";
+import { withCallbackUrl } from "@/lib/auth/callback-url";
 import { authClient } from "@/lib/auth/client";
 import type { SocialButton } from "@/lib/auth/providers";
 
@@ -17,18 +19,25 @@ export function SocialButtons({
   onError,
 }: {
   providers: SocialButton[];
+  /** Where to go once signed in, without a language prefix. */
   callbackUrl: string;
   onError: (message: string) => void;
 }) {
   const t = useTranslations("auth");
   const errorText = useAuthErrorText();
+  const locale = useLocale();
   const [pending, setPending] = useState<string | null>(null);
   if (providers.length === 0) return null;
 
   async function signIn({ id, label }: SocialButton) {
     setPending(id);
     // On success the browser leaves for the provider, so only the error path returns here.
-    const { error } = await authClient.signIn.social({ provider: id, callbackURL: callbackUrl });
+    const { error } = await authClient.signIn.social({
+      provider: id,
+      callbackURL: getPathname({ href: callbackUrl, locale }),
+      // Canceled at the provider, or refused after it: the form says so and keeps the destination.
+      errorCallbackURL: getPathname({ href: withCallbackUrl("/sign-in", callbackUrl), locale }),
+    });
     if (error) {
       onError(errorText(error, t("continueWithFailed", { provider: label })));
       setPending(null);

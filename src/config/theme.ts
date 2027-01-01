@@ -28,14 +28,14 @@ export const PALETTES = {
   datapulse: {
     brand: "#4f46e5",
     brandForeground: "#ffffff",
-    cta: "#10a36c",
+    cta: "#008758",
     ctaForeground: "#ffffff",
   },
   /** Trust blue with a vivid orange call to action. */
   salespro: {
     brand: "#2563eb",
     brandForeground: "#ffffff",
-    cta: "#ea580c",
+    cta: "#ce4b03",
     ctaForeground: "#ffffff",
   },
   /** Soft indigo for both. */
@@ -94,7 +94,7 @@ export const PALETTES = {
 export type PaletteId = keyof typeof PALETTES;
 
 /** Corner radius of buttons and inputs; cards are 1.4 times rounder (globals.css). */
-export const RADII = { sharp: "0.5rem", modern: "0.75rem", soft: "1rem" } as const;
+export const RADII = { sharp: "0.5rem", modern: "0.75rem", soft: "1.25rem" } as const;
 
 export type RadiusId = keyof typeof RADII;
 

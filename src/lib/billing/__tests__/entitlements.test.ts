@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   accountAtProvider,
+  paysPreviousProvider,
   blocksDeletion,
   can,
   canStore,
@@ -13,7 +14,7 @@ import {
   trialDaysLeft,
   type PlanGrant,
 } from "../entitlements";
-import { billableQuantity, PLANS, type Plan } from "../plans";
+import { billableQuantity, PLANS, type Plan, type PlanId } from "../plans";
 
 describe("effectivePlan", () => {
   it("is Free without a subscription", () => {
@@ -126,11 +127,63 @@ describe("trials", () => {
     expect(trialDaysFor(withoutTrial, null)).toBe(0);
   });
 
+  describe("with a plan given by hand", () => {
+    const now = new Date("2026-12-01T12:00:00Z");
+    const until = (day: string, plan: PlanId = "pro") => ({
+      plan,
+      endsAt: new Date(`${day}T23:59:59.999Z`),
+    });
+    const used = { subscriptionId: "sub_1" };
+
+    it("keep the days left of it, so subscribing early loses none", () => {
+      expect(trialDaysFor(withTrial, null, until("2027-01-30"), now)).toBe(61);
+      // Also for an organization that subscribed before: these are its given days, not a trial.
+      expect(trialDaysFor(withTrial, used, until("2027-01-30"), now)).toBe(61);
+      expect(trialDaysFor(withoutTrial, null, until("2027-01-30"), now)).toBe(61);
+      // A smaller plan than the one given: it goes on until the same day.
+      expect(trialDaysFor(withTrial, null, until("2027-01-30", "business"), now)).toBe(61);
+    });
+
+    it("never add up with a trial, or shorten it", () => {
+      expect(trialDaysFor(withTrial, null, until("2026-12-03"), now)).toBe(14);
+      expect(trialDaysFor(withTrial, used, until("2026-12-03"), now)).toBe(3);
+    });
+
+    it("aren't given on a plan above it, or after it ended", () => {
+      const higher = { ...PLANS.business, trialDays: 0 };
+      expect(trialDaysFor(higher, null, until("2027-01-30"), now)).toBe(0);
+      expect(trialDaysFor(withTrial, used, until("2026-11-30"), now)).toBe(0);
+    });
+
+    it("stop at the longest free period a provider accepts", () => {
+      expect(trialDaysFor(withTrial, null, until("2036-12-01"), now)).toBe(730);
+    });
+  });
+
   it("count the days left, rounding up, and stop at zero", () => {
     const now = new Date("2026-10-29T12:00:00Z");
     expect(trialDaysLeft(new Date("2026-11-12T12:00:00Z"), now)).toBe(14);
     expect(trialDaysLeft(new Date("2026-10-30T09:00:00Z"), now)).toBe(1);
     expect(trialDaysLeft(new Date("2026-10-28T12:00:00Z"), now)).toBe(0);
+  });
+});
+
+describe("paysPreviousProvider", () => {
+  const at = (provider: string, status: string | null = "active") => ({ provider, status });
+
+  it("is true while another real provider's subscription runs, a late payment included", () => {
+    for (const status of ["active", "trialing", "past_due"]) {
+      expect(paysPreviousProvider(at("stripe", status), "paddle")).toBe(true);
+    }
+    expect(paysPreviousProvider(at("stripe", "canceled"), "paddle")).toBe(false);
+    expect(paysPreviousProvider(at("stripe", null), "paddle")).toBe(false);
+    expect(paysPreviousProvider(at("stripe"), "stripe")).toBe(false);
+    expect(paysPreviousProvider(null, "stripe")).toBe(false);
+  });
+
+  it("holds nothing back for the local provider, which charges nobody", () => {
+    expect(paysPreviousProvider(at("local"), "stripe")).toBe(false);
+    expect(paysPreviousProvider(at("stripe"), "local")).toBe(false);
   });
 });
 

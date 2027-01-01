@@ -38,6 +38,8 @@ export function purchaseRows(
   purchases: {
     product: string;
     units: number;
+    amountCents: number | null;
+    currency: string | null;
     createdAt: Date;
     refundedAt: Date | null;
     refundReason: string | null;
@@ -46,6 +48,9 @@ export function purchaseRows(
   return purchases.map((purchase) => ({
     product: purchase.product,
     units: purchase.units,
+    // After discounts, before tax, in the currency's smallest unit.
+    amountCents: purchase.amountCents,
+    currency: purchase.currency,
     purchasedAt: purchase.createdAt,
     refundedAt: purchase.refundedAt,
     refundReason: purchase.refundReason,

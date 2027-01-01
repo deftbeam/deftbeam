@@ -34,6 +34,11 @@ export async function enqueue<Data extends object | null>(
   await sendJob(await producer(), job, data, options);
 }
 
+/** Takes back a job queued with an `id`, when the work got done without it. */
+export async function dequeue(job: Pick<JobDefinition<never>, "name">, id: string) {
+  await (await producer()).deleteJob(job.name, id);
+}
+
 /** One pass over the due jobs, for /api/jobs/run with JOBS_RUNNER=cron. */
 export async function runDueJobsOnce(deadline: number) {
   const boss = createBoss(env, "cron");

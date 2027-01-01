@@ -47,7 +47,7 @@ what fails when the line is missing:
 | `src/features/extensions.ts`          | `<singular>Export` in `organizationExporters`                                                                                                                         | `src/lib/data-export/__tests__/exporters.test.ts`                                                                                                                                                       |
 | `src/lib/routes.ts`                   | `"<name>"` in `SIGNED_IN_ROUTES`                                                                                                                                      | `src/__tests__/signed-in-routes.test.ts`                                                                                                                                                                |
 | `src/config/navigation.ts`            | a `/<name>` entry in `NAV`                                                                                                                                            | `src/__tests__/signed-in-routes.test.ts`                                                                                                                                                                |
-| `src/lib/events/types.ts`             | `"<singular>.created"` and `"<singular>.deleted"` in `EVENT_TYPES`, `"<singular>"` in the target types                                                                | `pnpm typecheck` (the actions record them)                                                                                                                                                              |
+| `src/lib/events/types.ts`             | `"<singular>.created"`, `"<singular>.updated"` and `"<singular>.deleted"` in `EVENT_TYPES`, `"<singular>"` in the target types                                        | `pnpm typecheck` (the actions record them)                                                                                                                                                              |
 | `src/config/plans.ts`                 | a `<name>` limit in `Limits` and in every plan                                                                                                                        | `pnpm typecheck` (the actions read it)                                                                                                                                                                  |
 | `src/i18n/messages/<locale>/app.json` | from `core.json`, renamed: the `projects` messages as `<name>`, `shell.nav.projects` and `validation.projectNameTooLong` (which `schemas.ts` uses), in every language | `pnpm typecheck` (a `<name>` key or `shell.nav` label missing from English; the `validation` key shows raw on the form) and `src/i18n/__tests__/messages.test.ts` (other languages, keys defined twice) |
 
@@ -79,12 +79,14 @@ The copy still has the Projects fields (`name`, `description`) and rules. Change
 running anything against the database:
 
 1. **Columns** in `src/lib/db/app-schema.ts`. Keep `organizationId` (it cascades on delete).
+   Start an index with every foreign key, and continue the organization's with the columns the list
+   sorts by, as `project` does: the first page is then read in order, not sorted.
    Then generate the migration **once**, with the final columns: `pnpm db:generate`, then
    `pnpm db:migrate` (Postgres must be up: `pnpm db:up`). Generating before and after a column
    change makes drizzle-kit ask whether a column was renamed, which needs a terminal, and leaves
    two migrations for one new table.
 2. **Validation** in `src/features/<name>/schemas.ts`. Error messages are keys in the
-   `validation` messages, never text. Reuse a key only when its text fits (some name a number,
+   `validation` messages, named with `validationKey()` (`@/lib/forms`), never text. Reuse a key only when its text fits (some name a number,
    such as "at most 500 characters"); give every text field a maximum length, and ask when the
    requirement doesn't say.
 3. **Actions** in `src/features/<name>/actions.ts`. Each one keeps the four steps: **who**
@@ -93,9 +95,11 @@ running anything against the database:
    viewers lack, and `update-own` or `manage-any` to change one; and `can()`;
    `requirePermission()` redirects, so it's for pages, not for actions that return an error),
    **write** (filtered by
-   `organization.id` from `requireOrg()`, never an ID from the browser). The copied delete rule
-   is "its creator or an admin": change it to what the requirement says, in the action **and**
-   in the page's `canDelete`. A limit check and its insert share the transaction that locks the
+   `organization.id` from `requireOrg()`, never an ID from the browser). Keep the form's
+   `<ShownOrganizationField />` and the create action's `isStaleTab()` check. The copied rule
+   for changing and deleting one is "its creator or an admin": change it to what the requirement
+   says, in the actions' `changeableProject()` (renamed) **and** in the page's `canChange`.
+   A limit check and its insert share the transaction that locks the
    organization row (`lockOrganization()`, `src/lib/db/locks.ts`). After the write,
    `recordEvent()`.
 4. **Queries** in `src/features/<name>/queries.ts`: every one filters by the organization ID.
@@ -105,11 +109,11 @@ running anything against the database:
    `src/features/<name>/export-rows.ts`, which you match to the final columns, leaving out secrets
    and internal IDs (refer to people by email). If the feature also stores data about a person,
    add an account exporter as `docs/privacy-and-data.md` says, "Adding a feature's data".
-5. **Components** in `src/features/<name>/components/`: update the create form's fields and delete
-   button's text. Follow `docs/design.md`: reuse
-   `Card` (with `shadow-card` and `ring-border/80`), `Badge`, `TextField`, `FormMessage` and
+5. **Components** in `src/features/<name>/components/`: update the fields of the form, which
+   adds and edits a record, and the delete button's text. Follow `docs/design.md`: reuse
+   `Card` (its shadow and edge are built in), `Badge` (`success`, `warning`, `info` or `destructive` for a status), `TextField`, `TextareaField`, `FormMessage` and
    `ConfirmAction`; every non-search `<form>` sets `noValidate`, shows field-level errors via
-   `TextField` (or `<Field data-invalid>` + `aria-invalid` + `<FieldError>` for `Textarea`/selects,
+   `TextField` and `TextareaField` (or `<Field data-invalid>` + `aria-invalid` + `<FieldError>` for selects,
    never raw `<Label>` + `<p className="text-destructive">`), and reserves `<FormMessage tone="error">`
    strictly for form-level/server errors; use semantic tokens only (`bg-cta` with `shadow-cta` for the primary button,
    `bg-primary/10 text-primary` with `fill-primary/15` soft-duotone icons for accent chips,
@@ -118,7 +122,8 @@ running anything against the database:
    `lucide-react` icons (no emojis); keep headings `font-semibold` (`600`) or `font-bold` (`700`)
    for crisp CJK rendering; and put `tabular-nums` on counts, metrics and prices.
 6. **Pages** in `src/app/[locale]/(app)/<name>/`: copy the closest page template and width from
-   `docs/design.md` (`max-w-4xl` for list/record pages, `grid-cols-[minmax(0,1fr)]` on every grid
+   `docs/design.md` (a list takes the app layout's, a record `max-w-3xl`;
+   `grid-cols-[minmax(0,1fr)]` on every grid
    holding lists, cards, tabs or tables — including `CardContent` — and `min-w-0 flex-1` + `truncate`
    on long row text). Design lists for 200+ rows, not 3: use `<Table>` for multi-field records
    (never a left-aligned 3-line stacked `<ul>` in a wide card) and two-column `justify-between` rows
@@ -150,8 +155,8 @@ Anything the page loads from another origin needs that origin in
 ## 3. Tests
 
 - Keep the copied test in `e2e/<name>.spec.ts` that another organization's record is not found
-  by direct URL, and extend the others to the real fields and rules: a member who may not delete
-  sees no delete button. The copied limit test counts to the Projects limits; with a higher
+  by direct URL, and extend the others to the real fields and rules: a member who may not change
+  a record sees no Edit or Delete. The copied limit test counts to the Projects limits; with a higher
   limit, create the records in the database first rather than through the form, so the test
   stays within 60 seconds.
 - Add unit tests, in a `__tests__/` folder beside the code, for any logic beyond plain reads and

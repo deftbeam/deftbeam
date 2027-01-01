@@ -79,10 +79,6 @@
       "notPending": "This invitation has already been answered or canceled.",
       "addressTaken": "Another demo is using this address. Invite a different one."
     },
-    "billing": {
-      "stripe": "This demo uses Stripe's test mode: pay with card 4242 4242 4242 4242, any future expiry date and any CVC. Nothing is charged.",
-      "other": "This demo uses a test payment provider. Nothing is charged."
-    },
     "page": {
       "metaTitle": "Live demo",
       "badge": "Live demo · no sign-up",
@@ -146,6 +142,10 @@
         "resetPassword": {
           "label": "Reset password",
           "body": "Sent from \"Forgot password?\"."
+        },
+        "passwordAdded": {
+          "label": "Password added",
+          "body": "Sent when an account that signs in without a password gets one."
         },
         "accountExists": {
           "label": "Account exists",

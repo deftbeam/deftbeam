@@ -26,7 +26,6 @@ const kitTables: TableExport[] = [
     notExported: "the payment provider's event IDs, kept to process each once",
   },
   { table: "billing_purchase", in: ["organization"] },
-  { table: "trial_reminder", notExported: "which trial reminder emails were sent" },
   { table: "notification", in: ["account"] },
   { table: "notification_preference", in: ["account"] },
   { table: "project", in: ["organization"] },

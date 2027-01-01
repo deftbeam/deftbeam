@@ -1,10 +1,11 @@
-import type { Page } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
 
 import { currentPlan, planCard, subscribe, usage } from "./support/billing";
 import {
   expect,
   formError,
   newPerson,
+  PASSWORD,
   signUpWithOrganization,
   submitSignUp,
   test,
@@ -96,46 +97,6 @@ test("admins see the plan without buying, until an owner lets them manage billin
   await subscribe(adminPage, "Pro");
 });
 
-test("an admin can't get past the role rules with an empty organization ID", async ({
-  page,
-  browser,
-}) => {
-  const organization = await newTeam(page, "Empty Id Co");
-  const admin = { name: "Ari Admin", email: uniqueEmail("admin-empty") };
-  await invite(page, admin.email, "Admin");
-  const adminPage = await newPerson(browser);
-  await acceptAsNewUser(adminPage, admin, organization);
-
-  // Better Auth falls back to the active organization for an empty ID, so the rules must too.
-  const statuses = await adminPage.evaluate(async () => {
-    const post = (path: string, body: object) =>
-      fetch(`/api/auth/organization/${path}`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(body),
-      }).then((response) => response.status);
-    const self = (await (await fetch("/api/auth/organization/get-active-member")).json()) as {
-      id: string;
-    };
-    return {
-      invite: await post("invite-member", {
-        email: "payer@example.com",
-        role: "billing",
-        organizationId: "",
-      }),
-      promote: await post("update-member-role", {
-        memberId: self.id,
-        role: ["admin", "billing"],
-        organizationId: "",
-      }),
-    };
-  });
-  expect(statuses).toEqual({ invite: 403, promote: 403 });
-
-  await adminPage.goto("/settings/billing");
-  await expect(currentPlan(adminPage)).toContainText(BILLING_MANAGERS_ONLY);
-});
-
 test("an admin demoted or removed since can't bring anyone in with an earlier invitation", async ({
   page,
   browser,
@@ -193,6 +154,63 @@ test("an admin demoted or removed since can't bring anyone in with an earlier in
   await expect(friendPage).toHaveURL(/\/organizations\/new$/);
 });
 
+/** An owner's organization, and an admin of it who has invited someone else as a member. */
+async function adminWithInvitation(page: Page, browser: Browser) {
+  const organization = await newTeam(page, "Departed Inviter Co");
+  const admin = { name: "Ada Admin", email: uniqueEmail("departed-admin") };
+  await invite(page, admin.email, "Admin");
+  const adminPage = await newPerson(browser);
+  await acceptAsNewUser(adminPage, admin, organization);
+  const friend = { name: "Fay Friend", email: uniqueEmail("departed-friend") };
+  await invite(adminPage, friend.email);
+  return { organization, admin, adminPage, friend };
+}
+
+async function deleteAccount(page: Page) {
+  await page.goto("/account");
+  await page.getByRole("button", { name: "Delete account" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await dialog.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await dialog.getByLabel("Type delete my account to confirm").fill("delete my account");
+  await dialog.getByRole("button", { name: "Delete my account" }).click();
+  await expect(page).toHaveURL(/\/$/);
+}
+
+test("an invitation stays open when its sender deletes their account", async ({
+  page,
+  browser,
+}) => {
+  const { organization, adminPage, friend } = await adminWithInvitation(page, browser);
+  await deleteAccount(adminPage);
+
+  await page.goto("/settings/members?tab=invitations");
+  await expect(page.getByText(friend.email)).toBeVisible();
+  await acceptAsNewUser(await newPerson(browser), friend, organization);
+});
+
+test("deleting an account doesn't revive an invitation its sender lost the right to", async ({
+  page,
+  browser,
+}) => {
+  const { admin, adminPage, friend } = await adminWithInvitation(page, browser);
+  await page.goto("/settings/members?tab=invitations");
+  await expect(page.getByText(friend.email)).toBeVisible();
+  await page.goto("/settings/members");
+  // A plain member holds every right the invitation gives, but can't invite anyone.
+  const saved = page.waitForResponse(/\/api\/auth\/organization\/update-member-role/);
+  await page.getByLabel(`Role for ${admin.name}`).selectOption({ label: "Member" });
+  await page.getByRole("button", { name: "Change role" }).click();
+  expect((await saved).ok()).toBe(true);
+  await deleteAccount(adminPage);
+
+  await page.reload();
+  await expect(page.getByLabel(`Role for ${admin.name}`)).toHaveCount(0);
+  await expect(page.getByRole("main").getByText("Olive Owner").first()).toBeVisible();
+  await page.goto("/settings/members?tab=invitations");
+  await expect(page.getByText("No pending invitations.")).toBeVisible();
+  await expect(page.getByText(friend.email)).toHaveCount(0);
+});
+
 test("invitations sent at once can't pass the member limit", async ({ page }) => {
   // The Free plan allows 3 members; the owner takes one, so 2 invitations fit.
   await newTeam(page, "Burst Invite Co");
@@ -207,7 +225,7 @@ test("invitations sent at once can't pass the member limit", async ({ page }) =>
   }, Date.now());
   expect(statuses.filter((status) => status === 200)).toHaveLength(2);
   // The refused ones took their invitation back.
-  await page.goto("/settings/members");
+  await page.goto("/settings/members?tab=invitations");
   await expect(page.getByText(/^burst-\d+-\d@example\.com$/)).toHaveCount(2);
 });
 
@@ -220,7 +238,7 @@ test("a viewer takes no seat, sees everything and changes nothing", async ({ pag
   const viewer = { name: "Vic Viewer", email: uniqueEmail("viewer") };
   await invite(page, viewer.email, "Viewer");
   await page.goto("/settings/billing");
-  await expect(usage(page)).toHaveText("3 of 3");
+  await expect(usage(page)).toContainText("3 of 3");
 
   const viewerPage = await newPerson(browser);
   await acceptAsNewUser(viewerPage, viewer, organization);

@@ -1,5 +1,20 @@
 import { CURRENCY } from "./plans";
-import type { PurchaseProduct } from "./types";
+import type { PaidAmount, PurchaseProduct } from "./types";
+
+/**
+ * What a purchase cost before tax, from the provider's total after discounts and the tax in it; null
+ * when it gave no usable amount, which never stops a paid purchase from being recorded.
+ */
+export function paidAmount(
+  total: number | string | null | undefined,
+  tax: number | string | null | undefined,
+  currency: string | null | undefined,
+): PaidAmount | null {
+  if (total === null || total === undefined || !currency) return null;
+  const amountCents = Number(total) - Number(tax ?? 0);
+  if (!Number.isSafeInteger(amountCents) || amountCents < 0) return null;
+  return { amountCents, currency: currency.toUpperCase() };
+}
 
 /** A one-time product's price as the provider has it, read just before checkout. */
 export type ProviderPrice = {

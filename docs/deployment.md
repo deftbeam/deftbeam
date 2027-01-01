@@ -261,13 +261,13 @@ inside its own container, prints each table's rows and pings `RESTORE_PING_URL` 
 worked; the live database is never touched. Without off-site copies it tests the newest local
 dump. Run both by hand once after setting up.
 
-**To restore** a dump, stop the app so nothing writes meanwhile, then load it (the file from
+**To restore** a dump, stop the app and any worker so nothing writes meanwhile, then load it (the file from
 `BACKUP_DIR`, or `BACKUP_DIR/from-offsite/` after `offsite fetch`):
 
 ```bash
-docker compose $E --profile app stop app
+docker compose $E stop app worker
 docker compose $E exec -T db pg_restore -U deftbeam -d deftbeam --clean --if-exists < backups/<file>.dump
-docker compose $E --profile app up -d --wait
+docker compose $E --profile app up -d --wait          # with a worker, add --profile worker
 ```
 
 **On a new server**, after losing one: everything but the data and the settings is in git, so
@@ -282,7 +282,8 @@ changes nothing.
 - To run background jobs separately, set `JOBS_RUNNER=worker` in the settings file and add
   `--profile worker` to the command. Stopping a worker lets jobs in progress finish first
   ([jobs.md](jobs.md)).
-- Changing `NEXT_PUBLIC_APP_URL` means building again; the command above always does.
+- Changing `NEXT_PUBLIC_APP_URL`, `ANALYTICS_PROVIDER` or `ANALYTICS_PAGE_VIEWS` means building again;
+  the command above always does.
 - To build elsewhere (in CI, or on a bigger machine) and only start images here, set
   `APP_IMAGE` and `MIGRATE_IMAGE` to their names, `docker compose ... pull`, then run the command
   above with `--no-build` in place of `--build`. Each image carries the address it was built for
@@ -300,7 +301,9 @@ The `Dockerfile` builds the same images by hand, for a platform that runs contai
 Compose, or a database you host elsewhere:
 
 ```bash
-# NEXT_PUBLIC_APP_URL is compiled into the browser code, so it's a build argument.
+# NEXT_PUBLIC_APP_URL is compiled into the browser code, so it's a build argument. With analytics
+# on, add --build-arg ANALYTICS_PROVIDER=..., and --build-arg ANALYTICS_PAGE_VIEWS=false if you set it
+# (docs/analytics.md, "With Docker").
 docker build --build-arg NEXT_PUBLIC_APP_URL=https://app.yourdomain.com -t yourapp .
 docker build --target migrate -t yourapp-migrate .
 docker build --target worker -t yourapp-worker .               # optional
@@ -309,7 +312,7 @@ docker run --rm --env-file .env.production yourapp-migrate     # apply migration
 docker run -d -p 3000:3000 --env-file .env.production yourapp  # start the app
 ```
 
-Every other variable is read when the container starts; none are baked into the image, and
+Every variable but these is read when the container starts and isn't baked into the image, and
 `.dockerignore` keeps `.env` files out of it. That includes the sign-in providers: the image is
 built without them, and the buttons follow the container's variables.
 
@@ -339,7 +342,8 @@ migrations and the app, the same images with the same hardening.
   regularly: `docker exec <the db container> pg_dump -U deftbeam -Fc deftbeam > backup.dump`.
 - `POSTGRES_PASSWORD` is read when the volume is created; changing it afterwards leaves the
   database with the old one, and the app can't connect until you change it back.
-- Changing `NEXT_PUBLIC_APP_URL` needs a new deployment, which builds the app again for it.
+- Changing `NEXT_PUBLIC_APP_URL`, `ANALYTICS_PROVIDER` or `ANALYTICS_PAGE_VIEWS` needs a new deployment,
+  which builds the app again for it. Keep all three available during the build (Coolify's default).
 - Coolify's proxy is the only way in and sets `x-forwarded-for`, which the rate limits need
   ([auth.md](auth.md#rate-limiting-behind-a-proxy)).
 

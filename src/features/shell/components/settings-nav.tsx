@@ -149,7 +149,10 @@ export function SettingsNav({ extraLinks = [] }: { extraLinks?: SettingsLink[] }
 
   return (
     <>
-      <nav aria-label={t("navLabel")} className="hidden lg:sticky lg:top-6 lg:grid lg:gap-5">
+      <nav
+        aria-label={t("navLabel")}
+        className="hidden lg:sticky lg:top-6 lg:grid lg:w-48 lg:shrink-0 lg:gap-5"
+      >
         {groups.map(({ group, links }) => (
           <div key={group} className="grid gap-1">
             <p className="px-3 pb-1 text-[11px] font-semibold tracking-wider text-muted-foreground/80 uppercase">

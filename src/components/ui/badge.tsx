@@ -11,7 +11,14 @@ const badgeVariants = cva(
         default: "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
         secondary: "bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
         destructive:
-          "bg-destructive/10 text-destructive focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-destructive/20",
+          "bg-destructive/10 text-destructive focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-destructive/15",
+        // The tones of FormMessage. As text on their own tint the light mode colors are too pale to
+        // read, so they're darkened (src/config/__tests__/theme.test.ts checks the contrast).
+        success:
+          "bg-success/12 text-[color-mix(in_oklch,var(--success),black_20%)] dark:text-success [a]:hover:bg-success/15",
+        warning:
+          "bg-warning/12 text-[color-mix(in_oklch,var(--warning),black_20%)] dark:text-warning [a]:hover:bg-warning/15",
+        info: "bg-info/12 text-[color-mix(in_oklch,var(--info),black_20%)] dark:text-info [a]:hover:bg-info/15",
         outline: "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
         ghost: "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline",

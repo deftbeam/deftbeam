@@ -11,6 +11,11 @@ describe("search-params helpers", () => {
     expect(firstParam([])).toBe("");
   });
 
+  it("drops NUL characters, which PostgreSQL refuses in a search", () => {
+    expect(firstParam("ac\0me")).toBe("acme");
+    expect(firstParam(["\0", "second"])).toBe("");
+  });
+
   it("omits empty parameters and appends an optional anchor", () => {
     expect(buildHref("/projects")).toBe("/projects");
     expect(buildHref("/projects", { q: "", page: undefined, status: null })).toBe("/projects");

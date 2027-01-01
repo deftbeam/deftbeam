@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { unstable_rethrow } from "next/navigation";
 import { useId, useState } from "react";
 
 import { FormMessage } from "@/components/form-message";
@@ -62,6 +63,7 @@ export function ConfirmAction({
   triggerVariant?: "destructive" | "outline";
 }) {
   const t = useTranslations("confirm");
+  const tErrors = useTranslations("authErrors");
   const confirmInputId = useId();
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
@@ -74,8 +76,18 @@ export function ConfirmAction({
     setPending(true);
     setError(null);
     setFieldErrors({});
-    const result = await onConfirm(new FormData(event.currentTarget));
-    setPending(false);
+    let result: ConfirmActionResult;
+    try {
+      result = await onConfirm(new FormData(event.currentTarget));
+    } catch (thrown) {
+      // A redirect (the session ended) travels as an error: Next.js has to get it back.
+      unstable_rethrow(thrown);
+      // A Server Action that got no answer throws `fetch`'s TypeError; one that failed on the
+      // server, an error the server has reported.
+      result = tErrors(thrown instanceof TypeError ? "NO_CONNECTION" : "UNKNOWN_ERROR");
+    } finally {
+      setPending(false);
+    }
     if (typeof result === "string") {
       setError(result);
     } else if (
@@ -92,7 +104,9 @@ export function ConfirmAction({
   return (
     <AlertDialog
       open={open}
-      onOpenChange={(next) => {
+      onOpenChange={(next, details) => {
+        // Escape can't cancel what's already on its way: the answer shows here.
+        if (pending) return details.cancel();
         setOpen(next);
         if (!next) {
           setTyped("");
@@ -131,7 +145,7 @@ export function ConfirmAction({
             </Field>
           )}
           <AlertDialogFooter>
-            <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>{t("cancel")}</AlertDialogCancel>
             <AlertDialogAction
               type="submit"
               variant="destructive"

@@ -9,6 +9,7 @@
     "dev:setup": "node scripts/setup.mjs",
     "dev:doctor": "tsx scripts/doctor.mts",
     "dev": "node scripts/dev.mjs",
+    "dev:seed": "node scripts/dev.mjs --seed",
     "build": "node scripts/clear-dev-types.mjs && next build",
     "start": "next start",
     "lint": "eslint",

@@ -99,7 +99,8 @@ For data deleted by mistake inside an organization, or the database lost, see ba
 
 ## Invitations
 
-Admins and owners invite people by email from Settings > Members. The invitation:
+Admins and owners invite people by email from Settings > Members, whose **Pending invitations** tab
+lists the ones that can still be accepted. The invitation:
 
 - expires after 7 days;
 - can only be accepted by a signed-in account with the invited email address, once confirmed;
@@ -112,6 +113,11 @@ Admins and owners invite people by email from Settings > Members. The invitation
   `INVITATIONS_PER_DAY` in `src/lib/auth/invitation-limits.ts`, checked in
   `beforeCreateInvitation`. Better Auth's `resend` option is refused, because it mails a pending
   invitation again without that check: to send one again, cancel it and invite again.
+
+An invitation stands only while whoever sent it could still send it: once they're removed, or given a
+role that can't invite or doesn't cover the one offered, accepting is refused. When they delete their account, an owner takes over the ones
+that still stand (`handOverInvitations()` in `src/lib/auth/internal/member-rules.ts`), and the
+invitation's page names that owner.
 
 A new person can follow the email link, sign up, confirm their email and land back on the
 invitation.
@@ -130,7 +136,8 @@ db.select().from(projects).where(eq(projects.organizationId, organization.id));
 Rules:
 
 1. **Never take an organization ID from the browser** (form field, URL, request body). Always
-   use `organization.id` from `requireOrg()`.
+   use `organization.id` from `requireOrg()`. The one a page showed is only compared with it
+   ("Several tabs" below).
 2. **Filter every read and every write**, including updates and deletes by ID:
    `where(and(eq(table.id, id), eq(table.organizationId, organization.id)))`.
 3. **Another organization's record is "not found"** (404), never "forbidden", so responses don't
@@ -174,7 +181,38 @@ action. New event types go in `src/lib/events/types.ts`.
 An event can also say who did it on the actor's behalf (`onBehalf`: in what capacity, who),
 so an organization can tell a change its member made from one made for them. Features that let one
 person act as another add a source to `onBehalfSources` in the same file, which `recordEvent()`
-asks for every event recorded during a request; there are none by default.
+asks for every event recorded during a request; there are none by default. The person's
+notifications stay unread meanwhile ([notifications.md](notifications.md)).
+
+## Several tabs
+
+The active organization belongs to the session, which all tabs of a browser share. After a switch in
+one tab, another still shows the organization it was opened on, and `requireOrg()` answers with the
+new one. So an action that works on "the active organization" also checks what the page showed:
+
+- **A form** contains `<ShownOrganizationField />`
+  (`src/features/organizations/components/shown-organization-field.tsx`), and its action refuses when
+  `isStaleTab(organization, formData.get(SHOWN_ORGANIZATION_FIELD))`, with the message
+  `authServer.switchedElsewhere`.
+- **A redirect after a refusal** comes after `refresh()` (`startCheckout`): alone it keeps the layout, so
+  the tab stays on the old organization and every next try is refused too.
+- **A button that calls an action**, with no form (delete the organization), passes it
+  `useShownOrganization()` (same file as the field).
+- **The check comes before the permission**, so someone with fewer rights in the organization switched
+  to gets the same message, not a trip to the dashboard.
+- **An action on one record** (edit or delete a project) needs neither: a record of the organization the
+  tab was opened on isn't in the active one, so it's not found. After following a link, the page lists
+  the active organization's records, and the action is on the one the person picked there.
+- **Better Auth's endpoints** need nothing per form: the auth client sends the shown organization in
+  a header, and `checkShownOrganization()` (`src/lib/auth/internal/member-rules.ts`) compares it before
+  a rename, an invitation, a role change, a removal or leaving.
+- **A link that acts** (`PortalLink`, `OrganizationExportLink`) carries `?organization=`, which its route
+  compares.
+
+`<ShownOrganizationField />` takes the ID from the signed-in layout, whose header names the organization; never pass the page's own `organization.id`:
+following a link in such a tab loads the active organization's page under the old header. It's only
+ever compared, never used to read or write. `src/__tests__/server-actions.test.ts` fails for an
+action that doesn't check.
 
 ## Edge cases already handled
 
@@ -187,4 +225,6 @@ asks for every event recorded during a request; there are none by default.
   is canceled, so it can't keep charging; one that subscribes during its 30 days is kept.
 - **Deleting an account that is the only owner of an organization** is refused, so no
   organization is left without an owner, unless that organization's deletion is scheduled.
+- **An email about another organization** than the active one: its link asks before switching, then
+  opens the page there (`organizationHref()`). Someone who isn't in it anymore is told so.
 - **New sessions** start in the organization the person joined most recently.

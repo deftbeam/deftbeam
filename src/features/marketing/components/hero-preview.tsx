@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 
 import { BrandMark } from "@/components/brand-mark";
+import { Badge } from "@/components/ui/badge";
 import { site } from "@/config/site";
 
 export interface HeroPreviewLabels {
@@ -51,10 +52,10 @@ export function HeroPreview({
         <div className="mx-auto flex max-w-xs flex-1 items-center justify-center rounded-md border bg-background/80 px-3 py-1 font-mono text-xs text-muted-foreground">
           app.{site.name.toLowerCase().replace(/[^a-z0-9]/g, "")}.dev/dashboard
         </div>
-        <span className="hidden items-center gap-1.5 rounded-full bg-success/12 px-2.5 py-0.5 text-xs font-medium text-success sm:inline-flex">
-          <CheckCircle2Icon className="size-3.5" />
+        <Badge variant="success" className="hidden sm:inline-flex">
+          <CheckCircle2Icon />
           {labels.metricStatus}
-        </span>
+        </Badge>
       </div>
 
       {/* Simulated application body */}
@@ -63,7 +64,7 @@ export function HeroPreview({
           <div className="hidden border-r bg-sidebar p-4 md:col-span-3 md:flex md:flex-col md:gap-5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <BrandMark className="size-6 rounded-md" />
+                <BrandMark className="size-6" />
                 <div className="min-w-0">
                   <p className="truncate text-xs font-semibold">{site.name}</p>
                   <p className="truncate text-[11px] text-muted-foreground">{labels.workspace}</p>
@@ -102,9 +103,9 @@ export function HeroPreview({
                 <span className="font-heading text-2xl font-semibold tracking-tight tabular-nums">
                   $28,450
                 </span>
-                <span className="rounded-full bg-success/12 px-2 py-0.5 text-xs font-medium text-success tabular-nums">
+                <Badge variant="success" className="tabular-nums">
                   +24.5%
-                </span>
+                </Badge>
               </div>
             </div>
             <div className="flex items-center gap-4 text-xs text-muted-foreground">

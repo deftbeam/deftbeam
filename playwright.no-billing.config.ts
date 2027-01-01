@@ -29,7 +29,7 @@ export default defineConfig({
     url: baseURL,
     // As in playwright.config.ts: never a server that's already there.
     reuseExistingServer: false,
-    timeout: 180_000,
+    timeout: 420_000,
     env: {
       // The tests' own database, as in playwright.config.ts.
       ...e2eDatabaseEnv,

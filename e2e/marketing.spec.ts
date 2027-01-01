@@ -75,6 +75,32 @@ test("the header's account links lead signed-in visitors into the app", async ({
   await expect(page).toHaveURL(/\/dashboard$/);
 });
 
+test("a sign-in link never sends a signed-in visitor to another site", async ({
+  page,
+  baseURL,
+}) => {
+  const port = new URL(baseURL!).port;
+  // Having the cookie is enough: src/proxy.ts redirects before anything reads the session.
+  await page
+    .context()
+    .addCookies([
+      { name: `better-auth-${port}.session_token`, value: "any.session", url: baseURL! },
+    ]);
+  for (const path of ["//evil.example", "/a/..//evil.example", "/%2e%2e//evil.example"]) {
+    for (const form of [
+      "/sign-in?callbackUrl=",
+      "/sign-up?signedIn=",
+      "/zh/sign-in?callbackUrl=",
+    ]) {
+      const response = await page.request.get(form + encodeURIComponent(path), { maxRedirects: 0 });
+      expect(response.status()).toBe(307);
+      const target = new URL(response.headers().location!, baseURL);
+      expect(target.origin, form + path).toBe(new URL(baseURL!).origin);
+      expect(target.pathname).toMatch(/^(\/zh)?\/dashboard$/);
+    }
+  }
+});
+
 test("a session that has ended gets the sign-in form, not a loop", async ({ page, baseURL }) => {
   const port = new URL(baseURL!).port;
   // A cookie the server no longer knows: expired or revoked elsewhere.

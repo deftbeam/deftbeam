@@ -26,6 +26,22 @@ function tokensSent(page: Page) {
 test.describe("when the check passes", () => {
   test.use({ baseURL: captchaUrl("passes") });
 
+  test("starting sign-up over checks again for the next address", async ({ page }) => {
+    const tokens = tokensSent(page);
+    const field = (label: string) => page.getByLabel(label, { exact: true });
+    await page.goto("/sign-up");
+    for (const prefix of ["captcha-typo", "captcha-right"]) {
+      const email = uniqueEmail(prefix);
+      await field("Name").fill("Captcha Again");
+      await field("Email").fill(email);
+      await field("Password").fill(PASSWORD);
+      await page.getByRole("button", { name: "Create account" }).click();
+      await expect(formMessage(page)).toContainText(email);
+      if (prefix === "captcha-typo") await page.getByRole("button", { name: "Start over" }).click();
+    }
+    expect(tokens).toEqual([TEST_TOKEN, TEST_TOKEN]);
+  });
+
   test("every form sends a token, and nobody is asked anything", async ({ page }) => {
     const email = uniqueEmail("captcha");
     const tokens = tokensSent(page);

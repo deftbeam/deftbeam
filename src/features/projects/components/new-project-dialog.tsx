@@ -14,7 +14,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
-import { CreateProjectForm } from "./create-project-form";
+import { ProjectForm } from "./project-form";
 
 // The form opens on demand so the page shows the projects first. Closing the dialog unmounts the
 // form, so it opens empty again next time.
@@ -34,10 +34,7 @@ export function NewProjectDialog() {
         <DialogHeader>
           <DialogTitle>{t("new")}</DialogTitle>
         </DialogHeader>
-        <CreateProjectForm
-          onCreated={close}
-          cancel={<DialogClose>{tConfirm("cancel")}</DialogClose>}
-        />
+        <ProjectForm onSaved={close} cancel={<DialogClose>{tConfirm("cancel")}</DialogClose>} />
       </DialogContent>
     </Dialog>
   );

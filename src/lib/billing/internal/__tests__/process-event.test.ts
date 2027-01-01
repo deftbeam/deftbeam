@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  AccountChangedError,
   processBillingEvent,
   shouldOverwriteSubscription,
   type BillingStore,
@@ -8,9 +9,13 @@ import {
 } from "../process-event";
 import { accountAtProvider, trialDaysFor } from "../../entitlements";
 import { PLANS } from "../../plans";
-import type { BillingEvent, SubscriptionSnapshot } from "../../types";
+import type { BillingEvent, PaidAmount, SubscriptionSnapshot } from "../../types";
 
-type Account = { provider: string; customerId: string | null } & Partial<SubscriptionSnapshot>;
+type Account = {
+  provider: string;
+  customerId: string | null;
+  updatedAt?: Date;
+} & Partial<SubscriptionSnapshot>;
 
 /**
  * An in-memory store with real transaction semantics: a failed transaction leaves no trace. Its
@@ -28,7 +33,13 @@ function memoryStore(
     accounts: new Map<string, Account>(),
     purchases: new Map<
       string,
-      { organizationId: string; product: string; units: number; refunded?: "refund" | "chargeback" }
+      {
+        organizationId: string;
+        product: string;
+        units: number;
+        paid: PaidAmount | null;
+        refunded?: "refund" | "chargeback";
+      }
     >(),
   };
   let failuresLeft = options.failSaves ?? 0;
@@ -52,6 +63,9 @@ function memoryStore(
         },
         async organizationExists(id) {
           return organizations.includes(id);
+        },
+        async accountVersion(organizationId) {
+          return draft.accounts.get(organizationId)?.updatedAt ?? null;
         },
         async saveSubscription(provider, subscription) {
           write();
@@ -81,18 +95,18 @@ function memoryStore(
           if (existing?.customerId != null && existing.provider === provider) return;
           draft.accounts.set(organizationId, { ...existing, provider, customerId });
         },
-        async recordPurchase({ purchaseId, organizationId, product, units }) {
+        async recordPurchase({ purchaseId, organizationId, product, units, paid }) {
           write();
           if (!draft.purchases.has(purchaseId)) {
-            draft.purchases.set(purchaseId, { organizationId, product, units });
+            draft.purchases.set(purchaseId, { organizationId, product, units, paid });
           }
         },
-        async refundPurchase({ purchaseId, organizationId, product, units, reason }) {
+        async refundPurchase({ purchaseId, organizationId, product, units, paid, reason }) {
           write();
           const existing = draft.purchases.get(purchaseId);
           if (existing?.refunded) return;
           draft.purchases.set(purchaseId, {
-            ...(existing ?? { organizationId, product, units }),
+            ...(existing ?? { organizationId, product, units, paid }),
             refunded: reason,
           });
         },
@@ -133,6 +147,24 @@ describe("processBillingEvent", () => {
       status: "processed",
     });
     expect(state.accounts.get("org_1")).toMatchObject({ plan: "pro", status: "active" });
+  });
+
+  it("writes nothing read before the account's last change, so it can be read again", async () => {
+    const { store, state } = memoryStore(["org_1"]);
+    // Noted before the provider was asked; the cancellation was stored before its answer came.
+    const before = new Date(1);
+    const canceled = { ...subscription, provider: "stripe", status: "canceled" };
+    state.accounts.set("org_1", { ...canceled, updatedAt: new Date(2) });
+    for (const readAgainst of [before, null]) {
+      await expect(
+        processBillingEvent(changed("evt_1"), "stripe", store, readAgainst),
+      ).rejects.toThrow(AccountChangedError);
+    }
+    expect(state.accounts.get("org_1")?.status).toBe("canceled");
+    // The event isn't taken for processed: read again, it's stored.
+    expect(await processBillingEvent(changed("evt_1"), "stripe", store, new Date(2))).toEqual({
+      status: "processed",
+    });
   });
 
   it("skips a duplicate delivery of the same event", async () => {
@@ -225,6 +257,7 @@ describe("processBillingEvent", () => {
     expect(state.events.size).toBe(0);
   });
 
+  const paid: PaidAmount = { amountCents: 500, currency: "USD" };
   const purchase = (id: string, purchaseId = "cs_1"): BillingEvent => ({
     id,
     type: "purchase.completed",
@@ -233,6 +266,7 @@ describe("processBillingEvent", () => {
     customerId: "cus_7",
     product: "credits",
     units: 10_000,
+    paid,
   });
 
   it("records a purchase and links its customer", async () => {
@@ -241,7 +275,7 @@ describe("processBillingEvent", () => {
       status: "processed",
     });
     expect([...state.purchases.values()]).toEqual([
-      { organizationId: "org_1", product: "credits", units: 10_000 },
+      { organizationId: "org_1", product: "credits", units: 10_000, paid },
     ]);
     expect(state.accounts.get("org_1")).toMatchObject({ customerId: "cus_7" });
   });
@@ -266,6 +300,7 @@ describe("processBillingEvent", () => {
     organizationId: "org_1",
     product: "credits",
     units: 10_000,
+    paid,
     reason,
   });
 
@@ -289,7 +324,7 @@ describe("processBillingEvent", () => {
     await processBillingEvent(refund("evt_2", "chargeback"), "stripe", store);
     await processBillingEvent(purchase("evt_1"), "stripe", store);
     expect(state.purchases.size).toBe(1);
-    expect(state.purchases.get("cs_1")).toMatchObject({ refunded: "chargeback" });
+    expect(state.purchases.get("cs_1")).toMatchObject({ refunded: "chargeback", paid });
   });
 
   it("ignores a refund for an organization that no longer exists", async () => {
@@ -458,6 +493,7 @@ describe("processBillingEvent over generated delivery sequences", () => {
             customerId: "cus_1",
             product: "credits",
             units,
+            paid: null,
           });
         }
         const reason = random() < 0.4 ? (random() < 0.5 ? "refund" : "chargeback") : undefined;
@@ -471,6 +507,7 @@ describe("processBillingEvent over generated delivery sequences", () => {
               organizationId: "org_1",
               product: "credits",
               units,
+              paid: null,
               reason,
             });
           }

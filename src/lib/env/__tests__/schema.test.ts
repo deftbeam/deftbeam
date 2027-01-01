@@ -146,6 +146,12 @@ describe("parseEnv", () => {
     );
   });
 
+  it("puts each variable's name before its problem, and says where to set it", () => {
+    expect(() => parseEnv({ ...valid, EMAIL_TRANSPORT: "resend" })).toThrow(
+      /^✖ RESEND_API_KEY: is required when EMAIL_TRANSPORT=resend\n.*\.env/m,
+    );
+  });
+
   it("treats empty strings as missing", () => {
     expect(() => parseEnv({ ...valid, DATABASE_URL: "" })).toThrow(/DATABASE_URL/);
   });
@@ -245,7 +251,7 @@ describe("parseEnv", () => {
       expect(parseEnv({ ...withoutHost, SMTP_SERVICE: "qq" })).toMatchObject({
         SMTP_SERVICE: "qq",
       });
-      expect(() => parseEnv(withoutHost)).toThrow(/SMTP_SERVICE[\s\S]*SMTP_HOST/);
+      expect(() => parseEnv(withoutHost)).toThrow(/SMTP_HOST: .*SMTP_SERVICE/);
       expect(() => parseEnv({ ...withoutHost, SMTP_SERVICE: "no-such-mail" })).toThrow(
         /SMTP_SERVICE/,
       );

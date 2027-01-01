@@ -23,7 +23,17 @@ type AnalyticsEnv = Pick<Env, "ANALYTICS_PROVIDER" | "POSTHOG_KEY" | "POSTHOG_HO
 
 /** Whether anything is collected at all. */
 export function analyticsEnabled(env: AnalyticsEnv) {
-  return env.ANALYTICS_PROVIDER !== undefined && env.ANALYTICS_PROVIDER !== "none";
+  // Empty or missing only in a build that doesn't check the environment (SKIP_ENV_VALIDATION).
+  return Boolean(env.ANALYTICS_PROVIDER) && env.ANALYTICS_PROVIDER !== "none";
+}
+
+/**
+ * Whether browsers report page views (ANALYTICS_PAGE_VIEWS). A build with SKIP_ENV_VALIDATION sees
+ * the variable as text or not at all: unset means on, and any text but "true" means off.
+ */
+export function pageViewsEnabled(env: AnalyticsEnv & Pick<Env, "ANALYTICS_PAGE_VIEWS">) {
+  const pageViews = String(env.ANALYTICS_PAGE_VIEWS ?? "").toLowerCase();
+  return analyticsEnabled(env) && (pageViews === "" || pageViews === "true");
 }
 
 async function writeToOutbox(event: AnalyticsEvent) {

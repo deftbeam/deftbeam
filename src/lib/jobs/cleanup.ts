@@ -17,6 +17,7 @@ import {
 
 import type { Env } from "@/lib/env/schema";
 import { createLogger } from "@/lib/logger";
+import { NOTIFICATION_DAYS } from "@/lib/notifications/types";
 
 import { defineJob, type JobDatabase } from "./define";
 import { organizationCleanups, type OrganizationCleanup } from "./organization-cleanup";
@@ -30,7 +31,7 @@ const DAY = 24 * 60 * 60 * 1000;
  * Deletes rows that can no longer be used. Invitations stay for 30 days after they expire, so an
  * old link still says "expired" rather than "not found". Processed webhook events stay for 90 days,
  * well past how long payment providers keep retrying or let you resend an event. Notifications
- * stay for 90 days, read or not; the bell only ever shows the newest ones.
+ * stay for `NOTIFICATION_DAYS`, read or not, as /notifications says.
  */
 export async function removeExpiredRecords(db: JobDatabase, now = new Date()) {
   const before = (days: number) => new Date(now.getTime() - days * DAY);
@@ -50,7 +51,7 @@ export async function removeExpiredRecords(db: JobDatabase, now = new Date()) {
       .returning({ id: billingEvent.id }),
     db
       .delete(notification)
-      .where(lt(notification.createdAt, before(90)))
+      .where(lt(notification.createdAt, before(NOTIFICATION_DAYS)))
       .returning({ id: notification.id }),
   ]);
   return {
@@ -65,8 +66,9 @@ export async function removeExpiredRecords(db: JobDatabase, now = new Date()) {
 /**
  * Deletes the public demo's expired sandboxes (src/features/demo): first what features keep
  * outside the database (`sandboxCleanups`), then their organizations, which takes everything
- * they own and the sandbox rows, and their accounts. Nothing to do unless DEMO_MODE is on, since
- * only the demo creates sandboxes.
+ * they own and the sandbox rows, and their accounts. One whose cleanup fails stays for the next run,
+ * as in removeDueOrganizations(). Nothing to do unless DEMO_MODE is on, since only the demo creates
+ * sandboxes.
  */
 export async function removeExpiredSandboxes(
   context: { env: Env; db: JobDatabase },
@@ -78,14 +80,20 @@ export async function removeExpiredSandboxes(
     .select({ organizationId: demoSandbox.organizationId, userIds: demoSandbox.userIds })
     .from(demoSandbox)
     .where(lt(demoSandbox.expiresAt, now));
-  if (expired.length === 0) return 0;
-  const sandboxes = {
-    organizationIds: expired.map((sandbox) => sandbox.organizationId),
-    userIds: expired.flatMap((sandbox) => sandbox.userIds),
-  };
-  for (const cleanup of cleanups) await cleanup(sandboxes, context);
-  await db.delete(organization).where(inArray(organization.id, sandboxes.organizationIds));
-  await db.delete(user).where(inArray(user.id, sandboxes.userIds));
+  const failures: unknown[] = [];
+  for (const { organizationId, userIds } of expired) {
+    try {
+      for (const cleanup of cleanups) {
+        await cleanup({ organizationIds: [organizationId], userIds }, context);
+      }
+      await db.delete(organization).where(eq(organization.id, organizationId));
+      await db.delete(user).where(inArray(user.id, userIds));
+    } catch (error) {
+      log.error("demo sandbox not deleted", { organizationId, error });
+      failures.push(error);
+    }
+  }
+  if (failures.length > 0) throw failures[0];
   return expired.length;
 }
 

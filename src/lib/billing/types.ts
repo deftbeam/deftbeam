@@ -1,6 +1,13 @@
 import type { ChangeBilling } from "./internal/plan-change-policy";
 import type { Interval, PaidPlanId, SubscriptionPlanId } from "./plans";
 
+/**
+ * What was charged for a one-time purchase, after discounts and before tax, in the smallest unit of
+ * `currency` (the name says cents; it's yen in JPY). Not always the app's currency: some providers
+ * charge people in their own.
+ */
+export type PaidAmount = { amountCents: number; currency: string };
+
 /** A subscription's current state, as reported by the payment provider. */
 export type SubscriptionSnapshot = {
   organizationId: string;
@@ -40,6 +47,8 @@ export type BillingEvent = { id: string } & (
       customerId: string | null;
       product: string;
       units: number;
+      /** Null when the provider doesn't say; the purchase counts all the same. */
+      paid: PaidAmount | null;
     }
   | {
       /**
@@ -53,6 +62,8 @@ export type BillingEvent = { id: string } & (
       /** The purchase's product and units, so a refund that arrives before its purchase wins. */
       product: string;
       units: number;
+      /** What was charged before the refund. */
+      paid: PaidAmount | null;
       reason: "refund" | "chargeback";
     }
   | { type: "ignored"; providerType: string }
@@ -154,6 +165,12 @@ export type PlanChangePreview = {
 export interface BillingProvider {
   /** Its BILLING_PROVIDER value. */
   readonly id: string;
+  /**
+   * No real money moves: test keys, a sandbox account or the local provider. Pages where people
+   * pay say so (PaymentMode in features/billing). When a provider can't tell, it's false: a real
+   * charge must never be announced as a test.
+   */
+  readonly testMode: boolean;
   /**
    * Makes the organization's customer and returns its ID. It's stored before the first checkout
    * opens (`startCheckout`), so every checkout is for the same customer and the provider can see

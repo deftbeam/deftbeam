@@ -5,7 +5,7 @@ import type { Env } from "@/lib/env/schema";
 import { createLocalBilling } from "./local";
 import { createNoBilling } from "./none";
 import { parseSalesPrices } from "./internal/price-ids";
-import { createStripeProvider } from "./stripe/stripe";
+import { createStripeProvider, isStripeTestKey } from "./stripe/stripe";
 import type { BillingProvider } from "./types";
 
 // Builds the configured provider from an environment. Not `server-only`, so background jobs
@@ -33,6 +33,7 @@ function stripeFromEnv(env: Env): BillingProvider {
     salesPrices: parseSalesPrices(env.STRIPE_SALES_PRICES) ?? {},
     tax: env.STRIPE_TAX,
     portalConfiguration: env.STRIPE_PORTAL_CONFIGURATION,
+    testMode: isStripeTestKey(env.STRIPE_SECRET_KEY),
   });
 }
 

@@ -44,6 +44,9 @@ page's session or database read waits without a boundary. A `loading.tsx`, turni
 `<Suspense fallback={<PageSkeleton />}>` inside the page itself, as every page in `src/app` does
 (the exported page renders the boundary; an async component inside does the work). A page with
 nothing to show, such as a bare redirect, belongs in `next.config.ts` `redirects` instead.
+Judge the skeleton in a production build: `pnpm dev` doesn't prefetch, so a click waits for the
+route to compile and render and the skeleton never shows. Built, the prefetched page shows it at
+once, for only as long as the data takes (a few milliseconds against a local database).
 
 **Visited pages stay mounted, hidden.**
 Symptom: a returning visitor finds a form disabled; a test locator matches two "Email" fields.
@@ -54,6 +57,14 @@ stays put and shows a result ("Check your inbox") keeps it too: someone who sign
 came back to `/sign-up` found the last address instead of the form (2026-12-05). Call
 `useResetWhenHidden()` (`src/features/auth/use-reset-when-hidden.ts`) when the result is set; it
 clears it as the page is hidden.
+
+**A link to a section of another page stopped at the top of it.**
+Symptom: `/account#notifications` opened at the section the first time and at the top of the page on
+every later visit; the address opened directly stayed at the top too, but only in a production build
+(`pnpm dev` hid it). Cause: Next.js, and the browser on a full load, look for the section once, and a
+page that reads the session shows its skeleton then, so there's no section yet and the jump is dropped.
+Do: nothing per page: `ScrollToHash` (`src/components/scroll-to-hash.tsx`, in the root layout) waits for
+the section, whatever page the link leads to. Reloads, back and forward are left to the browser.
 
 **A link opened in a new tab from a sandboxed frame inherits the sandbox.**
 Symptom: in the demo inbox, an email's link opened with Ctrl-click showed the app without styles
@@ -98,7 +109,17 @@ in the browser, and React warns whenever it creates a `<script>` there (it never
 renders its theme script inside its provider. Do: the provider passes `scriptProps` with
 `type: "text/plain"` except while hydrating (`useSyncExternalStore`), so the server HTML keeps the
 working script and client-built copies are inert data. Don't render inline scripts from client
-components without the same care.
+components without the same care: `useIsHydrating()` (`src/hooks/use-is-hydrating.ts`) says when.
+
+**A setting kept in the browser shows its default first, then jumps.**
+Symptom: with the sidebar collapsed, every reload showed it open for half a second, then pushed the
+page aside. Cause: the signed-in shell is prerendered, so the server doesn't know the cookie, and
+React applies it only once it hydrates; a test of the final state passes. Do: a small inline
+script inside the element sets its attributes before the first paint (`SavedStateScript` in
+`src/components/ui/sidebar.tsx`), the element has `suppressHydrationWarning`, and the test looks at
+every frame (`e2e/shell.spec.ts`), not only the last. React doesn't know what the script wrote:
+after hydrating, write the current state once more, or a click made before that part hydrated leaves
+it stuck.
 
 **A grid column grows to its widest child.**
 Symptom: on a phone the whole settings page scrolled sideways (720px wide on a 375px screen) and
@@ -266,7 +287,8 @@ Several membership changes can race. Do: if you add quantity syncing, do it in a
 members when it runs (with a `dedupeKey`), and let the provider's webhook store the result.
 
 **A trial is once per organization.**
-Do: decide with `trialDaysFor()`; any past subscription, even a canceled one, rules out another.
+Do: decide with `trialDaysFor()`; any past subscription, even a canceled one, rules out another. The
+days left of a plan given by hand are free days too, but never past the day it ends.
 
 **A raw `sql` expression can't take a `Date`, and Postgres keeps finer times than JavaScript.**
 Symptom: a query comparing ``sql`date_trunc(...)` `` (or any raw expression) with a `Date` fails

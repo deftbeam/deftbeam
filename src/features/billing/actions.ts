@@ -1,14 +1,22 @@
 "use server";
 
 import { getLocale } from "next-intl/server";
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { applyBillingEvent } from "@/features/billing/apply-event";
+import { currentSubscription } from "@/features/billing/current-subscription";
 import { goToProvider } from "@/features/billing/go-to-provider";
 import { requireOrg, requirePermission } from "@/lib/auth/organization";
 import { hasPermission } from "@/lib/auth/permissions";
-import { accountAtProvider, hasAccess, trialDaysFor } from "@/lib/billing/entitlements";
+import { isStaleTab, SHOWN_ORGANIZATION_FIELD } from "@/lib/auth/shown-organization";
+import {
+  accountAtProvider,
+  hasAccess,
+  paysPreviousProvider,
+  trialDaysFor,
+} from "@/lib/billing/entitlements";
 import { decideChange } from "@/lib/billing/internal/plan-change-policy";
 import { billableQuantity, INTERVALS, PAID_PLAN_IDS, PLANS } from "@/lib/billing/plans";
 import {
@@ -16,14 +24,19 @@ import {
   billingProvider,
   countMembers,
   getBillingAccount,
+  getEntitlements,
   readBillingAccount,
 } from "@/lib/billing/server";
-import { snapshotFromAccount } from "@/lib/billing/internal/snapshot";
 import { env } from "@/lib/env";
 import { recordEvent } from "@/lib/events/server";
 import { createLogger } from "@/lib/logger";
 
 const BILLING_PAGE = `${env.NEXT_PUBLIC_APP_URL}/settings/billing`;
+// Where a portal that didn't open comes back to, told apart from a checkout: nothing was being paid.
+const PORTAL_FAILED_PAGE = `${BILLING_PAGE}?opening=portal`;
+// Asked for in a tab still showing another organization (isStaleTab()): nothing was opened, and the
+// page says which organization is the active one.
+const SWITCHED_PAGE = `${BILLING_PAGE}?switched=1`;
 const log = createLogger("billing");
 
 const checkoutSchema = z.object({
@@ -33,7 +46,15 @@ const checkoutSchema = z.object({
 
 /** Sends someone who manages billing to the provider's checkout for a paid plan. */
 export async function startCheckout(formData: FormData) {
-  const { user, organization } = await requirePermission({ billing: ["manage"] });
+  const { user, organization } = await requireOrg();
+  // Before the permission: whoever may not pay in the organization switched to is told the same.
+  if (isStaleTab(organization, formData.get(SHOWN_ORGANIZATION_FIELD))) {
+    // The redirect alone keeps the layout, whose header and forms would go on naming the other
+    // organization, so every next try would be refused too.
+    refresh();
+    redirect(SWITCHED_PAGE);
+  }
+  await requirePermission({ billing: ["manage"] });
   // The billing page explains why there's nothing to buy (BILLING_PROVIDER=none).
   if (!billingEnabled()) redirect(BILLING_PAGE);
   const { plan, interval } = checkoutSchema.parse(Object.fromEntries(formData));
@@ -43,31 +64,50 @@ export async function startCheckout(formData: FormData) {
     actorId: user.id,
     data: { plan, interval },
   });
-  const [account, members] = await Promise.all([
-    getBillingAccount(organization.id),
+  const [{ account, grant }, members] = await Promise.all([
+    getEntitlements(organization.id),
     countMembers(organization.id),
   ]);
   const quantity = billableQuantity(PLANS[plan], members);
 
   // Never open a second subscription. Plans change in place where the provider supports it, and
   // in its customer portal otherwise. In place, the change is shown with its price first (the
-  // confirmation page) and made only when that page sends it back confirmed, and only when the
-  // change policy says it's made now (docs/billing.md, "Changing plans").
+  // confirmation page) and made only when that page sends it back confirmed, billed the way it
+  // was shown, and only when the change policy says it's made now (docs/billing.md, "Changing
+  // plans").
   const provider = billingProvider();
-  // Another provider's account (BILLING_PROVIDER was switched) starts a new checkout here; the
-  // full account still decides the trial below.
+  // BILLING_PROVIDER was switched. Still paid there: the billing page says to contact support.
+  if (paysPreviousProvider(account, provider.id)) redirect(BILLING_PAGE);
+  // Otherwise another provider's account starts a new checkout here; the full account still
+  // decides the trial below.
   const own = accountAtProvider(account, provider.id);
   if (own?.subscriptionId && hasAccess(own.status) && provider.planChange) {
     const changePage = `${BILLING_PAGE}/change?${new URLSearchParams({ plan, interval })}`;
-    if (formData.get("confirmed") !== "yes") redirect(changePage);
-    const current = snapshotFromAccount(own);
-    const decision = current ? decideChange(current, { plan, interval }) : null;
-    // Refused (a payment due) or at the renewal (support makes it): the page says which.
-    if (!decision || !("when" in decision) || decision.when !== "now") redirect(changePage);
+    const confirmed = formData.get("confirmed");
+    if (!confirmed) redirect(changePage);
+    const current = await currentSubscription(own).catch((error: unknown) => {
+      log.warn("plan change not made, reading the subscription failed", {
+        organizationId: organization.id,
+        error,
+      });
+      return null;
+    });
+    const decision = current ? decideChange(current, { plan, interval }, { grant }) : null;
+    // Refused (a payment due, or canceled) or at the renewal (support makes it): the page says which. Billed
+    // another way than they confirmed (the trial ended meanwhile): it shows the new price first.
+    if (
+      !current ||
+      !decision ||
+      !("when" in decision) ||
+      decision.when !== "now" ||
+      decision.billing !== confirmed
+    ) {
+      redirect(changePage);
+    }
     let unpaid: Awaited<ReturnType<typeof provider.planChange.apply>>;
     try {
       unpaid = await provider.planChange.apply({
-        subscriptionId: own.subscriptionId,
+        subscriptionId: current.subscriptionId,
         plan,
         interval,
         quantity,
@@ -81,13 +121,13 @@ export async function startCheckout(formData: FormData) {
     }
     // Nothing has changed yet: the webhook stores the new plan once the person has paid there.
     if (unpaid) redirect(unpaid.paymentUrl);
-    await storeChangedSubscription(own.subscriptionId, organization.id);
+    await storeChangedSubscription(current.subscriptionId, organization.id);
     redirect(`${BILLING_PAGE}?changed=${plan}&interval=${interval}`);
   }
   if (own?.customerId && hasAccess(own.status)) {
     const customerId = own.customerId;
     await goToProvider(
-      { page: "portal", organizationId: organization.id, back: BILLING_PAGE },
+      { page: "portal", organizationId: organization.id, back: PORTAL_FAILED_PAGE },
       () =>
         provider.createPortal({
           organizationId: organization.id,
@@ -108,7 +148,7 @@ export async function startCheckout(formData: FormData) {
         plan,
         interval,
         quantity,
-        trialDays: trialDaysFor(PLANS[plan], account),
+        trialDays: trialDaysFor(PLANS[plan], account, grant),
         locale,
         successUrl: `${BILLING_PAGE}?checkout=success`,
         cancelUrl: BILLING_PAGE,
@@ -174,20 +214,27 @@ async function storeChangedSubscription(subscriptionId: string, organizationId: 
   }
 }
 
-/** Opens the provider's customer portal: change plan, cancel, payment methods, invoices. */
-export async function openBillingPortal() {
-  const { organization } = await requirePermission({ billing: ["manage"] });
+/**
+ * Opens the provider's customer portal: change plan, cancel, payment methods, invoices. `shownId` is
+ * the organization the page with the link shows, or null when the address was opened by itself.
+ */
+export async function openBillingPortal(shownId: string | null) {
+  const { organization } = await requireOrg();
+  if (shownId !== null && isStaleTab(organization, shownId)) redirect(SWITCHED_PAGE);
+  await requirePermission({ billing: ["manage"] });
   const provider = billingProvider();
   const own = accountAtProvider(await getBillingAccount(organization.id), provider.id);
   if (!billingEnabled() || !own?.customerId) redirect("/settings/billing");
 
   const customerId = own.customerId;
-  await goToProvider({ page: "portal", organizationId: organization.id, back: BILLING_PAGE }, () =>
-    provider.createPortal({
-      organizationId: organization.id,
-      customerId,
-      returnUrl: BILLING_PAGE,
-    }),
+  await goToProvider(
+    { page: "portal", organizationId: organization.id, back: PORTAL_FAILED_PAGE },
+    () =>
+      provider.createPortal({
+        organizationId: organization.id,
+        customerId,
+        returnUrl: BILLING_PAGE,
+      }),
   );
 }
 
@@ -203,9 +250,14 @@ export async function confirmCheckout(checkoutId: string): Promise<boolean> {
   if (!hasPermission(member, { billing: ["manage"] })) return false;
   const provider = billingProvider();
   if (!provider.readCheckout || !/^[\w-]{1,255}$/.test(checkoutId)) return false;
-  let subscription;
   try {
-    subscription = await provider.readCheckout(checkoutId);
+    const subscription = await provider.readCheckout(checkoutId);
+    if (!subscription || subscription.organizationId !== organization.id) return false;
+    await applyBillingEvent(
+      { id: `checkout_${checkoutId}`, type: "subscription.changed", subscription },
+      provider.id,
+    );
+    return true;
   } catch (error) {
     // An unknown ID, or the provider can't be reached: the page keeps waiting for the webhook.
     log.warn("reading the checkout back failed, waiting for the webhook", {
@@ -215,10 +267,4 @@ export async function confirmCheckout(checkoutId: string): Promise<boolean> {
     });
     return false;
   }
-  if (!subscription || subscription.organizationId !== organization.id) return false;
-  await applyBillingEvent(
-    { id: `checkout_${checkoutId}`, type: "subscription.changed", subscription },
-    provider.id,
-  );
-  return true;
 }

@@ -9,8 +9,17 @@ import type { Env } from "@/lib/env/schema";
 // connection passed in, instead of importing them.
 export type JobDatabase = PostgresJsDatabase<typeof schema>;
 
-/** `delaySeconds`: run it no sooner than this, for a retry schedule of a job's own. */
-export type EnqueueOptions = { delaySeconds?: number };
+export type EnqueueOptions = {
+  /** Run it no sooner than this, for a retry schedule of a job's own. */
+  delaySeconds?: number;
+  /**
+   * The transaction the job belongs to: it's queued when that commits, and never if it rolls back.
+   * For a job nothing would queue again if the server stopped between the change and the queueing.
+   */
+  tx?: Pick<JobDatabase, "execute">;
+  /** A UUID of your own for the job, to take it back with `dequeue()`. */
+  id?: string;
+};
 
 export type JobContext = {
   env: Env;

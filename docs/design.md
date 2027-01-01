@@ -49,14 +49,18 @@ action color (`cta`) for the primary button. Single-color palettes (`indigo`, `o
 | `muted` / `muted-foreground`     | quiet bands (`bg-muted/30`), hover rows; secondary text, hints, meta    |
 | `accent`                         | hover and highlighted items in menus (used by the shadcn/ui primitives) |
 | `destructive`                    | delete buttons, errors, the `past_due` badge                            |
-| `success`, `warning`, `info`     | form feedback tones, setup checkmarks and preview status chips          |
+| `success`, `warning`, `info`     | form feedback tones, status badges, setup checkmarks                    |
 | `border`, `input`                | dividers and card edges; form-field edges                               |
 | `ring`                           | follows `primary`, at half strength: `ring-ring/50`                     |
 | `sidebar-*`                      | the app sidebar only                                                    |
 | `chart-1`…`chart-5`              | charts; `chart-1` is the main series                                    |
 
 Contrast: text/background pairs in every palette meet WCAG AA (4.5:1) in both light and dark mode,
-and bold filled CTA buttons meet WCAG 1.4.11 UI-control contrast (≥ 3.0:1 light, ≥ 4.5:1 dark);
+the primary button's label, the `success`, `warning` and `info` badges and `destructive` text on its
+own tint (up to `bg-destructive/15` on cards, dialogs and the canvas, `/10` on `bg-muted`) included,
+also while hovered. For a status, use a `Badge`
+instead of writing `bg-warning/12 text-warning`: on its own tint the plain color is too pale to read
+in light mode.
 [`src/config/__tests__/theme.test.ts`](../src/config/__tests__/theme.test.ts) checks all ten
 palettes on every `pnpm test` run.
 
@@ -67,7 +71,8 @@ Edit [`src/config/theme.ts`](../src/config/theme.ts):
 - `theme.palette`: switch between `"datapulse"` (default), `"salespro"`, `"indigo"`, `"ocean"`,
   `"emerald"`, `"graphite"`, `"violet"`, `"rose"`, `"amber"` and `"teal"`.
 - `theme.radius`: switch corner rounding between `"sharp"` (`0.5rem`), `"modern"` (`0.75rem`,
-  default) and `"soft"` (`1rem`).
+  default) and `"soft"` (`1.25rem`). The logo's tile (`BrandMark`) has its own corners for each,
+  a share of its size, so it never turns into a circle.
 - `theme.heroLayout`: switch the landing page hero between `"centered"` (default, with the framed
   product preview below) and `"split"` (two columns).
 
@@ -122,18 +127,19 @@ own.
 | `gap-6`           | the blocks of an app page (header, cards, lists) |
 | `gap-8`… `gap-10` | the blocks of a marketing section                |
 
-Page widths, by kind of page. Each page centers itself with `mx-auto` and a `max-w-*`; the app
-layout already adds `px-4 py-6 sm:px-6 lg:py-8` around it.
+Page widths, by kind of page. The app layout already centers its pages at `max-w-[1600px]` with
+`px-4 py-6 sm:px-6 lg:px-8 lg:py-8` around them; a page that should be narrower centers itself with
+`mx-auto` and a `max-w-*`, and gives its `PageSkeleton` the same width.
 
-| Kind of page                         | Width                         | Example                       |
-| ------------------------------------ | ----------------------------- | ----------------------------- |
-| Dashboard (a grid of cards)          | `max-w-5xl`                   | `/dashboard`                  |
-| A feature's list or record           | `max-w-4xl`                   | `/projects`, `/projects/[id]` |
-| Settings (menu and sections)         | `max-w-5xl` (from its layout) | `/settings/*`                 |
-| A single form in a card              | `w-full max-w-sm`             | sign-in, new organization     |
-| Marketing: grids                     | `max-w-6xl px-4 sm:px-6`      | the home page's features      |
-| Marketing: hero                      | `max-w-4xl`                   | the home page's top           |
-| Marketing: text, FAQ, call to action | `max-w-3xl`                   | pricing teaser, FAQ, legal    |
+| Kind of page                         | Width                    | Example                    |
+| ------------------------------------ | ------------------------ | -------------------------- |
+| Dashboard, a feature's list          | none: the app layout's   | `/dashboard`, `/projects`  |
+| A feature's record                   | `max-w-3xl`              | `/projects/[id]`           |
+| Settings (menu and sections)         | none: the app layout's   | `/settings/*`              |
+| A single form in a card              | `w-full max-w-sm`        | sign-in, new organization  |
+| Marketing: grids                     | `max-w-6xl px-4 sm:px-6` | the home page's features   |
+| Marketing: hero                      | `max-w-4xl`              | the home page's top        |
+| Marketing: text, FAQ, call to action | `max-w-3xl`              | pricing teaser, FAQ, legal |
 
 A page-level grid's column is `grid-cols-[minmax(0,1fr)]` whenever it can hold something wide (a
 tab row, a table), or the whole page scrolls sideways on a phone (`docs/pitfalls.md`). Marketing
@@ -145,14 +151,14 @@ section may take the quiet band `bg-muted/30`.
 - **Radius:** controlled by `theme.radius` (`0.75rem` / 12px for `"modern"` by default). Buttons
   and inputs use `rounded-lg`, cards and linked tiles `rounded-xl`, hero preview and bento feature
   cards `rounded-2xl`, badges are pills. Nothing is square.
-- **Edges:** a `Card` draws its edge with `ring-1 ring-foreground/8` (dark `ring-foreground/10`),
-  not a border. Anything that should look like a card but isn't one (a linked tile) copies that
-  ring, so `border-*` classes on a card do nothing: to mark one, use `ring-2 ring-primary` (the
+- **Edges:** a `Card` draws its edge with `ring-1 ring-border/80` (dark `ring-foreground/10`),
+  not a border. Anything that should look like a card but isn't one (a linked tile) draws its
+  own, `ring-1 ring-foreground/10`. `border-*` classes on a card do nothing: to mark one, use `ring-2 ring-primary` (the
   current plan does).
 - **Elevation:** cards carry the soft layered `shadow-card` token, primary buttons carry the colored
   glow `shadow-cta`, and the landing page's framed product preview carries `shadow-float`. Menus,
   dialogs and sheets keep the shadows their shadcn/ui primitives give them.
-- **Page ground:** signed-in pages sit on `bg-muted/85` in light mode (set once in the `(app)`
+- **Page ground:** signed-in pages sit on `bg-muted/50` in light mode (set once in the `(app)`
   layout), lifting pure-white cards and sidebar cleanly off the cool-slate canvas; in dark mode the
   page is `background` and cards are already a step lighter. Public and sign-in pages stay on
   `background`; marketing heroes may add the subtle `.hero-ambient` top radial wash and
@@ -172,20 +178,23 @@ Reach for these first; they already have the states, the accessible names and th
 | A destructive action             | `ConfirmAction` (`src/components/confirm-action.tsx`) with a `destructive` button                                                                                                                                                                                                                                                                   |
 | Access given or taken away       | A confirmation first, naming who gets or loses what (a role, a plan, an invitation), also when a picker or checkbox makes the change (`MemberActions`): one slip shouldn't change who can do what                                                                                                                                                   |
 | A link that looks like a button  | `<Link className={buttonVariants(...)}>`; `<a>` for a download                                                                                                                                                                                                                                                                                      |
-| A form opened from the page      | `Dialog` from the page's primary button (`NewProjectDialog`); it ignores clicks outside, so a stray click keeps what was typed (`disablePointerDismissal={false}` only for a dialog with nothing to lose, such as an image preview)                                                                                                                 |
+| A form opened from the page      | `Dialog` from the page's primary button (`NewProjectDialog`); it ignores clicks outside, so a stray click keeps what was typed (`disablePointerDismissal={false}` only for a dialog with nothing to lose, such as an image preview), and stays open while its form's `SubmitButton` waits for the answer                                            |
 | A field and its error            | `TextField` / `TextareaField` + `useFieldErrorText()` (`src/components/text-field.tsx`); `<Field data-invalid>` + `aria-invalid` + `<FieldError>` (`src/components/ui/field.tsx`) for selects/custom controls (never raw `<Label>` + `<p className="text-destructive">`); form-level result only: `FormMessage` (`src/components/form-message.tsx`) |
 | A form sent from the browser     | `useFormSubmit(schema, send)` (`src/hooks/use-form-submit.ts`) for a form that calls `authClient` from `onSubmit`: field errors, the failure text and `pending`, as in `ProfileForm`; a Server Action's form uses `useActionState` instead                                                                                                          |
-| A quick result                   | `toast.success(text)` (`src/components/ui/sonner.tsx`): "Saved", "Invitation sent"; top of the screen, gone in 4 s, with a close button                                                                                                                                                                                                             |
+| A quick result                   | `toast.success(text)` (`src/components/ui/sonner.tsx`): "Saved", "Invitation sent"; top center (along the top on phones) with semantic `richColors`, gone in 4 s, with a close button                                                                                                                                                               |
+| A panel opened from a button     | `Popover` (`src/components/ui/popover.tsx`) when it holds more than a list of actions, such as the notification bell; `DropdownMenu` is for actions only, since a menu's keyboard and screen reader behavior doesn't allow other controls in it                                                                                                     |
 | A search over a list             | `SearchForm` (`src/components/search-form.tsx`): a GET form, so the search is in the URL; the page's other filters in `params` (kept by the search and by Clear, which shows only while there's a query), `anchor` for the results                                                                                                                  |
 | Filters with a few choices       | `FilterPills` (`src/components/filter-pills.tsx`): links, so a filter is in the URL; `value`, `options` and `href(value)`, usually `buildHref()` with the page's other filters                                                                                                                                                                      |
+| Tabs between a page's lists      | `LinkTabs` (`src/components/link-tabs.tsx`): links, so the tab is in the URL, each with its list's `count`; above the lists, the search beside it                                                                                                                                                                                                   |
+| How much of a limit is used      | `UsageBar` (`src/components/usage-bar.tsx`) under the numbers: amber from 80%, red only over the limit; `tone` where the numbers don't say it (used up, but credits remain)                                                                                                                                                                         |
 | One choice of a few, at once     | `SegmentedControl` (`src/components/segmented-control.tsx`): radio buttons side by side that change what the page shows, as the billing interval on the plan cards; not kept in the URL or saved                                                                                                                                                    |
 | An empty list                    | `EmptyState` (`src/components/empty-state.tsx`): `variant="dashed"` with an icon and the next step for an empty collection; the compact default for no matches                                                                                                                                                                                      |
 | A list's URL                     | read with `parseSearchParams()` (a Zod schema, a `.catch()` per field), links from `buildHref()` (`src/lib/url/search-params.ts`); a search term in SQL: `ilike(column, contains(term))` (`src/lib/db/search.ts`), never `%${term}%`                                                                                                                |
 | A page's top heading             | `PageHeader` (`src/components/page-header.tsx`): optional back link, `h1` title, description/status and right-aligned actions that wrap cleanly on phones                                                                                                                                                                                           |
 | A tall table or list (200+ rows) | `TableScrollFrame` (`src/components/table-scroll-frame.tsx`): bounds height on desktop (`lg:`) with a sticky `<thead>`, scrolls horizontally on narrow screens without breaking sticky positioning on nested `Table` wrappers, and keeps natural page scrolling on phones                                                                           |
-| A long list                      | `<Pagination>` under it (`src/components/pagination.tsx`), the query reading one `pageWindow()` (`src/lib/url/paging.ts`), as on Projects                                                                                                                                                                                                           |
-| A link in the sidebar            | `SidebarLink` (`src/components/sidebar-link.tsx`): icon, label, tooltip when collapsed, current page marked, and the phone overlay closed after a tap                                                                                                                                                                                               |
-| A status or role                 | `Badge` (see "Color" for the variant)                                                                                                                                                                                                                                                                                                               |
+| A long list                      | `<Pagination>` under it (`src/components/pagination.tsx`), the query reading one `pageWindow()` (`src/lib/url/paging.ts`), as on Projects and Settings > Members (`listMembers()`)                                                                                                                                                                  |
+| A link in the sidebar            | `SidebarLink` (`src/components/sidebar-link.tsx`): icon, label, tooltip when collapsed, current page marked, and the drawer closed after a tap                                                                                                                                                                                                      |
+| A status or role                 | `Badge`: `success` (active, paid, delivered), `warning` (needs attention soon), `destructive` (failed, blocked), `info` (in progress, on trial), `secondary` (neutral: a role, a count, off)                                                                                                                                                        |
 | A notice on a page               | `Alert` (`destructive` for errors)                                                                                                                                                                                                                                                                                                                  |
 | A topic on a settings page       | `SettingsSection` (`src/components/settings-section.tsx`); destructive actions in one `tone="danger"` section of `DangerAction` rows                                                                                                                                                                                                                |
 | Loading                          | `PageSkeleton` as the page's Suspense fallback; `Skeleton` for one control                                                                                                                                                                                                                                                                          |
@@ -207,7 +216,7 @@ is the link; hover tints the ring with the accent, keyboard focus shows the ring
 // A plain tile in a list
 <Link
   href={href}
-  className="block h-full rounded-xl bg-card p-4 ring-1 ring-foreground/10 transition-shadow outline-none hover:ring-primary/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+  className="block h-full rounded-xl bg-card p-4 wrap-anywhere ring-1 ring-foreground/10 transition-shadow outline-none hover:ring-primary/40 focus-visible:ring-3 focus-visible:ring-ring/50"
 >
   <p className="font-medium">{name}</p>
   <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{description}</p>
@@ -248,8 +257,7 @@ gray): `buttonVariants({ variant: "ghost", size: "sm", className: "font-medium t
   icon fill, with longest-prefix matching so only one entry is active at a time.
 - Record count badges use `SidebarMenuBadge` **outside** the `<Link>` (so link accessible names stay
   pure for E2E) and render `null` when zero.
-- Footer quota card shows real plan usage (`used / limit`) with a threshold-colored `h-1.5` bar
-  (`bg-primary`, `bg-warning` at ≥ 80%, `bg-destructive` at 100%).
+- Footer quota card shows real plan usage (`used / limit`) with a `UsageBar`.
 
 **Bento feature card**, a marketing capability tile (`rounded-2xl` with `shadow-card` and an accent
 icon chip):
@@ -295,15 +303,13 @@ Copy the closest one. Each app page also wraps its content in `<Suspense fallbac
 line and the primary button; then the list or its empty state.
 
 ```tsx
-<div className="mx-auto grid max-w-4xl gap-6">
-  <div className="flex flex-wrap items-end justify-between gap-3">
-    <div>
-      <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
-      <p className="text-sm text-muted-foreground">{t("usage", …)}</p>
-    </div>
-    {/* the primary button, or at the limit an outline link to the plans, or nothing for viewers */}
-  </div>
-  {/* the list (`grid gap-3 sm:grid-cols-2` of linked tiles) or the empty state */}
+<div className="grid grid-cols-[minmax(0,1fr)] gap-6">
+  <PageHeader
+    title={t("title")}
+    description={t("usage", …)}
+    actions={/* the primary button, or at the limit an outline link to the plans, or nothing for viewers */}
+  />
+  {/* the list (`grid gap-3 sm:grid-cols-2 lg:grid-cols-3` of linked tiles) or the empty state */}
 </div>
 ```
 
@@ -311,8 +317,9 @@ line and the primary button; then the list or its empty state.
 
 - **Never stack two paginated lists vertically on one page.** Separate distinct collections (such as
   Users and Organizations) with URL-driven Tabs (`?tab=...`, showing counts and auto-switching to
-  the matching tab on search), so paging one list never bounces the user back over another. They
-  are links: a `<nav>` with `aria-current`, never `role="tab"`, which promises arrow keys.
+  the matching tab on search), so paging one list never bounces the user back over another. Use
+  `LinkTabs` (`src/components/link-tabs.tsx`), as Settings > Members does for its pending
+  invitations.
 - **Dual pagination + anchor scroll.** Pair a compact header pager
   (`<Pagination compact anchor="section-id" ... />` inside `CardHeader`) with the full bottom
   `<Pagination anchor="section-id" ... />` (clickable page numbers + `Page X of Y`). Passing
@@ -327,8 +334,9 @@ line and the primary button; then the list or its empty state.
   (including `CardContent`) uses `grid-cols-[minmax(0,1fr)]`, and every flex row gives its text
   column `min-w-0 flex-1` with `truncate` on long strings.
 
-**App record page** (`projects/[id]`): the same header with the record's name, its actions on the
-right (`outline`, destructive through `ConfirmAction`), then its content in `Card`s.
+**App record page** (`projects/[id]`): `PageHeader` with the record's name, `backHref` to the list
+and its actions on the right (`outline`, destructive through `ConfirmAction`), then its content in
+`Card`s. Edit opens the form that adds a record, filled in (`EditProjectDialog`, `ProjectForm`).
 
 **Dashboard**: `PageHeader` with the welcome title, organization name, and the view's one primary
 button (`NewProjectDialog`, or an `outline` link to `/settings/billing` at the plan limit); setup
@@ -338,7 +346,7 @@ pill and `text-success` completed rows (`fill-success/15` check icon, never dull
 sized to the card, not the screen: `@container` on the card and `text-2xl @[13rem]:text-3xl
 whitespace-nowrap` on the figure, so "US$5,651.83" fits five to a row; round money to whole units
 there and put the exact amount in `title`,
-optional `bg-success/12 text-success` status pill, soft-duotone icon chips); then cards of recent
+optional `<Badge variant="success">` status pill, soft-duotone icon chips); then cards of recent
 items with semantic status dots and a `text-primary` "View all" link in the card header.
 
 **Settings** (`settings/*`): the settings layout gives the contextual `SettingsHeading` and
@@ -407,7 +415,7 @@ Every interactive element has all of these, and the shared components already do
     browser-native HTML5 tooltips show: they follow the browser's OS language instead of the route
     locale and break visual consistency.
   - **Field-level errors** (missing or invalid input on a visible field) always render through
-    `TextField` (`src/components/text-field.tsx`), or for a `Textarea` / `NativeSelect` / custom
+    `TextField` or `TextareaField` (`src/components/text-field.tsx`), or for a `NativeSelect` / custom
     control through `<Field data-invalid>` + `<FieldLabel>` + control with `aria-invalid` and
     `aria-describedby` + `<FieldError>` (`src/components/ui/field.tsx`). Every invalid field turns
     its label red, its border red, and shows the message directly beneath it. Never hand-roll
@@ -416,6 +424,9 @@ Every interactive element has all of these, and the shared components already do
     cross-field conflict) always render in ONE `<FormMessage tone="error">` at the top of the form.
     Never put a single visible field's validation error in a top `<FormMessage>` banner, including
     inside confirmation dialogs that collect required input.
+- **Editing one saved name:** Save stays off until the value differs from the saved one
+  (`useSavedValue()`, `src/hooks/use-saved-value.ts`), so the button confirms the save next to it.
+  The result is still a toast; never a second message for the same save.
 - **Done:** a result that needs no reading ("Saved", "Invitation sent", "Password changed") is a
   toast. One that must stay where it happened (check your inbox, a payment still being confirmed,
   a declined invitation) is a `FormMessage` in its tone: `success`, `info`, `warning` or `error`.
@@ -431,8 +442,8 @@ Every interactive element has all of these, and the shared components already do
 
 - At 375px: header rows wrap (`flex flex-wrap … gap-3`), grids drop to one column, the app header
   moves the language and theme controls into the account menu, nothing scrolls sideways.
-- Touch targets are at least 32px tall (`Button`'s default `h-8`); use `size="lg"` (36px) for the
-  main call to action on public pages.
+- Touch targets are at least 32px tall (`Button`'s `sm`; its default is 36px); use
+  `size="lg"` (40px) for the main call to action on public pages.
 - Dark mode needs nothing per component when only tokens are used. Check both themes anyway:
   `primary/10` chips, `bg-muted/30` bands and rings are the places where a mistake shows.
 - Every string is a message in every language (`docs/i18n.md`); check each new screen in `/zh` for
@@ -448,7 +459,7 @@ Every interactive element has all of these, and the shared components already do
 - [ ] `lucide-react` icons only (no emojis), `BrandMark` for brand identity, `tabular-nums` on
       metrics/counts/prices.
 - [ ] Hover, focus, pending, error and empty states all present.
-- [ ] Every non-search `<form>` sets `noValidate`; field errors use `TextField` or
+- [ ] Every non-search `<form>` sets `noValidate`; field errors use `TextField`, `TextareaField` or
       `<Field data-invalid>` + `aria-invalid` + `<FieldError>`, and `<FormMessage tone="error">` is
       reserved for form-level errors only.
 - [ ] Figures fit their card at the largest real value, with the cards as narrow as they get

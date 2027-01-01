@@ -289,6 +289,9 @@ describe("Stripe webhooks", () => {
       mode: "payment",
       payment_status: "paid",
       customer: "cus_1",
+      amount_total: 550,
+      total_details: { amount_discount: 0, amount_shipping: 0, amount_tax: 50 },
+      currency: "usd",
       metadata: { organizationId: "org_1", product: "credits", units: "10000" },
       ...overrides,
     } as unknown as Stripe.Response<Stripe.Checkout.Session>;
@@ -314,17 +317,27 @@ describe("Stripe webhooks", () => {
       customerId: "cus_1",
       product: "credits",
       units: 10_000,
+      paid: { amountCents: 500, currency: "USD" },
     });
   });
 
   it("records a purchase a promotion code made free", async () => {
     const { deliver, stripe } = setup();
     vi.spyOn(stripe.checkout.sessions, "retrieve").mockResolvedValue(
-      paymentSession({ payment_status: "no_payment_required" }),
+      paymentSession({
+        payment_status: "no_payment_required",
+        amount_total: 0,
+        total_details: { amount_discount: 500, amount_shipping: 0, amount_tax: 0 },
+      }),
     );
     expect(
       await deliver("checkout.session.completed", { id: "cs_1", mode: "payment" }),
-    ).toMatchObject({ type: "purchase.completed", purchaseId: "cs_1", units: 10_000 });
+    ).toMatchObject({
+      type: "purchase.completed",
+      purchaseId: "cs_1",
+      units: 10_000,
+      paid: { amountCents: 0, currency: "USD" },
+    });
   });
 
   it("waits for a purchase that isn't paid yet, then records it when payment succeeds", async () => {
@@ -382,6 +395,7 @@ describe("Stripe webhooks", () => {
     organizationId: "org_1",
     product: "credits",
     units: 10000,
+    paid: { amountCents: 500, currency: "USD" },
   };
 
   it("takes back a one-time purchase refunded in full, found through its payment", async () => {

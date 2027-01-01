@@ -1,5 +1,6 @@
+import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
-import { PgBoss, type Job } from "pg-boss";
+import { fromDrizzle, PgBoss, type Job } from "pg-boss";
 import postgres from "postgres";
 
 import * as schema from "@/lib/db/schema";
@@ -51,7 +52,7 @@ export async function ensureQueues(boss: PgBoss) {
   }
 }
 
-/** Sends a job with its options, its dedupe key when it has one, and an optional delay. */
+/** Sends a job with its options and its dedupe key when it has one, as `EnqueueOptions` say. */
 export async function sendJob<Data extends object | null>(
   boss: PgBoss,
   job: JobDefinition<Data>,
@@ -62,6 +63,8 @@ export async function sendJob<Data extends object | null>(
     ...job.options,
     ...(job.dedupeKey ? { singletonKey: job.dedupeKey(data) } : {}),
     ...(options.delaySeconds ? { startAfter: options.delaySeconds } : {}),
+    ...(options.tx ? { db: fromDrizzle(options.tx, sql) } : {}),
+    ...(options.id ? { id: options.id } : {}),
   });
 }
 

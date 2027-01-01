@@ -16,6 +16,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Spinner } from "@/components/ui/spinner";
 import { useAuthErrorText } from "@/features/auth/error-text";
@@ -88,9 +89,12 @@ export function MemberActions({
 
   return (
     <div className="flex flex-col items-end gap-1">
-      <div className="flex items-center gap-2">
+      {/* One above the other on a phone, so Remove isn't off the side of the screen. */}
+      <div className="flex flex-col items-end gap-2 sm:flex-row sm:items-center">
         <NativeSelect
           size="sm"
+          // Its own width: in the members table a narrow screen would squeeze it to nothing.
+          className="w-32 shrink-0 sm:w-36"
           aria-label={t("roleFor", { name: memberName })}
           // Stays on the current role until the change is confirmed and saved.
           value={current}
@@ -119,23 +123,24 @@ export function MemberActions({
       </div>
       {current === "admin" && roles.some((option) => option.name === "billing") && (
         <div className="flex items-center gap-2 text-xs">
-          <input
+          <Checkbox
             id={billingId}
-            type="checkbox"
             checked={managesBilling}
             disabled={pending}
-            onChange={(event) => propose({ role: "admin", billing: event.target.checked })}
-            className="size-4 accent-primary"
+            onCheckedChange={(checked) => propose({ role: "admin", billing: checked })}
             aria-label={t("canManageBillingFor", { name: memberName })}
           />
-          <label htmlFor={billingId}>{t("canManageBilling")}</label>
+          <label htmlFor={billingId} className="cursor-pointer text-left">
+            {t("canManageBilling")}
+          </label>
         </div>
       )}
 
       <AlertDialog
         open={proposed !== null}
-        onOpenChange={(open) => {
-          if (!open && !pending) setProposed(null);
+        onOpenChange={(open, details) => {
+          if (pending) return details.cancel();
+          if (!open) setProposed(null);
         }}
       >
         <AlertDialogContent>

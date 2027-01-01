@@ -23,7 +23,8 @@ Go through each one that the diff touches; for each, say "checked" or what you f
    who (`requireOrg()`), what (Zod), allowed (the permission, with `hasPermission()` or
    `requirePermission()` and never a role name, and the plan's limit, with `can()`), write
    (scoped to the organization). A limit check and its insert share one transaction that locks
-   the organization row. The action calls `recordEvent()` after the write; a new event type is
+   the organization row. An action that isn't about one record checks `isStaleTab()`
+   (`docs/organizations.md`, "Several tabs"). The action calls `recordEvent()` after the write; a new event type is
    in `src/lib/events/types.ts`.
 3. **Session reads.** A page that reads the session or data renders `<Suspense>` with
    `PageSkeleton` (`src/components/page-skeleton.tsx`) around an async component that does the

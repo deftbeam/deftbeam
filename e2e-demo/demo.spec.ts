@@ -36,11 +36,12 @@ test("a visitor goes from the home page into a sandbox full of sample data", asy
   await expect(page.getByRole("list", { name: "Projects" })).toContainText("Warehouse robot v2");
 
   await page.goto("/settings/members");
-  await expect(page.getByRole("list", { name: "Members" })).toContainText("Maya Chen");
+  await expect(page.getByRole("table", { name: "Members" })).toContainText("Maya Chen");
+  await page.getByRole("link", { name: "Pending invitations 1" }).click();
   await expect(page.getByRole("list", { name: "Pending invitations" })).toContainText("diego");
 
   await page.goto("/settings/billing");
-  await expect(page.getByText("Nothing is charged")).toBeVisible();
+  await expect(page.getByTestId("payment-mode")).toBeVisible();
 });
 
 test("there are no accounts to create or sign into", async ({ page }) => {
@@ -58,7 +59,7 @@ test("an invitation lands in the inbox and is accepted as the invitee", async ({
   await expect(page).toHaveURL(/\/dashboard$/);
 
   // The Free plan's 3 seats are taken (owner, teammate, a pending invitation): free one.
-  await page.goto("/settings/members");
+  await page.goto("/settings/members?tab=invitations");
   await page.getByRole("button", { name: /^Cancel invitation for diego/ }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Revoke invitation" }).click();
   await expect(page.getByRole("button", { name: /^Cancel invitation for diego/ })).toHaveCount(0);
@@ -120,7 +121,7 @@ test("an invitation lands in the inbox and is accepted as the invitee", async ({
 
   // As a member: the members page has no Invite button.
   await page.goto("/settings/members");
-  await expect(page.getByRole("list", { name: "Members" })).toContainText("Sam Lee");
+  await expect(page.getByRole("table", { name: "Members" })).toContainText("Sam Lee");
   await expect(page.getByRole("button", { name: "Invite", exact: true })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Back to Alex Morgan" }).click();
@@ -129,7 +130,7 @@ test("an invitation lands in the inbox and is accepted as the invitee", async ({
 
 /** Frees a seat (a new sandbox's are all taken), invites `address`, and waits for the email. */
 async function inviteIntoInbox(page: Page, address: string) {
-  await page.goto("/settings/members");
+  await page.goto("/settings/members?tab=invitations");
   await page.getByRole("button", { name: /^Cancel invitation for diego/ }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Revoke invitation" }).click();
   await expect(page.getByRole("button", { name: /^Cancel invitation for diego/ })).toHaveCount(0);
@@ -234,4 +235,19 @@ test("one visitor can start only a few sandboxes an hour", async ({ page }) => {
   await page.context().clearCookies();
   await startDemo(page);
   await expect(formError(page)).toContainText("several demos in the last hour");
+});
+
+// A sandbox's accounts have a password nobody knows, so asking for it would be a dead end.
+test("deleting a sandbox account doesn't ask for a password", async ({ page }) => {
+  await startDemo(page);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto("/account");
+  await page.getByRole("button", { name: "Delete account" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog.getByLabel("Type delete my account to confirm")).toBeVisible();
+  await expect(dialog.getByLabel("Password", { exact: true })).toHaveCount(0);
+  await dialog.getByLabel("Type delete my account to confirm").fill("delete my account");
+  await dialog.getByRole("button", { name: "Delete my account" }).click();
+  // The next check answers: they own the sandbox's organization.
+  await expect(dialog).toContainText("You're the only owner of");
 });

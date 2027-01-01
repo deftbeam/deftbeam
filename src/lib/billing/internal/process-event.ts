@@ -1,5 +1,5 @@
 import { hasAccess } from "../entitlements";
-import type { BillingEvent, SubscriptionSnapshot } from "../types";
+import type { BillingEvent, PaidAmount, SubscriptionSnapshot } from "../types";
 
 /**
  * Prevents a delayed or replayed webhook/checkout for an older canceled subscription from
@@ -13,12 +13,27 @@ export function shouldOverwriteSubscription(
   return !(hasAccess(existing.status) && !hasAccess(incoming.status));
 }
 
+/**
+ * The organization's account was written after the provider was asked for the subscription, so what
+ * it answered may be older than what's stored. Nothing was written: ask again and retry.
+ */
+export class AccountChangedError extends Error {
+  constructor(organizationId: string) {
+    super(
+      `billing of organization ${organizationId} changed while its subscription was being read`,
+    );
+    this.name = "AccountChangedError";
+  }
+}
+
 /** The writes event processing needs, run inside one database transaction. */
 export interface BillingStoreTx {
   /** Records the event; returns false if it was already recorded (a duplicate delivery). */
   recordEvent(event: { id: string; type: string; provider: string }): Promise<boolean>;
   /** Also locks the organization until the end, so its events are applied one at a time. */
   organizationExists(organizationId: string): Promise<boolean>;
+  /** When the organization's account was last written (`updatedAt`); null without one. */
+  accountVersion(organizationId: string): Promise<Date | null>;
   /** Returns false when it kept the stored subscription (`shouldOverwriteSubscription`). */
   saveSubscription(provider: string, subscription: SubscriptionSnapshot): Promise<boolean>;
   /**
@@ -35,6 +50,7 @@ export interface BillingStoreTx {
     organizationId: string;
     product: string;
     units: number;
+    paid: PaidAmount | null;
   }): Promise<void>;
   /**
    * Marks a purchase refunded or charged back, recording it first if its completion hasn't
@@ -46,6 +62,7 @@ export interface BillingStoreTx {
     organizationId: string;
     product: string;
     units: number;
+    paid: PaidAmount | null;
     reason: "refund" | "chargeback";
   }): Promise<void>;
 }
@@ -64,6 +81,9 @@ export type ProcessResult =
  * ID is recorded in the same transaction as its effects, so a duplicate delivery is skipped,
  * and a failure rolls back both, letting the provider's retry try again.
  *
+ * `readAgainst` is the account's `updatedAt` (null without an account) from before the event's
+ * subscription was read. If the account was written since, it throws `AccountChangedError`.
+ *
  * Notifications (emails) are returned instead of sent, so the caller sends them only after
  * the transaction has committed.
  */
@@ -71,6 +91,7 @@ export async function processBillingEvent(
   event: BillingEvent,
   provider: string,
   store: BillingStore,
+  readAgainst?: Date | null,
 ): Promise<ProcessResult> {
   if (event.type === "ignored")
     return { status: "ignored", reason: `unhandled ${event.providerType}` };
@@ -91,6 +112,13 @@ export async function processBillingEvent(
 
     switch (event.type) {
       case "subscription.changed":
+        // Compared under the organization's lock, so nothing is written in between.
+        if (
+          readAgainst !== undefined &&
+          (await tx.accountVersion(organizationId))?.getTime() !== readAgainst?.getTime()
+        ) {
+          throw new AccountChangedError(organizationId);
+        }
         return (await tx.saveSubscription(provider, event.subscription))
           ? { status: "processed" }
           : { status: "ignored", reason: "another subscription gives access" };
@@ -107,6 +135,7 @@ export async function processBillingEvent(
           organizationId,
           product: event.product,
           units: event.units,
+          paid: event.paid,
         });
         return { status: "processed" };
       case "purchase.refunded":
@@ -116,6 +145,7 @@ export async function processBillingEvent(
           organizationId,
           product: event.product,
           units: event.units,
+          paid: event.paid,
           reason: event.reason,
         });
         return { status: "processed" };

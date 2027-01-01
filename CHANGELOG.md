@@ -6,13 +6,304 @@ one into your customized copy.
 
 ## Unreleased
 
+### Added
+
+- **A background job can be queued in a database transaction:** `enqueue(job, data, { tx })` saves the job
+  together with your change, or neither, so a server that stops in between loses nothing.
+  `dequeue()` takes back a job queued with an `id` (`docs/jobs.md`).
+- **Bars for what the plan allows:** the dashboard's Members and Projects cards, the sidebar and Settings > Billing
+  show how much of the limit is used, amber from 80% and still amber at the limit, which is nothing wrong; red only
+  over it, as after a downgrade. Billing also counts the projects, and says in words when a limit is reached and what
+  to do. A plan without a limit shows no bar. `UsageBar` (`src/components/usage-bar.tsx`) takes any number and limit of
+  yours, and a `tone` where the numbers alone don't say it.
+- **Subscribing early costs none of the free days left:** an organization given a plan by hand (`grantedPlan` in
+  `src/lib/billing/extensions.ts`) that subscribes to it, or to a smaller one, pays for the first time when the given
+  days end; until now it was charged at once, or after the plan's own trial, and lost the rest. Settings > Billing and
+  the plan cards say so. The free days overlap a trial and aren't added to it. A subscriber who switches to a plan
+  they still have for free is told before paying, and the free days don't move along to a bigger plan than the one
+  given. Upgrade note: `PricingPlans` takes `freeDays` (days per plan, from
+  `trialDaysFor()`, which now takes the grant) instead of `trialEligible`.
+- **Manage billing opens the payment provider's page in a new tab**, so the app stays open beside it: not every
+  provider's page has a link back. When it can't open, the billing page says that, no longer that a checkout failed. The billing page is read again when you return to it. `PortalLink`
+  (`src/features/billing/components/portal-link.tsx`) and `/api/billing/portal` do it. Upgrade note: a test of yours that
+  clicks the "Manage billing" button looks for a link, and goes on in the new tab.
+- **Tabs that look like tabs:** `LinkTabs` (`src/components/link-tabs.tsx`) switches between the lists of one page, with
+  each list's count and the choice in the URL. Settings > Members uses it in place of small underlined links.
+- **"See plans" becomes "Contact sales"** where only a plan your sales team sells has the feature: `UpgradeAction`
+  (`src/features/billing/components/upgrade-action.tsx`) reads that from `config/plans.ts`. Upgrade note: the message
+  `projects.seePlans` is now `plans.seePlans`.
+- **The editor completes validation messages:** `validationKey()` in `src/lib/forms.ts` names a key of the `validation`
+  messages, and `pnpm typecheck` refuses one that doesn't exist. Plain strings in your schemas keep working.
+- **Members a page at a time, with search:** Settings > Members is a table of 25 members a page (member,
+  joined, role), searchable by name or email (`?q=`, `?page=`). It used to load and list everyone at once.
+  Upgrade note: `listMembers()` moved from `src/features/organizations/queries.ts` to `members.ts`; it takes
+  the search and the page, and returns `{ rows, all, total, page, pages }` instead of an array.
+- **Pending invitations have their own tab**, 25 to a page and searchable by email (`?tab=invitations`): the full
+  list used to stand under the members. Each tab shows its count, and a search that only an invitation matches
+  opens that tab. Upgrade note: `listOpenInvitations()` takes the search and the page and returns
+  `{ rows, all, total, page, pages }` instead of an array, its rows without `status`, and `openInvitations()` is gone, as the query leaves
+  expired ones out itself. A test of yours that reads the invitations opens the tab first.
+- **Projects can be searched** by name or description (`?q=`), with the page links keeping the search.
+  `listProjects()` and `countProjects()` take the search as an optional last argument.
+- **`Table` and `Checkbox` components** (`src/components/ui/`), used by Settings > Members, the
+  notification preferences and the analytics setting; `Checkbox` replaces the browser's own.
+- **A page with every notification:** `/notifications`, from "View all" in the bell, lists them 25 to a page,
+  by unread and by type. The bell only ever showed the newest 20, so older unread ones counted in its
+  badge couldn't be opened. The bell itself is a panel of limited height now, with "Mark all as read" at
+  the top and an "Unread" view ([docs/notifications.md](docs/notifications.md)). Upgrade note: if you changed
+  `notification-bell.tsx`, its rows are `NotificationLink`, links instead of menu items; code of yours that calls
+  `listNotifications()` passes `{ limit }` and gets only the list, the count comes from `countNotifications()`.
+- **Sample data when the app starts:** `pnpm dev --seed` (or `pnpm dev:seed`) adds the demo accounts and volume
+  data before starting, and `DEV_SEED=full` in `.env` does it on any start that finds a database without them,
+  so what you changed by hand stays. `--seed=minimal` and `DEV_SEED=minimal` add only the accounts.
+- **Projects can be edited:** a project's page has an Edit button for its creator and the organization's
+  admins, in the form that creates one (`ProjectForm`, until now `CreateProjectForm`), so the example new
+  features copy now covers create, edit and delete. It records a new event, `project.updated`. See the
+  upgrade note.
+- **A notification can open the record it's about:** a type's `href` in `src/lib/notifications/types.ts` can be
+  a function of the notification's `data`, such as `/projects/<id>`, for the bell and the email alike
+  ([docs/notifications.md](docs/notifications.md)). Upgrade note: nothing to do for your own types; code of
+  yours that reads a type's `href` should call `notificationHref(type, data)`.
+- **Badges for a status:** `Badge` has `success`, `warning` and `info` variants, readable in light and dark mode
+  (`theme.test.ts` checks them), so a feature's "Paid" or "Overdue" needs no colors of its own.
+  Settings > Billing shows an active subscription in green and a trial in blue. If you wrote
+  `bg-success/12 text-success` on a badge, use the variant: that text was too pale in light mode.
+- **Analytics can leave out page views:** with `ANALYTICS_PAGE_VIEWS=false`, browsers report no visits, and the
+  events your server records (sign-ups, new organizations, plan changes) are still sent
+  (`docs/analytics.md`, "Without page views"). It's on by default, so nothing changes when you update; build
+  again after changing it.
+- **Sizes go up to terabytes:** a plan with 1,024 GB of storage says "1 TB" (`src/lib/size.ts`). Nothing to
+  do when you update.
+- **People can tell a test payment from a real one before they pay:** Settings > Billing and the
+  page that confirms a plan change say in amber when no real money is charged (Stripe test keys, the
+  local provider), with a test card to use, and in a quiet line when payments are real
+  (`PaymentMode` in `src/features/billing/components/payment-mode.tsx`). Upgrade note: a payment
+  provider you added yourself needs the new `testMode` in `BillingProvider`; return `false` unless
+  you know its account is a test one.
+
+- **A one-time purchase keeps what was charged for it:** `billing_purchase` now has the amount, after
+  discounts and before tax, and its currency, so changing a price later doesn't change what past
+  purchases cost. An organization's data export has both. See the upgrade note.
+
+### Changed
+
+- **Quieter save feedback:** toasts ("Saved", "Organization renamed") appear at the bottom right, or along the
+  bottom on phones, instead of the top center, where they covered the header, banners and menus. The
+  organization and profile name forms keep Save off until the name changes, and turn it off again once
+  saved (`useSavedValue()` in `src/hooks/use-saved-value.ts`). Upgrade note: a test of yours that saves
+  one of these names unchanged finds the button disabled.
+- **A long dialog keeps its title and close button in view** while its content scrolls. Upgrade note: the
+  padding and grid moved from `DialogContent` to an inner element, so a `p-*`, `gap-*`, `max-h-*` or `overflow-*` class of
+  yours on `DialogContent` no longer reaches the content; put it on an element inside.
+- **`pnpm db:seed` refuses a database on another computer:** its accounts have a published password, and an app on
+  localhost can still be using a shared database. Upgrade note: if your development database is hosted
+  elsewhere, run `pnpm db:seed --remote-database`; `pnpm dev:setup` skips the sample data there and says so.
+- **On an upright tablet the sidebar is a drawer, as on a phone:** below 1,024 pixels it opens over the page
+  from the button in the top bar, so a page on an iPad has the whole width instead of two thirds of it.
+  Landscape tablets and computers keep the sidebar in view. Upgrade note: if you changed
+  `src/components/ui/sidebar.tsx`, its `md:` classes are now `lg:` and it uses `useIsCompact()`
+  (`src/hooks/use-mobile.ts`); `useIsMobile()` still means phones.
+- **The invite form has one field per row:** a hint or an error under the email no longer pushes the role
+  out of line, and long addresses and role names have room.
+- **Password managers stay off fields about someone else:** their "Unlock your vault" menu covered the invite
+  form's email. A `TextField` with `autoComplete="off"`, and `SearchForm`, now carry the attributes their
+  extensions respect (`src/lib/password-managers.ts`). Nothing to do when you update.
+- **The primary button is easier to read:** white on the `datapulse` green and the `salespro` orange had a
+  contrast of 3.2:1 and 3.6:1, below the 4.5:1 that text needs (WCAG AA). Both colors are darker now, in
+  the app and in emails, and hovering darkens the button in every palette instead of making it paler.
+  `theme.test.ts` asks for 4.5:1, hover included. See the upgrade note.
+- **Red text is easier to read:** Delete buttons, red badges, errors and the deletion banner had a contrast as
+  low as 3.1:1. `--destructive` is darker in light mode and lighter in dark mode, on a fainter tint.
+  `theme.test.ts` asks for 4.5:1 here too, hover included. See the upgrade note.
+- **A project's page puts Edit and Delete beside its name,** with the header the other pages use.
+- **`pnpm dev:doctor` is easier to read:** passed checks are green, warnings yellow and problems red at a
+  terminal, and the last line counts the warnings. With warnings it no longer says "Everything looks good",
+  or with `--production` that the file is ready, as it did with Stripe in test mode. Warnings still don't
+  make the command fail. Nothing to do when you update.
+- **The database stays quick with many rows:** a page of projects is read in order from an index
+  instead of sorting all of the organization's projects, and deleting an account or an organization
+  no longer reads whole tables to find its rows. A test
+  (`src/lib/db/__tests__/foreign-key-indexes.test.ts`) asks for an index on each new foreign key, or
+  the reason it needs none. See the upgrade note.
+- **Actions in one organization wait for each other less:** while one of its members was
+  acting at a plan limit, every other write that points at that organization waited,
+  such as a notification. With `lockOrganization()` they no longer do, and still only one such action
+  gets through at a time.
+- **CI skips the end-to-end suites on a push to `main` that changes only documentation**
+  (`.github/workflows/ci.yml`), once the push before it passed; `pnpm check` still runs, and pull
+  requests always run every suite. Nothing to do when you update.
+
+### Removed
+
+- **The table `trial_reminder`**, which nothing here used. See the upgrade note.
+
 ### Fixed
 
+- **A browser left signed in no longer gives away an account without a password:** a first password could be
+  added up to 24 hours after signing in, and signing in with it made a new session, so whoever sat down at the
+  browser kept the account. Now it takes a sign-in from the last 15 minutes; after that, the account page says to
+  sign in again in place of the form. The owner gets an email when a password is added, with a link to replace it;
+  resetting it from a browser still signed in now says the password was updated, not that the session ended.
+  Upgrade note: `FRESH_SIGN_IN_MS` in `src/lib/auth/session.ts` is gone; `signedInRecently()` answers instead.
+- **A tab left on another organization no longer acts on the one you switched to:** all tabs share the active
+  organization, so after switching in one tab, a tab still showing the old one could delete, invite to, rename, buy
+  for, export or add projects to the new one. Now it's refused, with a message saying which organization is active ([docs/organizations.md](docs/organizations.md),
+  "Several tabs"). Upgrade note: a form of yours that posts to `startCheckout` or `createProject` needs
+  `<ShownOrganizationField />`, or it's refused; `scheduleOrganizationDeletion()`, `cancelOrganizationDeletion()` and
+  `openBillingPortal()` take the shown organization's ID (`useShownOrganization()`). Your own Server Actions on the active organization need the same
+  check: `src/__tests__/server-actions.test.ts` lists the ones without it.
+- **Settings > Billing says what goes on under a plan given by hand:** when a subscription's free trial ends and its
+  first payment is taken, and how many members a per-member one is billed for.
+- **Switching only the billing interval is worded as that:** "Switch Pro to yearly billing" instead of "Switch to Pro",
+  with what the payment covers (a year from today, less the unused part of the month). The message after a change
+  names the interval, and under a plan given by hand it speaks of the subscription.
+- **Plans sold by your sales team:** one without a price keeps its "Your subscription" badge under a higher given plan,
+  and one with a price no longer changes the "months free" beside "Yearly".
+- **No second subscription after `BILLING_PROVIDER` is switched:** an organization still paying through the previous
+  provider could check out at the new one and pay for both. Settings > Billing now tells it to contact you, and
+  checkout refuses it. The local test provider holds nothing back. Upgrade note: if you have switched between two real providers, mark each
+  subscription canceled here once it has ended there, or that organization can't subscribe
+  ([docs/billing.md](docs/billing.md), "Switching providers").
+- **A canceled subscription is resumed before its plan or interval changes:** with time left, it could still be
+  switched, and Stripe could charge a full year for a subscription that ends anyway. The confirmation page now shows
+  the end date with "Manage billing" and "Email support" instead of a price. Upgrade note: `decideChange()` takes the
+  subscription's `cancelAt` and can answer `{ refused: "canceling" }`.
+- **A link to a section of another page opens at that section, every time:** "Notification settings" went to the
+  section on the first visit and to the top of the page on later ones, and such an address opened directly stayed at
+  the top. `ScrollToHash` in the root layout now takes both to the section once the page shows it. Upgrade note:
+  `NAVIGATION_START`'s `detail` is now `{ url, type }` instead of the address.
+- **A plan given by hand is offered to keep, not to try:** in Settings > Billing its card had a "Try ... free" button and a
+  price, as if it were being charged, while the highlighted button sold the smaller plan. The card now says nothing is
+  charged for it, its button is the primary one ("Subscribe to keep Business"), and a plan's free days are called
+  "First 14 days free". What checkout charges is unchanged.
+- **A subscriber who is given a higher plan keeps their billing choices:** Settings > Billing forgot whether they pay
+  monthly or yearly and hid the button to switch, and didn't say when a canceled subscription underneath ends. For a
+  given plan that only your sales team sells, it now says to contact sales instead of "subscribe to it below".
+- **A plan your sales team sells shows only "Contact sales", also with a price** in `src/config/plans.ts`: a second button
+  led to a checkout that refuses the plan.
+- **The logo keeps its shape in every corner style:** with `radius: "soft"` it became a circle, unlike the icons. Its
+  corners now follow the style in proportion to its size (`--radius-mark` in `palettes.css`), and `"soft"` is `1.25rem`
+  instead of `1rem`, so it can be told from `"modern"`. Upgrade note: with your own corner style, add a `--radius-mark`
+  to its block, and take `rounded-*` off any `BrandMark` of yours.
+- **A sign-in that fails away from the form is explained:** a sign-in link that expired or was used already, or an
+  expired confirmation link, led to an empty sign-in form without a word, and a sign-in canceled at Google or GitHub
+  to the home page. They now end on `/sign-in`, which says what happened and still leads to the page the person wanted.
+- **Error messages say what to do next**, and in the person's language: a Better Auth error without a translation
+  showed its technical English text; now the form's own message shows. Upgrade note: an `APIError` of yours with a
+  `code` needs a text for it under `authErrors`; one without a code still shows its `message`.
+- **Scripts explain what's wrong instead of printing a stack trace:** `pnpm db:seed` and `pnpm db:migrate:deploy` when
+  the database can't be reached or its address isn't valid (that trace held the database password), and the list of invalid environment variables starts each line with the variable.
+- **A collapsed sidebar stays collapsed:** the choice is kept across reloads, and the page shows it from the
+  first paint instead of opening the sidebar and closing it again.
+- **Deleting an account takes its password (security):** left blank, or not sent, a sign-in within a day was
+  enough, so whoever found a browser left signed in could delete the account. `/delete-user` now refuses that
+  (`INVALID_PASSWORD`), and the form says "Enter your password". An account without a password still needs a
+  sign-in within a day. If code of yours calls `authClient.deleteUser()`, send the password.
+- **A sign-in link can't lead to another site (security):** with `/a/..//example.com` as its `callbackUrl`,
+  `/sign-in` sent someone already signed in to example.com, which a fake sign-in page could use.
+  `safeCallbackUrl()` in `src/lib/auth/callback-url.ts` now refuses it. 1.1.0 and 1.2.0 are affected: take this
+  fix even if you don't update yet.
+- **Analytics counts visits to public pages in Docker too:** an image was built without knowing that analytics
+  was on, so the home page, pricing and the other public pages never reported a visit. **If you run analytics
+  in Docker, those visits are counted from your next build on:** check whether you need visitors' consent
+  first, or set `ANALYTICS_PAGE_VIEWS=false` (`docs/analytics.md`). Both Compose files need nothing else; if you
+  build images by hand or in CI, pass `ANALYTICS_PROVIDER`, and `ANALYTICS_PAGE_VIEWS=false` if you set it, as
+  build arguments.
+- **A notification email's link opens the right organization:** someone in several organizations got the page of the one
+  they were working in, or "not found" for a record. The link now names its organization, and asks before
+  switching to it. See the upgrade note.
+- **The bell loads again each time it's opened.** After a failed load it kept saying "Couldn't load notifications" until
+  the next minute or page.
+- **A project's name that is one long word wraps** instead of making the project list scroll sideways on a phone, and one in
+  its description is no longer cut off.
+- **The dashboard no longer loads every project** to show the last five and a count.
+- **The guides match the code again:** page widths, button sizes and card edges in `docs/design.md`, and
+  `app.json` as the file for your own notifications' and emails' texts.
+- **The analytics guide no longer says you need no consent banner:** without cookies, page views can still
+  need visitors' consent, in the EU in particular (`docs/analytics.md`). If you turned analytics on
+  relying on that, check the rules where you and your visitors are. The code hasn't changed.
+- **A dialog with a form stays open while it's being sent:** closing New project, Edit project or Invite before
+  the answer came hid the error, or saved what looked canceled. Your own dialogs do the same when their form uses
+  `SubmitButton`. Nothing to do when you update.
+- **A confirmation dialog stays open until its answer is in:** Escape or Cancel closed `ConfirmAction` while
+  the action was still running, and an error that came back showed the next time it was opened.
+- **On a phone, Settings > Members shows each person's role:** the picker was squeezed to an empty box. It now
+  sits above Remove, and long names and addresses wrap.
+- **The usage analytics choice names your product** instead of showing `{product}`.
+- **"Start over" at sign-up works with the bot check on:** the form came back without its check, so the next
+  try waited 15 seconds and was refused until a reload.
+- **An invitation names an organization's own role**, in the email and on its page, when a feature of yours
+  adds roles (`organizationRoleSources`). It said "a member". Nothing to do when you update.
+- **Changing your password no longer moves you to another organization:** Better Auth replaces the
+  session, and the new one started in the organization joined last; it now stays in the one you were
+  working in. The same goes for any plugin that replaces the session. Nothing to do when you update.
+- **A dropped connection no longer locks a confirmation dialog:** its button kept spinning until a
+  reload. `ConfirmAction` now shows what went wrong and can be tried again; "Mark all as read" in the
+  notification bell says so too, and a notification opens even when it can't be marked as read.
+- **Switching organization says why it failed** instead of only closing the menu.
+- **Billing confirms a purchase or plan change while a higher plan given by hand is in use.** It waited
+  a minute for the plan to change, then told the customer to contact support.
+- **Scheduling an organization's deletion twice** (another owner, a second tab) no longer announces a
+  later date than the real one.
+- **Leaving an organization** goes straight to the page that opens or creates another, instead of
+  through the dashboard.
+- **Deleting an account keeps the invitations it sent:** they disappeared without notice and their
+  links stopped working. An owner of the organization now takes them over, except those the person
+  could no longer have sent. An invitation from someone made a plain member since is now refused
+  whatever role it offers; before, one for a member still worked. Nothing to do when you update.
+- **Two billing events at the same moment can't leave an old plan active:** the one that asked the
+  provider first could be stored last, such as an active subscription over its cancellation.
+  `applyBillingEvent()` now reads the subscription again if the account changed meanwhile. A
+  subscription event asks the provider once more than before.
+- **A plan change just after a free trial ended is billed:** until the webhook arrived, the change was
+  made as if the trial were still running, without charging for it. The confirmation page and the
+  change itself now go by the subscription's state at the provider, and confirming a price that's no
+  longer right shows the new one first.
+- **One organization that can't be deleted no longer holds up the others:** when a feature's cleanup
+  failed for one whose 30 days were over, none of that day's were deleted. The daily job now deletes
+  them one at a time and reports the failure at the end, and the public demo's expired sandboxes the
+  same way. Upgrade note: a cleanup of yours in `organizationCleanups` or `sandboxCleanups` is now
+  called once for each organization or sandbox, still with a list.
 - **An organization whose deletion was just called off is never deleted:** the daily job read its list
   once, so an owner who canceled, or subscribed again, while it was busy with another organization lost
   theirs all the same. It now looks again just before each one, under the organization's lock. Upgrade
   note: a cleanup of yours in `organizationCleanups` gets the deletion's transaction as `db`; use that one
   rather than a connection of its own, and wrap a query whose error you catch in `db.transaction()`.
+- **`?q=%00` in an address no longer fails a page that searches:** `firstParam()` and
+  `parseSearchParams()` drop NUL characters, which PostgreSQL refuses. Nothing to do for any of these
+  when you update.
+
+### Upgrade notes
+
+- **What a purchase cost:** run `pnpm db:migrate`. Purchases you already have keep an empty amount: the
+  provider's dashboard has it. A payment provider you added needs `paid` in its `purchase.completed`
+  and `purchase.refunded` events (`paidAmount()` in `src/lib/billing/purchase-price.ts`, or `null`), and
+  a `BillingStore` you wrote gets it to store. The database now refuses a purchase without units or with
+  a negative amount.
+- **If code of yours uses `trial_reminder`:** keep its definition from the previous version in a schema
+  file of your own, or the migration deletes the table and its rows.
+- **Billing code of your own:** a `BillingStore` you wrote (a test's, say) needs the new
+  `accountVersion()`. A form of yours that confirms a plan change through `startCheckout` sends how it's
+  billed (`decideChange()`) as `confirmed`, as the confirmation page does, instead of `yes`.
+- **New indexes:** run `pnpm db:migrate`; it adds three and replaces one. Building them holds up writes to
+  `project` and `notification` for a moment; with millions of rows, migrate at a quiet time. If the new
+  foreign key test names a table of your own, add the index it asks for.
+- **A palette of your own with a call to action below 4.5:1** now fails `theme.test.ts`: darken `--cta` in
+  `palettes.css` and its hex in `theme.ts`. To keep the old green or orange, lower the test's limit.
+- **A red of your own:** if you changed `--destructive` in `globals.css`, `theme.test.ts` now asks for
+  4.5:1 as text on its own 15% tint. Darken the light one or lighten the dark one, or lower the test's limit.
+- **Tints behind red text** are `bg-destructive/10`, and `/15` while hovered, in both modes. Change `/20` and `/30`,
+  `dark:` ones included, in your own components and in a `button.tsx`, `badge.tsx` or `dropdown-menu.tsx` you
+  customized; the test fails on a stronger tint in those.
+- **Links in notification emails** are now `/organizations/<id>/open?to=<page>`: adjust a test of yours that
+  expects the page itself. If you send emails about an organization another way, build their links with
+  `organizationHref()` (`src/lib/auth/callback-url.ts`). Emails already sent work as before.
+- **`project.updated` is a new event:** a listener of yours with a case or a text for every event type needs
+  one for it. If your code imports `CreateProjectForm`, it's now `ProjectForm` in `project-form.tsx`, with
+  `onSaved` for `onCreated`.
+- **A Better Auth plugin or endpoint of your own:** `src/lib/auth/__tests__/endpoints.test.ts` is new and
+  fails until each endpoint a browser can call is closed (`disabledPaths`) or listed in `endpoints.ts`
+  beside it with what decides who may call it ([docs/auth.md](docs/auth.md)). Nothing to do otherwise.
 
 ## 1.2.0 (2026-12-23)
 
@@ -137,6 +428,7 @@ one into your customized copy.
   `[jobs]` is never in them).
 - **The local Stripe webhook command works again:** the Stripe CLI has needed `--all-snapshot` for
   `stripe listen` since its version 1.51; `docs/billing.md` and `.env.example` have the new command.
+  The docs also say to run `stripe login` first, use your app's own port and restart after setting the secret.
   Nothing to do when you update.
 
 ### Upgrade notes

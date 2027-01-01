@@ -1,5 +1,7 @@
 import type { z } from "zod";
 
+import type { AppMessages } from "@/i18n/messages";
+
 export type FieldErrors = Partial<Record<string, string>>;
 
 /**
@@ -15,6 +17,14 @@ export type FormState<
   | { status: "idle" }
   | { status: "error"; message?: string; fieldErrors?: FieldErrors; values?: Values }
   | Success;
+
+/**
+ * A Zod message: a key of the "validation" messages. The editor completes it and `pnpm typecheck`
+ * refuses one that doesn't exist, which as a plain string would show as the raw key on the form.
+ */
+export function validationKey(key: keyof AppMessages["validation"]): string {
+  return key;
+}
 
 /**
  * Validates form data and returns either the parsed values or one message per field. Schemas

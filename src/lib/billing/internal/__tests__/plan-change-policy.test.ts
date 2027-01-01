@@ -3,10 +3,16 @@ import { describe, expect, it } from "vitest";
 import { decideChange } from "../plan-change-policy";
 import { PLANS, type Interval, type PaidPlanId } from "../../plans";
 
-const on = (plan: PaidPlanId, interval: Interval, status = "active") => ({
+const on = (
+  plan: PaidPlanId,
+  interval: Interval,
+  status = "active",
+  cancelAt: Date | null = null,
+) => ({
   plan,
   interval,
   status,
+  cancelAt,
 });
 const to = (plan: PaidPlanId, interval: Interval) => ({ plan, interval });
 
@@ -17,6 +23,22 @@ describe("decideChange", () => {
 
   it("refuses any change while a payment is due", () => {
     expect(decideChange(on("pro", "monthly", "past_due"), to("business", "monthly"))).toEqual({
+      refused: "unpaid",
+    });
+  });
+
+  it("refuses any change to a canceled subscription, also in a trial, until it's resumed", () => {
+    const end = new Date("2027-01-07T00:00:00Z");
+    for (const status of ["active", "trialing"]) {
+      expect(decideChange(on("pro", "monthly", status, end), to("pro", "yearly"))).toEqual({
+        refused: "canceling",
+      });
+      expect(decideChange(on("pro", "monthly", status, end), to("business", "monthly"))).toEqual({
+        refused: "canceling",
+      });
+    }
+    // The payment comes first: Stripe's portal resumes nothing while one is due.
+    expect(decideChange(on("pro", "monthly", "past_due", end), to("pro", "yearly"))).toEqual({
       refused: "unpaid",
     });
   });
@@ -86,6 +108,37 @@ describe("decideChange", () => {
       billing: "none",
       direction: "downgrade",
     });
+  });
+
+  it("keeps free days given with a plan from a bigger one, unless that was given too", () => {
+    const now = new Date("2026-12-01T12:00:00Z");
+    const trial = {
+      ...on("pro", "monthly", "trialing"),
+      trialEnd: new Date("2027-01-30T12:00:00Z"),
+    };
+    const longest = Math.max(PLANS.pro.trialDays, PLANS.business.trialDays);
+    const free = { when: "now", billing: "none" };
+
+    expect(decideChange(trial, to("business", "monthly"), { now })).toEqual({
+      refused: "givenDays",
+    });
+    // The same plan billed another way, and a smaller plan, were free already.
+    expect(decideChange(trial, to("pro", "yearly"), { now })).toMatchObject(free);
+    expect(
+      decideChange({ ...trial, plan: "business" }, to("pro", "monthly"), { now }),
+    ).toMatchObject(free);
+    const grant = { plan: "business" as const, endsAt: trial.trialEnd };
+    expect(decideChange(trial, to("business", "monthly"), { now, grant })).toMatchObject(free);
+    // A bigger plan given for fewer days than are left covers only its own.
+    const short = { ...grant, endsAt: new Date(now.getTime() + 10 * 86_400_000) };
+    expect(decideChange(trial, to("business", "monthly"), { now, grant: short })).toEqual({
+      refused: "givenDays",
+    });
+    // A trial like any other moves along, also in its first moment.
+    const trialEnd = new Date(now.getTime() + longest * 86_400_000 + 60_000);
+    expect(decideChange({ ...trial, trialEnd }, to("business", "monthly"), { now })).toMatchObject(
+      free,
+    );
   });
 
   it("gives every plan its own rank, so every change has a direction", () => {

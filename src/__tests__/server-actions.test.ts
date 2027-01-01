@@ -93,6 +93,40 @@ describe("Server Actions", () => {
   });
 });
 
+describe("Server Actions on the active organization", () => {
+  /** Safe from a tab showing another organization without the check, each for its own reason. */
+  const NAMES_ITS_RECORD: Record<string, string> = {
+    updateProject: "the project is looked up in the active organization",
+    deleteProject: "the project is looked up in the active organization",
+    confirmCheckout: "the checkout's own organization is compared",
+    openInvitationAs: "the email is looked up in the active organization's inbox",
+  };
+
+  it("check which organization the page showed", () => {
+    const unchecked: string[] = [];
+    const found = new Set<string>();
+    for (const { file, text } of serverActionFiles) {
+      const functions = asyncFunctions(text);
+      // With the bodies of the same file's helpers it calls, and theirs: the guard may be in one.
+      const whole = (body: string, seen = new Set<string>()): string =>
+        functions.reduce((all, { name, body: helper }) => {
+          if (seen.has(name) || !body.includes(`await ${name}(`)) return all;
+          seen.add(name);
+          return all + whole(helper, seen);
+        }, body);
+      for (const { exported, name, body } of functions) {
+        if (!exported || !/\brequire(?:Org|Permission)\(/.test(whole(body))) continue;
+        found.add(name);
+        if (!(name in NAMES_ITS_RECORD) && !whole(body).includes("isStaleTab(")) {
+          unchecked.push(`${file}: ${name}`);
+        }
+      }
+    }
+    expect(unchecked).toEqual([]);
+    expect(Object.keys(NAMES_ITS_RECORD).filter((name) => !found.has(name))).toEqual([]);
+  });
+});
+
 describe("the payment provider's pages", () => {
   it("open only through goToProvider()", () => {
     const direct: string[] = [];

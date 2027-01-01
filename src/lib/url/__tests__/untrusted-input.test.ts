@@ -27,7 +27,10 @@ describe("safeCallbackUrl", () => {
       expect(result, JSON.stringify(input)).toBe(input);
       expect(result.startsWith("/"), JSON.stringify(input)).toBe(true);
       for (const site of SITES) {
-        expect(new URL(result, site).origin, JSON.stringify(input)).toBe(site);
+        const url = new URL(result, site);
+        expect(url.origin, JSON.stringify(input)).toBe(site);
+        // Next.js sends a redirect within the site as its path alone: "//host" would leave.
+        expect(url.pathname.startsWith("//"), JSON.stringify(input)).toBe(false);
       }
     }
   });
@@ -80,6 +83,7 @@ describe("parseSearchParams", () => {
       expect(["all", "active", "archived"]).toContain(parsed.status);
       expect(Number.isInteger(parsed.page) && parsed.page >= 1).toBe(true);
       expect(parsed.q.length).toBeLessThanOrEqual(100);
+      expect(parsed.q, JSON.stringify(input)).not.toContain("\0");
     }
   });
 });

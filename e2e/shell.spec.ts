@@ -24,6 +24,97 @@ test("the sidebar navigates and highlights the current section", async ({ page }
   await expect(nav.getByRole("link", { name: "Settings" })).toHaveAttribute("aria-current", "page");
 });
 
+// An upright iPad once kept the full sidebar, a third of its width, and squeezed every page.
+test("the sidebar stays open on a landscape tablet and is a drawer on an upright one", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await signUpWithOrganization(
+    page,
+    { name: "Tablet User", email: uniqueEmail("tablet") },
+    "Tablet Co",
+  );
+  const nav = page.getByRole("list", { name: "Main navigation" });
+  await expect(nav).toBeVisible();
+
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await expect(nav).toBeHidden();
+  const main = await page.getByRole("main").boundingBox();
+  expect(main).toMatchObject({ x: 0, width: 768 });
+
+  const trigger = page.getByRole("button", { name: "Toggle Sidebar" });
+  await expect
+    .poll(async () => (await trigger.boundingBox())?.width ?? 0)
+    .toBeGreaterThanOrEqual(36);
+  await expect
+    .poll(async () => (await trigger.boundingBox())?.height ?? 0)
+    .toBeGreaterThanOrEqual(36);
+  await trigger.click();
+  await expect(nav).toBeVisible();
+  await nav.getByRole("link", { name: "Projects" }).click();
+  await expect(page).toHaveURL(/\/projects$/);
+  await expect(nav).toBeHidden();
+});
+
+test("collapsing the desktop sidebar persists across reloads", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await signUpWithOrganization(
+    page,
+    { name: "Collapse User", email: uniqueEmail("collapse") },
+    "Collapse Co",
+  );
+  const trigger = page.getByRole("main").getByRole("button", { name: "Toggle Sidebar" });
+  // While the page streams in, a second sidebar can be in the document, hidden.
+  const sidebar = page.locator('[data-slot="sidebar"]').filter({ visible: true });
+  await expect(page.getByRole("region", { name: "Overview" })).toBeVisible();
+  await expect(sidebar).toHaveAttribute("data-state", "expanded");
+  await expect(trigger).toHaveAttribute("data-state", "expanded");
+
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+
+  await trigger.click();
+  await expect(sidebar).toHaveAttribute("data-state", "collapsed");
+  await expect(trigger).toHaveAttribute("data-state", "collapsed");
+
+  // Every width the sidebar is drawn at from the first frame on: it must never show open first.
+  await page.addInitScript(() => {
+    const widths = new Set<number>();
+    Object.assign(window, { sidebarWidths: widths });
+    const sample = () => {
+      for (const gap of document.querySelectorAll('[data-slot="sidebar-gap"]')) {
+        if (gap.getClientRects().length > 0) {
+          widths.add(Math.round(gap.getBoundingClientRect().width));
+        }
+      }
+      requestAnimationFrame(sample);
+    };
+    sample();
+  });
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Overview" })).toBeVisible();
+  await expect(sidebar).toHaveAttribute("data-state", "collapsed");
+  await expect(trigger).toHaveAttribute("data-state", "collapsed");
+  // The saved state shows before React hydrates, when a click would still be lost. Hydrating removes
+  // the script that applied it.
+  await expect(trigger.locator("script")).toHaveCount(0);
+  expect(errors.filter((text) => /hydrat|#41[89]|#42[2-4]/i.test(text))).toEqual([]);
+  const widths = await page.evaluate(() => [
+    ...(window as unknown as { sidebarWidths: Set<number> }).sidebarWidths,
+  ]);
+  expect(widths).toEqual([48]);
+
+  await trigger.click();
+  await expect(sidebar).toHaveAttribute("data-state", "expanded");
+
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Overview" })).toBeVisible();
+  await expect(sidebar).toHaveAttribute("data-state", "expanded");
+});
+
 test("on a phone the sidebar opens as an overlay and closes after navigating", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signUpWithOrganization(

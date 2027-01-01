@@ -160,6 +160,9 @@ code); step-by-step procedures in `.agents/skills/`.
   (`requireOrg()`), **what** (Zod), **allowed** (role + `can()`), **write** (scoped to
   `organization.id`). A limit check and its insert share a transaction that locks the
   organization row, so concurrent requests can't both pass the limit.
+- All tabs share the active organization, so an action that isn't about one record refuses a tab
+  that still shows another one: `<ShownOrganizationField />` in the form, `isStaleTab()` in the
+  action (`docs/organizations.md`, "Several tabs").
 - A record from another organization is **not found** (404), never "forbidden": the response
   must not reveal that it exists. Every new feature gets an e2e test for this, like the one in
   `e2e/projects.spec.ts`.

@@ -1,67 +1,71 @@
 "use client";
 
-import { cn } from "cn";
 import { BellIcon, SettingsIcon } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { usePathname, useRouter } from "@/i18n/navigation";
-import {
-  isNotificationType,
-  NOTIFICATION_TYPES,
-  type NotificationType,
-} from "@/lib/notifications/types";
+import { SegmentedControl } from "@/components/segmented-control";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
+import { Link, usePathname } from "@/i18n/navigation";
+import type { NotificationType } from "@/lib/notifications/types";
+import { buildHref } from "@/lib/url/search-params";
+
+import { subscribeToReads } from "../mark-read";
+import { MarkAllReadButton } from "./mark-all-read-button";
+import { NotificationLink } from "./notification-link";
+
+type Filter = "all" | "unread";
 
 type Item = {
   id: string;
-  type: string;
+  type: NotificationType;
   data: Record<string, string>;
   readAt: string | null;
   createdAt: string;
 };
 
-async function fetchNotifications(): Promise<{ items: Item[]; unread: number }> {
-  const response = await fetch("/api/notifications", { cache: "no-store" });
+/** `readOnly`: someone acts on the person's behalf, so nothing can be marked read. */
+type Answer = { items: Item[]; unread: number; readOnly: boolean };
+
+async function fetchNotifications(filter: Filter): Promise<Answer> {
+  const response = await fetch(`/api/notifications${filter === "unread" ? "?unread=1" : ""}`, {
+    cache: "no-store",
+  });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return response.json();
 }
 
-async function post(body: object) {
-  await fetch("/api/notifications/read", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-}
-
-// The bell in the top bar. It loads the active organization's notifications from
-// /api/notifications on every page and once a minute while the tab is visible: no websocket
-// server to run, and it works on every host. Read it inside <Suspense>: it reads the URL.
+// The bell in the top bar: the newest notifications at a glance, the rest on /notifications. It
+// loads the active organization's notifications from /api/notifications on every page and once a
+// minute while the tab is visible: no websocket server to run, and it works on every host. Read it
+// inside <Suspense>: it reads the URL.
 export function NotificationBell() {
   const t = useTranslations("notifications");
   const format = useFormatter();
   const pathname = usePathname();
-  const router = useRouter();
-  const [data, setData] = useState<{ items: Item[]; unread: number } | null>(null);
+  const [open, setOpen] = useState(false);
+  const [filter, setFilter] = useState<Filter>("all");
+  const [data, setData] = useState<(Answer & { filter: Filter }) | null>(null);
   const [failed, setFailed] = useState(false);
+  const popup = useRef<HTMLDivElement>(null);
+  const lastRequest = useRef(0);
 
   const load = useCallback(() => {
-    fetchNotifications().then(
+    // Only the newest request counts: an older answer can arrive after it, from before something
+    // was read or for the other filter.
+    const request = ++lastRequest.current;
+    fetchNotifications(filter).then(
       (result) => {
-        setData(result);
+        if (request !== lastRequest.current) return;
+        setData({ ...result, filter });
         setFailed(false);
       },
-      () => setFailed(true),
+      () => {
+        if (request === lastRequest.current) setFailed(true);
+      },
     );
-  }, []);
+  }, [filter]);
 
   useEffect(() => {
     load();
@@ -73,33 +77,40 @@ export function NotificationBell() {
     };
     const timer = setInterval(whenVisible, 60_000);
     document.addEventListener("visibilitychange", whenVisible);
+    const unsubscribe = subscribeToReads(load);
     return () => {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", whenVisible);
+      unsubscribe();
     };
   }, [load]);
 
-  async function open(item: Item, href: string) {
-    if (!item.readAt) await post({ id: item.id });
-    router.push(href);
-    load();
-  }
-
-  async function markAllRead() {
-    await post({ all: true });
-    load();
-  }
-
   const unread = data?.unread ?? 0;
-  // A type removed from the code since the notification was stored isn't shown.
-  const items = (data?.items ?? []).filter((item): item is Item & { type: NotificationType } =>
-    isNotificationType(item.type),
-  );
+  // Right after switching, the list is still the other filter's: what of it fits is shown until the
+  // answer comes, but it can't say that there's nothing, or stand in for a list that didn't load.
+  const loaded = data?.filter === filter;
+  const items =
+    failed && !loaded ? [] : (data?.items ?? []).filter((item) => filter === "all" || !item.readAt);
   const now = new Date();
+  const close = () => setOpen(false);
+
+  // Opening the bell tries again, so an earlier failure isn't what it shows until the next minute.
+  function changeOpen(next: boolean) {
+    setOpen(next);
+    if (!next) return;
+    setFailed(false);
+    load();
+  }
+
+  // What failed to load was the other filter's list.
+  function changeFilter(next: Filter) {
+    setFilter(next);
+    setFailed(false);
+  }
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
+    <Popover open={open} onOpenChange={changeOpen}>
+      <PopoverTrigger
         render={
           <Button
             variant="ghost"
@@ -118,45 +129,78 @@ export function NotificationBell() {
             {unread > 99 ? "99+" : unread}
           </span>
         )}
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-80">
-        <div className="px-2 py-1.5 text-sm font-medium">{t("title")}</div>
-        {items.length === 0 && (
-          <p className="px-2 py-3 text-sm text-muted-foreground">
-            {failed ? t("loadFailed") : t("empty")}
-          </p>
-        )}
-        {items.map((item) => (
-          <DropdownMenuItem
-            key={item.id}
-            onClick={() => open(item, NOTIFICATION_TYPES[item.type].href)}
-            className="items-start gap-2"
+      </PopoverTrigger>
+      {/* Focus starts on the popup, not on its first button: a second Enter would mark all read. */}
+      <PopoverContent ref={popup} initialFocus={popup} align="end" className="w-96">
+        <div className="grid gap-2 border-b p-3">
+          <div className="flex items-center justify-between gap-2">
+            <PopoverTitle>{t("title")}</PopoverTitle>
+            {!data?.readOnly && <MarkAllReadButton unread={unread} variant="ghost" size="xs" />}
+          </div>
+          <SegmentedControl
+            label={t("filter.label")}
+            value={filter}
+            options={[
+              { value: "all", label: t("filter.all") },
+              { value: "unread", label: t("unread") },
+            ]}
+            onValueChange={changeFilter}
+            className="w-fit"
+          />
+        </div>
+        <div className="max-h-96 min-h-0 flex-1 overflow-y-auto overscroll-contain p-1">
+          {failed && (
+            <p className="px-2 py-3 text-sm text-muted-foreground" role="status">
+              {t("loadFailed")}
+            </p>
+          )}
+          {loaded && !failed && items.length === 0 && (
+            <p className="px-2 py-3 text-sm text-muted-foreground">{t("empty")}</p>
+          )}
+          {items.length > 0 && (
+            <ul aria-label={t("title")}>
+              {items.map(({ id, type, data, readAt, createdAt }) => (
+                <li key={id}>
+                  <NotificationLink
+                    notification={{
+                      id,
+                      type,
+                      data,
+                      readAt: readAt ? new Date(readAt) : null,
+                      createdAt: new Date(createdAt),
+                    }}
+                    time={format.relativeTime(new Date(createdAt), now)}
+                    onOpen={close}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <div className="flex items-center justify-between gap-2 border-t p-2">
+          <Link
+            href={buildHref("/notifications", {
+              status: filter === "unread" ? "unread" : undefined,
+            })}
+            onClick={close}
+            className={buttonVariants({
+              variant: "ghost",
+              size: "sm",
+              className: "font-medium text-primary hover:bg-primary/10 hover:text-primary",
+            })}
           >
-            <span
-              aria-hidden
-              className={cn("mt-1.5 size-2 shrink-0 rounded-full", !item.readAt && "bg-primary")}
-            />
-            <span className="grid gap-0.5">
-              <span className={item.readAt ? "text-muted-foreground" : "font-medium"}>
-                {t(`types.${item.type}.title`, item.data)}
-              </span>
-              <span className="text-xs text-muted-foreground">
-                {format.relativeTime(new Date(item.createdAt), now)}
-              </span>
-            </span>
-          </DropdownMenuItem>
-        ))}
-        <DropdownMenuSeparator />
-        {unread > 0 && (
-          <DropdownMenuItem closeOnClick={false} onClick={markAllRead}>
-            {t("markAllRead")}
-          </DropdownMenuItem>
-        )}
-        <DropdownMenuItem onClick={() => router.push("/account#notifications")}>
-          <SettingsIcon />
-          {t("settings")}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+            {t("viewAll")}
+          </Link>
+          <Link
+            href="/account#notifications"
+            onClick={close}
+            className={buttonVariants({ variant: "ghost", size: "sm" })}
+          >
+            <SettingsIcon aria-hidden />
+            {t("settings")}
+          </Link>
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }

@@ -64,7 +64,10 @@ adds them, locally only. No external accounts are needed to try everything:
   expired, and 150 notifications for demo@) or **Empty Studio** (nothing in it); 220 other
   customer organizations hold rows you should never see. Everyone in it signs in with the same
   password (addresses end in `@volume.example.com`). It's deterministic and safe to rerun;
-  `pnpm db:seed --minimal` adds only the demo accounts. Northwind Labs is on the Free plan, so
+  `pnpm db:seed --minimal` adds only the demo accounts. `pnpm dev --seed` (or `pnpm dev:seed`) runs
+  it before starting the dev server, and `DEV_SEED=full` in `.env` does so on any start that finds
+  a database without the data. It refuses a `DATABASE_URL` on another computer unless you add
+  `--remote-database`: the accounts have a published password. Northwind Labs is on the Free plan, so
   it's over its limits, like an organization that downgraded: subscribe it in Settings > Billing
   to create more.
 
@@ -343,6 +346,8 @@ domain, OAuth apps).
 - [Design system](docs/design.md): colors and the accent, type, spacing, page templates,
   rebranding
 - [Deployment](docs/deployment.md)
+- [Maintenance](docs/maintenance.md): deploying new versions, restarting services, logs, backups,
+  rolling back, and releasing Deftbeam
 - [Blog](docs/blog.md): writing posts, translations, drafts
 - [Public demo](docs/demo.md): turn a deployment into a sandbox anyone can try
 - [Pitfalls](docs/pitfalls.md): traps this codebase has already hit, and how to avoid them
@@ -413,8 +418,9 @@ Read its message first: some say what to look at. Then decide which kind of test
 `.github/workflows/ci.yml` runs the same checks on GitHub Actions for every pull request and every
 push to `main`, all at once: `pnpm check` on Node.js 22 and 24, and each end-to-end suite (with
 billing, without it, and the demo) in a job of its own, on the database `pnpm db:up` starts. It
-needs no secrets or configuration; what it depends on is in the `env` block at its top, and the
-setup every job shares is in `.github/actions/setup`. When a suite fails, its traces are attached
+needs no secrets or configuration. A push to `main` that changes only documentation skips the
+end-to-end suites once the push before it passed; a pull request never does. What it depends on is in the `env` block at its top,
+and the setup every job shares is in `.github/actions/setup`. When a suite fails, its traces are attached
 to the run (open them with `pnpm exec playwright show-trace <file>`). To require it before
 merging, add the CI checks as required status checks in your repository's branch protection
 settings.

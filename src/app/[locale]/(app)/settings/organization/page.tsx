@@ -11,6 +11,7 @@ import {
   DeleteOrganizationButton,
   LeaveOrganizationButton,
 } from "@/features/organizations/components/danger-zone";
+import { OrganizationExportLink } from "@/features/organizations/components/export-link";
 import { DELETION_GRACE_DAYS } from "@/features/organizations/deletion-dates";
 import { scheduledDeletion } from "@/features/organizations/deletion-queries";
 import { organizationSettingsFields } from "@/features/extensions";
@@ -70,14 +71,13 @@ async function OrganizationSettings() {
           title={t("data")}
           description={t("dataDescription", { organization: organization.name })}
         >
-          {/* A plain download link: the file streams from the route, not through the page. */}
-          <a
+          {/* The file streams from the route, not through the page. */}
+          <OrganizationExportLink
             href="/api/organizations/export"
-            download
             className={buttonVariants({ variant: "outline" })}
           >
             <DownloadIcon /> {t("downloadData")}
-          </a>
+          </OrganizationExportLink>
         </SettingsSection>
       )}
 

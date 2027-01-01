@@ -13,7 +13,7 @@ import {
 } from "../internal/price-ids";
 import type { ChangeBilling } from "../internal/plan-change-policy";
 import { CURRENCY } from "../plans";
-import { checkPurchasePrice } from "../purchase-price";
+import { checkPurchasePrice, paidAmount } from "../purchase-price";
 import {
   WebhookSignatureError,
   type BillingEvent,
@@ -146,6 +146,11 @@ export function toSnapshot(
   };
 }
 
+/** Whether a secret or restricted key belongs to Stripe's test mode or a sandbox. */
+export function isStripeTestKey(key: string | undefined): boolean {
+  return /^(sk|rk)_test_/.test(key ?? "");
+}
+
 export function createStripeProvider({
   stripe,
   webhookSecret,
@@ -153,6 +158,7 @@ export function createStripeProvider({
   salesPrices = {},
   tax = false,
   portalConfiguration,
+  testMode = false,
 }: {
   stripe: Stripe;
   webhookSecret: string;
@@ -166,6 +172,8 @@ export function createStripeProvider({
    * without plan switching, which the app does itself. Unset, the account's default one.
    */
   portalConfiguration?: string;
+  /** The secret key is a test one (isStripeTestKey). */
+  testMode?: boolean;
 }): BillingProvider {
   // With Stripe Tax, checkout needs the customer's billing address to calculate tax, and offers
   // a field for a business tax ID, which then appears on every invoice. An existing customer's
@@ -242,6 +250,9 @@ export function createStripeProvider({
   const withCheckoutId = (successUrl: string, id = "{CHECKOUT_SESSION_ID}") =>
     `${successUrl}${successUrl.includes("?") ? "&" : "?"}checkout_id=${id}`;
 
+  const paidFor = (session: Stripe.Checkout.Session) =>
+    paidAmount(session.amount_total, session.total_details?.amount_tax, session.currency);
+
   // A one-time purchase counts only once it's paid: some payment methods complete the checkout
   // first and pay later (async_payment_succeeded), so the session's current state is read back.
   async function purchaseEvent(
@@ -271,6 +282,7 @@ export function createStripeProvider({
       customerId: customer ? (typeof customer === "string" ? customer : customer.id) : null,
       product,
       units: count,
+      paid: paidFor(session),
     };
   }
 
@@ -313,12 +325,14 @@ export function createStripeProvider({
       organizationId,
       product,
       units: count,
+      paid: paidFor(session),
       reason,
     };
   }
 
   return {
     id: "stripe",
+    testMode,
 
     readSubscription: currentSnapshot,
 

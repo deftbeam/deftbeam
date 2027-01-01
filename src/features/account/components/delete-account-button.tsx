@@ -11,11 +11,14 @@ import { navigateWithFullReload } from "@/lib/navigation";
 export function DeleteAccountButton({ hasPassword }: { hasPassword: boolean }) {
   const t = useTranslations("account");
   const tFields = useTranslations("auth.fields");
+  const tValidation = useTranslations("validation");
   const errorText = useAuthErrorText();
   async function remove(formData: FormData) {
-    // Users with a password confirm it. Passwordless users (magic link, sign-in providers) need a
-    // recent sign-in instead; Better Auth refuses the request otherwise.
+    // Users with a password confirm it (src/lib/auth/internal/account-deletion.ts). Passwordless
+    // users (magic link, sign-in providers) need a recent sign-in instead; Better Auth refuses the
+    // request otherwise.
     const password = hasPassword ? String(formData.get("password") ?? "") : undefined;
+    if (password === "") return { fieldErrors: { password: tValidation("passwordRequired") } };
     const result = await authClient.deleteUser(password ? { password } : {});
     if (result.error) {
       return errorText(result.error, t("deleteFailed"));
@@ -32,13 +35,14 @@ export function DeleteAccountButton({ hasPassword }: { hasPassword: boolean }) {
       confirmLabel={t("deleteConfirm")}
       confirmText={t("deletePhrase")}
       onConfirm={remove}
-      fields={
+      fields={(fieldErrors) =>
         hasPassword && (
           <TextField
             name="password"
             label={tFields("password")}
             type="password"
             autoComplete="current-password"
+            error={fieldErrors.password}
           />
         )
       }

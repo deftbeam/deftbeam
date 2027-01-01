@@ -3,6 +3,12 @@
 # against a real PostgreSQL) in a job of its own, all at the same time. No secrets or external
 # accounts are needed: email goes to the outbox and billing uses the local test provider.
 #
+# A push to main that touches only documentation and agent notes (Markdown, docs/, .agents/,
+# .claude/, .cursor/) still runs `pnpm check`, whose tests read those files, but skips the
+# end-to-end suites, unless the run of the push before it didn't succeed: that push's code still
+# needs them (this push may have canceled its run). Pull requests always run them: a skipped suite
+# would leave a required status check waiting.
+#
 # Everything a run depends on is in `env` below; change it there. A suite that fails uploads its
 # traces (Actions > the run > Artifacts).
 name: CI
@@ -31,6 +37,40 @@ env:
   NEXT_PUBLIC_APP_URL: http://localhost:3000
 
 jobs:
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Reads whether the run of the push before this one succeeded.
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      e2e: ${{ steps.diff.outputs.e2e }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Compares with the commit before the push. Anything else (a pull request, a run by hand, a
+      # new branch, a commit that can't be fetched or whose run didn't succeed) runs the end-to-end
+      # suites.
+      - name: Find out whether only documentation changed
+        id: diff
+        env:
+          BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          e2e=true
+          if [ "$GITHUB_EVENT_NAME" = push ] && ! gh api \
+            "repos/$GITHUB_REPOSITORY/actions/runs?branch=$GITHUB_REF_NAME&event=push&status=success&head_sha=$BEFORE" \
+            --jq '.workflow_runs[].name' | grep -Fxq "$GITHUB_WORKFLOW"; then
+            BEFORE=""
+          fi
+          if [ -n "$BEFORE" ] && git fetch --quiet --depth=1 origin "$BEFORE" &&
+            git diff --quiet "$BEFORE" HEAD -- . ':!*.md' ':!docs' ':!.agents' ':!.claude' ':!.cursor'; then
+            e2e=false
+          fi
+          echo "e2e=$e2e" >> "$GITHUB_OUTPUT"
+          echo "End-to-end suites: $e2e" >> "$GITHUB_STEP_SUMMARY"
+
   check:
     name: Check (Node.js ${{ matrix.node }})
     runs-on: ubuntu-latest
@@ -50,6 +90,8 @@ jobs:
 
   e2e:
     name: ${{ matrix.suite }}
+    needs: changes
+    if: needs.changes.outputs.e2e == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:

@@ -1,6 +1,6 @@
-// Colors for the setup scripts' output (`pnpm dev:setup`, `pnpm db:seed`): green for done, red
-// for failed, cyan for what to type or sign in with. Only for a person at a terminal: CI logs,
-// pipes and NO_COLOR get plain text, and FORCE_COLOR turns colors on anyway.
+// Colors for the scripts' output (`pnpm dev:setup`, `pnpm dev:doctor`): green for done, yellow for
+// what to look at, red for failed, cyan for what to type or sign in with. Only for a person at a
+// terminal: CI logs, pipes and NO_COLOR get plain text, and FORCE_COLOR turns colors on anyway.
 import { styleText } from "node:util";
 
 const enabled = process.env.FORCE_COLOR
@@ -15,6 +15,8 @@ const paint = (format) => (/** @type {unknown} */ text) =>
 export const style = {
   /** A step finished, or everything did. */
   ok: paint("green"),
+  /** Something to look at or do by hand, though nothing failed. */
+  warn: paint("yellow"),
   /** Something failed and the script stops. */
   fail: paint("red"),
   /** A heading for the next step. */

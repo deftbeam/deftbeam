@@ -20,7 +20,7 @@ test("the owner sees the plans, no checkout, and how to set payments up", async 
   await expect(planCard(page, "Pro")).toBeVisible();
   await expect(planCard(page, "Pro").getByRole("button")).toHaveCount(0);
   await expect(planCard(page, "Business").getByRole("button")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Manage billing" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Manage billing" })).toHaveCount(0);
 });
 
 test("a member is told paid plans aren't available, without the setup details", async ({

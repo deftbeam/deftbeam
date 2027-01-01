@@ -11,7 +11,11 @@ import { SubmitButton } from "@/components/submit-button";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { startCheckout } from "@/features/billing/actions";
+import { PaymentMode } from "@/features/billing/components/payment-mode";
+import { PortalLink } from "@/features/billing/components/portal-link";
+import { currentSubscription } from "@/features/billing/current-subscription";
 import { planChangeOutcome } from "@/features/billing/plan-change";
+import { ShownOrganizationField } from "@/features/organizations/components/shown-organization-field";
 import { Link } from "@/i18n/navigation";
 import { localizedPath } from "@/i18n/paths";
 import type { Locale } from "@/i18n/routing";
@@ -20,7 +24,7 @@ import { hasPermission } from "@/lib/auth/permissions";
 import { accountAtProvider, hasAccess } from "@/lib/billing/entitlements";
 import { decideChange } from "@/lib/billing/internal/plan-change-policy";
 import { billableQuantity, INTERVALS, majorUnits, PAID_PLAN_IDS, PLANS } from "@/lib/billing/plans";
-import { billingProvider, countMembers, getBillingAccount } from "@/lib/billing/server";
+import { billingProvider, countMembers, getEntitlements } from "@/lib/billing/server";
 import { snapshotFromAccount } from "@/lib/billing/internal/snapshot";
 import { env } from "@/lib/env";
 import { reportError } from "@/lib/errors";
@@ -63,20 +67,21 @@ async function ChangePlan({ searchParams }: PageProps<"/[locale]/settings/billin
   const billingPage = localizedPath("/settings/billing", locale as Locale);
 
   const provider = billingProvider();
-  const [account, members] = await Promise.all([
-    getBillingAccount(organization.id),
+  const [{ account, grant }, members] = await Promise.all([
+    getEntitlements(organization.id),
     countMembers(organization.id),
   ]);
   const parsed = changeSchema.safeParse(params);
   const own = accountAtProvider(account, provider.id);
-  const current = own ? snapshotFromAccount(own) : null;
+  // A provider that can't be asked can't price the change either, which the page then says.
+  const current = own ? await currentSubscription(own).catch(() => snapshotFromAccount(own)) : null;
   // Anything else (no subscription, one another provider stored, a provider without in-app
   // changes, the plan it's already on) belongs on the billing page, which offers what's possible.
   if (!parsed.success || !provider.planChange || !current || !hasAccess(current.status)) {
     redirect(billingPage);
   }
   const { plan, interval } = parsed.data;
-  const decision = decideChange(current, { plan, interval });
+  const decision = decideChange(current, { plan, interval }, { grant });
   if ("refused" in decision && decision.refused === "same") redirect(billingPage);
   const quantity = billableQuantity(PLANS[plan], members);
 
@@ -86,33 +91,57 @@ async function ChangePlan({ searchParams }: PageProps<"/[locale]/settings/billin
     getFormatter(),
   ]);
   const planName = (id: string) => (id in PLANS ? tPlans(`${id as keyof typeof PLANS}.name`) : id);
+  // The same plan, billed another way: worded as that, not as a move to the plan they're on.
+  const sameInterval = (current.interval ?? "monthly") === interval;
+  const intervalOnly = plan === current.plan;
   const header = (
     <CardHeader>
       <CardTitle>
-        <h2 id="change-plan-title">{t("title", { plan: planName(plan) })}</h2>
+        <h2 id="change-plan-title">
+          {t(intervalOnly ? "titleInterval" : "title", { plan: planName(plan), interval })}
+        </h2>
       </CardTitle>
       <CardDescription>{t("description")}</CardDescription>
     </CardHeader>
   );
   const keep = (
     <Link href="/settings/billing" className={buttonVariants({ variant: "outline" })}>
-      {t("keep")}
+      {intervalOnly ? t("keepInterval", { interval: current.interval ?? "monthly" }) : t("keep")}
     </Link>
   );
 
-  // Not made here: a payment is due (providers refuse changes then), or the change waits for the
+  // Not made here: a payment is due (providers refuse changes then), the subscription is canceled
+  // and is resumed first (in the provider's portal, or by support), or the change waits for the
   // renewal (a yearly subscription's downgrade), which support makes at the provider.
   if (!("when" in decision) || decision.when === "renewal") {
     const renewal = current.currentPeriodEnd
       ? format.dateTime(current.currentPeriodEnd, { dateStyle: "long" })
       : null;
+    const canceling = "refused" in decision && decision.refused === "canceling";
+    const givenDays = "refused" in decision && decision.refused === "givenDays";
     const subject = t("supportSubject", { plan: planName(plan), interval });
     return (
       <Card className="max-w-xl" role="region" aria-labelledby="change-plan-title">
         {header}
         <CardContent className="grid gap-5">
-          {"refused" in decision ? (
-            <FormMessage tone="warning">{t("unpaid")}</FormMessage>
+          {givenDays ? (
+            <FormMessage tone="info">
+              {t("givenDays", {
+                from: planName(current.plan),
+                to: planName(plan),
+                date: current.trialEnd
+                  ? format.dateTime(current.trialEnd, { dateStyle: "long" })
+                  : "",
+              })}
+            </FormMessage>
+          ) : "refused" in decision ? (
+            <FormMessage tone="warning">
+              {canceling && current.cancelAt
+                ? t("canceling", {
+                    date: format.dateTime(current.cancelAt, { dateStyle: "long" }),
+                  })
+                : t("unpaid")}
+            </FormMessage>
           ) : (
             <FormMessage tone="info">
               {decision.direction === "upgrade"
@@ -121,11 +150,17 @@ async function ChangePlan({ searchParams }: PageProps<"/[locale]/settings/billin
             </FormMessage>
           )}
           <div className="flex flex-wrap gap-2">
+            {canceling && <PortalLink className={buttonVariants()}>{t("manage")}</PortalLink>}
             {/* A plain <button> trigger: this is a server component, and Button isn't a client one. */}
-            {"when" in decision && (
+            {("when" in decision || canceling || givenDays) && (
               <ContactDialog
                 subject={subject}
-                render={<button type="button" className={buttonVariants()} />}
+                render={
+                  <button
+                    type="button"
+                    className={buttonVariants({ variant: canceling ? "outline" : "default" })}
+                  />
+                }
               >
                 {t("askSupport")}
               </ContactDialog>
@@ -199,7 +234,7 @@ async function ChangePlan({ searchParams }: PageProps<"/[locale]/settings/billin
           <dt className="text-muted-foreground">{t("now")}</dt>
           <dd className="font-medium" data-testid="plan-change-now">
             {outcome.kind === "charge"
-              ? t("chargedNow", { amount: money(outcome.amount) })
+              ? t(sameInterval ? "chargedNow" : "chargedNowYear", { amount: money(outcome.amount) })
               : outcome.kind === "credit"
                 ? decision.billing === "nextInvoice"
                   ? t("creditedNext", { amount: money(outcome.amount) })
@@ -223,12 +258,25 @@ async function ChangePlan({ searchParams }: PageProps<"/[locale]/settings/billin
         {decision.direction === "downgrade" && !trialing && (
           <p className="text-sm">{t("downgradeNow", { plan: planName(current.plan) })}</p>
         )}
+        {/* They'd pay for what they have for free: a plan change, unlike a first checkout, starts no
+            free days (trialDaysFor()). */}
+        {grant && outcome.kind === "charge" && PLANS[plan].rank <= PLANS[grant.plan].rank && (
+          <FormMessage tone="warning">
+            {t("stillFree", {
+              plan: planName(grant.plan),
+              date: format.dateTime(grant.endsAt, { dateStyle: "long", timeZone: "UTC" }),
+            })}
+          </FormMessage>
+        )}
         <p className="text-sm text-muted-foreground">{t("providerNote")}</p>
+        <PaymentMode />
         <div className="flex flex-wrap gap-2">
           <form action={startCheckout}>
+            <ShownOrganizationField />
             <input type="hidden" name="plan" value={plan} />
             <input type="hidden" name="interval" value={interval} />
-            <input type="hidden" name="confirmed" value="yes" />
+            {/* How it's billed, as shown here: if that changes meanwhile, the page asks again. */}
+            <input type="hidden" name="confirmed" value={decision.billing} />
             <SubmitButton>
               {outcome.kind === "charge"
                 ? t("confirmPay", { amount: money(outcome.amount) })

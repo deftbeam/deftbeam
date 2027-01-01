@@ -21,7 +21,7 @@ export async function SiteFooter() {
     <footer className="border-t bg-muted/20">
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-10 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div className="flex items-center gap-2.5">
-          <BrandMark className="size-6 rounded-md" />
+          <BrandMark className="size-6" />
           <p>© {site.company}</p>
         </div>
         <nav aria-label={t("label")} className="flex flex-wrap gap-x-6 gap-y-2">

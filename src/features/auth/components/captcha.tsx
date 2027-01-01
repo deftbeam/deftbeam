@@ -59,15 +59,15 @@ export function useCaptcha(widget: CaptchaWidget | null) {
   const { resolvedTheme } = useTheme();
   // Whether Turnstile is showing its widget, to be ticked; it's hidden (and 0 pixels tall) until.
   const [shown, setShown] = useState(false);
-  const container = useRef<HTMLDivElement>(null);
+  // State, not a ref: a form that goes away and comes back ("Start over") needs a new widget.
+  const [container, setContainer] = useState<HTMLDivElement | null>(null);
   const widgetId = useRef<string | null>(null);
   const token = useRef<string | null>(null);
   const waiting = useRef<((token: string | null) => void)[]>([]);
   const siteKey = widget?.siteKey;
 
   useEffect(() => {
-    const element = container.current;
-    if (!siteKey || !element) return;
+    if (!siteKey || !container) return;
     const settle = (value: string | null) => {
       token.current = value;
       for (const resolve of waiting.current.splice(0)) resolve(value);
@@ -76,7 +76,7 @@ export function useCaptcha(widget: CaptchaWidget | null) {
     loadTurnstile()
       .then((turnstile) => {
         if (removed) return;
-        widgetId.current = turnstile.render(element, {
+        widgetId.current = turnstile.render(container, {
           sitekey: siteKey,
           appearance: "interaction-only",
           size: "flexible",
@@ -102,7 +102,7 @@ export function useCaptcha(widget: CaptchaWidget | null) {
       token.current = null;
       setShown(false);
     };
-  }, [siteKey, locale, resolvedTheme]);
+  }, [siteKey, container, locale, resolvedTheme]);
 
   async function fetchOptions(): Promise<{ headers?: Record<string, string> }> {
     if (!siteKey) return {};
@@ -121,7 +121,9 @@ export function useCaptcha(widget: CaptchaWidget | null) {
   }
 
   // Outside the form's field group, whose gap would otherwise leave room for the hidden widget.
-  const element = siteKey ? <div ref={container} className={shown ? "mt-5" : undefined} /> : null;
+  const element = siteKey ? (
+    <div ref={setContainer} className={shown ? "mt-5" : undefined} />
+  ) : null;
 
   return { element, fetchOptions, done };
 }

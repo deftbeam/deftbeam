@@ -30,6 +30,8 @@ import {
 import { sizeUnit } from "@/lib/size";
 import { cn } from "@/lib/utils";
 
+import { ShownOrganizationField } from "@/features/organizations/components/shown-organization-field";
+
 import { startCheckout } from "../actions";
 
 /**
@@ -61,15 +63,15 @@ export function PricingPlans(
         currentPlan: PlanId;
         /**
          * A plan given by hand that applies over the subscription until it ends, or null. Its card
-         * is the one marked current; the subscription's card keeps its buttons, so the plan can
-         * be bought to keep it once the grant ends.
+         * is the one marked current, says nothing is charged for it, and has the primary button:
+         * subscribing keeps the plan once the grant ends.
          */
         grantedPlan: PlanId | null;
-        /** The paid plan's billing interval; the other interval of that plan can be switched to. */
+        /** The subscription's billing interval; the other interval of that plan can be switched to. */
         currentInterval: Interval | null;
         /** Those with `billing: manage` (owners, billing managers) can buy. */ canManage: boolean;
-        /** The organization never subscribed, so a checkout starts the plan's free trial. */
-        trialEligible: boolean;
+        /** The free days a checkout for each plan starts with (`trialDaysFor()`). */
+        freeDays: Record<PlanId, number>;
         /** Members today: a per-member plan's card shows what they'd be billed for. */
         members: number;
       },
@@ -82,7 +84,8 @@ export function PricingPlans(
     (props.mode === "billing" && props.currentInterval) || "monthly",
   );
   // Trials are only for organizations that never subscribed; public visitors haven't.
-  const showTrial = props.mode === "public" || props.trialEligible;
+  const freeDays = (plan: Plan) =>
+    props.mode === "public" ? plan.trialDays : props.freeDays[plan.id];
   const pricePer = (plan: Plan) =>
     plan.pricing === "perMember"
       ? t(interval === "monthly" ? "perMemberPerMonth" : "perMemberPerYear")
@@ -94,13 +97,20 @@ export function PricingPlans(
   const plans = Object.values(PLANS);
   // In Settings > Billing the next plan up is the one step most people take, so it gets the one
   // primary button (the others are outline) and, on phones, the first place: the card above the
-  // plans already shows the current one.
+  // plans already shows the current one. With a plan given by hand that step is keeping it, not
+  // buying the smaller one after the subscription's.
+  const grantedPlan =
+    props.mode === "billing" && props.grantedPlan ? PLANS[props.grantedPlan] : null;
+  const canBuy = (plan: Plan) => plan.price !== null && !isSalesPlan(plan.id);
   const nextPlanId =
-    props.mode === "billing"
-      ? plans
-          .slice(plans.findIndex((plan) => plan.id === props.currentPlan) + 1)
-          .find((plan) => plan.price && !isSalesPlan(plan.id))?.id
-      : undefined;
+    props.mode !== "billing"
+      ? undefined
+      : grantedPlan
+        ? canBuy(grantedPlan)
+          ? grantedPlan.id
+          : undefined
+        : plans.slice(plans.findIndex((plan) => plan.id === props.currentPlan) + 1).find(canBuy)
+            ?.id;
   const highlights = (plan: Plan) => [
     Number.isFinite(plan.limits.members)
       ? t("members", { count: plan.limits.members })
@@ -137,14 +147,17 @@ export function PricingPlans(
           // The plan the organization uses now, which the page's first card also names.
           const inUse =
             props.mode === "billing" && plan.id === (props.grantedPlan ?? props.currentPlan);
-          const granted = props.mode === "billing" && plan.id === props.grantedPlan;
+          const granted = plan.id === grantedPlan?.id;
+          // The organization already has all this plan gives, so there's nothing to try: the days
+          // before the first payment are offered as free days, not as a trial.
+          const coveredByGrant = grantedPlan !== null && plan.rank <= grantedPlan.rank;
           // Under a grant, a paid subscription goes on underneath it; the free plan isn't one.
           const subscriptionUnderGrant =
             props.mode === "billing" &&
             props.grantedPlan !== null &&
             isCurrent &&
             !granted &&
-            plan.price !== null;
+            plan.id !== "free";
           const otherInterval =
             props.mode === "billing" &&
             isCurrent &&
@@ -163,7 +176,7 @@ export function PricingPlans(
               )}
             >
               <CardHeader>
-                <CardTitle className="flex items-center justify-between">
+                <CardTitle className="flex flex-wrap items-center justify-between gap-2">
                   {name}
                   {inUse && <Badge>{t(granted ? "grantedPlan" : "currentPlan")}</Badge>}
                   {subscriptionUnderGrant && (
@@ -187,21 +200,27 @@ export function PricingPlans(
                 )}
                 {/* Checkout bills a per-member plan for every member, so the total is shown
                     before it rather than first appearing as a quantity there. */}
-                {props.mode === "billing" && plan.pricing === "perMember" && plan.price && (
-                  <p className="text-sm text-muted-foreground" data-testid={`total-${plan.id}`}>
-                    {t("perMemberTotal", {
-                      total: formatPrice(
-                        plan.price[interval] * billableQuantity(plan, props.members),
-                        locale,
-                      ),
-                      interval,
-                      count: billableQuantity(plan, props.members),
-                    })}
-                  </p>
+                {props.mode === "billing" &&
+                  !sales &&
+                  plan.pricing === "perMember" &&
+                  plan.price && (
+                    <p className="text-sm text-muted-foreground" data-testid={`total-${plan.id}`}>
+                      {t("perMemberTotal", {
+                        total: formatPrice(
+                          plan.price[interval] * billableQuantity(plan, props.members),
+                          locale,
+                        ),
+                        interval,
+                        count: billableQuantity(plan, props.members),
+                      })}
+                    </p>
+                  )}
+                {granted && canBuy(plan) && (
+                  <p className="text-sm text-muted-foreground">{t("grantedPrice")}</p>
                 )}
-                {showTrial && plan.trialDays > 0 && (
+                {canBuy(plan) && freeDays(plan) > 0 && (
                   <Badge variant="secondary" className="w-fit">
-                    {t("trial", { days: plan.trialDays })}
+                    {t(coveredByGrant ? "firstDaysFree" : "trial", { days: freeDays(plan) })}
                   </Badge>
                 )}
                 <ul className="grid gap-2 text-sm">
@@ -231,10 +250,11 @@ export function PricingPlans(
 
               {props.mode === "billing" &&
                 props.canManage &&
-                plan.price &&
+                canBuy(plan) &&
                 (!isCurrent || otherInterval) && (
                   <CardFooter>
                     <form action={startCheckout} className="w-full">
+                      <ShownOrganizationField />
                       <input type="hidden" name="plan" value={plan.id} />
                       <input type="hidden" name="interval" value={interval} />
                       <SubmitButton
@@ -243,11 +263,13 @@ export function PricingPlans(
                       >
                         {otherInterval
                           ? t("switchInterval", { interval })
-                          : props.trialEligible && plan.trialDays > 0
-                            ? t("startTrial", { plan: name, days: plan.trialDays })
-                            : t(props.currentPlan === "free" ? "upgradeTo" : "switchTo", {
-                                plan: name,
-                              })}
+                          : coveredByGrant && props.currentPlan === "free"
+                            ? t(granted ? "subscribeToKeep" : "subscribeTo", { plan: name })
+                            : freeDays(plan) > 0
+                              ? t("startTrial", { plan: name, days: freeDays(plan) })
+                              : t(props.currentPlan === "free" ? "upgradeTo" : "switchTo", {
+                                  plan: name,
+                                })}
                       </SubmitButton>
                     </form>
                   </CardFooter>

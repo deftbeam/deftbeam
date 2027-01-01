@@ -181,6 +181,8 @@ IP without a login, set `SMTP_AUTH=none`.
 | ------------------- | -------------------------------------------------------------------------- | ------------------------- |
 | Confirm your email  | Sign-up, or signing in before confirming                                   | `auth-emails.tsx`         |
 | Reset your password | Forgot password                                                            | `auth-emails.tsx`         |
+| Password added      | An account without a password got one, to its owner                        | `auth-emails.tsx`         |
+| Account exists      | Someone signs up with an address that has an account                       | `auth-emails.tsx`         |
 | Your sign-in link   | Magic link sign-in                                                         | `auth-emails.tsx`         |
 | Welcome             | Email confirmed, or account created via a sign-in provider or a magic link | `auth-emails.tsx`         |
 | Invitation          | An admin invites someone                                                   | `organization-emails.tsx` |
@@ -198,8 +200,8 @@ which is why its styles are inline.
 
 ## Adding an email
 
-1. Add its text under `emails` in `src/i18n/messages/<locale>/core.json`, for every language (subject, heading, body,
-   ...).
+1. Add its text under `emails` in `src/i18n/messages/<locale>/app.json`, which kit updates never change,
+   for every language (subject, heading, body, ...).
 2. Add a component next to the others, built from `ActionEmail` (or from React Email's
    components for something custom). Like the others, it takes `t` and `locale`.
 3. Send it from server code, in the recipient's saved language:

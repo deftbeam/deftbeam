@@ -35,7 +35,8 @@ export function PageHeader({
       )}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="font-heading text-2xl font-semibold">{title}</h1>
+          {/* A name can be one long word: it wraps instead of widening the page. */}
+          <h1 className="font-heading text-2xl font-semibold wrap-anywhere">{title}</h1>
           {description &&
             (typeof description === "string" ? (
               <p className="text-sm text-muted-foreground">{description}</p>

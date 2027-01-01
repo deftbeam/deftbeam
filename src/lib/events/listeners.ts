@@ -9,6 +9,7 @@ export const eventListeners: EventListener[] = [analyticsListener];
 
 /**
  * Asked, in order, who is acting on the actor's behalf in the request recording an event (the
- * first answer wins): for a feature that lets one person act as another. Empty by default.
+ * first answer wins): for a feature that lets one person act as another. Notifications stay unread
+ * meanwhile. Empty by default.
  */
 export const onBehalfSources: OnBehalfSource[] = [];

@@ -116,7 +116,7 @@ For each row of the inventory:
    unreadable or misaligned things). Verify the active `theme.palette` tokens (`--primary`,
    `--cta`, `shadow-cta`, `shadow-card`) are applied (if a CSS token change is missing, delete
    `.next/dev` and restart), CJK headings render true `600`/`700` bold rather than falling back to
-   `400`, signed-in pages show clear 3-layer separation (white sidebar, cool-slate `bg-muted/85`
+   `400`, signed-in pages show clear 3-layer separation (white sidebar, cool-slate `bg-muted/50`
    canvas, lifted white cards), `BrandMark` and cards stay crisp in light and dark mode, and
    numbers/prices align cleanly (`tabular-nums`).
 6. **Act**: submit each form empty, invalid and valid; open each destructive action's

@@ -24,9 +24,12 @@ export function billableQuantity(plan: Plan, members: number): number {
 /**
  * How many months paying yearly saves, for "2 months free" beside the prices: 2 when a year costs
  * ten monthly payments. 0 (the pages then claim nothing) unless every priced plan saves the same
- * whole number of months, so the offer is true of whichever plan someone picks.
+ * whole number of months, so the offer is true of whichever plan someone picks. Plans sold by your
+ * sales team show no price, so theirs doesn't count.
  */
-export function yearlyFreeMonths(plans: Pick<Plan, "price">[] = Object.values(PLANS)): number {
+export function yearlyFreeMonths(
+  plans: Pick<Plan, "price">[] = Object.values(PLANS).filter((plan) => !isSalesPlan(plan.id)),
+): number {
   const saved = new Set(
     plans.flatMap(({ price }) => (price ? [12 - price.yearly / price.monthly] : [])),
   );

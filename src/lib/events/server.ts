@@ -24,8 +24,11 @@ async function currentRequestIp() {
   }
 }
 
-/** The first source's answer for this request; a source that fails is logged and skipped. */
-async function currentOnBehalf(): Promise<OnBehalf | undefined> {
+/**
+ * Who, if anyone, acts on the signed-in person's behalf in this request: the first answer from
+ * `onBehalfSources` (./listeners.ts). A source that fails is logged and skipped.
+ */
+export async function currentOnBehalf(): Promise<OnBehalf | undefined> {
   for (const source of onBehalfSources) {
     try {
       const found = await source();

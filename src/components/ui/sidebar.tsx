@@ -7,14 +7,15 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 import { useTranslations } from "next-intl";
 
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useIsHydrating } from "@/hooks/use-is-hydrating";
+import { useIsCompact } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { PanelLeftIcon } from "lucide-react";
+import { MenuIcon, PanelLeftCloseIcon, PanelLeftOpenIcon } from "lucide-react";
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state";
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
@@ -23,13 +24,87 @@ const SIDEBAR_WIDTH_MOBILE = "18rem";
 const SIDEBAR_WIDTH_ICON = "3rem";
 const SIDEBAR_KEYBOARD_SHORTCUT = "b";
 
+/** Parses `sidebar_state` from a `Cookie` header or `document.cookie`, or null when unset. */
+function parseSidebarCookie(cookieHeader: string | null | undefined): boolean | null {
+  if (!cookieHeader) return null;
+  for (const part of cookieHeader.split(";")) {
+    const [rawName, ...rest] = part.trim().split("=");
+    if (rawName !== SIDEBAR_COOKIE_NAME) continue;
+    const value = rest.join("=").trim();
+    if (value === "true") return true;
+    if (value === "false") return false;
+  }
+  return null;
+}
+
+const sidebarCookieListeners = new Set<() => void>();
+
+function notifySidebarCookieListeners() {
+  for (const listener of sidebarCookieListeners) listener();
+}
+
+function subscribeSidebarCookie(listener: () => void) {
+  sidebarCookieListeners.add(listener);
+  return () => {
+    sidebarCookieListeners.delete(listener);
+  };
+}
+
+function readBrowserSidebarCookie(): boolean | null {
+  if (typeof document === "undefined") return null;
+  return parseSidebarCookie(document.cookie);
+}
+
+function writeBrowserSidebarCookie(open: boolean) {
+  if (typeof document === "undefined") return;
+  document.cookie = `${SIDEBAR_COOKIE_NAME}=${open}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}; SameSite=Lax`;
+  notifySidebarCookieListeners();
+}
+
+/**
+ * In the server's HTML only: gives the element it sits in the state saved in the `sidebar_state`
+ * cookie as soon as the browser reads it, before the first paint. Signed-in pages are sent without
+ * reading the cookie (the shell is prerendered), so a collapsed sidebar would otherwise show open
+ * until React hydrates, then push the page aside. The element needs `suppressHydrationWarning`.
+ *
+ * React doesn't know what the script wrote. If the state changed before this part hydrated (the top
+ * bar's button hydrates before the sidebar, which streams in), React sees nothing to update and the
+ * sidebar would stay as the script left it, so the current `state` is written once more.
+ */
+function SavedStateScript({
+  state,
+  collapsible = "",
+}: {
+  state: "expanded" | "collapsed";
+  collapsible?: string;
+}) {
+  const hydrating = useIsHydrating();
+  const scriptRef = React.useRef<HTMLScriptElement>(null);
+  const elementRef = React.useRef<HTMLElement | null>(null);
+  React.useLayoutEffect(() => {
+    if (hydrating) elementRef.current = scriptRef.current?.parentElement ?? null;
+    const data = elementRef.current?.dataset;
+    if (hydrating || !data) return;
+    data.state = state;
+    if ("collapsible" in data) data.collapsible = state === "collapsed" ? collapsible : "";
+  }, [hydrating, state, collapsible]);
+
+  if (!hydrating) return null;
+  const script = `(function(){var m=document.cookie.match(/(?:^|; )${SIDEBAR_COOKIE_NAME}=(true|false)(?:;|$)/);if(!m)return;var d=document.currentScript.parentElement.dataset,c=m[1]==="false";d.state=c?"collapsed":"expanded";if("collapsible" in d)d.collapsible=c?${JSON.stringify(collapsible)}:""})()`;
+  return <script ref={scriptRef} dangerouslySetInnerHTML={{ __html: script }} />;
+}
+
 type SidebarContextProps = {
   state: "expanded" | "collapsed";
   open: boolean;
+  defaultOpen: boolean;
   setOpen: (open: boolean) => void;
   openMobile: boolean;
   setOpenMobile: (open: boolean) => void;
+  /** The sidebar is a drawer over the page: on phones and on tablets held upright. */
   isMobile: boolean;
+  /** Transitions start only after the user toggles, so restoring a collapsed cookie doesn't slide shut on reload. */
+  animated: boolean;
   toggleSidebar: () => void;
 };
 
@@ -57,24 +132,33 @@ function SidebarProvider({
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
-  const isMobile = useIsMobile();
+  const isMobile = useIsCompact();
   const [openMobile, setOpenMobile] = React.useState(false);
 
-  // This is the internal state of the sidebar.
-  // We use openProp and setOpenProp for control from outside the component.
-  const [_open, _setOpen] = React.useState(defaultOpen);
-  const open = openProp ?? _open;
+  // Uncontrolled state is backed by the `sidebar_state` cookie, so collapsing survives reloads and
+  // navigations. While hydrating it reads as unset, so `open` matches the server's `defaultOpen`;
+  // SavedStateScript has already put the saved state on the page by then.
+  const cookieOpen = React.useSyncExternalStore(
+    subscribeSidebarCookie,
+    readBrowserSidebarCookie,
+    () => null,
+  );
+  // In-memory fallback if cookies are blocked in the browser.
+  const [fallbackOpen, setFallbackOpen] = React.useState<boolean | null>(null);
+  const [animated, setAnimated] = React.useState(false);
+  const open = openProp ?? cookieOpen ?? fallbackOpen ?? defaultOpen;
   const setOpen = React.useCallback(
     (value: boolean | ((value: boolean) => boolean)) => {
       const openState = typeof value === "function" ? value(open) : value;
+      setAnimated(true);
       if (setOpenProp) {
         setOpenProp(openState);
       } else {
-        _setOpen(openState);
+        setFallbackOpen(openState);
       }
 
       // This sets the cookie to keep the sidebar state.
-      document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
+      writeBrowserSidebarCookie(openState);
     },
     [setOpenProp, open],
   );
@@ -105,13 +189,25 @@ function SidebarProvider({
     () => ({
       state,
       open,
+      defaultOpen,
       setOpen,
       isMobile,
       openMobile,
       setOpenMobile,
+      animated,
       toggleSidebar,
     }),
-    [state, open, setOpen, isMobile, openMobile, setOpenMobile, toggleSidebar],
+    [
+      state,
+      open,
+      defaultOpen,
+      setOpen,
+      isMobile,
+      openMobile,
+      setOpenMobile,
+      animated,
+      toggleSidebar,
+    ],
   );
 
   return (
@@ -150,7 +246,11 @@ function Sidebar({
   variant?: "sidebar" | "floating" | "inset";
   collapsible?: "offcanvas" | "icon" | "none";
 }) {
-  const { isMobile, state, openMobile, setOpenMobile } = useSidebar();
+  const { isMobile, state, defaultOpen, openMobile, setOpenMobile, animated } = useSidebar();
+  // Asked here, not in the provider: under a streaming <Suspense> this hydrates later than the
+  // provider, and must still match the server's HTML when it does.
+  const hydrating = useIsHydrating();
+  const displayState = hydrating ? (defaultOpen ? "expanded" : "collapsed") : state;
   const t = useTranslations("shell");
 
   if (collapsible === "none") {
@@ -168,8 +268,9 @@ function Sidebar({
     );
   }
 
-  // The desktop sidebar is always rendered (CSS hides it on phones) and a phone only adds the
-  // drawer, which renders nothing until opened. Swapping one for the other on `isMobile` changed
+  // The desktop sidebar is always rendered (CSS hides it below `lg`, the width useIsCompact()
+  // checks: change both together) and a phone or tablet only adds the drawer, which renders nothing
+  // until opened. Swapping one for the other on `isMobile` changed
   // the markup under a page's still-hydrating Suspense boundary on every phone visit: React threw
   // away the server's HTML (error #418) and rebuilt the page in the browser (docs/pitfalls.md).
   return (
@@ -202,7 +303,8 @@ function Sidebar({
         variant={variant}
         collapsible={collapsible}
         className={className}
-        state={state}
+        state={displayState}
+        animated={animated}
         {...props}
       >
         {/* Never mounted twice: while the drawer is open its copy is the only one. */}
@@ -217,6 +319,7 @@ function DesktopSidebar({
   variant,
   collapsible,
   state,
+  animated,
   className,
   children,
   ...props
@@ -225,21 +328,25 @@ function DesktopSidebar({
   variant: "sidebar" | "floating" | "inset";
   collapsible: "offcanvas" | "icon";
   state: "expanded" | "collapsed";
+  animated: boolean;
 }) {
   return (
     <div
-      className="group peer hidden text-sidebar-foreground md:block"
+      className="group peer hidden text-sidebar-foreground lg:block"
       data-state={state}
       data-collapsible={state === "collapsed" ? collapsible : ""}
       data-variant={variant}
       data-side={side}
       data-slot="sidebar"
+      suppressHydrationWarning
     >
+      <SavedStateScript state={state} collapsible={collapsible} />
       {/* This is what handles the sidebar gap on desktop */}
       <div
         data-slot="sidebar-gap"
         className={cn(
-          "relative w-(--sidebar-width) bg-transparent transition-[width] duration-200 ease-linear",
+          "relative w-(--sidebar-width) bg-transparent",
+          animated && "transition-[width] duration-200 ease-linear",
           "group-data-[collapsible=offcanvas]:w-0",
           "group-data-[side=right]:rotate-180",
           variant === "floating" || variant === "inset"
@@ -251,7 +358,8 @@ function DesktopSidebar({
         data-slot="sidebar-container"
         data-side={side}
         className={cn(
-          "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)] md:flex",
+          "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)] lg:flex",
+          animated && "transition-[left,right,width] duration-200 ease-linear",
           // Adjust the padding for floating and inset variants.
           variant === "floating" || variant === "inset"
             ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]"
@@ -273,23 +381,43 @@ function DesktopSidebar({
 }
 
 function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<typeof Button>) {
-  const { toggleSidebar } = useSidebar();
+  const { open, defaultOpen, toggleSidebar } = useSidebar();
+  const hydrating = useIsHydrating();
+  const displayOpen = hydrating ? defaultOpen : open;
   const t = useTranslations("shell");
 
   return (
     <Button
       data-sidebar="trigger"
       data-slot="sidebar-trigger"
+      data-state={displayOpen ? "expanded" : "collapsed"}
+      suppressHydrationWarning
       variant="ghost"
-      size="icon-sm"
-      className={cn(className)}
+      size="icon-lg"
+      className={cn(
+        // Below `lg`, the sidebar is hidden in a drawer so the trigger is the only way to reach
+        // navigation: show a bordered 36px button with a menu icon. On desktop (`lg+`), keep a
+        // quiet 28px ghost toggle with directional collapse/expand icons.
+        "group/sidebar-trigger border-border bg-card shadow-2xs hover:bg-muted/70 lg:size-7 lg:rounded-[min(var(--radius-md),12px)] lg:border-transparent lg:bg-transparent lg:shadow-none lg:hover:bg-muted dark:border-input dark:bg-input/30 dark:hover:bg-input/50 dark:lg:border-transparent dark:lg:bg-transparent dark:lg:hover:bg-muted/50",
+        className,
+      )}
       onClick={(event) => {
         onClick?.(event);
         toggleSidebar();
       }}
       {...props}
     >
-      <PanelLeftIcon />
+      <SavedStateScript state={displayOpen ? "expanded" : "collapsed"} />
+      <MenuIcon aria-hidden="true" className="lg:hidden" />
+      {/* Both icons, chosen by `data-state`, so the saved state's shows from the first paint. */}
+      <PanelLeftCloseIcon
+        aria-hidden="true"
+        className="hidden lg:block lg:group-data-[state=collapsed]/sidebar-trigger:hidden"
+      />
+      <PanelLeftOpenIcon
+        aria-hidden="true"
+        className="hidden lg:group-data-[state=collapsed]/sidebar-trigger:block"
+      />
       <span className="sr-only">{t("toggleSidebar")}</span>
     </Button>
   );
@@ -308,7 +436,7 @@ function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
       onClick={toggleSidebar}
       title={t("toggleSidebar")}
       className={cn(
-        "absolute inset-y-0 z-20 hidden w-4 transition-all ease-linear group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:start-1/2 after:w-[2px] hover:after:bg-sidebar-border sm:flex ltr:-translate-x-1/2 rtl:-translate-x-1/2",
+        "absolute inset-y-0 z-20 hidden w-4 transition-all ease-linear group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:start-1/2 after:w-[2px] hover:after:bg-sidebar-border lg:flex ltr:-translate-x-1/2 rtl:-translate-x-1/2",
         "in-data-[side=left]:cursor-w-resize in-data-[side=right]:cursor-e-resize",
         "[[data-side=left][data-state=collapsed]_&]:cursor-e-resize [[data-side=right][data-state=collapsed]_&]:cursor-w-resize",
         "group-data-[collapsible=offcanvas]:translate-x-0 group-data-[collapsible=offcanvas]:after:left-full hover:group-data-[collapsible=offcanvas]:bg-sidebar",
@@ -326,7 +454,7 @@ function SidebarInset({ className, ...props }: React.ComponentProps<"main">) {
     <main
       data-slot="sidebar-inset"
       className={cn(
-        "relative flex w-full flex-1 flex-col bg-background md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2",
+        "relative flex w-full flex-1 flex-col bg-background lg:peer-data-[variant=inset]:m-2 lg:peer-data-[variant=inset]:ml-0 lg:peer-data-[variant=inset]:rounded-xl lg:peer-data-[variant=inset]:shadow-sm lg:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2",
         className,
       )}
       {...props}
@@ -437,7 +565,7 @@ function SidebarGroupAction({
     props: mergeProps<"button">(
       {
         className: cn(
-          "absolute top-3.5 right-3 flex aspect-square w-5 items-center justify-center rounded-md p-0 text-sidebar-foreground ring-sidebar-ring outline-hidden transition-transform group-data-[collapsible=icon]:hidden after:absolute after:-inset-2 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 md:after:hidden [&>svg]:size-4 [&>svg]:shrink-0",
+          "absolute top-3.5 right-3 flex aspect-square w-5 items-center justify-center rounded-md p-0 text-sidebar-foreground ring-sidebar-ring outline-hidden transition-transform group-data-[collapsible=icon]:hidden after:absolute after:-inset-2 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 lg:after:hidden [&>svg]:size-4 [&>svg]:shrink-0",
           className,
         ),
       },
@@ -574,9 +702,9 @@ function SidebarMenuAction({
     props: mergeProps<"button">(
       {
         className: cn(
-          "absolute top-1.5 right-1 flex aspect-square w-5 items-center justify-center rounded-md p-0 text-sidebar-foreground ring-sidebar-ring outline-hidden transition-transform group-data-[collapsible=icon]:hidden peer-hover/menu-button:text-sidebar-accent-foreground peer-data-[size=default]/menu-button:top-1.5 peer-data-[size=lg]/menu-button:top-2.5 peer-data-[size=sm]/menu-button:top-1 after:absolute after:-inset-2 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 md:after:hidden [&>svg]:size-4 [&>svg]:shrink-0",
+          "absolute top-1.5 right-1 flex aspect-square w-5 items-center justify-center rounded-md p-0 text-sidebar-foreground ring-sidebar-ring outline-hidden transition-transform group-data-[collapsible=icon]:hidden peer-hover/menu-button:text-sidebar-accent-foreground peer-data-[size=default]/menu-button:top-1.5 peer-data-[size=lg]/menu-button:top-2.5 peer-data-[size=sm]/menu-button:top-1 after:absolute after:-inset-2 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 lg:after:hidden [&>svg]:size-4 [&>svg]:shrink-0",
           showOnHover &&
-            "group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 peer-data-active/menu-button:text-sidebar-accent-foreground aria-expanded:opacity-100 md:opacity-0",
+            "group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 peer-data-active/menu-button:text-sidebar-accent-foreground aria-expanded:opacity-100 lg:opacity-0",
           className,
         ),
       },
@@ -695,6 +823,7 @@ function SidebarMenuSubButton({
 }
 
 export {
+  parseSidebarCookie,
   Sidebar,
   SidebarContent,
   SidebarFooter,

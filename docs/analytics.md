@@ -3,11 +3,19 @@
 Counts how people find your product, sign up and use it, so you can see where they drop off. Off
 by default (`ANALYTICS_PROVIDER=none`): nothing is collected until you choose a service.
 
-It's built to need no consent banner as shipped: no cookies or other storage in the browser, no
-script from another site, no names, email addresses or content, and nothing at all from people
-who opt out or whose browser asks not to be tracked. Whether that's enough where you sell is
-your call; the privacy page (`src/app/[locale]/(marketing)/privacy`) is a placeholder until you
-write yours, and it should say that you use analytics and which service.
+It keeps data to a minimum: it sets no cookies and stores nothing else in the browser, loads no
+script from another site, and sends the analytics service no names, email addresses or content, and
+nothing about people who opt out or whose browser asks not to be tracked.
+
+**You may still need visitors' consent, depending on where you and your visitors are.** In the EU in
+particular, regulators' guidance (EDPB guidelines 2/2023) puts a page's own script reporting the
+visit, as the page views here do, under the ePrivacy Directive's consent rule even without cookies,
+and says that counting people by IP address can fall under it too. Exemptions differ by country.
+Nothing here asks for consent, so check the rules that apply to you before you turn analytics on.
+You can also leave page views out ("Without page views", below).
+
+The privacy page (`src/app/[locale]/(marketing)/privacy`) is a placeholder until you write yours;
+it should say that you use analytics and which service.
 
 ## Turning it on
 
@@ -21,6 +29,33 @@ write yours, and it should say that you use analytics and which service.
 
 To see what would be sent without an account, set `ANALYTICS_PROVIDER=console`: each event goes
 to the server's log instead.
+
+## Without page views
+
+`ANALYTICS_PAGE_VIEWS=false` stops browsers from reporting the pages they show, for every visitor.
+The events your server records (everything but `$pageview` in the table below) are still sent, so
+you see sign-ups and use of the product, but not which pages people came through. Privacy rules can
+still apply to those events: they're about a person, by user ID.
+
+Build the app again after changing it. Pages built while it was on keep reporting until then, and
+the app drops what they send.
+
+## With Docker
+
+Public pages are built in advance, so the image has to be built with the same `ANALYTICS_PROVIDER`
+and `ANALYTICS_PAGE_VIEWS` it runs with. Both Compose files pass them on from your settings: deploy
+again with `--build` after changing either. Building an image by hand or in CI, pass them yourself:
+
+```bash
+docker build --build-arg NEXT_PUBLIC_APP_URL=https://app.yourdomain.com \
+  --build-arg ANALYTICS_PROVIDER=posthog -t yourapp .
+```
+
+Add `--build-arg ANALYTICS_PAGE_VIEWS=false` if you set it: without it, browsers keep reporting visits
+to public pages, and the app drops them. An image built without `ANALYTICS_PROVIDER` counts no visits
+to the home page, pricing and other public pages.
+
+`POSTHOG_KEY` is read when the container starts; never pass it to the build.
 
 ## What's sent
 

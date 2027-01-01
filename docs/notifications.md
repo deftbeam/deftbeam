@@ -11,26 +11,35 @@ production, and nothing to configure.
 
 ## What's included
 
-| Type                   | Sent to           | In the app | Email | Can be turned off |
-| ---------------------- | ----------------- | ---------- | ----- | ----------------- |
-| `invitationAccepted`   | Owners and admins | On         | On    | Yes               |
-| `memberRemoved`        | Owners and admins | On         | Off   | Yes               |
-| `paymentFailed`        | `billing: view`   | On         | On    | No (essential)    |
-| `organizationExported` | The other owners  | On         | On    | No (essential)    |
+| Type                            | Sent to           | In the app | Email | Can be turned off |
+| ------------------------------- | ----------------- | ---------- | ----- | ----------------- |
+| `invitationAccepted`            | Owners and admins | On         | On    | Yes               |
+| `memberRemoved`                 | Owners and admins | On         | Off   | Yes               |
+| `paymentFailed`                 | `billing: view`   | On         | On    | No (essential)    |
+| `organizationExported`          | The other owners  | On         | On    | No (essential)    |
+| `organizationDeletionScheduled` | Every owner       | On         | On    | No (essential)    |
 
 "On" and "Off" are the defaults until someone changes them. The person who caused a notification
-isn't told about it (accepting an invitation doesn't notify you), and only current members of the
-organization are told.
+isn't told about it (accepting an invitation doesn't notify you), except of a scheduled deletion.
+Only current members of the organization are told.
 
-## The bell
+## The bell and the page
 
 The bell shows the newest 20 notifications of the **active organization** and how many are
-unread. Opening one marks it read and goes to the page it's about. The organization switcher shows
-a dot when other organizations have unread notifications, and the count next to each one.
+unread; **Unread** in it shows the newest 20 of those. Opening one marks it read and goes to the
+page it's about. The organization switcher shows a dot when other organizations have unread
+notifications, and the count next to each one.
 
-The bell loads from `GET /api/notifications` when a page opens and once a minute while the tab is
-visible, so there's no websocket server to run and it works on every host, Vercel included.
-Notifications are kept for 90 days; the daily cleanup job removes older ones
+**View all** opens `/notifications`, with every notification of the active organization, 25 to a
+page. Its filters are in the address: `?status=unread` and `?type=<type>`. **Mark all as read**, in
+the bell and on the page, covers the whole organization, not only what a filter shows. While
+someone acts on the person's behalf (`onBehalfSources` in `src/lib/events/listeners.ts`; none by
+default), nothing is marked read: it's still news to the person.
+
+The bell loads from `GET /api/notifications` (`?unread=1` for unread ones only) when a page opens,
+when it's opened itself and once a minute while the tab is visible, so there's no websocket server
+to run and it works on every host, Vercel included. Notifications are kept for 90 days
+(`NOTIFICATION_DAYS` in `src/lib/notifications/types.ts`); the daily cleanup job removes older ones
 ([jobs.md](jobs.md)).
 
 ## Unsubscribing
@@ -53,9 +62,24 @@ Essential types have neither the link nor the headers.
 ## Adding a type
 
 1. List it in `src/lib/notifications/types.ts`: whether it's essential, its default channels, and
-   the page it links to.
+   the page it links to. `href` is a path, or a function of the notification's `data` to open the
+   record it's about:
+
+   ```ts
+   projectCreated: {
+     essential: false,
+     defaults: { inApp: true, email: false },
+     href: ({ projectId }) =>
+       projectId ? `/projects/${encodeURIComponent(projectId)}` : "/projects",
+   },
+   ```
+
+   Keep the fallback: a notification stored before you added the value doesn't have it. A link that
+   would leave your site opens the dashboard instead.
+
 2. Add its `label` (shown in the settings, "Notify me when ..."), `title` and `body` under
-   `notifications.types.<type>` in every language's `src/i18n/messages/<language>/core.json`. The
+   `notifications.types.<type>` in every language's `src/i18n/messages/<language>/app.json`, which
+   kit updates never change. The
    title and body can use the values you pass as `data`, and `{organization}`, always included.
 3. Call `notify()` from `src/lib/notifications/server.ts` where it happens:
 
@@ -70,7 +94,7 @@ Essential types have neither the link nor the headers.
        organizationId: organization.id, // from requireOrg(), never from the browser
        to: { permission: { member: ["update"] } }, // and/or userIds: [...]
        except: user.id, // don't tell whoever did it
-       data: { name: project.name },
+       data: { name: project.name, projectId: project.id },
      }),
    );
    ```
@@ -83,20 +107,26 @@ Essential types have neither the link nor the headers.
    `notifyMembers()` from `src/lib/notifications/members.ts` with the job's `db` and `env` and a
    `sendEmail` that renders the email and queues it (`renderEmail()`, then `enqueue(emailJob, ...)`).
 
-The standard email shows the title and body with a button to the type's page. For an email of its
+The standard email shows the title and body with a button to the same page. For an email of its
 own, pass `email: ({ t, locale, url, data }) => ({ subject, react })` to `notify()`, as
 `src/features/billing/notifications.ts` does for failed payments.
 
-Removing a type later is safe: stored notifications of a type that no longer exists aren't shown.
+An email's link opens its page in the organization the email is about (`organizationHref()` in
+`src/lib/auth/callback-url.ts`). Someone working in another of their organizations is asked before
+switching. Use it for the links of emails you send another way, too.
+
+Removing a type later is safe: stored notifications of a type that no longer exists aren't shown or
+counted.
 
 ## Where it lives
 
-| Path                                   | What                                                     |
-| -------------------------------------- | -------------------------------------------------------- |
-| `src/lib/notifications/types.ts`       | The types, their defaults and `channelsFor()`            |
-| `src/lib/notifications/server.ts`      | `notify()` and `turnOffEmail()`                          |
-| `src/lib/notifications/unsubscribe.ts` | Signed unsubscribe tokens                                |
-| `src/lib/db/notification-schema.ts`    | The `notification` and `notification_preference` tables  |
-| `src/features/notifications/`          | The bell, the settings form, the unsubscribe page's form |
-| `src/app/api/notifications/`           | The bell's API, marking read, one-click unsubscribe      |
-| `src/app/[locale]/(auth)/unsubscribe/` | The unsubscribe page                                     |
+| Path                                    | What                                                                |
+| --------------------------------------- | ------------------------------------------------------------------- |
+| `src/lib/notifications/types.ts`        | The types, their defaults, `channelsFor()` and `notificationHref()` |
+| `src/lib/notifications/server.ts`       | `notify()` and `turnOffEmail()`                                     |
+| `src/lib/notifications/unsubscribe.ts`  | Signed unsubscribe tokens                                           |
+| `src/lib/db/notification-schema.ts`     | The `notification` and `notification_preference` tables             |
+| `src/features/notifications/`           | The bell, the settings form, the unsubscribe page's form            |
+| `src/app/[locale]/(app)/notifications/` | The page with all of them                                           |
+| `src/app/api/notifications/`            | The bell's API, marking read, one-click unsubscribe                 |
+| `src/app/[locale]/(auth)/unsubscribe/`  | The unsubscribe page                                                |

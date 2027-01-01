@@ -1,7 +1,7 @@
-import type { PgBoss } from "pg-boss";
+import type { PgBoss, SendOptions } from "pg-boss";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { JobContext } from "../define";
+import type { EnqueueOptions, JobContext } from "../define";
 
 const ran: string[] = [];
 const reported = vi.hoisted(() => [] as { message: string; context: unknown }[]);
@@ -175,14 +175,29 @@ describe("sendJob", () => {
     );
   });
 
-  it("delays the job when asked", async () => {
+  it("delays the job, or gives it an ID, when asked", async () => {
     const { sendJob } = await import("../runner");
     const send = vi.fn(async () => "id");
     const boss = { send } as unknown as PgBoss;
     const job = { name: "later", options: { retryLimit: 0 }, run: async () => {} };
     await sendJob(boss, job, null, { delaySeconds: 30 });
     await sendJob(boss, job, null, {});
+    await sendJob(boss, job, null, { id: "own-id" });
     expect(send).toHaveBeenNthCalledWith(1, "later", null, { retryLimit: 0, startAfter: 30 });
     expect(send).toHaveBeenNthCalledWith(2, "later", null, { retryLimit: 0 });
+    expect(send).toHaveBeenNthCalledWith(3, "later", null, { retryLimit: 0, id: "own-id" });
+  });
+
+  it("queues the job on the transaction it's given", async () => {
+    const { sendJob } = await import("../runner");
+    const execute = vi.fn(async () => [{ id: "job_1" }]);
+    const send = vi.fn(
+      async (_name: string, _data: unknown, options: Required<Pick<SendOptions, "db">>) =>
+        (await options.db.executeSql("INSERT ... $1", ["row"])).rows[0].id,
+    );
+    const job = { name: "together", options: {}, run: async () => {} };
+    const tx = { execute } as unknown as NonNullable<EnqueueOptions["tx"]>;
+    await sendJob({ send } as unknown as PgBoss, job, null, { tx });
+    expect(execute).toHaveBeenCalledOnce();
   });
 });
